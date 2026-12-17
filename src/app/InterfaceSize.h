@@ -11,6 +11,10 @@ namespace infinity::app {
 // desktop's (80), where the handheld's would be absurdly large. INFINITY_UI_SCALE, when set, wins (screenshots).
 int AutomaticPercent(bool handheld);
 
+// A Steam Deck or another handheld: Steam's Gaming Mode, SteamOS's flag, or a screen no larger than the Deck's (the
+// window must be open: it reads the screen).
+bool Handheld();
+
 // The launcher's size: the player's choice kept in settings ("ui_scale", a percent), else automatic.
 class InterfaceSize final : public ui::IInterfaceSize {
   public:

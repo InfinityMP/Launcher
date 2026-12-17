@@ -15,7 +15,8 @@ int Percent(const std::string &text) {
     return v >= 50 && v <= 200 ? v : 0;
 }
 
-// A Steam Deck or another handheld: Steam's Gaming Mode, SteamOS's flag, or a screen no larger than the Deck's.
+} // namespace
+
 bool Handheld() {
     for (const char *flag : {"SteamDeck", "GAMESCOPE_WAYLAND_DISPLAY"})
         if (const char *v = SDL_getenv(flag); v && *v && std::string(v) != "0") return true;
@@ -25,8 +26,6 @@ bool Handheld() {
     }
     return false;
 }
-
-} // namespace
 
 int AutomaticPercent(bool handheld) { return handheld ? 100 : 80; }
 

@@ -104,7 +104,7 @@ void Application::RegisterPages() {
                                                 ui::WelcomeChoices{*localization_, *appearance_, *size_, *first_run_}, Text());
     });
     pages_.Register(std::string(ui::HomePage::kId),
-                    [this] { return std::make_unique<ui::HomePage>(stack_, *this, *signin_, *games_, *art_, ui::ShellServices{*art_, *pictures_, *device_, *online_, *endpoints_, *updates_, *friends_}, selection_, *friends_, *settings_, Text()); });
+                    [this] { return std::make_unique<ui::HomePage>(stack_, *this, *signin_, *games_, *art_, ui::ShellServices{*art_, *pictures_, *device_, *online_, *endpoints_, *updates_, *friends_}, selection_, *friends_, *home_layout_, Text()); });
     pages_.Register(std::string(ui::AddGamePage::kId),
                     [this] { return std::make_unique<ui::AddGamePage>(stack_, *this, *games_, *art_, selection_, Text()); });
     pages_.Register(std::string(ui::GamePage::kId),
@@ -263,6 +263,7 @@ int Application::Run() {
     // the launcher's size: the player's, else a handheld's on a handheld and a desktop's elsewhere (the screen is known now)
     size_ = std::make_unique<InterfaceSize>(*settings_);
     size_->on_change = [this] { ui_.theme.m.ui_scale = size_->Scale(); };
+    home_layout_ = std::make_unique<HomeLayout>(*settings_, games_->System(), Handheld());
     ApplyTheme();
     LanguageChanged();
 

@@ -11,6 +11,7 @@
 #include "app/GameComposition.h"
 #include "app/Appearance.h"
 #include "app/FirstRun.h"
+#include "app/HomeLayout.h"
 #include "app/InterfaceSize.h"
 #include "app/Localization.h"
 #include "core/games/GameService.h"
@@ -76,6 +77,7 @@ class Application final : public ui::IAppControl {
     std::unique_ptr<Appearance> appearance_;
     void ApplyTheme();
     std::unique_ptr<InterfaceSize> size_; // made once the window is open (automatic reads the screen)
+    std::unique_ptr<HomeLayout> home_layout_; // the same
     std::unique_ptr<FirstRun> first_run_; // whether the welcome's choices were made once
     const core::i18n::ITextCatalog &Text() const { return localization_->Text(); }
     void LanguageChanged();

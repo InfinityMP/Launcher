@@ -1,7 +1,6 @@
 #include "ui/pages/HomePage.h"
 
 #include <algorithm>
-#include <cstdlib>
 #include <ctime>
 #include <format>
 #include <string>
@@ -36,12 +35,10 @@ std::string ClockText() {
 
 HomePage::HomePage(INavigator &navigator, IAppControl &app, core::identity::ISignIn &signin, core::games::IGameService &games,
                    IGameArt &art, ShellServices shell, GameSelection &selection, core::identity::IFriends &friends,
-                   core::settings::ISettings &settings, const core::i18n::ITextCatalog &text)
+                   IHomeLayout &layout, const core::i18n::ITextCatalog &text)
     : navigator_(navigator), app_(app), signin_(signin), games_(games), art_(art), shell_(shell), selection_(selection), friends_(friends, shell.pictures, text),
-      account_(signin, text), settings_(settings), desktop_(settings.Get(kLayoutKey) == "desktop"), text_(text) {
+      account_(signin, text), layout_(layout), text_(text) {
     friends_.open_profile = [this](const std::string &player) { OpenProfile(player); };
-    // INFINITY_HOME_LAYOUT (desktop, bigscreen), when set, wins without being kept (screenshots)
-    if (const char *forced = std::getenv("INFINITY_HOME_LAYOUT")) desktop_ = std::string_view(forced) == "desktop";
 }
 
 void HomePage::Frame(kit::Ui &ui) {
@@ -96,7 +93,7 @@ void HomePage::TopBar(kit::Ui &ui) {
     for (char &c : name)
         if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
     ui.Text(kit::Weight::ExtraBold, type.display, x, cy - type.display * kit::kLine / 2, pal.text, name);
-    const float links = Mode(ui, ui.W() - m, cy) - 36;
+    const float links = layout_.Switchable() ? Mode(ui, ui.W() - m, cy) - 36 : ui.W() - m;
     const std::string clock = ClockText();
     const float w = ui.TextWidth(kit::Weight::SemiBold, type.heading, clock);
     ui.Text(kit::Weight::SemiBold, type.heading, links - w, cy - type.heading * kit::kLine / 2, pal.text, clock);
@@ -123,12 +120,9 @@ float HomePage::Mode(kit::Ui &ui, float x1, float cy) {
     if (reply.focused) ui.FocusRing(r.x0 - 7, r.y0 - 7, r.x1 + 7, r.y1 + 7, d / 2 + 7, 0, ui.theme.m.ring);
     const uint32_t fill = lit ? pal.accent : pal.surface_alt;
     ui.Disc(x + d / 2, cy, d / 2, fill);
-    ui.Icon(desktop_ ? "gamepad" : "monitor", x + (d - 36) / 2, cy - 18, 36, lit ? cards::OnColour(fill) : pal.text, 2.2f);
-    if (lit) ui.ShowTip(Fill(text_, desktop_ ? "home.mode.bigscreen" : "home.mode.desktop"), r);
-    if (reply.activated) {
-        desktop_ = !desktop_;
-        settings_.Set(kLayoutKey, desktop_ ? "desktop" : "");
-    }
+    ui.Icon(layout_.Desktop() ? "gamepad" : "monitor", x + (d - 36) / 2, cy - 18, 36, lit ? cards::OnColour(fill) : pal.text, 2.2f);
+    if (lit) ui.ShowTip(Fill(text_, layout_.Desktop() ? "home.mode.bigscreen" : "home.mode.desktop"), r);
+    if (reply.activated) layout_.Switch();
     return x;
 }
 float HomePage::Device(kit::Ui &ui, float x1, float cy) {
@@ -315,21 +309,22 @@ void HomePage::Library(kit::Ui &ui, float top, float bottom) {
     ui.Text(kit::Weight::Regular, 36, m + 4, top - 70, ui.theme.pal.accent, Str(text_.Get("home.your_games")));
     const std::vector<Shelved> shelf = Shelf();
     ui.BeginGroup("home.library");
-    if (desktop_) Grid(ui, shelf, top, bottom);
-    else Row(ui, shelf, top);
+    if (layout_.Desktop()) Grid(ui, shelf, top, bottom);
+    else Row(ui, shelf, top, bottom);
     ui.EndGroup();
 }
 
-// Big screen: one row of tiles. The focused tile grows from its left edge and the others make room; the row slides so
+// Big screen: one row of tiles as tall as the room above the dock lets the focused one be. The focused tile grows from its left edge and the others make room; the row slides so
 // the focus keeps the second place (where the second tile stands when the row starts), but never past either end: at
 // the start the focus walks to the first tile, at the end to the last.
-void HomePage::Row(kit::Ui &ui, const std::vector<Shelved> &shelf, float top) {
+void HomePage::Row(kit::Ui &ui, const std::vector<Shelved> &shelf, float top, float bottom) {
     const float m = ui.theme.m.margin;
     int focus = -1;
     for (size_t i = 0; i < shelf.size(); ++i)
         if (ui.Focused(shelf[i].stop)) focus = static_cast<int>(i);
     if (focus >= 0) row_focus_ = focus;
-    const float tile = ui.theme.m.tile, gap = ui.theme.m.tile_gap, count = static_cast<float>(shelf.size());
+    const float tile = std::clamp((bottom - top - 16) / kGrow, 240.0f, 720.0f); // 16: the focus ring's room below
+    const float gap = ui.theme.m.tile_gap, count = static_cast<float>(shelf.size());
     const float row = count * tile + std::max(0.0f, count - 1) * gap + (kGrow - 1) * tile; // with one tile grown
     const float end = std::max(0.0f, row - (ui.W() - 2 * m));
     float x = m - ui.Follow("home.row", std::clamp(static_cast<float>(row_focus_ - 1) * (tile + gap), 0.0f, end));

@@ -20,6 +20,7 @@ add_executable(infinity_tests
     core/SystemTest.cpp
     core/TextCatalogTest.cpp
     app/CommandLineTest.cpp
+    app/HomeLayoutTest.cpp
     core/I18nTest.cpp
     ui/ExplorerTest.cpp
     ui/IconsTest.cpp

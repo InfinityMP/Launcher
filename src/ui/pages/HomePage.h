@@ -3,7 +3,7 @@
 #include "core/i18n/TextCatalog.h"
 #include "core/games/GameService.h"
 #include "core/identity/SignIn.h"
-#include "core/settings/Settings.h"
+#include "ui/nav/HomeLayout.h"
 #include "ui/pages/AccountMenu.h"
 #include "ui/pages/FriendsPanel.h"
 #include "ui/pages/GamePages.h"
@@ -21,7 +21,7 @@ class HomePage final : public IPage {
 
     HomePage(INavigator &navigator, IAppControl &app, core::identity::ISignIn &signin, core::games::IGameService &games,
              IGameArt &art, ShellServices shell, GameSelection &selection, core::identity::IFriends &friends,
-             core::settings::ISettings &settings, const core::i18n::ITextCatalog &text);
+             IHomeLayout &layout, const core::i18n::ITextCatalog &text);
 
     std::string_view Id() const override { return kId; }
     void OnEnter() override { games_.Refresh(); }
@@ -37,12 +37,11 @@ class HomePage final : public IPage {
         float progress = -1;
         bool ready = false, alert = false;
     };
-    static constexpr std::string_view kLayoutKey = "home_layout"; // "desktop", or empty: big screen
 
     std::vector<Shelved> Shelf();
     void Open(const Shelved &s);
     void Library(kit::Ui &ui, float top, float bottom);
-    void Row(kit::Ui &ui, const std::vector<Shelved> &shelf, float top);
+    void Row(kit::Ui &ui, const std::vector<Shelved> &shelf, float top, float bottom);
     void Grid(kit::Ui &ui, const std::vector<Shelved> &shelf, float top, float bottom);
     void Dock(kit::Ui &ui, float y);
     void Account(kit::Ui &ui, float x1, float cy);
@@ -65,8 +64,7 @@ class HomePage final : public IPage {
     bool show_friends_ = false; // the sidebar, opened from its hint (Y)
     uint64_t seen_setup_ = 0;
     int row_focus_ = 0; // the game the row last had the focus on: where it stays while the focus is elsewhere
-    core::settings::ISettings &settings_;
-    bool desktop_ = false;
+    IHomeLayout &layout_;
     const core::i18n::ITextCatalog &text_;
 };
 

@@ -136,7 +136,7 @@ endif()
 infinity_warnings(infinity_ui)
 
 # The parts of the app the tests reach (command line).
-add_library(infinity_app_logic STATIC app/CommandLine.cpp app/EmbeddedData.cpp)
+add_library(infinity_app_logic STATIC app/CommandLine.cpp app/EmbeddedData.cpp app/HomeLayout.cpp)
 target_include_directories(infinity_app_logic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(infinity_app_logic PUBLIC infinity_core)
 # #embed: a change to the data builds the file that embeds it again
