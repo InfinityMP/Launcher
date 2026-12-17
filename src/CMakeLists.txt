@@ -107,7 +107,7 @@ add_library(infinity_ui STATIC
     ui/pages/GameSettingsPage.cpp
     ui/pages/GetModsView.cpp
     ui/pages/HomePage.cpp
-    ui/pages/ModsPage.cpp
+    ui/pages/ModsView.cpp
     ui/pages/ProfilePage.cpp
     ui/pages/SignInPage.cpp)
 target_include_directories(infinity_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

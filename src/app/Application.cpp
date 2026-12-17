@@ -20,7 +20,6 @@
 #include "ui/pages/GameSettingsPage.h"
 #include "ui/pages/HomePage.h"
 #include "ui/pages/LauncherSettingsPage.h"
-#include "ui/pages/ModsPage.h"
 #include "ui/pages/PrivacyPage.h"
 #include "ui/pages/ProfilePage.h"
 #include "ui/pages/SignInPage.h"
@@ -102,14 +101,13 @@ void Application::RegisterPages() {
     pages_.Register(std::string(ui::AddGamePage::kId),
                     [this] { return std::make_unique<ui::AddGamePage>(stack_, *this, *games_, *art_, selection_, Text()); });
     pages_.Register(std::string(ui::GamePage::kId),
-                    [this] { return std::make_unique<ui::GamePage>(stack_, *this, *games_, *art_, selection_, *servers_, *server_choice_, *community_, *recomp_releases_, *pictures_, Text()); });
+                    [this] { return std::make_unique<ui::GamePage>(stack_, *this, *games_, *art_, selection_, *servers_, *server_choice_, *community_, *recomp_releases_, *pictures_,
+                                                composition_->Mods(), *mod_source_, Text());
+    });
     pages_.Register(std::string(ui::GameSettingsPage::kId),
                     [this] { return std::make_unique<ui::GameSettingsPage>(*games_, selection_, Text()); });
     pages_.Register(std::string(ui::GameFoldersPage::kId),
                     [this] { return std::make_unique<ui::GameFoldersPage>(*this, *games_, selection_, Text()); });
-    pages_.Register(std::string(ui::ModsPage::kId), [this] {
-        return std::make_unique<ui::ModsPage>(*this, *games_, composition_->Mods(), *mod_source_, *pictures_, selection_, Text());
-    });
     pages_.Register(std::string(ui::LauncherSettingsPage::kId),
                     [this] { return std::make_unique<ui::LauncherSettingsPage>(*localization_, *size_, *appearance_, *endpoints_, *updates_, *this, Text()); });
     pages_.Register(std::string(ui::ProfilePage::kId),

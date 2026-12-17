@@ -1,5 +1,6 @@
 {
-  "group_icons": { "Display": "monitor", "Graphics": "eye" },
+  "group_icons": { "Display": "monitor", "Graphics": "eye", "Gameplay": "play", "Audio": "volume", "Controls": "gamepad",
+                   "Advanced": "settings" },
   "id": "dread",
   "name": "Metroid Dread",
   "short_name": "Dread",

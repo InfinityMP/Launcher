@@ -118,6 +118,7 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
     p.server_game = Str(root, "server_game");
     p.tile_seed = Str(root, "tile_seed");
     p.group_icons = Map(root, "group_icons");
+    p.text_keys = Strings(root, "text_keys");
     p.server_file = Str(root, "server_file");
     if (const std::string accent = Str(root, "accent"); accent.size() == 7 && accent[0] == '#') {
         char *end = nullptr;

@@ -146,6 +146,8 @@ struct InfinityProfile {
     std::string server_game;                 // the network's id for it ("mkwmp")
     std::string tile_seed;                   // the tile's gradient ("#0".."#7")
     std::map<std::string, std::string> group_icons; // the settings' categories' icons, by group id
+    // Keys the recomp reads as text though their values look like numbers ("1.5"): a TOML config writes them quoted.
+    std::vector<std::string> text_keys;
     // A recomp whose online is its own (no mod): the file where it keeps the server chosen, its endpoint as a JSON
     // string ("{data}/infinity-server.json", MK8-online's), written before each start with the launcher's choice.
     std::string server_file;

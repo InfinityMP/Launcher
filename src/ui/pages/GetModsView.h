@@ -13,7 +13,7 @@
 
 namespace infinity::ui {
 
-// The Mods page's Get mods pane (after mkw-recomp's Get Mods page): a mod site's mods for the game (GameBanana),
+// The Mods tab's Get mods part (after mkw-recomp's Get Mods page): a mod site's mods for the game (GameBanana),
 // searched with the on-screen keyboard or listed in an order, as cards with their picture, author, likes and views, a
 // page of them at a time. A card opens the mod's page in a drawer: its pictures, details, description and files; a file
 // the site's scan passed, in a format the game's installer takes, is downloaded, checked and installed from there.
@@ -25,8 +25,10 @@ class GetModsView {
 
     // The game shown (its id on the site): another one starts from its first page, its mod's page closed.
     void Show(int game, const std::string &game_name);
-    // The pane, and the mod's page over it. busy: nothing may be installed now.
-    void Frame(kit::Ui &ui, const core::mods::GameMods &game, const kit::Rect &pane, bool busy, std::vector<kit::Hint> &hints);
+    // The search and the cards, in the page that scrolls at (x0, y): their height.
+    float Flow(kit::Ui &ui, float x0, float y, float x1);
+    // The mod's page over the page, and the questions it asks. busy: nothing may be installed now.
+    void Overlays(kit::Ui &ui, const core::mods::GameMods &game, bool busy, std::vector<kit::Hint> &hints);
     // Back closes the mod's page: true when there was one.
     bool Back();
     bool DrawerOpen() const { return open_.has_value(); }
@@ -50,6 +52,7 @@ class GetModsView {
     std::string search_;
     int sort_ = 0;
     bool mature_ = false;                     // mature mods' pictures shown
+    bool any_mature_ = false;                 // a card shown is a mature mod's
     std::optional<core::mods::ModCard> open_; // the mod whose page is open
     core::mods::ModDetail asked_mod_;         // the install the question is about
     core::mods::ModFile asked_file_;

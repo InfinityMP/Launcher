@@ -1,6 +1,7 @@
 {
   "server_file": "{data}/infinity-server.json",
-  "group_icons": { "Display": "monitor", "Graphics": "eye", "Sound": "volume", "Controls": "gamepad" },
+  "group_icons": { "Video": "monitor", "Audio": "volume", "Controls and language": "gamepad", "Experimental": "flag",
+                   "Display": "monitor", "Graphics": "eye", "Sound": "volume", "Controls": "gamepad" },
   "id": "mk8",
   "name": "Mario Kart 8 Deluxe",
   "short_name": "MK8DX",

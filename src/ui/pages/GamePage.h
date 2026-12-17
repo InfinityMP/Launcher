@@ -15,17 +15,18 @@
 #include "ui/nav/Pictures.h"
 #include "ui/pages/GameCommunityView.h"
 #include "ui/pages/GamePages.h"
+#include "ui/pages/ModsView.h"
 
 namespace infinity::ui {
 
 // One game, as a game client shows it: its picture across the page with its logo, a bar with the one thing to do next
 // in the game's colour (Play, Set up, Update, Stop; the setup's progress beside it while it runs), what is known of it
-// and its other actions; then tabs: the live lobbies, the leaderboard, the servers and its installation (what it takes
-// to play, where its files are). LB / RB move between the tabs.
+// and its other actions; then tabs: the live lobbies, the leaderboard, its mods, the servers and its installation (what
+// it takes to play, where its files are). LB / RB move between the tabs.
 class GamePage final : public IPage {
   public:
     static constexpr std::string_view kId = "game";
-    enum class Tab { Lobbies, Board, Servers, Install };
+    enum class Tab { Lobbies, Board, Mods, Servers, Install };
     struct TabDef {
         Tab tab;
         const char *key, *icon, *label;
@@ -33,11 +34,13 @@ class GamePage final : public IPage {
 
     GamePage(INavigator &navigator, IAppControl &app, core::games::IGameService &games, IGameArt &art, GameSelection &selection,
              core::online::IServerDirectory &servers, core::online::IServerChoice &server_choice, core::online::IGameCommunity &community,
-             core::update::ILatestReleases &releases, IRemotePictures &pictures, const core::i18n::ITextCatalog &text);
+             core::update::ILatestReleases &releases, IRemotePictures &pictures, core::mods::IModManager &mods, core::mods::IModSource &mod_source,
+             const core::i18n::ITextCatalog &text);
 
     std::string_view Id() const override { return kId; }
     void OnEnter() override;
     void Frame(kit::Ui &ui) override;
+    bool OnBack() override;
 
   private:
     void Hero(kit::Ui &ui, const core::games::LibraryGame &g, const core::online::CommunitySnapshot &c, uint32_t accent, float top, float bottom);
@@ -79,7 +82,9 @@ class GamePage final : public IPage {
     std::string versions_wanted_;                      // the game whose releases the player asked to see (shown once known)
     std::vector<core::update::Release> versions_;      // the releases the versions' list shows
     GameCommunityView view_;
+    ModsView mods_;
     Tab tab_ = Tab::Install;
+    std::optional<Tab> drawn_tab_;          // the tab drawn last (none: the game was opened or changed since)
     bool pick_tab_ = true; // a game was opened: its first tab, or its installation while it is not ready
     std::string scope_;                     // the leaderboard shown (a ranked game's mode; "" its first)
     std::string shown_game_;                // the game the tab and the board are for

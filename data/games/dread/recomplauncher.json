@@ -58,13 +58,18 @@
   },
   "groups": [
     { "id": "Display" },
-    { "id": "Graphics" }
+    { "id": "Graphics" },
+    { "id": "Gameplay" },
+    { "id": "Audio" },
+    { "id": "Controls" },
+    { "id": "Advanced", "advanced": true }
   ],
   "settings": [
     {
       "id": "fullscreen",
       "group": "Display",
       "label": "Window mode",
+      "help": "F11 or Alt+Enter also switches it in the game.",
       "choices": [
         { "label": "Fullscreen", "set": { "Display/fullscreen": "1" } },
         { "label": "Window", "set": { "Display/fullscreen": "0" } }
@@ -72,49 +77,290 @@
       "defaults": { "Display/fullscreen": "1" }
     },
     {
+      "id": "docked",
+      "group": "Display",
+      "label": "Docked (TV) mode",
+      "help": "Docked: the game renders 1600x900. Handheld: 1280x720. Restart to apply.",
+      "choices": [
+        { "label": "Off", "set": { "Display/docked": "0" } },
+        { "label": "On", "set": { "Display/docked": "1" } }
+      ],
+      "defaults": { "Display/docked": "1" }
+    },
+    {
       "id": "aspect",
       "group": "Display",
       "label": "Picture shape",
-      "help": "16:10 suits the Steam Deck. 21:9 is experimental.",
+      "help": "21:9 and 32:9 show more to the sides; 16:10 suits the Steam Deck. They need Docked mode and may cut off a little in some menus. Restart to apply.",
       "choices": [
         { "label": "16:9", "set": { "Display/aspect": "16:9" } },
-        { "label": "16:10", "set": { "Display/aspect": "16:10" } },
-        { "label": "21:9", "set": { "Display/aspect": "21:9" } }
+        { "label": "21:9 ultrawide", "set": { "Display/aspect": "21:9" } },
+        { "label": "32:9 super-ultrawide", "set": { "Display/aspect": "32:9" } },
+        { "label": "16:10", "set": { "Display/aspect": "16:10" } }
       ],
       "defaults": { "Display/aspect": "16:9" }
+    },
+    {
+      "id": "videos_16x9",
+      "group": "Display",
+      "label": "Story videos at 16:9",
+      "help": "With a 21:9, 32:9 or 16:10 picture the story videos keep their 16:9 shape, with black bars. Off: they fill the screen and lose their edges.",
+      "choices": [
+        { "label": "Off", "set": { "Display/videos_16x9": "0" } },
+        { "label": "On", "set": { "Display/videos_16x9": "1" } }
+      ],
+      "defaults": { "Display/videos_16x9": "1" }
+    },
+    {
+      "id": "resolution",
+      "group": "Display",
+      "label": "Internal resolution",
+      "help": "The game's 3D resolution: 1 is 1600x900 docked, 1.2 is 1080p, 1.6 is 1440p, 2.4 is 4K. Above your screen's size it is averaged down.",
+      "slider": { "key": "Graphics/resolution", "min": 0.25, "max": 9.6, "step": 0.05, "format": "%g" },
+      "defaults": { "Graphics/resolution": "1" }
+    },
+    {
+      "id": "dynamic_resolution",
+      "group": "Display",
+      "label": "Dynamic resolution",
+      "help": "Lowers the resolution when the graphics card can't keep up.",
+      "choices": [
+        { "label": "Off", "set": { "Graphics/dynamic_resolution": "0" } },
+        { "label": "On", "set": { "Graphics/dynamic_resolution": "1" } }
+      ],
+      "defaults": { "Graphics/dynamic_resolution": "0" }
+    },
+    {
+      "id": "dynamic_resolution_min",
+      "group": "Display",
+      "label": "Lowest dynamic resolution",
+      "slider": { "key": "Graphics/dynamic_resolution_min", "min": 0.25, "max": 1, "step": 0.05, "format": "%g" },
+      "defaults": { "Graphics/dynamic_resolution_min": "0.6" },
+      "when": { "Graphics/dynamic_resolution": "1" }
+    },
+    {
+      "id": "game_dynamic_resolution",
+      "group": "Display",
+      "label": "Game's own dynamic resolution",
+      "help": "Lets the game lower its own resolution, as on the console.",
+      "choices": [
+        { "label": "Off", "set": { "Graphics/game_dynamic_resolution": "0" } },
+        { "label": "On", "set": { "Graphics/game_dynamic_resolution": "1" } }
+      ],
+      "defaults": { "Graphics/game_dynamic_resolution": "0" }
+    },
+    {
+      "id": "language",
+      "group": "Display",
+      "label": "Language",
+      "help": "Restart to apply. The Portuguese fan translation must be added from the game's own Play screen first; without it the game shows English.",
+      "choices": [
+        { "label": "Japanese", "set": { "Display/language": "0" } },
+        { "label": "English (US)", "set": { "Display/language": "1" } },
+        { "label": "French", "set": { "Display/language": "2" } },
+        { "label": "German", "set": { "Display/language": "3" } },
+        { "label": "Italian", "set": { "Display/language": "4" } },
+        { "label": "Spanish", "set": { "Display/language": "5" } },
+        { "label": "Chinese", "set": { "Display/language": "6" } },
+        { "label": "Korean", "set": { "Display/language": "7" } },
+        { "label": "Dutch", "set": { "Display/language": "8" } },
+        { "label": "Portuguese (Brazil): fan translation", "set": { "Display/language": "9" } },
+        { "label": "Russian", "set": { "Display/language": "10" } },
+        { "label": "Taiwanese", "set": { "Display/language": "11" } },
+        { "label": "English (UK)", "set": { "Display/language": "12" } },
+        { "label": "French (Canada)", "set": { "Display/language": "13" } },
+        { "label": "Spanish (Latin America)", "set": { "Display/language": "14" } }
+      ],
+      "defaults": { "Display/language": "1" }
     },
     {
       "id": "renderer",
       "group": "Graphics",
       "label": "Renderer",
-      "help": "Native Vulkan is smoothest at high frame rates on recent cards; OpenGL is best on older ones. Restart to apply.",
+      "help": "Native Vulkan is smoothest at high frame rates; OpenGL is best on older graphics cards. Vulkan output: OpenGL draws, Vulkan presents. On AMD cards the game starts Native Vulkan unless OpenGL is picked in its own menu. Restart to apply.",
       "choices": [
         { "label": "OpenGL", "set": { "Graphics/renderer": "opengl" } },
+        { "label": "Vulkan output (Windows)", "set": { "Graphics/renderer": "vulkan" } },
         { "label": "Native Vulkan", "set": { "Graphics/renderer": "vulkan_native" } }
       ],
       "defaults": { "Graphics/renderer": "opengl" }
     },
     {
-      "id": "resolution",
+      "id": "hdr",
       "group": "Graphics",
-      "label": "Internal resolution",
-      "help": "What the game draws at. 1x is the Switch's docked 1600x900.",
+      "label": "HDR output (experimental)",
+      "help": "Native Vulkan only, with Use HDR on in Windows display settings. Restart to apply.",
       "choices": [
-        { "label": "1x (900p)", "set": { "Graphics/resolution": "1" } },
-        { "label": "1.2x (1080p)", "set": { "Graphics/resolution": "1.2" } },
-        { "label": "1.6x (1440p)", "set": { "Graphics/resolution": "1.6" } },
-        { "label": "2x", "set": { "Graphics/resolution": "2" } },
-        { "label": "2.4x (4K)", "set": { "Graphics/resolution": "2.4" } },
-        { "label": "3x", "set": { "Graphics/resolution": "3" } }
+        { "label": "Off", "set": { "Graphics/hdr": "0" } },
+        { "label": "On", "set": { "Graphics/hdr": "1" } }
       ],
-      "defaults": { "Graphics/resolution": "1" }
+      "defaults": { "Graphics/hdr": "0" }
+    },
+    {
+      "id": "hdr_paper_white",
+      "group": "Graphics",
+      "label": "HDR paper white (nits)",
+      "help": "How bright normal white is in HDR. Restart to apply.",
+      "slider": { "key": "Graphics/hdr_paper_white", "min": 80, "max": 500, "step": 10, "format": "%d" },
+      "defaults": { "Graphics/hdr_paper_white": "200" },
+      "when": { "Graphics/hdr": "1" }
+    },
+    {
+      "id": "taa",
+      "group": "Graphics",
+      "label": "Temporal anti-aliasing (TAA)",
+      "help": "Smooths edges and shimmer using the previous frames. OpenGL and Native Vulkan; not used while DLAA runs. Restart to apply.",
+      "choices": [
+        { "label": "Off", "set": { "Graphics/taa": "0" } },
+        { "label": "On", "set": { "Graphics/taa": "1" } }
+      ],
+      "defaults": { "Graphics/taa": "0" }
+    },
+    {
+      "id": "antialiasing",
+      "group": "Graphics",
+      "label": "Anti-aliasing (FXAA)",
+      "help": "Smooths jagged edges on the final picture. Not needed above 1x resolution.",
+      "choices": [
+        { "label": "Off", "set": { "Graphics/antialiasing": "0" } },
+        { "label": "On", "set": { "Graphics/antialiasing": "1" } }
+      ],
+      "defaults": { "Graphics/antialiasing": "0" }
+    },
+    {
+      "id": "dlss",
+      "group": "Graphics",
+      "label": "NVIDIA DLAA anti-aliasing",
+      "help": "Cleaner edges than TAA on NVIDIA RTX cards, with OpenGL or Native Vulkan. Needs NVIDIA's DLSS, which the game's own Play screen downloads (Graphics > GET). Restart to apply.",
+      "choices": [
+        { "label": "Off", "set": { "Graphics/dlss": "0" } },
+        { "label": "On", "set": { "Graphics/dlss": "1" } }
+      ],
+      "defaults": { "Graphics/dlss": "0" }
+    },
+    {
+      "id": "sharpening",
+      "group": "Graphics",
+      "label": "Sharpening",
+      "help": "Sharpens the final picture. Helps most at 1x resolution.",
+      "choices": [
+        { "label": "Off", "set": { "Graphics/sharpening": "0" } },
+        { "label": "Low", "set": { "Graphics/sharpening": "25" } },
+        { "label": "Medium", "set": { "Graphics/sharpening": "50" } },
+        { "label": "High", "set": { "Graphics/sharpening": "75" } },
+        { "label": "Maximum", "set": { "Graphics/sharpening": "100" } }
+      ],
+      "defaults": { "Graphics/sharpening": "0" }
+    },
+    {
+      "id": "shadows",
+      "group": "Graphics",
+      "label": "Shadows",
+      "choices": [
+        { "label": "Off", "set": { "Graphics/shadows": "0" } },
+        { "label": "On", "set": { "Graphics/shadows": "1" } }
+      ],
+      "defaults": { "Graphics/shadows": "1" }
+    },
+    {
+      "id": "shadow_resolution",
+      "group": "Graphics",
+      "label": "Shadow resolution",
+      "help": "Sharper shadow edges, on top of the resolution scale; 4x needs a strong graphics card. Restart to apply.",
+      "choices": [
+        { "label": "Game", "set": { "Graphics/shadow_resolution": "1" } },
+        { "label": "2x", "set": { "Graphics/shadow_resolution": "2" } },
+        { "label": "4x", "set": { "Graphics/shadow_resolution": "4" } }
+      ],
+      "defaults": { "Graphics/shadow_resolution": "1" }
+    },
+    {
+      "id": "ambient_occlusion",
+      "group": "Graphics",
+      "label": "Ambient occlusion (XeGTAO)",
+      "help": "Soft shadows in corners, creases and where things touch. OpenGL, and Native Vulkan after a restart.",
+      "choices": [
+        { "label": "Off", "set": { "Graphics/ambient_occlusion": "0" } },
+        { "label": "Low", "set": { "Graphics/ambient_occlusion": "40" } },
+        { "label": "Medium", "set": { "Graphics/ambient_occlusion": "70" } },
+        { "label": "High", "set": { "Graphics/ambient_occlusion": "100" } }
+      ],
+      "defaults": { "Graphics/ambient_occlusion": "0" }
+    },
+    {
+      "id": "bloom_quality",
+      "group": "Graphics",
+      "label": "Bloom and lens flares",
+      "help": "Smooth keeps the game's glow without blocky steps at 2x resolution and above. Off removes the glow. Restart to apply.",
+      "choices": [
+        { "label": "Game", "set": { "Graphics/bloom_quality": "0" } },
+        { "label": "Smooth", "set": { "Graphics/bloom_quality": "1" } },
+        { "label": "Off", "set": { "Graphics/bloom_quality": "2" } }
+      ],
+      "defaults": { "Graphics/bloom_quality": "0" }
+    },
+    {
+      "id": "anisotropy",
+      "group": "Graphics",
+      "label": "Anisotropic filtering",
+      "help": "Sharper floors and walls seen at an angle. Restart to apply.",
+      "choices": [
+        { "label": "Game default", "set": { "Graphics/anisotropy": "0" } },
+        { "label": "2x", "set": { "Graphics/anisotropy": "2" } },
+        { "label": "4x", "set": { "Graphics/anisotropy": "4" } },
+        { "label": "8x", "set": { "Graphics/anisotropy": "8" } },
+        { "label": "16x", "set": { "Graphics/anisotropy": "16" } }
+      ],
+      "defaults": { "Graphics/anisotropy": "0" }
+    },
+    {
+      "id": "colour_filter",
+      "group": "Graphics",
+      "label": "Colour filter",
+      "help": "Shifts the colours your eyes confuse toward ones they tell apart. The game's picture only: menus stay as they are.",
+      "choices": [
+        { "label": "Off", "set": { "Graphics/colour_filter": "off" } },
+        { "label": "Protanopia (red-blind)", "set": { "Graphics/colour_filter": "protanopia" } },
+        { "label": "Deuteranopia (green-blind)", "set": { "Graphics/colour_filter": "deuteranopia" } },
+        { "label": "Tritanopia (blue-blind)", "set": { "Graphics/colour_filter": "tritanopia" } }
+      ],
+      "defaults": { "Graphics/colour_filter": "off" }
+    },
+    {
+      "id": "brightness",
+      "group": "Graphics",
+      "label": "Brightness",
+      "help": "100 is the game as drawn. Higher lifts dark areas; black and white stay as they are.",
+      "slider": { "key": "Graphics/brightness", "min": 50, "max": 150, "step": 5, "format": "%d" },
+      "defaults": { "Graphics/brightness": "100" }
+    },
+    {
+      "id": "contrast",
+      "group": "Graphics",
+      "label": "Contrast",
+      "help": "100 is the game as drawn.",
+      "slider": { "key": "Graphics/contrast", "min": 50, "max": 150, "step": 5, "format": "%d" },
+      "defaults": { "Graphics/contrast": "100" }
+    },
+    {
+      "id": "flash_damping",
+      "group": "Graphics",
+      "label": "Flash damping",
+      "help": "Limits full-screen flashes and sudden bright scenes: the picture brightens gradually.",
+      "choices": [
+        { "label": "Off", "set": { "Graphics/flash_damping": "0" } },
+        { "label": "On", "set": { "Graphics/flash_damping": "1" } }
+      ],
+      "defaults": { "Graphics/flash_damping": "0" }
     },
     {
       "id": "fps_limit",
-      "group": "Graphics",
+      "group": "Gameplay",
       "label": "Frame rate",
-      "help": "The game keeps its speed at any rate; long slow-motion moments run at 60.",
+      "help": "The game keeps its speed at any rate your PC holds steadily; slow-motion moments run at 60. 40 looks even only on a 40 or 120 Hz screen.",
       "choices": [
+        { "label": "30 FPS (saves battery)", "set": { "Performance/fps_limit": "30" } },
+        { "label": "40 FPS (saves battery)", "set": { "Performance/fps_limit": "40" } },
         { "label": "60 FPS (console)", "set": { "Performance/fps_limit": "1" } },
         { "label": "90 FPS", "set": { "Performance/fps_limit": "90" } },
         { "label": "120 FPS", "set": { "Performance/fps_limit": "120" } },
@@ -125,28 +371,566 @@
       "defaults": { "Performance/fps_limit": "1" }
     },
     {
-      "id": "taa",
-      "group": "Graphics",
-      "label": "Temporal anti-aliasing",
-      "help": "Smooths edges and shimmer. Restart to apply.",
+      "id": "forced_vsync",
+      "group": "Gameplay",
+      "label": "Force VSync",
+      "help": "Can lower the frame rate a lot on slow PCs.",
       "choices": [
-        { "label": "Off", "set": { "Graphics/taa": "0" } },
-        { "label": "On", "set": { "Graphics/taa": "1" } }
+        { "label": "Off", "set": { "Performance/forced_vsync": "0" } },
+        { "label": "On", "set": { "Performance/forced_vsync": "1" } }
       ],
-      "defaults": { "Graphics/taa": "0" }
+      "defaults": { "Performance/forced_vsync": "0" }
     },
     {
-      "id": "ambient_occlusion",
-      "group": "Graphics",
-      "label": "Ambient occlusion",
-      "help": "Soft contact shadows (XeGTAO).",
+      "id": "show_fps",
+      "group": "Gameplay",
+      "label": "FPS counter",
+      "help": "Frames per second that reach the screen, in the top-left corner.",
       "choices": [
-        { "label": "Off", "set": { "Graphics/ambient_occlusion": "0" } },
-        { "label": "Low", "set": { "Graphics/ambient_occlusion": "40" } },
-        { "label": "Medium", "set": { "Graphics/ambient_occlusion": "70" } },
-        { "label": "High", "set": { "Graphics/ambient_occlusion": "100" } }
+        { "label": "Off", "set": { "Graphics/show_fps": "0" } },
+        { "label": "On", "set": { "Graphics/show_fps": "1" } }
       ],
-      "defaults": { "Graphics/ambient_occlusion": "0" }
+      "defaults": { "Graphics/show_fps": "0" }
+    },
+    {
+      "id": "cutscenes_60fps",
+      "group": "Gameplay",
+      "label": "Cutscenes at the frame-rate limit",
+      "help": "theboy181's 60 FPS patch: cinematics show a new picture every frame. Off: the game's own 30 FPS.",
+      "choices": [
+        { "label": "Off", "set": { "Launcher/cutscenes_60fps": "0" } },
+        { "label": "On", "set": { "Launcher/cutscenes_60fps": "1" } }
+      ],
+      "defaults": { "Launcher/cutscenes_60fps": "1" }
+    },
+    {
+      "id": "loading_60fps",
+      "group": "Gameplay",
+      "label": "60 FPS elevators and loading screens",
+      "help": "The game draws them at 30.",
+      "choices": [
+        { "label": "Off", "set": { "Launcher/loading_60fps": "0" } },
+        { "label": "On", "set": { "Launcher/loading_60fps": "1" } }
+      ],
+      "defaults": { "Launcher/loading_60fps": "1" }
+    },
+    {
+      "id": "skip_cutscenes",
+      "group": "Gameplay",
+      "label": "Skip any cutscene",
+      "help": "Hold -: hold - to skip a cutscene, even the first time. By themselves: every skippable cutscene, and a new game's story pages, skip without a button.",
+      "choices": [
+        { "label": "Off", "set": { "Graphics/skip_cutscenes": "0" } },
+        { "label": "Hold -", "set": { "Graphics/skip_cutscenes": "1" } },
+        { "label": "By themselves", "set": { "Graphics/skip_cutscenes": "2" } }
+      ],
+      "defaults": { "Graphics/skip_cutscenes": "0" }
+    },
+    {
+      "id": "fast_loading",
+      "group": "Gameplay",
+      "label": "Fast loading",
+      "help": "Shortens the game's fixed 60 ms pauses during loads (about 1 s faster first load).",
+      "choices": [
+        { "label": "Off", "set": { "Performance/fast_loading": "0" } },
+        { "label": "On", "set": { "Performance/fast_loading": "1" } }
+      ],
+      "defaults": { "Performance/fast_loading": "0" }
+    },
+    {
+      "id": "fast_forward",
+      "group": "Gameplay",
+      "label": "Fast-forward toggle (Tab or L3+R3)",
+      "help": "For elevator and train rides. Turn it off again before playing.",
+      "choices": [
+        { "label": "Off", "set": { "Performance/fast_forward": "0" } },
+        { "label": "On", "set": { "Performance/fast_forward": "1" } }
+      ],
+      "defaults": { "Performance/fast_forward": "0" }
+    },
+    {
+      "id": "fast_forward_speed",
+      "group": "Gameplay",
+      "label": "Fast-forward speed",
+      "help": "Times the normal speed.",
+      "slider": { "key": "Performance/fast_forward_speed", "min": 2, "max": 8, "step": 1, "format": "%d" },
+      "defaults": { "Performance/fast_forward_speed": "3" },
+      "when": { "Performance/fast_forward": "1" }
+    },
+    {
+      "id": "volume",
+      "group": "Audio",
+      "label": "Master volume",
+      "help": "Percent. Above 100 boosts the whole mix.",
+      "slider": { "key": "Audio/volume", "min": 0, "max": 200, "step": 5, "format": "%d" },
+      "defaults": { "Audio/volume": "100" }
+    },
+    {
+      "id": "audio_channels",
+      "group": "Audio",
+      "label": "Speakers",
+      "help": "Mono: both sides play the whole mix. 5.1: the game's own surround mix to 5.1 speakers. Restart to apply.",
+      "choices": [
+        { "label": "Stereo", "set": { "Performance/audio_channels": "stereo" } },
+        { "label": "Mono", "set": { "Performance/audio_channels": "mono" } },
+        { "label": "5.1 surround", "set": { "Performance/audio_channels": "5.1" } }
+      ],
+      "defaults": { "Performance/audio_channels": "stereo" }
+    },
+    {
+      "id": "audio_surround_downmix",
+      "group": "Audio",
+      "label": "Mix all six surround channels into stereo",
+      "help": "Experimental.",
+      "choices": [
+        { "label": "Off", "set": { "Performance/audio_surround_downmix": "0" } },
+        { "label": "On", "set": { "Performance/audio_surround_downmix": "1" } }
+      ],
+      "defaults": { "Performance/audio_surround_downmix": "0" }
+    },
+    {
+      "id": "music_volume",
+      "group": "Audio",
+      "label": "Music",
+      "help": "Area, boss and title music and cutscene scores. 0: no music; effects, ambience and voices keep their level.",
+      "slider": { "key": "Audio/music_volume", "min": 0, "max": 100, "step": 5, "format": "%d" },
+      "defaults": { "Audio/music_volume": "100" }
+    },
+    {
+      "id": "fanfare_volume",
+      "group": "Audio",
+      "label": "Fanfares",
+      "help": "The short jingles when you find an item or an upgrade.",
+      "slider": { "key": "Audio/fanfare_volume", "min": 0, "max": 100, "step": 5, "format": "%d" },
+      "defaults": { "Audio/fanfare_volume": "100" }
+    },
+    {
+      "id": "ambience_volume",
+      "group": "Audio",
+      "label": "Ambience",
+      "help": "Room sounds: wind, machines, water, creatures in the background.",
+      "slider": { "key": "Audio/ambience_volume", "min": 0, "max": 100, "step": 5, "format": "%d" },
+      "defaults": { "Audio/ambience_volume": "100" }
+    },
+    {
+      "id": "effects_volume",
+      "group": "Audio",
+      "label": "Effects and voices",
+      "help": "Everything else: Samus, weapons, enemies, voices and menu sounds.",
+      "slider": { "key": "Audio/effects_volume", "min": 0, "max": 100, "step": 5, "format": "%d" },
+      "defaults": { "Audio/effects_volume": "100" }
+    },
+    {
+      "id": "controller_api",
+      "group": "Controls",
+      "label": "Controller support",
+      "help": "Automatic: SDL2 (Switch Pro, Joy-Con, DualShock 4, DualSense, 8BitDo, Xbox) when SDL2.dll is next to the game, else XInput. Windows. Restart to apply.",
+      "choices": [
+        { "label": "Automatic", "set": { "Input/controller_api": "auto" } },
+        { "label": "SDL2", "set": { "Input/controller_api": "sdl" } },
+        { "label": "XInput", "set": { "Input/controller_api": "xinput" } }
+      ],
+      "defaults": { "Input/controller_api": "auto" }
+    },
+    {
+      "id": "controller_index",
+      "group": "Controls",
+      "label": "Player 1 controller",
+      "help": "0: any connected controller. 1 and up: that controller, in the order they were connected.",
+      "slider": { "key": "Input/controller_index", "min": 0, "max": 8, "step": 1, "format": "%d" },
+      "defaults": { "Input/controller_index": "0" }
+    },
+    {
+      "id": "button_icons",
+      "group": "Controls",
+      "label": "Button icons",
+      "help": "Automatic: from the controller connected when the game starts. Xbox and PlayStation icons need the icon packs the game's own Play screen downloads, or Draw the button icons live. Restart to apply.",
+      "choices": [
+        { "label": "Automatic", "set": { "Input/button_icons": "auto" } },
+        { "label": "Switch (original)", "set": { "Input/button_icons": "switch" } },
+        { "label": "Xbox", "set": { "Input/button_icons": "xbox" } },
+        { "label": "PlayStation 4", "set": { "Input/button_icons": "ps4" } },
+        { "label": "PlayStation 5", "set": { "Input/button_icons": "ps5" } }
+      ],
+      "defaults": { "Input/button_icons": "auto" }
+    },
+    {
+      "id": "live_button_icons",
+      "group": "Controls",
+      "label": "Draw the button icons live",
+      "help": "The game redraws its button icons as you play, with no icon pack, following the controller in use.",
+      "choices": [
+        { "label": "Off", "set": { "Input/live_button_icons": "0" } },
+        { "label": "On", "set": { "Input/live_button_icons": "1" } }
+      ],
+      "defaults": { "Input/live_button_icons": "0" }
+    },
+    {
+      "id": "keyboard_icons",
+      "group": "Controls",
+      "label": "Show keyboard keys in prompts",
+      "help": "While you play with the keyboard or mouse, prompts show your keys instead of controller buttons.",
+      "choices": [
+        { "label": "Off", "set": { "Input/keyboard_icons": "0" } },
+        { "label": "On", "set": { "Input/keyboard_icons": "1" } }
+      ],
+      "defaults": { "Input/keyboard_icons": "1" }
+    },
+    {
+      "id": "stick_deadzone",
+      "group": "Controls",
+      "label": "Stick dead zone",
+      "help": "Out of 32767: 7000 is about 21%.",
+      "slider": { "key": "Input/stick_deadzone", "min": 0, "max": 20000, "step": 500, "format": "%d" },
+      "defaults": { "Input/stick_deadzone": "7000" }
+    },
+    {
+      "id": "stick_sensitivity",
+      "group": "Controls",
+      "label": "Stick sensitivity",
+      "help": "Percent. Above 100 the sticks reach full tilt sooner; below 100 they move more finely.",
+      "slider": { "key": "Input/stick_sensitivity", "min": 25, "max": 300, "step": 5, "format": "%d" },
+      "defaults": { "Input/stick_sensitivity": "100" }
+    },
+    {
+      "id": "stick_deadzone_right",
+      "group": "Controls",
+      "label": "Right stick dead zone",
+      "help": "Same as left stick: Stick dead zone sets both sticks. Any other value: the right stick's own.",
+      "choices": [
+        { "label": "Same as left stick", "set": { "Input/stick_deadzone_right": "" } },
+        { "label": "0 (0%)", "set": { "Input/stick_deadzone_right": "0" } },
+        { "label": "1000 (3%)", "set": { "Input/stick_deadzone_right": "1000" } },
+        { "label": "2000 (6%)", "set": { "Input/stick_deadzone_right": "2000" } },
+        { "label": "3000 (9%)", "set": { "Input/stick_deadzone_right": "3000" } },
+        { "label": "4000 (12%)", "set": { "Input/stick_deadzone_right": "4000" } },
+        { "label": "5000 (15%)", "set": { "Input/stick_deadzone_right": "5000" } },
+        { "label": "6000 (18%)", "set": { "Input/stick_deadzone_right": "6000" } },
+        { "label": "7000 (21%)", "set": { "Input/stick_deadzone_right": "7000" } },
+        { "label": "8000 (24%)", "set": { "Input/stick_deadzone_right": "8000" } },
+        { "label": "9000 (27%)", "set": { "Input/stick_deadzone_right": "9000" } },
+        { "label": "10000 (30%)", "set": { "Input/stick_deadzone_right": "10000" } },
+        { "label": "11000 (33%)", "set": { "Input/stick_deadzone_right": "11000" } },
+        { "label": "12000 (36%)", "set": { "Input/stick_deadzone_right": "12000" } },
+        { "label": "13000 (39%)", "set": { "Input/stick_deadzone_right": "13000" } },
+        { "label": "14000 (42%)", "set": { "Input/stick_deadzone_right": "14000" } },
+        { "label": "15000 (45%)", "set": { "Input/stick_deadzone_right": "15000" } },
+        { "label": "16000 (48%)", "set": { "Input/stick_deadzone_right": "16000" } },
+        { "label": "17000 (51%)", "set": { "Input/stick_deadzone_right": "17000" } },
+        { "label": "18000 (54%)", "set": { "Input/stick_deadzone_right": "18000" } },
+        { "label": "19000 (57%)", "set": { "Input/stick_deadzone_right": "19000" } },
+        { "label": "20000 (61%)", "set": { "Input/stick_deadzone_right": "20000" } }
+      ],
+      "defaults": { "Input/stick_deadzone_right": "" }
+    },
+    {
+      "id": "stick_sensitivity_right",
+      "group": "Controls",
+      "label": "Right stick sensitivity",
+      "help": "Same as left stick: Stick sensitivity sets both sticks. Any other value: the right stick's own.",
+      "choices": [
+        { "label": "Same as left stick", "set": { "Input/stick_sensitivity_right": "" } },
+        { "label": "25%", "set": { "Input/stick_sensitivity_right": "25" } },
+        { "label": "50%", "set": { "Input/stick_sensitivity_right": "50" } },
+        { "label": "75%", "set": { "Input/stick_sensitivity_right": "75" } },
+        { "label": "100%", "set": { "Input/stick_sensitivity_right": "100" } },
+        { "label": "125%", "set": { "Input/stick_sensitivity_right": "125" } },
+        { "label": "150%", "set": { "Input/stick_sensitivity_right": "150" } },
+        { "label": "175%", "set": { "Input/stick_sensitivity_right": "175" } },
+        { "label": "200%", "set": { "Input/stick_sensitivity_right": "200" } },
+        { "label": "225%", "set": { "Input/stick_sensitivity_right": "225" } },
+        { "label": "250%", "set": { "Input/stick_sensitivity_right": "250" } },
+        { "label": "275%", "set": { "Input/stick_sensitivity_right": "275" } },
+        { "label": "300%", "set": { "Input/stick_sensitivity_right": "300" } }
+      ],
+      "defaults": { "Input/stick_sensitivity_right": "" }
+    },
+    {
+      "id": "stick_snapback",
+      "group": "Controls",
+      "label": "Ignore stick snap-back",
+      "help": "A released left stick can spring past the centre and turn Samus around. On: that bounce is ignored for 60 ms.",
+      "choices": [
+        { "label": "Off", "set": { "Input/stick_snapback": "0" } },
+        { "label": "On", "set": { "Input/stick_snapback": "1" } }
+      ],
+      "defaults": { "Input/stick_snapback": "0" }
+    },
+    {
+      "id": "dpad_movement",
+      "group": "Controls",
+      "label": "Move with the D-pad",
+      "help": "The D-pad moves Samus too (exact 8-way movement), and the D-pad's own buttons move to the right stick.",
+      "choices": [
+        { "label": "Off", "set": { "Input/dpad_movement": "0" } },
+        { "label": "On", "set": { "Input/dpad_movement": "1" } }
+      ],
+      "defaults": { "Input/dpad_movement": "0" }
+    },
+    {
+      "id": "rumble",
+      "group": "Controls",
+      "label": "Rumble strength",
+      "help": "Percent. 0 is off; up to 200 boosts soft effects.",
+      "slider": { "key": "Input/rumble", "min": 0, "max": 200, "step": 10, "format": "%d" },
+      "defaults": { "Input/rumble": "100" }
+    },
+    {
+      "id": "hd_rumble",
+      "group": "Controls",
+      "label": "HD rumble",
+      "help": "Switch Pro Controller, Joy-Con and DualSense play the game's own vibration, left and right. Restart to apply.",
+      "choices": [
+        { "label": "Off", "set": { "Input/hd_rumble": "0" } },
+        { "label": "On", "set": { "Input/hd_rumble": "1" } }
+      ],
+      "defaults": { "Input/hd_rumble": "1" }
+    },
+    {
+      "id": "deck_trackpad_rumble",
+      "group": "Controls",
+      "label": "Steam Deck trackpad rumble",
+      "help": "The Steam Deck's trackpads also play the game's vibration. Restart to apply.",
+      "choices": [
+        { "label": "Off", "set": { "Input/deck_trackpad_rumble": "0" } },
+        { "label": "On", "set": { "Input/deck_trackpad_rumble": "1" } }
+      ],
+      "defaults": { "Input/deck_trackpad_rumble": "0" }
+    },
+    {
+      "id": "auto_repeat_rate",
+      "group": "Controls",
+      "label": "Auto-repeat speed",
+      "help": "Presses per second while an auto-repeat button is held (the buttons are picked in the game's own menu).",
+      "slider": { "key": "Input/auto_repeat_rate", "min": 2, "max": 15, "step": 1, "format": "%d" },
+      "defaults": { "Input/auto_repeat_rate": "10" }
+    },
+    {
+      "id": "menu_buttons",
+      "group": "Controls",
+      "label": "Confirm / back in menus",
+      "help": "Swapped: in the game's menus the bottom button confirms, as on Xbox and PlayStation. Gameplay buttons stay the same.",
+      "choices": [
+        { "label": "As in the game", "set": { "Input/menu_buttons": "game" } },
+        { "label": "Swapped (A = bottom)", "set": { "Input/menu_buttons": "swap" } }
+      ],
+      "defaults": { "Input/menu_buttons": "game" }
+    },
+    {
+      "id": "menu_shortcut",
+      "group": "Controls",
+      "label": "In-game menu button",
+      "help": "F1 on the keyboard always opens the menu.",
+      "choices": [
+        { "label": "Home / Guide / PS", "set": { "Launcher/menu_shortcut": "home" } },
+        { "label": "- and + together", "set": { "Launcher/menu_shortcut": "minus_plus" } },
+        { "label": "L3 + R3 held 1 s", "set": { "Launcher/menu_shortcut": "l3_r3" } }
+      ],
+      "defaults": { "Launcher/menu_shortcut": "home" }
+    },
+    {
+      "id": "launcher_nav",
+      "group": "Controls",
+      "label": "Navigate menus with a controller",
+      "help": "The game's Play screen and in-game menu.",
+      "choices": [
+        { "label": "Off", "set": { "Launcher/launcher_nav": "0" } },
+        { "label": "On", "set": { "Launcher/launcher_nav": "1" } }
+      ],
+      "defaults": { "Launcher/launcher_nav": "1" }
+    },
+    {
+      "id": "launcher_prompts",
+      "group": "Controls",
+      "label": "Button prompts",
+      "help": "The buttons the game's Play screen and in-game menu show.",
+      "choices": [
+        { "label": "Automatic", "set": { "Launcher/launcher_prompts": "auto" } },
+        { "label": "Xbox", "set": { "Launcher/launcher_prompts": "xbox" } },
+        { "label": "PlayStation", "set": { "Launcher/launcher_prompts": "playstation" } },
+        { "label": "Nintendo", "set": { "Launcher/launcher_prompts": "nintendo" } },
+        { "label": "Positions", "set": { "Launcher/launcher_prompts": "positions" } }
+      ],
+      "defaults": { "Launcher/launcher_prompts": "auto" }
+    },
+    {
+      "id": "mouse_aim",
+      "group": "Controls",
+      "label": "Mouse free aim",
+      "help": "Hold the right mouse button and move the mouse to aim in any direction. Left click shoots, middle click arms missiles.",
+      "choices": [
+        { "label": "Off", "set": { "Input/mouse_aim": "0" } },
+        { "label": "On", "set": { "Input/mouse_aim": "1" } }
+      ],
+      "defaults": { "Input/mouse_aim": "1" }
+    },
+    {
+      "id": "mouse_aim_toggle",
+      "group": "Controls",
+      "label": "Aim button toggles (touchpads)",
+      "help": "A right click turns free aim on, the next one off, so a touchpad aims with one finger.",
+      "choices": [
+        { "label": "Off", "set": { "Input/mouse_aim_toggle": "0" } },
+        { "label": "On", "set": { "Input/mouse_aim_toggle": "1" } }
+      ],
+      "defaults": { "Input/mouse_aim_toggle": "0" },
+      "when": { "Input/mouse_aim": "1" }
+    },
+    {
+      "id": "mouse_sensitivity",
+      "group": "Controls",
+      "label": "Mouse aim sensitivity",
+      "help": "Percent: higher turns the aim with less mouse movement.",
+      "slider": { "key": "Input/mouse_sensitivity", "min": 25, "max": 400, "step": 5, "format": "%d" },
+      "defaults": { "Input/mouse_sensitivity": "100" },
+      "when": { "Input/mouse_aim": "1" }
+    },
+    {
+      "id": "wait_for_shaders",
+      "group": "Advanced",
+      "label": "Wait for new shaders",
+      "help": "On: no missing objects, a short stutter the first time an effect appears. Off: no stutter, objects can pop in. Restart to apply.",
+      "choices": [
+        { "label": "Off", "set": { "Launcher/wait_for_shaders": "0" } },
+        { "label": "On", "set": { "Launcher/wait_for_shaders": "1" } }
+      ],
+      "defaults": { "Launcher/wait_for_shaders": "1" }
+    },
+    {
+      "id": "prebuild_shaders",
+      "group": "Advanced",
+      "label": "Build all shaders before playing",
+      "help": "OpenGL: the first start after an update or driver change takes up to about 30 s. Native Vulkan: shaders are prepared in the background on the title screen. Restart to apply.",
+      "choices": [
+        { "label": "Off", "set": { "Graphics/prebuild_shaders": "0" } },
+        { "label": "On", "set": { "Graphics/prebuild_shaders": "1" } }
+      ],
+      "defaults": { "Graphics/prebuild_shaders": "1" }
+    },
+    {
+      "id": "low_priority_shader_compiler",
+      "group": "Advanced",
+      "label": "Compile shaders at low priority",
+      "help": "Less stutter on weak CPUs. Restart to apply.",
+      "choices": [
+        { "label": "Off", "set": { "Performance/low_priority_shader_compiler": "0" } },
+        { "label": "On", "set": { "Performance/low_priority_shader_compiler": "1" } }
+      ],
+      "defaults": { "Performance/low_priority_shader_compiler": "1" }
+    },
+    {
+      "id": "sleep_waits",
+      "group": "Advanced",
+      "label": "Sleep instead of spinning while waiting for the driver",
+      "help": "Frees CPU time on 2-4 core PCs.",
+      "choices": [
+        { "label": "Off", "set": { "Performance/sleep_waits": "0" } },
+        { "label": "On", "set": { "Performance/sleep_waits": "1" } }
+      ],
+      "defaults": { "Performance/sleep_waits": "1" }
+    },
+    {
+      "id": "texture_threads",
+      "group": "Advanced",
+      "label": "Texture unpacking threads",
+      "help": "Restart to apply.",
+      "choices": [
+        { "label": "Automatic", "set": { "Performance/texture_threads": "0" } },
+        { "label": "1", "set": { "Performance/texture_threads": "1" } },
+        { "label": "2", "set": { "Performance/texture_threads": "2" } },
+        { "label": "4", "set": { "Performance/texture_threads": "4" } },
+        { "label": "8", "set": { "Performance/texture_threads": "8" } }
+      ],
+      "defaults": { "Performance/texture_threads": "0" }
+    },
+    {
+      "id": "memory_gb",
+      "group": "Advanced",
+      "label": "Memory the game sees",
+      "help": "Larger values only help heavily modded games. Restart to apply.",
+      "choices": [
+        { "label": "Automatic", "set": { "Performance/memory_gb": "0" } },
+        { "label": "4 GB", "set": { "Performance/memory_gb": "4" } },
+        { "label": "6 GB", "set": { "Performance/memory_gb": "6" } },
+        { "label": "8 GB", "set": { "Performance/memory_gb": "8" } }
+      ],
+      "defaults": { "Performance/memory_gb": "0" }
+    },
+    {
+      "id": "smooth_recording",
+      "group": "Advanced",
+      "label": "Smooth F7 recordings",
+      "help": "Slow motion while recording if the PC can't keep up; the video plays at normal speed. Windows.",
+      "choices": [
+        { "label": "Off", "set": { "Recording/smooth_recording": "0" } },
+        { "label": "On", "set": { "Recording/smooth_recording": "1" } }
+      ],
+      "defaults": { "Recording/smooth_recording": "1" }
+    },
+    {
+      "id": "recording_fps",
+      "group": "Advanced",
+      "label": "Recording FPS",
+      "help": "F7 recordings. Windows.",
+      "choices": [
+        { "label": "30", "set": { "Recording/recording_fps": "30" } },
+        { "label": "60", "set": { "Recording/recording_fps": "60" } }
+      ],
+      "defaults": { "Recording/recording_fps": "60" }
+    },
+    {
+      "id": "log",
+      "group": "Advanced",
+      "label": "Log detail",
+      "choices": [
+        { "label": "Normal", "set": { "Debug/log": "1" } },
+        { "label": "Everything (slow)", "set": { "Debug/log": "2" } }
+      ],
+      "defaults": { "Debug/log": "1" }
+    },
+    {
+      "id": "diag",
+      "group": "Advanced",
+      "label": "Automatic diagnostic dumps",
+      "help": "F5 always makes one.",
+      "choices": [
+        { "label": "Off", "set": { "Debug/diag": "0" } },
+        { "label": "On", "set": { "Debug/diag": "1" } }
+      ],
+      "defaults": { "Debug/diag": "0" }
+    },
+    {
+      "id": "profile",
+      "group": "Advanced",
+      "label": "CPU profiler",
+      "help": "Writes profile.txt every 10 seconds. Restart to apply.",
+      "choices": [
+        { "label": "Off", "set": { "Debug/profile": "0" } },
+        { "label": "On", "set": { "Debug/profile": "1" } }
+      ],
+      "defaults": { "Debug/profile": "0" }
+    },
+    {
+      "id": "continue",
+      "group": "Advanced",
+      "label": "Start in the newest save",
+      "help": "The game starts in the file you saved last, without the title or a menu. Restart to apply.",
+      "choices": [
+        { "label": "Off", "set": { "Launcher/continue": "0" } },
+        { "label": "On", "set": { "Launcher/continue": "1" } }
+      ],
+      "defaults": { "Launcher/continue": "0" }
+    },
+    {
+      "id": "skip_launcher",
+      "group": "Advanced",
+      "label": "Start the game directly (skip the Play screen)",
+      "help": "When the game is opened outside Infinity. Hold Shift while starting it to see the Play screen again.",
+      "choices": [
+        { "label": "Off", "set": { "Launcher/skip_launcher": "0" } },
+        { "label": "On", "set": { "Launcher/skip_launcher": "1" } }
+      ],
+      "defaults": { "Launcher/skip_launcher": "0" }
     }
   ]
 }

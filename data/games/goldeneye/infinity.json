@@ -1,4 +1,7 @@
 {
+  "group_icons": { "Keyboard & Mouse": "keyboard", "Gamepad": "gamepad", "Gamepad Look": "controls", "Video": "monitor",
+                   "Post-Processing": "eye", "Other Settings": "menu", "Advanced": "settings" },
+  "text_keys": ["ge_render_scale"],
   "id": "goldeneye",
   "name": "GoldenEye 007",
   "short_name": "GoldenEye",

@@ -54,6 +54,7 @@ using TabDef = GamePage::TabDef;
 constexpr TabDef kTabs[] = {
     {GamePage::Tab::Lobbies, "lobbies", "friends", "game.tab.lobbies"},
     {GamePage::Tab::Board, "board", "trophy", "game.tab.board"},
+    {GamePage::Tab::Mods, "mods", "package", "game.mods"},
     {GamePage::Tab::Servers, "servers", "server", "game.tab.servers"},
     {GamePage::Tab::Install, "install", "package", "game.tab.install"},
 };
@@ -62,9 +63,10 @@ constexpr TabDef kTabs[] = {
 
 GamePage::GamePage(INavigator &navigator, IAppControl &app, core::games::IGameService &games, IGameArt &art, GameSelection &selection,
                    core::online::IServerDirectory &servers, core::online::IServerChoice &server_choice, core::online::IGameCommunity &community,
-                   core::update::ILatestReleases &releases, IRemotePictures &pictures, const core::i18n::ITextCatalog &text)
+                   core::update::ILatestReleases &releases, IRemotePictures &pictures, core::mods::IModManager &mods,
+                   core::mods::IModSource &mod_source, const core::i18n::ITextCatalog &text)
     : navigator_(navigator), app_(app), games_(games), art_(art), selection_(selection), community_(community), releases_(releases), text_(text),
-      view_(pictures, servers, server_choice, text) {
+      view_(pictures, servers, server_choice, text), mods_(app, games, mods, mod_source, pictures, text) {
     // a leaderboard's or a lobby's player: their profile
     view_.on_player = [this](const std::string &name) {
         selection_.player = name;
@@ -74,6 +76,7 @@ GamePage::GamePage(INavigator &navigator, IAppControl &app, core::games::IGameSe
 
 void GamePage::OnEnter() {
     games_.Refresh();
+    drawn_tab_.reset(); // the mods are looked at again
     if (shown_game_ != selection_.game_id) shown_game_ = selection_.game_id, pick_tab_ = true, scope_.clear(), error_code_.clear(), error_detail_.clear();
     for (const TabDef &t : kTabs)
         if (!selection_.tab.empty() && selection_.tab == t.key) tab_ = t.tab, pick_tab_ = false;
@@ -92,6 +95,7 @@ void GamePage::Frame(kit::Ui &ui) {
         (play.revision != seen_play_ && play.phase == PlaySnapshot::Phase::Ended)) {
         seen_setup_ = setup.revision, seen_play_ = play.revision;
         games_.Refresh();
+        drawn_tab_.reset();
     }
     const core::games::LibraryGame *found = games_.Find(selection_.game_id);
     if (!found) {
@@ -108,26 +112,32 @@ void GamePage::Frame(kit::Ui &ui) {
     core::online::CommunitySnapshot community;
     if (!profile.server_game.empty()) community = community_.Snapshot(profile.server_game, scope_);
 
-    // the tabs this game has: its community's only when it is on the network, its installation last
+    // the tabs this game has: its community's only when it is on the network, its mods once it is installed with a
+    // recomp that loads them, its installation last
+    const bool community_tabs = !profile.server_game.empty();
     std::vector<TabDef> tabs;
-    if (!profile.server_game.empty()) {
-        tabs.push_back(kTabs[0]);
-        tabs.push_back(kTabs[1]);
-        if (profile.mod && profile.mod->online) tabs.push_back(kTabs[2]);
-    }
-    tabs.push_back(kTabs[3]);
+    for (const TabDef &t : kTabs)
+        if ((t.tab == Tab::Lobbies || t.tab == Tab::Board) ? community_tabs
+            : t.tab == Tab::Mods                          ? g.facts.installed && profile.mods.has_value()
+            : t.tab == Tab::Servers                       ? community_tabs && profile.mod && profile.mod->online
+                                                          : true)
+            tabs.push_back(t);
     if (pick_tab_) { // a game opened: what it is ready for, or what it still needs
         pick_tab_ = false;
         tab_ = g.facts.installed && plan.Empty() ? tabs.front().tab : Tab::Install;
     }
     int at = static_cast<int>(std::find_if(tabs.begin(), tabs.end(), [&](const TabDef &t) { return t.tab == tab_; }) - tabs.begin());
     if (at >= static_cast<int>(tabs.size())) at = 0, tab_ = tabs.front().tab;
-    if (tabs.size() > 1 && !ui.AnyModal() && (ui.Pressed(kit::Pad::LB) || ui.Pressed(kit::Pad::RB))) { // the shoulders: the tab before / after
+    if (tabs.size() > 1 && !ui.AnyModal() && !(tab_ == Tab::Mods && mods_.DrawerOpen()) && (ui.Pressed(kit::Pad::LB) || ui.Pressed(kit::Pad::RB))) { // the shoulders: the tab before / after
         const int n = static_cast<int>(tabs.size());
         at = (at + (ui.Pressed(kit::Pad::RB) ? 1 : n - 1)) % n;
         tab_ = tabs[static_cast<size_t>(at)].tab;
         ui.SetFocus(std::string("game.tab.") + tabs[static_cast<size_t>(at)].key);
     }
+
+    std::vector<kit::Hint> hints;
+    if (tab_ == Tab::Mods && drawn_tab_ != Tab::Mods) mods_.Show(g.entry.game_id);
+    drawn_tab_ = tab_;
 
     // one page that scrolls, as a store's: the hero, the bar with Play, the tabs and what they show
     const float bottom = ui.H() - m.hint_bar;
@@ -143,6 +153,7 @@ void GamePage::Frame(kit::Ui &ui) {
     switch (tab_) {
     case Tab::Lobbies: y += view_.Lobbies(ui, community, accent, x0, y, x1); break;
     case Tab::Board: y += view_.Board(ui, community, accent, &scope_, x0, y, x1); break;
+    case Tab::Mods: y += mods_.Flow(ui, x0 + 8, y, x1 - 8, hints); break;
     case Tab::Servers: {
         const bool playing = play.game_id == g.entry.game_id &&
                              (play.phase == PlaySnapshot::Phase::Running || play.phase == PlaySnapshot::Phase::Preparing);
@@ -152,12 +163,17 @@ void GamePage::Frame(kit::Ui &ui) {
     case Tab::Install: y += Install(ui, g, plan, x0, y, x1); break;
     }
     ui.EndScroll(y + off + 60);
+    if (tab_ == Tab::Mods) mods_.Overlays(ui, hints);
     Modals(ui, g);
 
-    std::vector<kit::Hint> hints = {{kit::Pad::Back, Fill(text_, "hint.back")}, {kit::Pad::Accept, Fill(text_, "hint.select")}};
-    if (tabs.size() > 1) hints.insert(hints.begin(), {{kit::Pad::LB, ""}, {kit::Pad::RB, Fill(text_, "game.tabs")}});
+    const bool drawer = tab_ == Tab::Mods && mods_.DrawerOpen();
+    hints.insert(hints.begin(), {{kit::Pad::Back, Fill(text_, drawer ? "hint.close" : "hint.back")}, {kit::Pad::Accept, Fill(text_, "hint.select")}});
+    if (tabs.size() > 1 && !drawer) hints.insert(hints.begin(), {{kit::Pad::LB, ""}, {kit::Pad::RB, Fill(text_, "game.tabs")}});
     ui.HintBar(hints);
 }
+
+// Back closes a mod's details or page first.
+bool GamePage::OnBack() { return tab_ == Tab::Mods && mods_.Back(); }
 
 // The game's picture across the page, fading into it, its logo at the bottom left and who plays it now at the right.
 void GamePage::Hero(kit::Ui &ui, const core::games::LibraryGame &g, const core::online::CommunitySnapshot &c, uint32_t accent, float top,
@@ -264,7 +280,6 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
     const Action actions[] = {
         {"game.settings", "settings", "game.settings", g.facts.installed && !playing, false},
         {"game.folders", "folder", "game.folders", !playing && !(setting_up && mine), false},
-        {"game.mods", "package", "game.mods", g.facts.installed && g.facts.game->infinity.mods.has_value() && !playing && !(setting_up && mine), false},
         {"game.open", "file", "game.open_folder", true, false},
         {"game.remove", "trash", "game.remove", !(setting_up && mine) && !playing, true},
     };
@@ -285,7 +300,6 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         if (!ar.activated || !a.enabled) continue;
         if (std::string(a.id) == "game.settings") navigator_.Push("gamesettings");
         else if (std::string(a.id) == "game.folders") navigator_.Push("gamefolders");
-        else if (std::string(a.id) == "game.mods") navigator_.Push("mods");
         else if (std::string(a.id) == "game.open") {
             std::error_code ec;
             fs::create_directories(g.facts.install, ec);

@@ -1,5 +1,6 @@
 {
-  "group_icons": { "Display": "monitor", "Graphics": "eye" },
+  "group_icons": { "Screen": "fullscreen", "Graphics": "star", "Sound": "volume", "Controls": "gamepad", "General": "globe",
+                   "Advanced": "settings", "Hacks": "flag", "Display": "monitor" },
   "id": "mkw",
   "name": "Mario Kart World",
   "short_name": "MKW",

@@ -103,9 +103,11 @@ struct RecompManifest {
 // nullopt with error set when the text is not a format 1 manifest. Keys the launcher does not use are ignored.
 std::optional<RecompManifest> ParseRecompManifest(std::string_view json, std::string *error);
 
-// An install's own manifest without Infinity's settings categories (upstream's, or one a package shipped): each setting
-// without a group takes the one Infinity's copy gives the same setting, and the categories' order and icons too.
-void AdoptGroups(RecompManifest &own, const RecompManifest &ours);
+// An install's own manifest (upstream's, or one a package shipped) with Infinity's settings: Infinity's copy lists every
+// option the recomp's own menu has, in its categories, so its settings and categories are shown; a config they write that
+// the install's manifest does not have comes with them (one it has stays: its files are where that build keeps them).
+// The rest (the program, the version, how it starts) stays the install's own. Without settings of Infinity's, nothing changes.
+void AdoptSettings(RecompManifest &own, const RecompManifest &ours);
 // Each category without an icon takes Infinity's for it.
 void GiveGroupIcons(RecompManifest &manifest, const std::map<std::string, std::string> &icons);
 

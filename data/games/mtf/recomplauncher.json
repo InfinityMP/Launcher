@@ -52,6 +52,7 @@
         "RENDER_SCALE": "100",
         "FPS_LIMIT": "60",
         "VK_PRESENT": "fifo",
+        "WINDOW_MODE": "windowed",
         "FULLSCREEN": "0",
         "WINDOW_SIZE": "1920x1080",
         "UPSCALER": "fsr",
@@ -73,106 +74,224 @@
     { "id": "Game" },
     { "id": "Sound" },
     { "id": "Controls" },
+    { "id": "Multiplayer" },
     { "id": "Cheats" },
-    { "id": "Menu" }
+    { "id": "Menu" },
+    { "id": "Advanced", "advanced": true }
   ],
   "settings": [
     {
-      "id": "graphics_preset",
-      "group": "Graphics",
-      "label": "Graphics preset",
-      "help": "Recommended auto-tunes DLAA/SMAA, anisotropy, and shadows to your GPU (RTX, discrete AMD/Intel, or integrated).",
-      "choices": [
-        { "label": "Recommended (Auto)", "set": { "GRAPHICS_PRESET": "recommended" } },
-        { "label": "Low", "set": { "GRAPHICS_PRESET": "low", "SMAA": "off", "ANISO": "game", "SHADOW_SCALE": "1", "DLAA": "0" } },
-        { "label": "Balanced", "set": { "GRAPHICS_PRESET": "balanced", "SMAA": "off", "ANISO": "4", "SHADOW_SCALE": "1", "DLAA": "0" } },
-        { "label": "High", "set": { "GRAPHICS_PRESET": "high", "SMAA": "medium", "ANISO": "8", "SHADOW_SCALE": "2", "DLAA": "0" } },
-        { "label": "Ultra", "set": { "GRAPHICS_PRESET": "ultra", "SMAA": "high", "ANISO": "16", "SHADOW_SCALE": "2" } }
-      ],
-      "defaults": { "GRAPHICS_PRESET": "recommended" }
-    },
-    {
-      "id": "output_res",
-      "group": "Screen",
-      "label": "Output resolution",
-      "help": "Target internal output height. Auto matches your display.",
-      "choices": [
-        { "label": "Auto", "set": { "OUTPUT_RES": "auto" } },
-        { "label": "720p", "set": { "OUTPUT_RES": "720" } },
-        { "label": "1080p", "set": { "OUTPUT_RES": "1080" } },
-        { "label": "1440p", "set": { "OUTPUT_RES": "1440" } },
-        { "label": "4K (2160p)", "set": { "OUTPUT_RES": "2160" } }
-      ],
-      "defaults": { "OUTPUT_RES": "auto" }
-    },
-    {
-      "id": "render_scale",
-      "group": "Graphics",
-      "label": "Render scale",
-      "help": "3D scene resolution percentage relative to the output resolution.",
-      "choices": [
-        { "label": "100%", "set": { "RENDER_SCALE": "100" } },
-        { "label": "90%", "set": { "RENDER_SCALE": "90" } },
-        { "label": "80% (Console)", "set": { "RENDER_SCALE": "game" } },
-        { "label": "70%", "set": { "RENDER_SCALE": "70" } },
-        { "label": "60%", "set": { "RENDER_SCALE": "60" } },
-        { "label": "50%", "set": { "RENDER_SCALE": "50" } }
-      ],
-      "defaults": { "RENDER_SCALE": "100" }
-    },
-    {
-      "id": "fps_limit",
-      "group": "Screen",
-      "label": "Frame rate limit",
-      "help": "60 FPS is the console's native simulation rate. Use Frame generation below for 120+ FPS at normal 1x speed.",
-      "choices": [
-        { "label": "60 FPS (Native)", "set": { "FPS_LIMIT": "60" } },
-        { "label": "30 FPS", "set": { "FPS_LIMIT": "30" } }
-      ],
-      "defaults": { "FPS_LIMIT": "60" }
-    },
-    {
-      "id": "vsync",
-      "group": "Screen",
-      "label": "V-Sync",
-      "help": "Prevents screen tearing. Fast keeps low latency without tearing.",
-      "choices": [
-        { "label": "On (FIFO)", "set": { "VK_PRESENT": "fifo" } },
-        { "label": "Fast (Mailbox)", "set": { "VK_PRESENT": "mailbox" } },
-        { "label": "Off (Immediate)", "set": { "VK_PRESENT": "immediate" } }
-      ],
-      "defaults": { "VK_PRESENT": "mailbox" }
-    },
-    {
       "id": "fullscreen",
       "group": "Screen",
-      "label": "Fullscreen",
-      "help": "Start the game in borderless fullscreen mode (F11 toggles in-game).",
+      "label": "Window mode",
+      "help": "Windowed, borderless fullscreen, or topmost fullscreen. F11 toggles fullscreen in the game.",
       "choices": [
-        { "label": "Windowed", "set": { "FULLSCREEN": "0" } },
-        { "label": "Fullscreen", "set": { "FULLSCREEN": "1" } }
+        { "label": "Windowed", "set": { "WINDOW_MODE": "windowed", "FULLSCREEN": "0" } },
+        { "label": "Borderless", "set": { "WINDOW_MODE": "borderless", "FULLSCREEN": "1" } },
+        { "label": "Fullscreen", "set": { "WINDOW_MODE": "fullscreen", "FULLSCREEN": "1" } }
       ],
-      "defaults": { "FULLSCREEN": "0" }
+      "defaults": { "WINDOW_MODE": "windowed", "FULLSCREEN": "0" }
     },
     {
       "id": "window_size",
       "group": "Screen",
       "label": "Window size",
-      "help": "Client area size when running in windowed mode.",
+      "help": "The window's size outside fullscreen, at most your monitor's. The game draws at its own resolution and the picture is scaled to the window.",
       "choices": [
-        { "label": "1280x720", "set": { "WINDOW_SIZE": "1280x720" } },
-        { "label": "1920x1080", "set": { "WINDOW_SIZE": "1920x1080" } },
-        { "label": "2560x1440", "set": { "WINDOW_SIZE": "2560x1440" } },
-        { "label": "3840x2160", "set": { "WINDOW_SIZE": "3840x2160" } }
+        { "label": "1280 × 720", "set": { "WINDOW_SIZE": "1280x720" } },
+        { "label": "1366 × 768", "set": { "WINDOW_SIZE": "1366x768" } },
+        { "label": "1600 × 900", "set": { "WINDOW_SIZE": "1600x900" } },
+        { "label": "1920 × 1080", "set": { "WINDOW_SIZE": "1920x1080" } },
+        { "label": "2560 × 1440", "set": { "WINDOW_SIZE": "2560x1440" } },
+        { "label": "3200 × 1800", "set": { "WINDOW_SIZE": "3200x1800" } },
+        { "label": "3840 × 2160", "set": { "WINDOW_SIZE": "3840x2160" } }
       ],
       "defaults": { "WINDOW_SIZE": "1920x1080" },
       "when": { "FULLSCREEN": "0" }
     },
     {
+      "id": "output_res",
+      "group": "Screen",
+      "label": "Game resolution",
+      "help": "The size the game draws its picture and HUD in. Automatic: 3840 × 2160 on a 4K display, else 2560 × 1440. Above 1440p the game needs more video memory and GPU time.",
+      "choices": [
+        { "label": "Automatic (the display's)", "set": { "OUTPUT_RES": "auto" } },
+        { "label": "1280 × 720", "set": { "OUTPUT_RES": "720" } },
+        { "label": "1920 × 1080", "set": { "OUTPUT_RES": "1080" } },
+        { "label": "2560 × 1440", "set": { "OUTPUT_RES": "1440" } },
+        { "label": "3840 × 2160 (4K)", "set": { "OUTPUT_RES": "2160" } },
+        { "label": "5120 × 2880 (5K)", "set": { "OUTPUT_RES": "2880" } },
+        { "label": "7680 × 4320 (8K)", "set": { "OUTPUT_RES": "4320" } }
+      ],
+      "defaults": { "OUTPUT_RES": "auto" }
+    },
+    {
+      "id": "gpu_index",
+      "group": "Screen",
+      "label": "Graphics card",
+      "help": "The Vulkan device that draws the game, counted in Vulkan's order. Automatic picks the best one. Applies after a restart.",
+      "choices": [
+        { "label": "Automatic", "set": { "GPU_INDEX": "" } },
+        { "label": "Vulkan device 0", "set": { "GPU_INDEX": "0" } },
+        { "label": "Vulkan device 1", "set": { "GPU_INDEX": "1" } },
+        { "label": "Vulkan device 2", "set": { "GPU_INDEX": "2" } },
+        { "label": "Vulkan device 3", "set": { "GPU_INDEX": "3" } }
+      ],
+      "defaults": { "GPU_INDEX": "" }
+    },
+    {
+      "id": "vsync",
+      "group": "Screen",
+      "label": "Presentation",
+      "help": "How finished frames reach the screen. Mailbox: low latency without tearing. VSync: waits for the display. Immediate: lowest latency, may tear.",
+      "choices": [
+        { "label": "Mailbox", "set": { "VK_PRESENT": "mailbox" } },
+        { "label": "VSync", "set": { "VK_PRESENT": "fifo" } },
+        { "label": "Immediate", "set": { "VK_PRESENT": "immediate" } }
+      ],
+      "defaults": { "VK_PRESENT": "mailbox" }
+    },
+    {
+      "id": "fps_limit",
+      "group": "Screen",
+      "label": "Frame rate limit",
+      "help": "60 FPS is the console's native simulation rate. Use Frame generation for 120+ FPS at normal speed.",
+      "choices": [
+        { "label": "60 FPS (Native)", "set": { "FPS_LIMIT": "60" } },
+        { "label": "45 FPS", "set": { "FPS_LIMIT": "45" } },
+        { "label": "30 FPS", "set": { "FPS_LIMIT": "30" } }
+      ],
+      "defaults": { "FPS_LIMIT": "60" }
+    },
+    {
+      "id": "dynamic_fps",
+      "group": "Screen",
+      "label": "Dynamic FPS",
+      "help": "Keeps gameplay at 60 Hz real-time speed when rendering below 60 FPS (prevents slow motion).",
+      "choices": [
+        { "label": "Off", "set": { "DYNAMIC_FPS": "0" } },
+        { "label": "On", "set": { "DYNAMIC_FPS": "1" } }
+      ],
+      "defaults": { "DYNAMIC_FPS": "0" }
+    },
+    {
+      "id": "framegen",
+      "group": "Screen",
+      "label": "Frame generation",
+      "help": "Synthesizes intermediate frames by optical flow so 60 FPS gameplay looks 120+ FPS without speeding up the game.",
+      "choices": [
+        { "label": "Off", "set": { "FRAMEGEN": "off" } },
+        { "label": "120 FPS", "set": { "FRAMEGEN": "120" } },
+        { "label": "Display refresh rate", "set": { "FRAMEGEN": "monitor" } },
+        { "label": "Unlimited", "set": { "FRAMEGEN": "unlimited" } }
+      ],
+      "defaults": { "FRAMEGEN": "off" }
+    },
+    {
+      "id": "background_fps",
+      "group": "Screen",
+      "label": "Frame rate in the background",
+      "help": "Frames per second while the window has no focus and no controller is in use, to save power. The game runs slower meanwhile.",
+      "choices": [
+        { "label": "Off", "set": { "BACKGROUND_FPS": "0" } },
+        { "label": "10", "set": { "BACKGROUND_FPS": "10" } },
+        { "label": "15", "set": { "BACKGROUND_FPS": "15" } },
+        { "label": "20", "set": { "BACKGROUND_FPS": "20" } },
+        { "label": "30", "set": { "BACKGROUND_FPS": "30" } }
+      ],
+      "defaults": { "BACKGROUND_FPS": "15" }
+    },
+    {
+      "id": "perf_overlay",
+      "group": "Screen",
+      "label": "Performance overlay",
+      "help": "The frame rate in the top right corner. Full adds frame times with a graph, CPU, GPU and memory load and temperatures.",
+      "choices": [
+        { "label": "Off", "set": { "PERF_OVERLAY": "off" } },
+        { "label": "FPS", "set": { "PERF_OVERLAY": "fps" } },
+        { "label": "Full", "set": { "PERF_OVERLAY": "full" } }
+      ],
+      "defaults": { "PERF_OVERLAY": "off" }
+    },
+    {
+      "id": "aspect",
+      "group": "Screen",
+      "label": "Picture shape",
+      "help": "When the window's shape differs from the game's (16:9 on a 21:9 screen): keep the picture's shape with black bars, or stretch it over the window.",
+      "choices": [
+        { "label": "Black bars", "set": { "ASPECT": "fit" } },
+        { "label": "Stretch", "set": { "ASPECT": "stretch" } }
+      ],
+      "defaults": { "ASPECT": "fit" }
+    },
+    {
+      "id": "ultrawide",
+      "group": "Screen",
+      "label": "Ultrawide aspect (Experimental)",
+      "help": "Expands the 3D court horizontally for 21:9 or 32:9 monitors. 2D menus may stretch and the match HUD stays in the 16:9 area. Applies after a restart.",
+      "choices": [
+        { "label": "Off", "set": { "ULTRAWIDE": "off" } },
+        { "label": "21:9", "set": { "ULTRAWIDE": "21:9" } },
+        { "label": "32:9", "set": { "ULTRAWIDE": "32:9" } }
+      ],
+      "defaults": { "ULTRAWIDE": "off" }
+    },
+    {
+      "id": "hud_position",
+      "group": "Screen",
+      "label": "Ultrawide HUD",
+      "help": "Places HUD elements at the ultrawide edges or centered in the 16:9 safe area.",
+      "choices": [
+        { "label": "Edges", "set": { "HUD_POSITION": "edges" } },
+        { "label": "Centered", "set": { "HUD_POSITION": "centered" } }
+      ],
+      "defaults": { "HUD_POSITION": "edges" }
+    },
+    {
+      "id": "fov",
+      "group": "Screen",
+      "label": "Camera FOV (%)",
+      "help": "Scales the 3D camera's field of view; 100 % is the game's own.",
+      "slider": { "key": "FOV", "min": 70, "max": 140, "step": 5, "format": "%d" },
+      "defaults": { "FOV": "100" }
+    },
+    {
+      "id": "graphics_preset",
+      "group": "Graphics",
+      "label": "Graphics preset",
+      "help": "Sets render scale, filtering, grass, anti-aliasing and shadows at once. Recommended tunes the ones you have not set to your GPU at start. Changing a linked option makes it Custom.",
+      "choices": [
+        { "label": "Recommended (Auto)", "set": { "GRAPHICS_PRESET": "recommended" } },
+        { "label": "Low (Weak PC)", "set": { "GRAPHICS_PRESET": "low", "RENDER_SCALE": "75", "UPSCALER": "fsr", "DLAA": "0", "ANISO": "game", "TESS": "0", "FXAA": "0", "SMAA": "off", "SHADOW_SCALE": "1" } },
+        { "label": "Balanced", "set": { "GRAPHICS_PRESET": "balanced", "RENDER_SCALE": "100", "UPSCALER": "fsr", "DLAA": "0", "ANISO": "4", "TESS": "1", "FXAA": "1", "SMAA": "off", "SHADOW_SCALE": "1" } },
+        { "label": "High", "set": { "GRAPHICS_PRESET": "high", "RENDER_SCALE": "100", "UPSCALER": "fsr", "DLAA": "0", "ANISO": "8", "TESS": "1", "FXAA": "1", "SMAA": "medium", "SHADOW_SCALE": "2" } },
+        { "label": "Ultra", "set": { "GRAPHICS_PRESET": "ultra", "RENDER_SCALE": "100", "UPSCALER": "fsr", "ANISO": "16", "TESS": "1", "FXAA": "1", "SMAA": "high", "SHADOW_SCALE": "2" } },
+        { "label": "Custom", "set": { "GRAPHICS_PRESET": "custom" } }
+      ],
+      "defaults": { "GRAPHICS_PRESET": "recommended", "RENDER_SCALE": "100", "UPSCALER": "fsr", "DLAA": "0", "ANISO": "8", "TESS": "1", "FXAA": "1", "SMAA": "medium", "SHADOW_SCALE": "2" }
+    },
+    {
+      "id": "render_scale",
+      "group": "Graphics",
+      "label": "3D render scale",
+      "help": "The 3D scene's size as a share of the game resolution; the HUD keeps the full size. The game's own choice docked is 80 %. HDR output keeps it at 100 %.",
+      "choices": [
+        { "label": "Game (80 %)", "set": { "RENDER_SCALE": "game" } },
+        { "label": "50 %", "set": { "RENDER_SCALE": "50" } },
+        { "label": "67 %", "set": { "RENDER_SCALE": "67" } },
+        { "label": "75 %", "set": { "RENDER_SCALE": "75" } },
+        { "label": "100 %", "set": { "RENDER_SCALE": "100" } },
+        { "label": "125 %", "set": { "RENDER_SCALE": "125" } },
+        { "label": "150 %", "set": { "RENDER_SCALE": "150" } },
+        { "label": "200 %", "set": { "RENDER_SCALE": "200" } }
+      ],
+      "defaults": { "RENDER_SCALE": "100" }
+    },
+    {
       "id": "upscaler",
       "group": "Graphics",
-      "label": "Upscaler",
-      "help": "Spatial upscaling filter when the window is larger than the game output.",
+      "label": "Scaling to the window",
+      "help": "How the picture is scaled when the window is larger than the game resolution. FSR keeps edges and detail sharper than bilinear. HDR output uses bilinear.",
       "choices": [
         { "label": "AMD FSR 1", "set": { "UPSCALER": "fsr" } },
         { "label": "Bilinear", "set": { "UPSCALER": "bilinear" } }
@@ -182,38 +301,58 @@
     {
       "id": "fsr_sharpness",
       "group": "Graphics",
-      "label": "FSR sharpness",
-      "help": "Sharpening strength when AMD FSR 1 upscaling is active.",
-      "choices": [
-        { "label": "20% (Soft)", "set": { "SHARPNESS": "20" } },
-        { "label": "50% (Balanced)", "set": { "SHARPNESS": "50" } },
-        { "label": "80% (Sharp)", "set": { "SHARPNESS": "80" } },
-        { "label": "100% (Max)", "set": { "SHARPNESS": "100" } }
-      ],
+      "label": "FSR sharpness (%)",
+      "help": "Sharpening after FSR scaling; 0 turns it off.",
+      "slider": { "key": "SHARPNESS", "min": 0, "max": 100, "step": 5, "format": "%d" },
       "defaults": { "SHARPNESS": "50" },
       "when": { "UPSCALER": "fsr" }
     },
     {
-      "id": "smaa",
+      "id": "dlaa",
       "group": "Graphics",
-      "label": "Anti-aliasing (SMAA)",
-      "help": "Morphological anti-aliasing for all GPUs (automatically skipped when NVIDIA DLAA/DLSS is active).",
+      "label": "NVIDIA DLSS / DLAA",
+      "help": "NVIDIA RTX GPUs, with nvngx_dlss.dll beside the game: anti-aliasing from the game's motion, sharper and steadier than FXAA. The DLSS mode picks the scene size.",
       "choices": [
-        { "label": "Off", "set": { "SMAA": "off" } },
-        { "label": "Low", "set": { "SMAA": "low" } },
-        { "label": "Medium", "set": { "SMAA": "medium" } },
-        { "label": "High", "set": { "SMAA": "high" } }
+        { "label": "Off", "set": { "DLAA": "0" } },
+        { "label": "On", "set": { "DLAA": "1" } }
       ],
-      "defaults": { "SMAA": "medium" },
-      "when": { "DLAA": "0" }
+      "defaults": { "DLAA": "0" }
+    },
+    {
+      "id": "dlss_mode",
+      "group": "Graphics",
+      "label": "DLSS mode",
+      "help": "DLAA: the scene at the render resolution, anti-aliased. Quality, Balanced, Performance and Ultra Performance draw it at 67, 58, 50 and 33 % and DLSS scales it up.",
+      "choices": [
+        { "label": "DLAA (native)", "set": { "DLSS": "dlaa" } },
+        { "label": "Quality", "set": { "DLSS": "quality" } },
+        { "label": "Balanced", "set": { "DLSS": "balanced" } },
+        { "label": "Performance", "set": { "DLSS": "performance" } },
+        { "label": "Ultra Performance", "set": { "DLSS": "ultra_performance" } }
+      ],
+      "defaults": { "DLSS": "dlaa" },
+      "when": { "DLAA": "1" }
+    },
+    {
+      "id": "dlss_preset",
+      "group": "Graphics",
+      "label": "DLSS model",
+      "help": "Automatic follows NVIDIA's advice per mode. K: the sharpest in every mode. J: slightly less ghosting behind moving characters, a little more flicker.",
+      "choices": [
+        { "label": "Automatic", "set": { "DLSS_PRESET": "default" } },
+        { "label": "K (sharpest)", "set": { "DLSS_PRESET": "k" } },
+        { "label": "J (less ghosting)", "set": { "DLSS_PRESET": "j" } }
+      ],
+      "defaults": { "DLSS_PRESET": "default" },
+      "when": { "DLAA": "1" }
     },
     {
       "id": "aniso",
       "group": "Graphics",
-      "label": "Anisotropic filtering",
-      "help": "Improves texture clarity on courts and angled surfaces.",
+      "label": "Texture filtering",
+      "help": "Anisotropic filtering: surfaces seen at a shallow angle stay sharp into the distance. Game: the level the game asks for, as on the Switch.",
       "choices": [
-        { "label": "Game default", "set": { "ANISO": "game" } },
+        { "label": "Game", "set": { "ANISO": "game" } },
         { "label": "2x", "set": { "ANISO": "2" } },
         { "label": "4x", "set": { "ANISO": "4" } },
         { "label": "8x", "set": { "ANISO": "8" } },
@@ -224,111 +363,311 @@
     {
       "id": "shadow_scale",
       "group": "Graphics",
-      "label": "Shadow quality",
-      "help": "Multiplier for shadow map resolution (2x is recommended; 4x is very heavy).",
+      "label": "Shadow resolution",
+      "help": "Multiplies the game's shadow map resolution: 1x is the Switch's, 2x to 4x give sharper shadows at a higher GPU cost.",
       "choices": [
-        { "label": "1x (Console)", "set": { "SHADOW_SCALE": "1" } },
-        { "label": "2x (High)", "set": { "SHADOW_SCALE": "2" } },
-        { "label": "3x (Very High)", "set": { "SHADOW_SCALE": "3" } },
-        { "label": "4x (Ultra)", "set": { "SHADOW_SCALE": "4" } }
+        { "label": "1x", "set": { "SHADOW_SCALE": "1" } },
+        { "label": "2x", "set": { "SHADOW_SCALE": "2" } },
+        { "label": "3x", "set": { "SHADOW_SCALE": "3" } },
+        { "label": "4x", "set": { "SHADOW_SCALE": "4" } }
       ],
       "defaults": { "SHADOW_SCALE": "2" }
     },
     {
+      "id": "tess",
+      "group": "Graphics",
+      "label": "Grass blades",
+      "help": "The blades of the grass courts, drawn by tessellation. Off, the courts are flat.",
+      "choices": [
+        { "label": "Off", "set": { "TESS": "0" } },
+        { "label": "On", "set": { "TESS": "1" } }
+      ],
+      "defaults": { "TESS": "1" }
+    },
+    {
+      "id": "fxaa",
+      "group": "Graphics",
+      "label": "Game anti-aliasing (FXAA)",
+      "help": "The game's own anti-aliasing, while DLAA is off. Off: the picture as drawn.",
+      "choices": [
+        { "label": "Off", "set": { "FXAA": "0" } },
+        { "label": "On", "set": { "FXAA": "1" } }
+      ],
+      "defaults": { "FXAA": "1" },
+      "when": { "DLAA": "0" }
+    },
+    {
+      "id": "smaa",
+      "group": "Graphics",
+      "label": "SMAA",
+      "help": "Morphological anti-aliasing on the finished picture: smooths edges on any GPU (useful when NVIDIA DLAA is unavailable).",
+      "choices": [
+        { "label": "Off", "set": { "SMAA": "off" } },
+        { "label": "Low", "set": { "SMAA": "low" } },
+        { "label": "Medium", "set": { "SMAA": "medium" } },
+        { "label": "High", "set": { "SMAA": "high" } }
+      ],
+      "defaults": { "SMAA": "medium" },
+      "when": { "DLAA": "0" }
+    },
+    {
       "id": "hdr",
       "group": "Graphics",
-      "label": "HDR10 output",
-      "help": "Requires an HDR-capable display with Windows HDR enabled. Fine-tune nits in-game via F1.",
+      "label": "HDR output",
+      "help": "HDR10 output on an HDR display (Windows: Use HDR on). The HUD stays at its own white. Applies after a restart.",
       "choices": [
-        { "label": "Off (SDR)", "set": { "HDR": "0" } },
-        { "label": "On (HDR10)", "set": { "HDR": "1" } }
+        { "label": "Off", "set": { "HDR": "0" } },
+        { "label": "On", "set": { "HDR": "1" } }
       ],
       "defaults": { "HDR": "0" }
     },
     {
-      "id": "dlaa",
+      "id": "hdr_peak",
       "group": "Graphics",
-      "label": "NVIDIA DLSS / DLAA",
-      "help": "Requires an NVIDIA RTX GPU and nvngx_dlss.dll next to the game.",
-      "choices": [
-        { "label": "Off", "set": { "DLAA": "0" } },
-        { "label": "On", "set": { "DLAA": "1" } }
-      ],
-      "defaults": { "DLAA": "0" }
+      "label": "HDR peak brightness (nits)",
+      "help": "Your display's peak; the brightest highlights stop there.",
+      "slider": { "key": "HDR_PEAK_NITS", "min": 400, "max": 10000, "step": 50, "format": "%d" },
+      "defaults": { "HDR_PEAK_NITS": "1000" },
+      "when": { "HDR": "1" }
     },
     {
-      "id": "dlss_mode",
+      "id": "hdr_paper_white",
       "group": "Graphics",
-      "label": "DLSS quality mode",
-      "help": "DLAA renders at native resolution; Quality/Balanced/Performance upscale.",
-      "choices": [
-        { "label": "DLAA (Native)", "set": { "DLSS": "dlaa" } },
-        { "label": "Quality", "set": { "DLSS": "quality" } },
-        { "label": "Balanced", "set": { "DLSS": "balanced" } },
-        { "label": "Performance", "set": { "DLSS": "performance" } },
-        { "label": "Ultra Performance", "set": { "DLSS": "ultra_performance" } }
-      ],
-      "defaults": { "DLSS": "dlaa" },
-      "when": { "DLAA": "1" }
+      "label": "HDR game brightness (nits)",
+      "help": "The picture's white (paper white). 203 is the HDR reference; raise it in a bright room.",
+      "slider": { "key": "HDR_PAPER_WHITE", "min": 80, "max": 500, "step": 5, "format": "%d" },
+      "defaults": { "HDR_PAPER_WHITE": "115" },
+      "when": { "HDR": "1" }
     },
     {
-      "id": "framegen",
-      "group": "Screen",
-      "label": "Frame generation",
-      "help": "Interpolates frames using optical flow for smoother motion.",
-      "choices": [
-        { "label": "Off", "set": { "FRAMEGEN": "off" } },
-        { "label": "120 FPS", "set": { "FRAMEGEN": "120" } },
-        { "label": "Monitor refresh", "set": { "FRAMEGEN": "monitor" } },
-        { "label": "Unlimited", "set": { "FRAMEGEN": "unlimited" } }
-      ],
-      "defaults": { "FRAMEGEN": "off" }
+      "id": "hdr_ui",
+      "group": "Graphics",
+      "label": "HDR HUD and menu brightness (nits)",
+      "help": "The white of the HUD and of the in-game menu.",
+      "slider": { "key": "HDR_UI_NITS", "min": 80, "max": 500, "step": 5, "format": "%d" },
+      "defaults": { "HDR_UI_NITS": "160" },
+      "when": { "HDR": "1" }
     },
     {
-      "id": "aspect",
-      "group": "Screen",
-      "label": "Aspect ratio",
-      "help": "Keep 16:9 aspect with bars or stretch to fill the window.",
+      "id": "color_preset",
+      "group": "Graphics",
+      "label": "Colour profile",
+      "help": "Sets the four colour values below. Vivid: more contrast and saturation (made for OLED screens). Clarity: a little more contrast, saturation and brightness. SDR only.",
       "choices": [
-        { "label": "Fit (16:9)", "set": { "ASPECT": "fit" } },
-        { "label": "Stretch", "set": { "ASPECT": "stretch" } }
+        { "label": "Game's own", "set": { "COLOR_PRESET": "default", "COLOR_BRIGHTNESS": "0", "COLOR_CONTRAST": "100", "COLOR_SATURATION": "100", "COLOR_GAMMA": "1" } },
+        { "label": "Vivid (OLED)", "set": { "COLOR_PRESET": "vivid", "COLOR_BRIGHTNESS": "0", "COLOR_CONTRAST": "115", "COLOR_SATURATION": "135", "COLOR_GAMMA": "0.95" } },
+        { "label": "Clarity", "set": { "COLOR_PRESET": "clarity", "COLOR_BRIGHTNESS": "2", "COLOR_CONTRAST": "110", "COLOR_SATURATION": "115", "COLOR_GAMMA": "1" } },
+        { "label": "Custom", "set": { "COLOR_PRESET": "custom" } }
       ],
-      "defaults": { "ASPECT": "fit" }
+      "defaults": { "COLOR_PRESET": "default", "COLOR_BRIGHTNESS": "0", "COLOR_CONTRAST": "100", "COLOR_SATURATION": "100", "COLOR_GAMMA": "1" },
+      "when": { "HDR": "0" }
     },
     {
-      "id": "audio_channels",
-      "group": "Sound",
-      "label": "Audio channels",
-      "help": "Auto follows your Windows audio device layout.",
+      "id": "color_brightness",
+      "group": "Graphics",
+      "label": "Brightness (%)",
+      "help": "Added to every colour; 0 leaves it.",
+      "slider": { "key": "COLOR_BRIGHTNESS", "min": -30, "max": 30, "step": 1, "format": "%d" },
+      "defaults": { "COLOR_BRIGHTNESS": "0" },
+      "when": { "HDR": "0" }
+    },
+    {
+      "id": "color_contrast",
+      "group": "Graphics",
+      "label": "Contrast (%)",
+      "help": "Spreads colours away from mid-grey (above 100 %) or towards it; 100 % leaves them.",
+      "slider": { "key": "COLOR_CONTRAST", "min": 70, "max": 150, "step": 5, "format": "%d" },
+      "defaults": { "COLOR_CONTRAST": "100" },
+      "when": { "HDR": "0" }
+    },
+    {
+      "id": "color_saturation",
+      "group": "Graphics",
+      "label": "Saturation (%)",
+      "help": "Colour strength against grey; 100 % leaves it.",
+      "slider": { "key": "COLOR_SATURATION", "min": 50, "max": 200, "step": 5, "format": "%d" },
+      "defaults": { "COLOR_SATURATION": "100" },
+      "when": { "HDR": "0" }
+    },
+    {
+      "id": "color_gamma",
+      "group": "Graphics",
+      "label": "Gamma",
+      "help": "Below 1 brightens dark and middle tones, above 1 darkens them; 1 leaves them.",
+      "slider": { "key": "COLOR_GAMMA", "min": 0.8, "max": 1.2, "step": 0.02, "format": "%g" },
+      "defaults": { "COLOR_GAMMA": "1" },
+      "when": { "HDR": "0" }
+    },
+    {
+      "id": "frame_queue",
+      "group": "Game",
+      "label": "Frame queue",
+      "help": "The game starts a frame while the previous one waits for the screen: far fewer dropped frames at the limit, up to one frame more input delay.",
       "choices": [
-        { "label": "Auto", "set": { "AUDIO_CHANNELS": "auto" } },
-        { "label": "Stereo", "set": { "AUDIO_CHANNELS": "stereo" } },
-        { "label": "5.1 Surround", "set": { "AUDIO_CHANNELS": "5.1" } }
+        { "label": "Off", "set": { "FRAME_QUEUE": "0" } },
+        { "label": "On", "set": { "FRAME_QUEUE": "1" } }
       ],
-      "defaults": { "AUDIO_CHANNELS": "auto" }
+      "defaults": { "FRAME_QUEUE": "0" }
+    },
+    {
+      "id": "game_lang",
+      "group": "Game",
+      "label": "Game language",
+      "help": "The language the game shows. A language the game lacks falls back to another one. Applies after a restart.",
+      "choices": [
+        { "label": "English (US)", "set": { "LANG": "en-US" } },
+        { "label": "English (UK)", "set": { "LANG": "en-GB" } },
+        { "label": "Japanese", "set": { "LANG": "ja" } },
+        { "label": "French", "set": { "LANG": "fr" } },
+        { "label": "French (Canada)", "set": { "LANG": "fr-CA" } },
+        { "label": "German", "set": { "LANG": "de" } },
+        { "label": "Italian", "set": { "LANG": "it" } },
+        { "label": "Spanish (Spain)", "set": { "LANG": "es" } },
+        { "label": "Spanish (Latin America)", "set": { "LANG": "es-419" } },
+        { "label": "Portuguese (Brazil)", "set": { "LANG": "pt-BR" } },
+        { "label": "Dutch", "set": { "LANG": "nl" } },
+        { "label": "Korean", "set": { "LANG": "ko" } },
+        { "label": "Chinese (Simplified)", "set": { "LANG": "zh-Hans" } },
+        { "label": "Chinese (Traditional)", "set": { "LANG": "zh-Hant" } },
+        { "label": "Windows' language", "set": { "LANG": "auto" } }
+      ],
+      "defaults": { "LANG": "en-US" }
+    },
+    {
+      "id": "operation_mode",
+      "group": "Game",
+      "label": "Console mode",
+      "help": "Whether the game thinks it runs docked or handheld. Applies after a restart.",
+      "choices": [
+        { "label": "Docked", "set": { "OPERATION_MODE": "docked" } },
+        { "label": "Handheld", "set": { "OPERATION_MODE": "handheld" } }
+      ],
+      "defaults": { "OPERATION_MODE": "docked" }
+    },
+    {
+      "id": "assume_focus",
+      "group": "Game",
+      "label": "Keep running out of focus",
+      "help": "On, the game keeps running while you are in another window. Off, it pauses when its window loses focus, as on the Switch when Home is pressed.",
+      "choices": [
+        { "label": "Off", "set": { "ASSUME_FOCUS": "0" } },
+        { "label": "On", "set": { "ASSUME_FOCUS": "1" } }
+      ],
+      "defaults": { "ASSUME_FOCUS": "1" }
     },
     {
       "id": "volume",
       "group": "Sound",
-      "label": "Master volume",
-      "help": "Overall game audio output level.",
-      "choices": [
-        { "label": "100%", "set": { "VOLUME": "100" } },
-        { "label": "80%", "set": { "VOLUME": "80" } },
-        { "label": "60%", "set": { "VOLUME": "60" } },
-        { "label": "40%", "set": { "VOLUME": "40" } },
-        { "label": "20%", "set": { "VOLUME": "20" } },
-        { "label": "Mute", "set": { "VOLUME": "0" } }
-      ],
+      "label": "Volume (%)",
+      "help": "Master volume of the game.",
+      "slider": { "key": "VOLUME", "min": 0, "max": 100, "step": 1, "format": "%d" },
       "defaults": { "VOLUME": "100" }
+    },
+    {
+      "id": "audio_channels",
+      "group": "Sound",
+      "label": "Speakers",
+      "help": "Stereo or 5.1 surround output. Automatic follows the Windows speaker setup of the output device. Applies after a restart.",
+      "choices": [
+        { "label": "Automatic", "set": { "AUDIO_CHANNELS": "auto" } },
+        { "label": "Stereo", "set": { "AUDIO_CHANNELS": "stereo" } },
+        { "label": "5.1 surround", "set": { "AUDIO_CHANNELS": "5.1" } }
+      ],
+      "defaults": { "AUDIO_CHANNELS": "auto" }
+    },
+    {
+      "id": "multiplayer_input",
+      "group": "Controls",
+      "label": "Multiplayer inputs",
+      "help": "Manual assigns separate input devices (the keyboard or a controller) to Players 1 to 4.",
+      "choices": [
+        { "label": "Auto", "set": { "MULTIPLAYER_INPUT": "0" } },
+        { "label": "Manual", "set": { "MULTIPLAYER_INPUT": "1" } }
+      ],
+      "defaults": { "MULTIPLAYER_INPUT": "0" }
+    },
+    {
+      "id": "p1_input",
+      "group": "Controls",
+      "label": "Player 1 input",
+      "help": "The input device assigned to this player. Controllers are counted in the order they were connected.",
+      "choices": [
+        { "label": "Auto (Pad 1 + Keyboard)", "set": { "P1_INPUT": "auto" } },
+        { "label": "Keyboard", "set": { "P1_INPUT": "keyboard" } },
+        { "label": "Controller 1", "set": { "P1_INPUT": "pad:0" } },
+        { "label": "Controller 2", "set": { "P1_INPUT": "pad:1" } },
+        { "label": "Controller 3", "set": { "P1_INPUT": "pad:2" } },
+        { "label": "Controller 4", "set": { "P1_INPUT": "pad:3" } }
+      ],
+      "defaults": { "P1_INPUT": "auto" },
+      "when": { "MULTIPLAYER_INPUT": "1" }
+    },
+    {
+      "id": "p2_input",
+      "group": "Controls",
+      "label": "Player 2 input",
+      "help": "The input device assigned to this player. Controllers are counted in the order they were connected.",
+      "choices": [
+        { "label": "None", "set": { "P2_INPUT": "none" } },
+        { "label": "Keyboard", "set": { "P2_INPUT": "keyboard" } },
+        { "label": "Controller 1", "set": { "P2_INPUT": "pad:0" } },
+        { "label": "Controller 2", "set": { "P2_INPUT": "pad:1" } },
+        { "label": "Controller 3", "set": { "P2_INPUT": "pad:2" } },
+        { "label": "Controller 4", "set": { "P2_INPUT": "pad:3" } }
+      ],
+      "defaults": { "P2_INPUT": "none" },
+      "when": { "MULTIPLAYER_INPUT": "1" }
+    },
+    {
+      "id": "p3_input",
+      "group": "Controls",
+      "label": "Player 3 input",
+      "help": "The input device assigned to this player. Controllers are counted in the order they were connected.",
+      "choices": [
+        { "label": "None", "set": { "P3_INPUT": "none" } },
+        { "label": "Keyboard", "set": { "P3_INPUT": "keyboard" } },
+        { "label": "Controller 1", "set": { "P3_INPUT": "pad:0" } },
+        { "label": "Controller 2", "set": { "P3_INPUT": "pad:1" } },
+        { "label": "Controller 3", "set": { "P3_INPUT": "pad:2" } },
+        { "label": "Controller 4", "set": { "P3_INPUT": "pad:3" } }
+      ],
+      "defaults": { "P3_INPUT": "none" },
+      "when": { "MULTIPLAYER_INPUT": "1" }
+    },
+    {
+      "id": "p4_input",
+      "group": "Controls",
+      "label": "Player 4 input",
+      "help": "The input device assigned to this player. Controllers are counted in the order they were connected.",
+      "choices": [
+        { "label": "None", "set": { "P4_INPUT": "none" } },
+        { "label": "Keyboard", "set": { "P4_INPUT": "keyboard" } },
+        { "label": "Controller 1", "set": { "P4_INPUT": "pad:0" } },
+        { "label": "Controller 2", "set": { "P4_INPUT": "pad:1" } },
+        { "label": "Controller 3", "set": { "P4_INPUT": "pad:2" } },
+        { "label": "Controller 4", "set": { "P4_INPUT": "pad:3" } }
+      ],
+      "defaults": { "P4_INPUT": "none" },
+      "when": { "MULTIPLAYER_INPUT": "1" }
+    },
+    {
+      "id": "pad_layout",
+      "group": "Controls",
+      "label": "Button layout",
+      "help": "By the labels: the button marked A is A. By position: the right face button is A, as on a Switch.",
+      "choices": [
+        { "label": "By the labels", "set": { "PAD_LAYOUT": "auto" } },
+        { "label": "By position (Nintendo)", "set": { "PAD_LAYOUT": "positional" } }
+      ],
+      "defaults": { "PAD_LAYOUT": "auto" }
     },
     {
       "id": "button_icons",
       "group": "Controls",
-      "label": "Button prompt icons",
-      "help": "Auto switches live between controller and keyboard prompts.",
+      "label": "Button icons",
+      "help": "On-screen button prompts. Automatic follows the last device used.",
       "choices": [
-        { "label": "Auto", "set": { "BUTTON_ICONS": "auto" } },
+        { "label": "Automatic", "set": { "BUTTON_ICONS": "auto" } },
         { "label": "Nintendo", "set": { "BUTTON_ICONS": "nintendo" } },
         { "label": "Xbox", "set": { "BUTTON_ICONS": "xbox" } },
         { "label": "PlayStation", "set": { "BUTTON_ICONS": "playstation" } },
@@ -337,51 +676,70 @@
       "defaults": { "BUTTON_ICONS": "auto" }
     },
     {
-      "id": "pad_layout",
+      "id": "motion",
       "group": "Controls",
-      "label": "Controller face layout",
-      "help": "Auto matches Switch A/B/X/Y labels; Positional swaps A/B and X/Y by position.",
+      "label": "Motion controls",
+      "help": "The controller's gyroscope and accelerometer feed the game's motion controls.",
       "choices": [
-        { "label": "Auto", "set": { "PAD_LAYOUT": "auto" } },
-        { "label": "Positional", "set": { "PAD_LAYOUT": "positional" } }
+        { "label": "Off", "set": { "MOTION": "0" } },
+        { "label": "On", "set": { "MOTION": "1" } }
       ],
-      "defaults": { "PAD_LAYOUT": "auto" }
+      "defaults": { "MOTION": "1" }
     },
     {
-      "id": "game_lang",
-      "group": "Game",
-      "label": "Game language",
-      "help": "In-game text and voice language.",
-      "choices": [
-        { "label": "English (US)", "set": { "LANG": "en-US" } },
-        { "label": "Português (Brasil)", "set": { "LANG": "pt-BR" } },
-        { "label": "Español (Latinoamérica)", "set": { "LANG": "es-419" } },
-        { "label": "Español (España)", "set": { "LANG": "es" } },
-        { "label": "Français", "set": { "LANG": "fr" } },
-        { "label": "Deutsch", "set": { "LANG": "de" } },
-        { "label": "Italiano", "set": { "LANG": "it" } },
-        { "label": "日本語", "set": { "LANG": "ja" } },
-        { "label": "한국어", "set": { "LANG": "ko" } }
-      ],
-      "defaults": { "LANG": "en-US" }
+      "id": "rumble_strength",
+      "group": "Controls",
+      "label": "Vibration strength (%)",
+      "help": "How strong the controller vibrates; 0 turns it off.",
+      "slider": { "key": "RUMBLE_STRENGTH", "min": 0, "max": 300, "step": 10, "format": "%d" },
+      "defaults": { "RUMBLE_STRENGTH": "100" }
     },
     {
-      "id": "menu_lang",
-      "group": "Menu",
-      "label": "Overlay menu language (F1)",
-      "help": "Language used by the in-game F1 settings overlay.",
+      "id": "rumble_curve",
+      "group": "Controls",
+      "label": "Vibration curve",
+      "help": "Lower values make weak vibration stronger.",
+      "slider": { "key": "RUMBLE_CURVE", "min": 0.2, "max": 1.5, "step": 0.05, "format": "%g" },
+      "defaults": { "RUMBLE_CURVE": "1" }
+    },
+    {
+      "id": "stick_deadzone",
+      "group": "Controls",
+      "label": "Stick dead zone (%)",
+      "help": "How far a stick moves before the game sees it, in % of its travel.",
+      "slider": { "key": "STICK_DEADZONE", "min": 0, "max": 50, "step": 1, "format": "%d" },
+      "defaults": { "STICK_DEADZONE": "8" }
+    },
+    {
+      "id": "stream_quality",
+      "group": "Multiplayer",
+      "label": "Stream quality",
+      "help": "Browser streaming: the picture sent to remote players, who open the link in Chrome or Edge and play as Players 2 to 4.",
       "choices": [
-        { "label": "Auto", "set": { "MENU_LANG": "" } },
-        { "label": "English", "set": { "MENU_LANG": "en" } },
-        { "label": "Português (Brasil)", "set": { "MENU_LANG": "pt-BR" } }
+        { "label": "Performance (540p, 2.2 Mbps)", "set": { "STREAM_QUALITY": "performance" } },
+        { "label": "Balanced (720p, 4.5 Mbps)", "set": { "STREAM_QUALITY": "balanced" } },
+        { "label": "Quality (720p, 7.5 Mbps)", "set": { "STREAM_QUALITY": "quality" } }
       ],
-      "defaults": { "MENU_LANG": "" }
+      "defaults": { "STREAM_QUALITY": "balanced" }
+    },
+    {
+      "id": "stream_codec",
+      "group": "Multiplayer",
+      "label": "Stream codec",
+      "help": "Auto picks AV1 or H.264 on a GPU that encodes them, else VP8 on the CPU. A GPU codec your card lacks falls back to Auto.",
+      "choices": [
+        { "label": "Auto (Recommended)", "set": { "STREAM_CODEC": "auto" } },
+        { "label": "AV1 (GPU)", "set": { "STREAM_CODEC": "av1" } },
+        { "label": "H.264 (GPU)", "set": { "STREAM_CODEC": "h264" } },
+        { "label": "VP8 (CPU)", "set": { "STREAM_CODEC": "vp8" } }
+      ],
+      "defaults": { "STREAM_CODEC": "auto" }
     },
     {
       "id": "cheat_chars",
       "group": "Cheats",
       "label": "Unlock all characters",
-      "help": "Unlocks all playable characters in memory without editing your save.",
+      "help": "Makes the full roster selectable, in memory only. Marks the current save profile as cheated: RecompAchievements turn off on it.",
       "choices": [
         { "label": "Off", "set": { "CHEAT_UNLOCK_CHARS": "0" } },
         { "label": "On", "set": { "CHEAT_UNLOCK_CHARS": "1" } }
@@ -391,8 +749,8 @@
     {
       "id": "cheat_costumes",
       "group": "Cheats",
-      "label": "Unlock all outfits & colors",
-      "help": "Unlocks all alternate costumes and color variants in memory.",
+      "label": "Unlock all costumes & colors",
+      "help": "Unlocks alternate outfits and color variants, in memory only. Marks the current save profile as cheated: RecompAchievements turn off on it.",
       "choices": [
         { "label": "Off", "set": { "CHEAT_UNLOCK_COSTUMES": "0" } },
         { "label": "On", "set": { "CHEAT_UNLOCK_COSTUMES": "1" } }
@@ -403,7 +761,7 @@
       "id": "cheat_rackets",
       "group": "Cheats",
       "label": "Unlock all rackets",
-      "help": "Unlocks all rackets in memory.",
+      "help": "Makes every Fever Racket selectable, in memory only. Marks the current save profile as cheated: RecompAchievements turn off on it.",
       "choices": [
         { "label": "Off", "set": { "CHEAT_UNLOCK_RACKETS": "0" } },
         { "label": "On", "set": { "CHEAT_UNLOCK_RACKETS": "1" } }
@@ -414,7 +772,7 @@
       "id": "cheat_courts",
       "group": "Cheats",
       "label": "Unlock all courts",
-      "help": "Unlocks all courts in memory.",
+      "help": "Makes every stadium and special court selectable, in memory only. Marks the current save profile as cheated: RecompAchievements turn off on it.",
       "choices": [
         { "label": "Off", "set": { "CHEAT_UNLOCK_COURTS": "0" } },
         { "label": "On", "set": { "CHEAT_UNLOCK_COURTS": "1" } }
@@ -425,12 +783,363 @@
       "id": "cheat_modes",
       "group": "Cheats",
       "label": "Unlock all cups & modes",
-      "help": "Unlocks all tournament cups and game modes in memory.",
+      "help": "Unlocks all Tournament cups and mode progression, in memory only. Marks the current save profile as cheated: RecompAchievements turn off on it.",
       "choices": [
         { "label": "Off", "set": { "CHEAT_UNLOCK_MODES": "0" } },
         { "label": "On", "set": { "CHEAT_UNLOCK_MODES": "1" } }
       ],
       "defaults": { "CHEAT_UNLOCK_MODES": "0" }
+    },
+    {
+      "id": "menu_lang",
+      "group": "Menu",
+      "label": "Menu language",
+      "help": "The language of the in-game menu (F1). Automatic follows Windows: Portuguese on a Portuguese system, else English.",
+      "choices": [
+        { "label": "Automatic (from Windows)", "set": { "MENU_LANG": "" } },
+        { "label": "English (US)", "set": { "MENU_LANG": "en" } },
+        { "label": "Portuguese (Brazil)", "set": { "MENU_LANG": "pt-BR" } }
+      ],
+      "defaults": { "MENU_LANG": "" }
+    },
+    {
+      "id": "async_preempt",
+      "group": "Advanced",
+      "label": "Virtual core preemption",
+      "help": "Lets a game thread interrupt another one on the same virtual core. For testing and troubleshooting.",
+      "choices": [
+        { "label": "Off", "set": { "ASYNC_PREEMPT": "0" } },
+        { "label": "On", "set": { "ASYNC_PREEMPT": "1" } },
+        { "label": "Inheritance only", "set": { "ASYNC_PREEMPT": "2" } }
+      ],
+      "defaults": { "ASYNC_PREEMPT": "1" }
+    },
+    {
+      "id": "replay_async",
+      "group": "Advanced",
+      "label": "GPU frame prep on its own thread",
+      "help": "Prepares frames for the GPU on a separate thread instead of the game thread. Adds up to one frame of latency.",
+      "choices": [
+        { "label": "Off", "set": { "REPLAY_ASYNC": "0" } },
+        { "label": "On", "set": { "REPLAY_ASYNC": "1" } }
+      ],
+      "defaults": { "REPLAY_ASYNC": "0" }
+    },
+    {
+      "id": "replay_threads",
+      "group": "Advanced",
+      "label": "Parallel replay threads",
+      "help": "Records large render passes across several threads. Automatic uses 6 threads on 12+ CPUs, 4 on 8+ CPUs (off on AMD).",
+      "choices": [
+        { "label": "Automatic", "set": { "REPLAY_THREADS": "" } },
+        { "label": "Off", "set": { "REPLAY_THREADS": "0" } },
+        { "label": "2", "set": { "REPLAY_THREADS": "2" } },
+        { "label": "4", "set": { "REPLAY_THREADS": "4" } },
+        { "label": "6", "set": { "REPLAY_THREADS": "6" } },
+        { "label": "8", "set": { "REPLAY_THREADS": "8" } }
+      ],
+      "defaults": { "REPLAY_THREADS": "" }
+    },
+    {
+      "id": "timer_1ms",
+      "group": "Advanced",
+      "label": "1 ms Windows timer",
+      "help": "Raises the system timer resolution to 1 ms for steadier frame pacing.",
+      "choices": [
+        { "label": "Off", "set": { "TIMER_1MS": "0" } },
+        { "label": "On", "set": { "TIMER_1MS": "1" } }
+      ],
+      "defaults": { "TIMER_1MS": "1" }
+    },
+    {
+      "id": "pipe_skip",
+      "group": "Advanced",
+      "label": "Draws skipped while a pipeline builds",
+      "help": "Which draws are dropped instead of waiting for their pipeline.",
+      "choices": [
+        { "label": "Strict", "set": { "PIPE_SKIP": "strict" } },
+        { "label": "Any", "set": { "PIPE_SKIP": "any" } },
+        { "label": "Fullscreen passes", "set": { "PIPE_SKIP": "fullscreen" } }
+      ],
+      "defaults": { "PIPE_SKIP": "fullscreen" }
+    },
+    {
+      "id": "pipe_prebuild",
+      "group": "Advanced",
+      "label": "Pipeline prebuild",
+      "help": "Builds the pipelines earlier sessions used while the game starts: a longer start, fewer stutters when something appears for the first time.",
+      "choices": [
+        { "label": "Off", "set": { "PIPE_PREBUILD": "0" } },
+        { "label": "On", "set": { "PIPE_PREBUILD": "1" } }
+      ],
+      "defaults": { "PIPE_PREBUILD": "1" }
+    },
+    {
+      "id": "gpl",
+      "group": "Advanced",
+      "label": "Graphics pipeline library",
+      "help": "Uses the Vulkan pipeline library extension; turn it off if your driver misbehaves with it.",
+      "choices": [
+        { "label": "Off", "set": { "GPL": "0" } },
+        { "label": "On", "set": { "GPL": "1" } }
+      ],
+      "defaults": { "GPL": "0" }
+    },
+    {
+      "id": "astc",
+      "group": "Advanced",
+      "label": "ASTC texture decoding",
+      "help": "Where compressed ASTC textures are decoded.",
+      "choices": [
+        { "label": "Automatic", "set": { "ASTC": "auto" } },
+        { "label": "GPU shader", "set": { "ASTC": "gpu" } },
+        { "label": "Native", "set": { "ASTC": "native" } },
+        { "label": "CPU", "set": { "ASTC": "cpu" } }
+      ],
+      "defaults": { "ASTC": "auto" }
+    },
+    {
+      "id": "memory",
+      "group": "Advanced",
+      "label": "GPU memory mode",
+      "help": "How game memory is shared with the GPU.",
+      "choices": [
+        { "label": "Automatic", "set": { "MEMORY": "auto" } },
+        { "label": "Import", "set": { "MEMORY": "import" } },
+        { "label": "Mirror", "set": { "MEMORY": "mirror" } },
+        { "label": "Verify", "set": { "MEMORY": "verify" } }
+      ],
+      "defaults": { "MEMORY": "auto" }
+    },
+    {
+      "id": "vram_headroom",
+      "group": "Advanced",
+      "label": "VRAM headroom pre-allocation",
+      "help": "Pre-allocates video memory blocks on a background thread to prevent allocation stutters, backing off above 85 % of the VRAM budget.",
+      "choices": [
+        { "label": "Off", "set": { "VRAM_HEADROOM": "0" } },
+        { "label": "On", "set": { "VRAM_HEADROOM": "1" } }
+      ],
+      "defaults": { "VRAM_HEADROOM": "1" }
+    },
+    {
+      "id": "heap_lazy",
+      "group": "Advanced",
+      "label": "Lazy guest heap commit",
+      "help": "Commits game heap memory on demand in 64 KiB pages, reducing RAM commit on 16 GB systems.",
+      "choices": [
+        { "label": "Off", "set": { "HEAP_LAZY": "0" } },
+        { "label": "On", "set": { "HEAP_LAZY": "1" } }
+      ],
+      "defaults": { "HEAP_LAZY": "1" }
+    },
+    {
+      "id": "sparse_mirror_copy",
+      "group": "Advanced",
+      "label": "Sparse mirror write-back",
+      "help": "Batches small GPU-to-CPU write-back ranges into one compute dispatch per pool (automatic: on with NVIDIA).",
+      "choices": [
+        { "label": "Automatic", "set": { "SPARSE_MIRROR_COPY": "" } },
+        { "label": "Off", "set": { "SPARSE_MIRROR_COPY": "0" } },
+        { "label": "On", "set": { "SPARSE_MIRROR_COPY": "1" } }
+      ],
+      "defaults": { "SPARSE_MIRROR_COPY": "" }
+    },
+    {
+      "id": "tex_alias",
+      "group": "Advanced",
+      "label": "Texture aliasing",
+      "help": "A new texture created over a live texture's memory starts with that content instead of empty.",
+      "choices": [
+        { "label": "Off", "set": { "TEX_ALIAS": "0" } },
+        { "label": "On", "set": { "TEX_ALIAS": "1" } }
+      ],
+      "defaults": { "TEX_ALIAS": "1" }
+    },
+    {
+      "id": "tex_vram_pressure",
+      "group": "Advanced",
+      "label": "Texture memory limit (%)",
+      "help": "Percent of video memory above which textures the game released are dropped (they come back from storage when used again). 0 keeps them.",
+      "slider": { "key": "TEX_VRAM_PRESSURE", "min": 0, "max": 100, "step": 1, "format": "%d" },
+      "defaults": { "TEX_VRAM_PRESSURE": "90" }
+    },
+    {
+      "id": "astc_bc",
+      "group": "Advanced",
+      "label": "Compress ASTC to BC3",
+      "help": "With the GPU decoder: re-encodes decoded ASTC textures to BC3, a quarter of the video memory, slightly blockier. Automatic: on with 4 GB of video memory or less.",
+      "choices": [
+        { "label": "Automatic", "set": { "ASTC_BC": "" } },
+        { "label": "Off", "set": { "ASTC_BC": "0" } },
+        { "label": "On", "set": { "ASTC_BC": "1" } }
+      ],
+      "defaults": { "ASTC_BC": "" }
+    },
+    {
+      "id": "fix_c0",
+      "group": "Advanced",
+      "label": "Constant buffer fix",
+      "help": "Fills the driver-reserved constant bank c0 (storage sizes, dispatch size, point size, base instance) instead of reading zeros.",
+      "choices": [
+        { "label": "Off", "set": { "FIX_C0": "0" } },
+        { "label": "On", "set": { "FIX_C0": "1" } }
+      ],
+      "defaults": { "FIX_C0": "1" }
+    },
+    {
+      "id": "fix_zero",
+      "group": "Advanced",
+      "label": "Zero new GPU memory",
+      "help": "New GPU memory pools start zero-filled, as Switch memory does.",
+      "choices": [
+        { "label": "Off", "set": { "FIX_ZERO": "0" } },
+        { "label": "On", "set": { "FIX_ZERO": "1" } }
+      ],
+      "defaults": { "FIX_ZERO": "1" }
+    },
+    {
+      "id": "bind_skip",
+      "group": "Advanced",
+      "label": "Skip repeated binds",
+      "help": "Optimisation: skips bindings that did not change.",
+      "choices": [
+        { "label": "Off", "set": { "BIND_SKIP": "0" } },
+        { "label": "On", "set": { "BIND_SKIP": "1" } }
+      ],
+      "defaults": { "BIND_SKIP": "1" }
+    },
+    {
+      "id": "shader_memo",
+      "group": "Advanced",
+      "label": "Shader memo",
+      "help": "Optimisation: remembers shader lookups.",
+      "choices": [
+        { "label": "Off", "set": { "SHADER_MEMO": "0" } },
+        { "label": "On", "set": { "SHADER_MEMO": "1" } }
+      ],
+      "defaults": { "SHADER_MEMO": "1" }
+    },
+    {
+      "id": "pipe_memo",
+      "group": "Advanced",
+      "label": "Pipeline memo",
+      "help": "Optimisation: reuses the previous draw's pipeline when its state repeats.",
+      "choices": [
+        { "label": "Off", "set": { "PIPE_MEMO": "0" } },
+        { "label": "On", "set": { "PIPE_MEMO": "1" } }
+      ],
+      "defaults": { "PIPE_MEMO": "1" }
+    },
+    {
+      "id": "tex_memo",
+      "group": "Advanced",
+      "label": "Texture binding memo",
+      "help": "Optimisation: remembers texture descriptors between draws.",
+      "choices": [
+        { "label": "Off", "set": { "TEX_MEMO": "0" } },
+        { "label": "On", "set": { "TEX_MEMO": "1" } }
+      ],
+      "defaults": { "TEX_MEMO": "1" }
+    },
+    {
+      "id": "desc_template",
+      "group": "Advanced",
+      "label": "Descriptor templates",
+      "help": "Optimisation: updates descriptors in bulk.",
+      "choices": [
+        { "label": "Off", "set": { "DESC_TEMPLATE": "0" } },
+        { "label": "On", "set": { "DESC_TEMPLATE": "1" } }
+      ],
+      "defaults": { "DESC_TEMPLATE": "1" }
+    },
+    {
+      "id": "push_skip",
+      "group": "Advanced",
+      "label": "Skip repeated push constants",
+      "help": "Optimisation: skips push constants that did not change.",
+      "choices": [
+        { "label": "Off", "set": { "PUSH_SKIP": "0" } },
+        { "label": "On", "set": { "PUSH_SKIP": "1" } }
+      ],
+      "defaults": { "PUSH_SKIP": "1" }
+    },
+    {
+      "id": "split_draws",
+      "group": "Advanced",
+      "label": "Early GPU submission (draws)",
+      "help": "Submits GPU work in parts every N draws so the GPU starts earlier; 0 turns it off.",
+      "slider": { "key": "SPLIT_DRAWS", "min": 0, "max": 1000, "step": 8, "format": "%d" },
+      "defaults": { "SPLIT_DRAWS": "64" }
+    },
+    {
+      "id": "vk_validation",
+      "group": "Advanced",
+      "label": "Validation layer",
+      "help": "Checks every Vulkan call and slows the game down a lot. Needs the Vulkan validation layer installed.",
+      "choices": [
+        { "label": "Off", "set": { "VK_VALIDATION": "0" } },
+        { "label": "On", "set": { "VK_VALIDATION": "1" } }
+      ],
+      "defaults": { "VK_VALIDATION": "0" }
+    },
+    {
+      "id": "vk_dyn_vertex",
+      "group": "Advanced",
+      "label": "Dynamic vertex state",
+      "help": "Forces dynamic vertex input on or off; Automatic depends on the GPU.",
+      "choices": [
+        { "label": "Automatic", "set": { "VK_DYN_VERTEX": "" } },
+        { "label": "Off", "set": { "VK_DYN_VERTEX": "0" } },
+        { "label": "On", "set": { "VK_DYN_VERTEX": "1" } }
+      ],
+      "defaults": { "VK_DYN_VERTEX": "" }
+    },
+    {
+      "id": "vk_dyn_a2c",
+      "group": "Advanced",
+      "label": "Dynamic alpha to coverage",
+      "help": "Forces dynamic alpha to coverage on or off. Automatic: off on AMD's driver for RDNA 2 and older (it draws characters black), on elsewhere.",
+      "choices": [
+        { "label": "Automatic", "set": { "VK_DYN_A2C": "" } },
+        { "label": "Off", "set": { "VK_DYN_A2C": "0" } },
+        { "label": "On", "set": { "VK_DYN_A2C": "1" } }
+      ],
+      "defaults": { "VK_DYN_A2C": "" }
+    },
+    {
+      "id": "vk_subgroup_pin",
+      "group": "Advanced",
+      "label": "Pin subgroup size",
+      "help": "Fixes the shader subgroup size the shaders were translated for.",
+      "choices": [
+        { "label": "Off", "set": { "VK_SUBGROUP_PIN": "0" } },
+        { "label": "On", "set": { "VK_SUBGROUP_PIN": "1" } }
+      ],
+      "defaults": { "VK_SUBGROUP_PIN": "1" }
+    },
+    {
+      "id": "nan_guard",
+      "group": "Advanced",
+      "label": "Fragment shader NaN guard",
+      "help": "Replaces NaN colour outputs with 0 (Zero) or a debug colour (Mark) to prevent bloom artifacts.",
+      "choices": [
+        { "label": "Off", "set": { "NAN_GUARD": "0" } },
+        { "label": "Zero", "set": { "NAN_GUARD": "zero" } },
+        { "label": "Mark (debug)", "set": { "NAN_GUARD": "mark" } }
+      ],
+      "defaults": { "NAN_GUARD": "0" }
+    },
+    {
+      "id": "trace",
+      "group": "Advanced",
+      "label": "Performance log",
+      "help": "Writes frame timings to mtf.log every 600 frames.",
+      "choices": [
+        { "label": "Off", "set": { "TRACE": "" } },
+        { "label": "On", "set": { "TRACE": "perf" } }
+      ],
+      "defaults": { "TRACE": "" }
     }
   ],
   "looks": {

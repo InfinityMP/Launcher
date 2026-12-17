@@ -145,16 +145,12 @@ std::optional<RecompManifest> ParseRecompManifest(std::string_view text, std::st
     return m;
 }
 
-void AdoptGroups(RecompManifest &own, const RecompManifest &ours) {
-    for (ManifestSetting &s : own.settings) {
-        if (!s.group.empty()) continue;
-        for (const ManifestSetting &o : ours.settings)
-            if (o.id == s.id) {
-                s.group = o.group;
-                break;
-            }
-    }
-    if (own.groups.empty()) own.groups = ours.groups;
+void AdoptSettings(RecompManifest &own, const RecompManifest &ours) {
+    if (ours.settings.empty()) return;
+    own.settings = ours.settings;
+    own.groups = ours.groups;
+    for (const ManifestConfig &c : ours.config)
+        if (!own.Config(c.id)) own.config.push_back(c);
 }
 void GiveGroupIcons(RecompManifest &manifest, const std::map<std::string, std::string> &icons) {
     for (ManifestGroup &g : manifest.groups)

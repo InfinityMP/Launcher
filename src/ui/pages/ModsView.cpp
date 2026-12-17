@@ -1,4 +1,4 @@
-#include "ui/pages/ModsPage.h"
+#include "ui/pages/ModsView.h"
 
 #include <algorithm>
 #include <format>
@@ -60,19 +60,16 @@ std::string Joined(const std::vector<std::string> &parts, std::string_view betwe
 
 } // namespace
 
-ModsPage::ModsPage(IAppControl &app, core::games::IGameService &games, core::mods::IModManager &mods, core::mods::IModSource &source,
-                   IRemotePictures &pictures, GameSelection &selection, const core::i18n::ITextCatalog &text)
-    : app_(app), games_(games), mods_(mods), selection_(selection), text_(text), get_(source, mods, pictures, app, text) {}
+ModsView::ModsView(IAppControl &app, core::games::IGameService &games, core::mods::IModManager &mods, core::mods::IModSource &source,
+                   IRemotePictures &pictures, const core::i18n::ITextCatalog &text)
+    : app_(app), games_(games), mods_(mods), text_(text), get_(source, mods, pictures, app, text) {}
 
-void ModsPage::OnEnter() {
-    if (selection_.game_id != game_id_) category_ = 0, open_.clear(), game_id_ = selection_.game_id;
-    if (selection_.tab == "get") category_ = 1, selection_.tab.clear(); // opened on Get mods (a screenshot)
-    error_.clear();
-    games_.Refresh();
+void ModsView::Show(const std::string &game_id) {
+    if (game_id != game_id_) open_.clear(), error_.clear(), game_id_ = game_id;
     Look();
 }
 
-void ModsPage::Look() {
+void ModsView::Look() {
     game_.reset();
     list_.clear();
     const core::games::LibraryGame *g = games_.Find(game_id_);
@@ -85,8 +82,8 @@ void ModsPage::Look() {
     if (!open_.empty() && std::none_of(list_.begin(), list_.end(), [&](const InstalledMod &m) { return m.folder == open_; })) open_.clear();
 }
 
-bool ModsPage::OnBack() {
-    if (category_ == 1 && get_.Back()) return true;
+bool ModsView::Back() {
+    if (get_.Back()) return true;
     if (!open_.empty()) {
         open_.clear();
         return true;
@@ -94,46 +91,21 @@ bool ModsPage::OnBack() {
     return false;
 }
 
-void ModsPage::Frame(kit::Ui &ui) {
-    const auto &m = ui.theme.m;
-    const auto &pal = ui.theme.pal;
-    if (const auto picked = app_.TakePicked(kPicker); picked && !picked->empty()) InstallPicked(*picked);
-    ui.PageHeader("package", Fill(text_, "mods.title", {{"game", game_name_}}));
-    const float top = m.header, bottom = ui.H() - m.hint_bar;
-    std::vector<kit::Hint> hints;
-    if (!game_) { // not installed, or a recomp that loads no mods
-        ui.Note(Fill(text_, "mods.none"), 160, top + 30, ui.W() - 160, pal.warn);
-        ui.HintBar({{kit::Pad::Back, Fill(text_, "hint.back")}});
-        return;
-    }
+float ModsView::Flow(kit::Ui &ui, float x0, float y0, float x1, std::vector<kit::Hint> &hints) {
+    if (!game_) // a recomp that loads no mods
+        return ui.Note(Fill(text_, "mods.none"), x0, y0 + 10, x1, ui.theme.pal.warn) + 30;
     const bool busy = Busy(games_, game_id_);
+    float y = y0 + Installed(ui, x0, y0, x1, busy, hints);
+    if (game_->gamebanana > 0) y += 48 + get_.Flow(ui, x0, y + 48, x1);
+    return y - y0;
+}
 
-    std::vector<kit::SidebarItem> items;
-    kit::SidebarItem installed;
-    installed.key = "installed", installed.title = Fill(text_, "mods.installed"), installed.icon = "package";
-    items.push_back(installed);
-    if (game_->gamebanana > 0) {
-        kit::SidebarItem site;
-        site.key = "get", site.title = Fill(text_, "mods.get"), site.icon = "download";
-        items.push_back(site);
-    }
-    const int count = static_cast<int>(items.size());
-    category_ = std::clamp(category_, 0, count - 1);
-    const bool drawer = !open_.empty() || get_.DrawerOpen();
-    const int picked = ui.Sidebar("mods.side", items, category_, kit::Rect{m.margin, top, m.margin + m.sidebar, bottom});
-    if (picked >= 0) category_ = picked;
-    if (!drawer && count > 1 && (ui.Pressed(kit::Pad::LB) || ui.Pressed(kit::Pad::RB))) category_ = 1 - category_;
-    if (category_ != 0) open_.clear(); // an installed mod's details belong to their list
-
-    const kit::Rect pane{m.margin + m.sidebar + 1.5f + 62, top, ui.W() - m.margin - 60, bottom};
-    if (category_ == 0) Installed(ui, pane, busy, hints);
-    else get_.Frame(ui, *game_, pane, busy || mods_.Job().Busy(), hints);
-    if (category_ == 0) Details(ui, busy);
-
-    if (count > 1 && !drawer) hints.insert(hints.begin(), {{kit::Pad::LB, ""}, {kit::Pad::RB, Fill(text_, "mods.categories")}});
-    hints.push_back({kit::Pad::Back, Fill(text_, drawer ? "hint.close" : "hint.back")});
-    ui.HintBar(hints);
-
+void ModsView::Overlays(kit::Ui &ui, std::vector<kit::Hint> &hints) {
+    if (const auto picked = app_.TakePicked(kPicker); picked && !picked->empty()) InstallPicked(*picked);
+    if (!game_) return;
+    const bool busy = Busy(games_, game_id_);
+    Details(ui, busy);
+    if (game_->gamebanana > 0) get_.Overlays(ui, *game_, busy || mods_.Job().Busy(), hints);
     if (const auto r = ui.PollModal("mods.remove.modal"); r.state == kit::ModalResult::Action && r.index == 0 && !open_.empty() && !busy) {
         std::string error;
         const auto it = std::find_if(list_.begin(), list_.end(), [&](const InstalledMod &mod) { return mod.folder == open_; });
@@ -153,14 +125,12 @@ void ModsPage::Frame(kit::Ui &ui) {
     Job(ui);
 }
 
-float ModsPage::Installed(kit::Ui &ui, const kit::Rect &pane, bool busy, std::vector<kit::Hint> &hints) {
+float ModsView::Installed(kit::Ui &ui, float x0, float y0, float x1, bool busy, std::vector<kit::Hint> &hints) {
     const auto &pal = ui.theme.pal;
-    const float x0 = pane.x0, x1 = pane.x1;
     const bool job = mods_.Job().Busy();
     const core::mods::IModStore &store = *game_->store;
     ui.BeginGroup("mods.pane");
-    const float off = ui.BeginScroll("mods.installed", kit::Rect{x0 - 40, pane.y0, x1 + 40, pane.y1});
-    float y = pane.y0 - off;
+    float y = y0;
     y += ui.Section(Fill(text_, "mods.installed"), x0, y, x1, 30) + 8;
     y += ui.Note(Fill(text_, store.CanSwitch() ? "mods.caption" : "mods.caption.all", {{"game", game_name_}}), x0, y + 10, x1) + 30;
     if (busy) y += ui.Note(Fill(text_, "mods.busy"), x0, y, x1, pal.warn) + 20;
@@ -218,23 +188,22 @@ float ModsPage::Installed(kit::Ui &ui, const kit::Rect &pane, bool busy, std::ve
             row.kind = kit::RowKind::Chevron;
         }
         const kit::Reply mr = ui.Row(row, x0 - 20, y, x1 + 20);
-        if (mr.activated && open_.empty()) open_ = mod.folder;
+        if (mr.activated && !DrawerOpen()) open_ = mod.folder;
         if (mr.focused) focused = &mod;
         y += mr.h + 8;
     }
-    ui.EndScroll(y + off - pane.y0 + 40);
     ui.EndGroup();
 
-    const bool switchable = focused && !focused->ours && store.CanSwitch() && !busy && open_.empty();
+    // X switches the mod in focus; the toggle itself opens its details, as a row does
+    const bool switchable = focused && !focused->ours && store.CanSwitch() && !busy && !DrawerOpen();
     if (switchable) {
         hints.push_back({kit::Pad::X, Fill(text_, focused->enabled ? "mods.hint.off" : "mods.hint.on")});
         if (ui.Pressed(kit::Pad::X)) Switch(*focused, !focused->enabled);
     }
-    if (open_.empty()) hints.push_back({kit::Pad::Accept, Fill(text_, "hint.select")});
-    return y;
+    return y - y0;
 }
 
-void ModsPage::Switch(const InstalledMod &mod, bool on) {
+void ModsView::Switch(const InstalledMod &mod, bool on) {
     std::string error;
     const std::string folder = mod.folder; // the list is read again below
     if (!game_->store->SetEnabled(folder, on, &error)) error_ = Fill(text_, "mods.error.switch", {{"detail", error}});
@@ -243,7 +212,7 @@ void ModsPage::Switch(const InstalledMod &mod, bool on) {
 }
 
 // An installed mod's details, in a drawer: switched on or off, removed, its page on the site.
-void ModsPage::Details(kit::Ui &ui, bool busy) {
+void ModsView::Details(kit::Ui &ui, bool busy) {
     if (open_.empty()) return;
     if (ui.LayerDismissed(kDetail)) {
         open_.clear();
@@ -324,7 +293,7 @@ void ModsPage::Details(kit::Ui &ui, bool busy) {
     ui.EndDrawer();
 }
 
-void ModsPage::InstallPicked(const std::string &path) {
+void ModsView::InstallPicked(const std::string &path) {
     if (!game_ || Busy(games_, game_id_)) return;
     core::mods::ModJobRequest request;
     request.archive = core::platform::FromUtf8(path);
@@ -335,7 +304,7 @@ void ModsPage::InstallPicked(const std::string &path) {
     mods_.Install(std::move(request));
 }
 
-void ModsPage::Job(kit::Ui &ui) {
+void ModsView::Job(kit::Ui &ui) {
     const ModJobSnapshot snap = mods_.Job();
     if (snap.Busy()) {
         answered_ = false;
@@ -392,14 +361,13 @@ void ModsPage::Job(kit::Ui &ui) {
         toast.kind = kit::ToastKind::Success;
         ui.Toast(toast);
         mods_.Clear();
-        category_ = 0;
         Look();
         return;
     }
     Failed(ui, snap.outcome);
 }
 
-void ModsPage::Failed(kit::Ui &ui, const core::mods::InstallOutcome &outcome) {
+void ModsView::Failed(kit::Ui &ui, const core::mods::InstallOutcome &outcome) {
     const std::string name = mods_.Job().label;
     if (outcome.error == "variants" && !outcome.variants.empty()) {
         variants_ = outcome.variants;

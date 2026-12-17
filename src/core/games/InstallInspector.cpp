@@ -155,7 +155,7 @@ InstallFacts InspectInstall(const GameDescriptor &game, const fs::path &folder, 
     std::string error;
     if (const std::string text = ReadText(facts.install / "recomplauncher.json"); !text.empty())
         facts.manifest = ParseRecompManifest(text, &error);
-    if (facts.manifest) AdoptGroups(*facts.manifest, game.manifest), GiveGroupIcons(*facts.manifest, game.infinity.group_icons);
+    if (facts.manifest) AdoptSettings(*facts.manifest, game.manifest), GiveGroupIcons(*facts.manifest, game.infinity.group_icons);
     else facts.repo = repo;
     Fill(facts);
     return facts;

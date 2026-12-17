@@ -60,6 +60,7 @@ class GameSettings {
     const ManifestSetting *Find(const std::string &id) const;
 
     const RecompManifest *manifest_ = nullptr;
+    std::vector<std::string> text_keys_; // the game's keys written as text
     std::vector<Config> configs_;
     std::filesystem::path file_;
     bool dirty_ = false;

@@ -96,17 +96,16 @@ Picture GetModsView::Shown(const std::string &url, bool mature) {
     return pictures_.Preview(url);
 }
 
-void GetModsView::Frame(kit::Ui &ui, const core::mods::GameMods &game, const kit::Rect &pane, bool busy, std::vector<kit::Hint> &hints) {
+float GetModsView::Flow(kit::Ui &ui, float x0, float y0, float x1) {
     const auto &pal = ui.theme.pal;
-    if (query_.game <= 0) return;
+    if (query_.game <= 0) return 0;
     if (!(asked_ == query_)) List();
     const ModList list = source_.Listing();
     const bool current = list.query == query_; // not an older answer (another game's, another page)
-    const float x0 = pane.x0, x1 = pane.x1;
+    any_mature_ = std::any_of(list.cards.begin(), list.cards.end(), [](const ModCard &c) { return c.mature; });
 
     ui.BeginGroup("getmods.pane");
-    const float off = ui.BeginScroll("getmods.scroll", kit::Rect{x0 - 40, pane.y0, x1 + 40, pane.y1});
-    float y = pane.y0 - off;
+    float y = y0;
     y += ui.Section(Fill(text_, "mods.get.section", {{"game", game_name_}}), x0, y, x1, 30) + 16;
 
     // the search and the order, side by side
@@ -177,13 +176,14 @@ void GetModsView::Frame(kit::Ui &ui, const core::mods::GameMods &game, const kit
         y += 16;
         y += ui.Note(Fill(text_, "mods.get.caption"), x0, y, x1) + 20;
     }
-    ui.EndScroll(y + off - pane.y0 + 40);
     ui.EndGroup();
+    return y - y0;
+}
 
-    const bool any_mature = std::any_of(list.cards.begin(), list.cards.end(), [](const ModCard &c) { return c.mature; });
+void GetModsView::Overlays(kit::Ui &ui, const core::mods::GameMods &game, bool busy, std::vector<kit::Hint> &hints) {
+    if (query_.game <= 0) return;
     if (open_) Drawer(ui, game, busy, hints);
-    else hints.push_back({kit::Pad::Accept, Fill(text_, "hint.select")});
-    if (any_mature || (open_ && open_->mature)) {
+    if (any_mature_ || (open_ && open_->mature)) {
         hints.push_back({kit::Pad::Y, Fill(text_, mature_ ? "mods.hint.mature.hide" : "mods.hint.mature.show")});
         if (ui.Pressed(kit::Pad::Y)) mature_ = !mature_;
     }

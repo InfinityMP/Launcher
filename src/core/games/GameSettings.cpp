@@ -68,6 +68,7 @@ std::pair<std::string, std::string> SplitKey(const std::string &key) {
 std::optional<GameSettings> GameSettings::Load(const InstallFacts &facts, std::string *error) {
     GameSettings s;
     s.manifest_ = &facts.Manifest();
+    if (facts.game) s.text_keys_ = facts.game->infinity.text_keys;
     const Placeholders places = facts.Places();
     for (const ManifestConfig &c : s.manifest_->config) {
         const auto syntax = SyntaxOf(c);
@@ -184,7 +185,8 @@ void GameSettings::Write(const ManifestSetting &s, const std::string &key, const
     if (!c) return;
     const auto [section, name] = SplitKey(key);
     if (const auto have = c->ini.Get(name); have && *have == value) return;
-    c->ini.Set(name, value, section);
+    const bool text = std::find(text_keys_.begin(), text_keys_.end(), name) != text_keys_.end();
+    c->ini.Set(name, value, section, text);
     c->dirty = dirty_ = true;
 }
 
