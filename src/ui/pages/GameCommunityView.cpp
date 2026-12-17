@@ -89,7 +89,24 @@ float GameCommunityView::LobbyCard(kit::Ui &ui, const Lobby &lobby, int n, uint3
 
     const kit::Rect r{x0, y, x1, bottom};
     const uint32_t fill = live ? Mix(pal.surface, accent, 0.10f) : pal.surface;
-    cards::Card(ui, "game.lobby." + std::to_string(n), r, fill, live ? WithAlpha(accent, 0.55f) : WithAlpha(pal.rule, 1), 22, kit::kStopInert);
+    const bool pick = on_player && !lobby.players.empty();
+    if (cards::Card(ui, "game.lobby." + std::to_string(n), r, fill, live ? WithAlpha(accent, 0.55f) : WithAlpha(pal.rule, 1), 22, pick ? 0u : kit::kStopInert)
+            .activated &&
+        pick) { // its players, one to open
+        lobby_players_.clear();
+        kit::ModalSpec modal;
+        modal.id = "game.lobby.players";
+        modal.title = Fill(text_, "profile.lobby.title");
+        modal.body = Fill(text_, "profile.lobby.body");
+        for (const auto &p : lobby.players) {
+            lobby_players_.push_back(p.name);
+            kit::ModalChoice choice;
+            choice.label = p.name;
+            modal.choices.push_back(std::move(choice));
+        }
+        modal.bottom = Fill(text_, "common.cancel");
+        ui.OpenModal(modal);
+    }
     y += pad;
     ui.TextFit(kit::Weight::ExtraBold, 32, x0 + pad, y, pal.text, lobby.kind_name, x1 - x0 - 2 * pad - 120);
     const std::string seats = std::to_string(lobby.taken) + "/" + std::to_string(lobby.capacity);
@@ -124,6 +141,9 @@ float GameCommunityView::LobbyCard(kit::Ui &ui, const Lobby &lobby, int n, uint3
 float GameCommunityView::Lobbies(kit::Ui &ui, const core::online::CommunitySnapshot &c, uint32_t accent, float x0, float y, float x1) {
     const auto &pal = ui.theme.pal;
     const float top = y;
+    if (const auto picked = ui.PollModal("game.lobby.players");
+        picked.state == kit::ModalResult::Choice && on_player && picked.index >= 0 && static_cast<size_t>(picked.index) < lobby_players_.size())
+        on_player(lobby_players_[static_cast<size_t>(picked.index)]);
     if (!c.lobbies) return Empty(ui, Fill(text_, c.loading ? "game.community.loading" : "game.community.offline"), x0, y, x1);
     const core::online::Lobbies &l = *c.lobbies;
     // who is on: online, in lobbies, searching
@@ -214,7 +234,8 @@ float GameCommunityView::Podium(kit::Ui &ui, const Leaderboard &b, float x0, flo
         const float h = place == 0 ? tall : short_, top = y + 26 + (tall - h);
         const kit::Rect rect{x, top, x + w, top + h};
         const uint32_t tint = Mix(pal.surface, medal[place], place == 0 ? 0.22f : 0.13f);
-        const kit::Reply reply = ui.Stop("game.board.podium." + std::to_string(place), rect, kit::kStopInert);
+        const kit::Reply reply = ui.Stop("game.board.podium." + std::to_string(place), rect, on_player ? 0u : kit::kStopInert);
+        if (reply.activated && on_player) on_player(r.name);
         if (reply.focused) ui.FocusRing(rect.x0 - 8, rect.y0 - 8, rect.x1 + 8, rect.y1 + 8, 32, 0, ui.theme.m.ring);
         ui.RectGradient(rect.x0, rect.y0, rect.x1, rect.y1, tint, pal.surface, 24);
         ui.RectLine(rect.x0, rect.y0, rect.x1, rect.y1, WithAlpha(medal[place], place == 0 ? 0.55f : 0.25f), 24, 2);
@@ -247,8 +268,11 @@ float GameCommunityView::Place(kit::Ui &ui, const Leaderboard &b, const BoardRow
     const auto &pal = ui.theme.pal;
     const float h = 88;
     const kit::Rect rect{x0, y, x1, y + h};
-    cards::Card(ui, "game.board." + std::to_string(r.rank) + "." + r.name, rect, mine ? Mix(pal.surface, accent, 0.12f) : pal.surface_alt,
-                mine ? WithAlpha(accent, 0.8f) : 0, 18, kit::kStopInert);
+    if (cards::Card(ui, "game.board." + std::to_string(r.rank) + "." + r.name, rect, mine ? Mix(pal.surface, accent, 0.12f) : pal.surface_alt,
+                    mine ? WithAlpha(accent, 0.8f) : 0, 18, on_player ? 0u : kit::kStopInert)
+            .activated &&
+        on_player)
+        on_player(r.name);
     const std::string rank = std::to_string(r.rank);
     ui.Text(kit::Weight::ExtraBold, 28, x0 + 64 - ui.TextWidth(kit::Weight::ExtraBold, 28, rank) / 2, y + (h - 28 * kit::kLine) / 2, pal.text_muted, rank);
     ui.DrawArt(Face(r.name, r.avatar), x0 + 116, y + (h - 56) / 2, 56);

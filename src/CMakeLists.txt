@@ -30,6 +30,7 @@ add_library(infinity_core STATIC
     core/online/ServerChoice.cpp
     core/online/PortalApi.cpp
     core/online/GameCommunity.cpp
+    core/online/PlayerProfiles.cpp
     core/settings/Ini.cpp
     core/games/PlayPreparation.cpp
     core/platform/Restart.cpp
@@ -106,6 +107,7 @@ add_library(infinity_ui STATIC
     ui/pages/GetModsView.cpp
     ui/pages/HomePage.cpp
     ui/pages/ModsPage.cpp
+    ui/pages/ProfilePage.cpp
     ui/pages/SignInPage.cpp)
 target_include_directories(infinity_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(infinity_ui PUBLIC infinity_core infinity_kit SDL3::SDL3-static)

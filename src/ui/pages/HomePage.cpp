@@ -34,7 +34,9 @@ HomePage::HomePage(INavigator &navigator, IAppControl &app, core::identity::ISig
                    IGameArt &art, ShellServices shell, GameSelection &selection, core::identity::IFriends &friends,
                    const core::i18n::ITextCatalog &text)
     : navigator_(navigator), app_(app), signin_(signin), games_(games), art_(art), shell_(shell), selection_(selection), friends_(friends, shell.pictures, text),
-      text_(text) {}
+      text_(text) {
+    friends_.open_profile = [this](const std::string &player) { OpenProfile(player); };
+}
 
 void HomePage::Frame(kit::Ui &ui) {
     // signed out (here, or in a game sharing the account): back to the welcome page
@@ -250,15 +252,24 @@ void HomePage::Account(kit::Ui &ui, float x1, float cy) {
         if (const auto at = title.find("{name}"); at != std::string::npos) title.replace(at, 6, name);
         modal.title = title;
         modal.body = Str(text_.Get("account.body"));
+        kit::ModalAction profile;
+        profile.label = Fill(text_, "profile.view");
+        profile.kind = kit::ButtonKind::Primary;
         kit::ModalAction sign_out;
         sign_out.label = Str(text_.Get("account.sign_out"));
         sign_out.kind = kit::ButtonKind::Danger;
-        modal.actions = {sign_out};
+        modal.actions = {profile, sign_out};
         modal.bottom = Str(text_.Get("common.cancel"));
         ui.OpenModal(modal);
     }
     const kit::ModalResult result = ui.PollModal("home.account.modal");
-    if (result.state == kit::ModalResult::Action && result.index == 0) signin_.SignOut();
+    if (result.state == kit::ModalResult::Action && result.index == 0) OpenProfile("");
+    if (result.state == kit::ModalResult::Action && result.index == 1) signin_.SignOut();
+}
+
+void HomePage::OpenProfile(const std::string &player) {
+    selection_.player = player;
+    navigator_.Push("profile");
 }
 
 void HomePage::Library(kit::Ui &ui, float top) {

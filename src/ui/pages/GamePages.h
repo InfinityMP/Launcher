@@ -34,6 +34,7 @@ class IBrandArt {
 struct GameSelection {
     std::string game_id;
     std::string tab; // the game page's tab to open with ("lobbies", "board", "servers"; "" its first), taken once
+    std::string player; // the profile page's player, taken when it opens ("" the signed-in player)
 };
 
 } // namespace infinity::ui

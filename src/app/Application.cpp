@@ -22,6 +22,7 @@
 #include "ui/pages/LauncherSettingsPage.h"
 #include "ui/pages/ModsPage.h"
 #include "ui/pages/PrivacyPage.h"
+#include "ui/pages/ProfilePage.h"
 #include "ui/pages/SignInPage.h"
 
 namespace infinity::app {
@@ -83,6 +84,7 @@ Application::Application(Options options) : options_(std::move(options)) {
     preparation_ = std::make_unique<core::games::ModSettingsPreparation>(*online_choice_);
     portal_ = std::make_unique<core::online::PortalApi>(*friends_);
     community_ = std::make_unique<core::online::PortalCommunity>(*portal_);
+    profiles_ = std::make_unique<core::online::PortalProfiles>(*portal_);
     composition_->UsePreparation(*preparation_);
     // a screenshot run asks GameBanana nothing either (unless INFINITY_SHOT_ONLINE)
     if (options_.screenshot.empty() || SDL_getenv("INFINITY_SHOT_ONLINE")) mod_source_ = std::make_unique<core::mods::GameBananaSource>();
@@ -110,6 +112,8 @@ void Application::RegisterPages() {
     });
     pages_.Register(std::string(ui::LauncherSettingsPage::kId),
                     [this] { return std::make_unique<ui::LauncherSettingsPage>(*localization_, *size_, *appearance_, *endpoints_, *updates_, *this, Text()); });
+    pages_.Register(std::string(ui::ProfilePage::kId),
+                    [this] { return std::make_unique<ui::ProfilePage>(stack_, *profiles_, *games_, *art_, *pictures_, selection_, Text()); });
     pages_.Register(std::string(ui::GalleryPage::kId), [] { return std::make_unique<ui::GalleryPage>(); });
 }
 

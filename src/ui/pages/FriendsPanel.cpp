@@ -109,6 +109,8 @@ float FriendsPanel::Person(kit::Ui &ui, const FriendEntry &f, const std::string 
         modal.id = "friends.modal." + kind;
         modal.title = f.name;
         kit::ModalAction first;
+        kit::ModalAction profile;
+        profile.label = Fill(text_, "profile.view");
         if (kind == "incoming") {
             modal.body = Fill(text_, "friends.wants.body", {{"name", f.name}});
             first.label = Fill(text_, "friends.accept");
@@ -116,11 +118,16 @@ float FriendsPanel::Person(kit::Ui &ui, const FriendEntry &f, const std::string 
             kit::ModalAction no;
             no.label = Fill(text_, "friends.decline");
             modal.actions = {first, no};
+            if (open_profile) modal.actions.push_back(profile); // last: Accept stays the first
         } else {
             modal.body = row.subtitle;
             first.label = Fill(text_, kind == "outgoing" ? "friends.cancel_request" : "friends.remove");
             first.kind = kit::ButtonKind::Danger;
             modal.actions = {first};
+            if (open_profile) {
+                profile.kind = kit::ButtonKind::Primary;
+                modal.actions.insert(modal.actions.begin(), profile);
+            }
         }
         modal.bottom = Fill(text_, "hint.back");
         ui.OpenModal(modal);
@@ -129,12 +136,19 @@ float FriendsPanel::Person(kit::Ui &ui, const FriendEntry &f, const std::string 
 }
 
 void FriendsPanel::Modals(kit::Ui &ui) {
+    // with a profile to open: last in a request's modal, first in the others'
+    const bool profiles = static_cast<bool>(open_profile);
     if (const auto r = ui.PollModal("friends.modal.incoming"); r.state == kit::ModalResult::Action) {
         if (r.index == 0) friends_.Accept(chosen_);
+        else if (r.index == 1) friends_.Remove(chosen_);
+        else if (profiles) open_profile(chosen_);
+    }
+    for (const char *id : {"friends.modal.friend", "friends.modal.outgoing"}) {
+        const auto r = ui.PollModal(id);
+        if (r.state != kit::ModalResult::Action) continue;
+        if (profiles && r.index == 0) open_profile(chosen_);
         else friends_.Remove(chosen_);
     }
-    for (const char *id : {"friends.modal.friend", "friends.modal.outgoing"})
-        if (const auto r = ui.PollModal(id); r.state == kit::ModalResult::Action && r.index == 0) friends_.Remove(chosen_);
 }
 
 } // namespace infinity::ui

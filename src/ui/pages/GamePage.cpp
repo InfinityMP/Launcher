@@ -64,7 +64,13 @@ GamePage::GamePage(INavigator &navigator, IAppControl &app, core::games::IGameSe
                    core::online::IServerDirectory &servers, core::online::IServerChoice &server_choice, core::online::IGameCommunity &community,
                    core::update::ILatestReleases &releases, IRemotePictures &pictures, const core::i18n::ITextCatalog &text)
     : navigator_(navigator), app_(app), games_(games), art_(art), selection_(selection), community_(community), releases_(releases), text_(text),
-      view_(pictures, servers, server_choice, text) {}
+      view_(pictures, servers, server_choice, text) {
+    // a leaderboard's or a lobby's player: their profile
+    view_.on_player = [this](const std::string &name) {
+        selection_.player = name;
+        navigator_.Push("profile");
+    };
+}
 
 void GamePage::OnEnter() {
     games_.Refresh();
@@ -710,8 +716,8 @@ void GamePage::BeginSetup(kit::Ui &ui, const core::games::LibraryGame &g, const 
 // Which copy: a file or a folder (when the recomp takes both), then the picker.
 void GamePage::AskForCopy(kit::Ui &ui, const core::games::LibraryGame &g) {
     const core::games::ManifestInput *input = g.facts.Manifest().Input("game");
-    const bool file = input && !input->extensions.empty();
-    const bool folder = !input || input->folder || input->extensions.empty();
+    const bool file = input && input->file;
+    const bool folder = !input || input->folder || !input->file;
     if (file && folder) { // both: the player says which they have
         std::string exts;
         for (const std::string &e : input->extensions) exts += (exts.empty() ? "." : ", .") + e;
@@ -719,7 +725,7 @@ void GamePage::AskForCopy(kit::Ui &ui, const core::games::LibraryGame &g) {
         modal.id = "game.copy.kind";
         modal.title = Fill(text_, "game.copy.kind", {{"game", g.facts.game->Name()}});
         modal.body = input->label;
-        modal.choices.push_back({Fill(text_, "game.copy.file", {{"extensions", exts}}), {}, false});
+        modal.choices.push_back({exts.empty() ? Fill(text_, "game.copy.anyfile") : Fill(text_, "game.copy.file", {{"extensions", exts}}), {}, false});
         modal.choices.push_back({Fill(text_, "game.copy.folder"), {}, false});
         modal.bottom = Fill(text_, "common.cancel");
         ui.OpenModal(modal);
@@ -788,7 +794,7 @@ void GamePage::PickInput(const core::games::LibraryGame &g) {
     const core::games::ManifestInput *input = g.facts.Manifest().Input(asking_input_);
     if (!input) return;
     const std::string title = input->label.empty() ? Fill(text_, "game.input.title", {{"game", g.facts.game->Name()}}) : input->label;
-    if (input->extensions.empty()) {
+    if (!input->file) {
         app_.PickFolder("game.input", title);
         return;
     }

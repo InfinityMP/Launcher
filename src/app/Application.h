@@ -28,6 +28,7 @@
 #include "ui/explorer/Explorer.h"
 #include "core/online/Endpoints.h"
 #include "core/online/GameCommunity.h"
+#include "core/online/PlayerProfiles.h"
 #include "core/online/PortalApi.h"
 #include "core/online/ServerChoice.h"
 #include "core/online/OnlineStatus.h"
@@ -87,6 +88,7 @@ class Application final : public ui::IAppControl {
     std::unique_ptr<core::games::IPlayPreparation> preparation_;   // the mod's settings before each start
     std::unique_ptr<core::online::IPortalApi> portal_;             // the portal's launcher API, as the player
     std::unique_ptr<core::online::IGameCommunity> community_;      // each game's leaderboard and lobbies
+    std::unique_ptr<core::online::IPlayerProfiles> profiles_;      // the players' profiles
     core::games::IGameService *games_ = nullptr;
     ui::GameSelection selection_;
     ui::SdlHost host_;

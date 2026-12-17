@@ -57,19 +57,49 @@ struct Lobbies {
     std::vector<LobbyPlayer> idle;
 };
 
+// A player's place on a VR game's leaderboard.
 struct GameStats {
     std::string game, title;
-    int rank = 0, of = 0, vr = 0, races = -1;
+    int rank = 0, of = 0, vr = 0, races = -1; // races -1: not counted
+    int page = 0;                             // the leaderboard's page with the player (50 a page)
+};
+
+// A month of a ranked mode, as the player stands in it (this month) or ended it.
+struct RankedMonth {
+    std::string month, grade;  // "2026-12", "C-" .. "S+"
+    int points = 0, rank = 0, of = 0, wins = 0, losses = 0, quits = 0;
+    float progress = -1;       // 0..1 toward the next grade; below 0: none (S+)
+};
+
+// A ranked mode the player played ("singles", "doubles-fever").
+struct RankedMode {
+    std::string mode, name, rackets;
+    bool doubles = false;
+    std::optional<RankedMonth> current; // null: not ranked this month
+    std::vector<RankedMonth> history;   // up to 12 earlier months, newest first
+};
+
+// A monthly ranked game (Mario Tennis Fever) and the modes the player played.
+struct RankedGame {
+    std::string game, title;
+    std::vector<RankedMode> modes;
+};
+
+struct ProfileFriend {
+    std::string name, avatar;
+    std::string state, game, game_name; // only in the player's own list: state "playing" | "online" | "offline"
 };
 
 struct Profile {
     std::string name, avatar, relation; // relation: owner | friend | member
     bool online = false;
+    std::string playing_game;           // the portal's game id ("mkwmp"; "" when not playing)
     std::string playing_title, playing_state, playing_course;
+    bool in_lobby = false;              // false while online on an official server in no lobby
     std::vector<GameStats> stats;
-    std::vector<std::pair<std::string, std::string>> ranked; // (game title + mode, grade and points) for this month
-    bool friends_visible = false;
-    std::vector<LobbyPlayer> friends;
+    std::vector<RankedGame> ranked;
+    bool friends_visible = false;       // the owner's choice lets this player see the list
+    std::vector<ProfileFriend> friends;
 };
 
 template <typename T> struct PortalResult {

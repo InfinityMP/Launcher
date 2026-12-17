@@ -35,6 +35,20 @@ BoardRow Row(yyjson_val *v) {
     return r;
 }
 
+RankedMonth Month(yyjson_val *v) {
+    RankedMonth m;
+    m.month = json::Str(v, "month");
+    m.grade = json::Str(v, "grade");
+    m.points = Int(v, "points");
+    m.rank = Int(v, "rank");
+    m.of = Int(v, "of");
+    m.wins = Int(v, "wins");
+    m.losses = Int(v, "losses");
+    m.quits = Int(v, "quits");
+    m.progress = static_cast<float>(json::Num(v, "progress", -1));
+    return m;
+}
+
 std::vector<LobbyPlayer> Players(yyjson_val *arr) {
     std::vector<LobbyPlayer> out;
     if (!yyjson_is_arr(arr)) return out;
@@ -177,7 +191,9 @@ std::optional<Profile> ParseProfile(std::string_view text) {
     p.relation = json::Str(root, "relation");
     p.online = json::Bool(root, "online");
     if (yyjson_val *playing = json::Get(root, "playing"); yyjson_is_obj(playing)) {
+        p.playing_game = json::Str(playing, "game");
         p.playing_title = json::Str(playing, "title");
+        p.in_lobby = json::Bool(playing, "inLobby");
         p.playing_state = json::Str(playing, "stateName");
         if (p.playing_state.empty()) p.playing_state = json::Str(playing, "kindName");
         p.playing_course = json::Str(json::Get(playing, "course"), "name");
@@ -193,27 +209,47 @@ std::optional<Profile> ParseProfile(std::string_view text) {
             s.of = Int(v, "of");
             s.vr = Int(v, "vr");
             s.races = Int(v, "races", -1);
-            p.stats.push_back(std::move(s));
+            s.page = Int(v, "page");
+            if (!s.game.empty()) p.stats.push_back(std::move(s));
         }
     }
     if (yyjson_val *ranked = json::Get(root, "ranked"); yyjson_is_arr(ranked)) {
         yyjson_arr_foreach(ranked, i, n, v) {
-            const std::string title = json::Str(v, "title");
+            RankedGame g;
+            g.game = json::Str(v, "game");
+            g.title = json::Str(v, "title");
             size_t j, m;
-            yyjson_val *mode;
+            yyjson_val *mv;
             if (yyjson_val *modes = json::Get(v, "modes"); yyjson_is_arr(modes)) {
-                yyjson_arr_foreach(modes, j, m, mode) {
-                    yyjson_val *current = json::Get(mode, "current");
-                    if (!yyjson_is_obj(current)) continue;
-                    p.ranked.emplace_back(title + " \xC2\xB7 " + json::Str(mode, "name"),
-                                          json::Str(current, "grade") + " \xC2\xB7 " + std::to_string(Int(current, "points")));
+                yyjson_arr_foreach(modes, j, m, mv) {
+                    RankedMode mode;
+                    mode.mode = json::Str(mv, "mode");
+                    mode.name = json::Str(mv, "name");
+                    mode.rackets = json::Str(mv, "rackets");
+                    mode.doubles = json::Bool(mv, "doubles");
+                    if (yyjson_val *current = json::Get(mv, "current"); yyjson_is_obj(current)) mode.current = Month(current);
+                    if (yyjson_val *history = json::Get(mv, "history"); yyjson_is_arr(history)) {
+                        size_t k, o;
+                        yyjson_val *hv;
+                        yyjson_arr_foreach(history, k, o, hv) if (yyjson_is_obj(hv)) mode.history.push_back(Month(hv));
+                    }
+                    g.modes.push_back(std::move(mode));
                 }
             }
+            if (!g.game.empty() || !g.title.empty()) p.ranked.push_back(std::move(g));
         }
     }
     if (yyjson_val *friends = json::Get(root, "friends"); yyjson_is_arr(friends)) {
         p.friends_visible = true;
-        p.friends = Players(friends);
+        yyjson_arr_foreach(friends, i, n, v) {
+            ProfileFriend f;
+            f.name = json::Str(v, "name");
+            f.avatar = json::Str(v, "avatarUrl");
+            f.state = json::Str(v, "state");
+            f.game = json::Str(v, "game");
+            f.game_name = json::Str(v, "gameName");
+            if (!f.name.empty()) p.friends.push_back(std::move(f));
+        }
     }
     return p;
 }

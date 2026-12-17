@@ -1,7 +1,9 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <string>
+#include <vector>
 
 #include "core/games/GameDescriptor.h"
 #include "core/i18n/TextCatalog.h"
@@ -32,6 +34,10 @@ class GameCommunityView {
     // the name of the server the game plays on now ("" none known)
     std::string ServerInUse(const core::games::InfinityProfile &game) const;
 
+    // Opens a player's profile. Set: the leaderboard's players are buttons, and a lobby's card lists its players to pick
+    // one; unset: they only read.
+    std::function<void(const std::string &gamertag)> on_player;
+
   private:
     float LobbyCard(kit::Ui &ui, const core::online::Lobby &lobby, int n, uint32_t accent, float x0, float y, float x1, bool draw);
     float Podium(kit::Ui &ui, const core::online::Leaderboard &b, float x0, float y, float x1);
@@ -46,6 +52,7 @@ class GameCommunityView {
     core::online::IServerDirectory &servers_;
     core::online::IServerChoice &choice_;
     const core::i18n::ITextCatalog &text_;
+    std::vector<std::string> lobby_players_; // the lobby whose players' modal is open
 };
 
 } // namespace infinity::ui

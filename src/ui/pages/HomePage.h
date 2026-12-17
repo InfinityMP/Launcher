@@ -34,6 +34,7 @@ class HomePage final : public IPage {
     float Links(kit::Ui &ui, float x1, float cy);  // Discord and GitHub, right to left from x1: their left
     float Update(kit::Ui &ui, float x1, float cy); // the launcher's update, when there is one: its left (x1 when none)
     void ComingSoon(kit::Ui &ui, std::string_view what);
+    void OpenProfile(const std::string &player); // "" the player's own
 
     INavigator &navigator_;
     IAppControl &app_;

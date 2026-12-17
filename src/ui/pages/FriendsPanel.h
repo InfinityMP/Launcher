@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <string>
 #include <utility>
 
@@ -23,6 +24,9 @@ class FriendsPanel {
 
     // The signed-in player's own avatar, as the friends list gives it ("" until it has come).
     std::string MyAvatarUrl() const { return friends_.Snapshot().my_avatar_url; }
+
+    // Opens a person's profile (unset: a person's card offers none).
+    std::function<void(const std::string &gamertag)> open_profile;
 
   private:
     std::pair<std::string, uint32_t> Status(kit::Ui &ui, const core::identity::FriendsSnapshot &s) const;
