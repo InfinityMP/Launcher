@@ -5,7 +5,9 @@
 
 #include "core/games/GameService.h"
 #include "core/i18n/TextCatalog.h"
+#include "core/online/GameCommunity.h"
 #include "core/online/ServerChoice.h"
+#include "ui/nav/Pictures.h"
 #include "ui/nav/Navigator.h"
 #include "ui/nav/Page.h"
 #include "ui/pages/GamePages.h"
@@ -19,14 +21,19 @@ class GamePage final : public IPage {
     static constexpr std::string_view kId = "game";
 
     GamePage(INavigator &navigator, IAppControl &app, core::games::IGameService &games, IGameArt &art, GameSelection &selection,
-             core::online::IServerDirectory &servers, core::online::IServerChoice &server_choice, const core::i18n::ITextCatalog &text);
+             core::online::IServerDirectory &servers, core::online::IServerChoice &server_choice, core::online::IGameCommunity &community,
+             IRemotePictures &pictures, const core::i18n::ITextCatalog &text);
 
     std::string_view Id() const override { return kId; }
     void OnEnter() override { games_.Refresh(); }
     void Frame(kit::Ui &ui) override;
 
   private:
-    void Banner(kit::Ui &ui, const core::games::LibraryGame &g, float bottom);
+    void Banner(kit::Ui &ui, const core::games::LibraryGame &g, float top, float bottom);
+    // the leaderboard (its first places and the player's own) and the live lobbies, side by side; their height
+    float Community(kit::Ui &ui, const core::games::LibraryGame &g, float x0, float y, float x1);
+    float Board(kit::Ui &ui, const core::online::CommunitySnapshot &c, float x0, float y, float x1);
+    float LobbyList(kit::Ui &ui, const core::online::CommunitySnapshot &c, float x0, float y, float x1);
     float Checklist(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1);
     float Actions(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1);
     // the server the game plays on: automatic (the official one) or one the player picks; its height (0: no online)
@@ -47,6 +54,8 @@ class GamePage final : public IPage {
     GameSelection &selection_;
     core::online::IServerDirectory &servers_;
     core::online::IServerChoice &server_choice_;
+    core::online::IGameCommunity &community_;
+    IRemotePictures &pictures_;
     const core::i18n::ITextCatalog &text_;
     uint64_t seen_setup_ = 0, seen_play_ = 0;
     bool swap_agreed_ = false;

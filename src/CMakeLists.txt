@@ -29,6 +29,7 @@ add_library(infinity_core STATIC
     core/online/ServerDirectory.cpp
     core/online/ServerChoice.cpp
     core/online/PortalApi.cpp
+    core/online/GameCommunity.cpp
     core/settings/Ini.cpp
     core/games/PlayPreparation.cpp
     core/platform/Restart.cpp

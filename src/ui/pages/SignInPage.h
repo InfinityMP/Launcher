@@ -8,6 +8,7 @@
 #include "core/identity/SignIn.h"
 #include "ui/nav/Navigator.h"
 #include "ui/nav/Page.h"
+#include "ui/pages/GamePages.h"
 
 namespace infinity::ui {
 
@@ -18,7 +19,7 @@ class SignInPage final : public IPage {
   public:
     static constexpr std::string_view kId = "signin";
 
-    SignInPage(core::identity::ISignIn &signin, INavigator &navigator, IAppControl &app, const core::i18n::ITextCatalog &text);
+    SignInPage(core::identity::ISignIn &signin, INavigator &navigator, IAppControl &app, IBrandArt &brand, const core::i18n::ITextCatalog &text);
 
     std::string_view Id() const override { return kId; }
     void Frame(kit::Ui &ui) override;
@@ -41,6 +42,7 @@ class SignInPage final : public IPage {
     core::identity::ISignIn &signin_;
     INavigator &navigator_;
     IAppControl &app_;
+    IBrandArt &brand_;
     const core::i18n::ITextCatalog &text_;
 
     std::string opened_url_;          // the page opened in the browser for this code (once)

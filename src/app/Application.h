@@ -25,6 +25,8 @@
 #include "ui/nav/PageStack.h"
 #include "ui/explorer/Explorer.h"
 #include "core/online/Endpoints.h"
+#include "core/online/GameCommunity.h"
+#include "core/online/PortalApi.h"
 #include "core/online/ServerChoice.h"
 #include "core/online/OnlineStatus.h"
 #include "core/system/Download.h"
@@ -77,6 +79,8 @@ class Application final : public ui::IAppControl {
     std::unique_ptr<core::online::IServerChoice> server_choice_;   // the one the player picked for each
     std::unique_ptr<core::games::IOnlineChoice> online_choice_;
     std::unique_ptr<core::games::IPlayPreparation> preparation_;   // the mod's settings before each start
+    std::unique_ptr<core::online::IPortalApi> portal_;             // the portal's launcher API, as the player
+    std::unique_ptr<core::online::IGameCommunity> community_;      // each game's leaderboard and lobbies
     core::games::IGameService *games_ = nullptr;
     ui::GameSelection selection_;
     ui::SdlHost host_;

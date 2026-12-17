@@ -17,8 +17,9 @@ std::string Replace(std::string text, std::string_view token, std::string_view v
 
 } // namespace
 
-SignInPage::SignInPage(core::identity::ISignIn &signin, INavigator &navigator, IAppControl &app, const core::i18n::ITextCatalog &text)
-    : signin_(signin), navigator_(navigator), app_(app), text_(text) {}
+SignInPage::SignInPage(core::identity::ISignIn &signin, INavigator &navigator, IAppControl &app, IBrandArt &brand,
+                       const core::i18n::ITextCatalog &text)
+    : signin_(signin), navigator_(navigator), app_(app), brand_(brand), text_(text) {}
 
 bool SignInPage::OnBack() {
     const auto s = signin_.Snapshot();
@@ -58,7 +59,14 @@ void SignInPage::Welcome(kit::Ui &ui, float x0, float x1) {
     float y = 230;
     ui.Text(kit::Weight::Regular, type.heading, x0, y, pal.accent, T("signin.welcome"));
     y += type.heading * kit::kLine + 6;
-    ui.Text(kit::Weight::ExtraBold, 96, x0 - 4, y, pal.text, T("app.name"));
+    // the logo beside the name, as on Home
+    float name_x = x0 - 4;
+    if (const Picture logo = brand_.Logo()) {
+        const float size = 116;
+        ui.Image(logo.id, logo.w, logo.h, x0 - 6, y + (96 * kit::kLine - size) / 2, x0 - 6 + size, y + (96 * kit::kLine + size) / 2);
+        name_x = x0 + size + 14;
+    }
+    ui.Text(kit::Weight::ExtraBold, 96, name_x, y, pal.text, T("app.name"));
     y += 96 * kit::kLine + 24;
     y += ui.TextWrap(kit::Weight::Regular, type.body, x0, y, pal.text_muted, T("signin.pitch"), x1 - x0, type.body_line) + 36;
     static const char *const kPoints[] = {"signin.point.one", "signin.point.games", "signin.point.friends"};

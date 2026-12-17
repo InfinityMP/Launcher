@@ -36,9 +36,10 @@ std::string FileUrl(const fs::path &folder) {
 } // namespace
 
 GamePage::GamePage(INavigator &navigator, IAppControl &app, core::games::IGameService &games, IGameArt &art, GameSelection &selection,
-                   core::online::IServerDirectory &servers, core::online::IServerChoice &server_choice, const core::i18n::ITextCatalog &text)
+                   core::online::IServerDirectory &servers, core::online::IServerChoice &server_choice, core::online::IGameCommunity &community,
+                   IRemotePictures &pictures, const core::i18n::ITextCatalog &text)
     : navigator_(navigator), app_(app), games_(games), art_(art), selection_(selection), servers_(servers), server_choice_(server_choice),
-      text_(text) {}
+      community_(community), pictures_(pictures), text_(text) {}
 
 float GamePage::Server(kit::Ui &ui, const core::games::LibraryGame &g, bool enabled, float x0, float y, float x1) {
     const auto &game = g.facts.game->infinity;
@@ -101,31 +102,120 @@ void GamePage::Frame(kit::Ui &ui) {
     const core::games::LibraryGame *g = &game;
     const core::games::SetupPlan plan = games_.Plan(g->entry.game_id);
     const auto &m = ui.theme.m;
-    const float banner = 380;
-    Banner(ui, *g, banner);
-    const float mid = ui.W() * 0.55f;
-    Checklist(ui, *g, plan, m.margin + 40, banner + 40, mid - 40);
-    // the right column scrolls when it is taller than the room above the hint bar (a setup's progress, a failure)
-    const float top = banner + 30, bottom = ui.H() - m.hint_bar - 12;
-    const float off = ui.BeginScroll("game.actions", kit::Rect{mid, top, ui.W() - m.margin + 10, bottom});
-    const float h = Actions(ui, *g, plan, mid + 20, top + 10 - off, ui.W() - m.margin - 20);
-    ui.EndScroll(h + 30);
+    // one page that scrolls, as a store's: the banner, what it takes to play and Play, then the game's community
+    const float banner = 380, bottom = ui.H() - m.hint_bar - 12;
+    const float off = ui.BeginScroll("game.page", kit::Rect{0, 0, ui.W(), bottom});
+    const float y0 = -off;
+    Banner(ui, *g, y0, y0 + banner);
+    const float mid = ui.W() * 0.55f, x0 = m.margin + 40, x1 = ui.W() - m.margin - 40;
+    const float left = Checklist(ui, *g, plan, x0, y0 + banner + 40, mid - 40);
+    const float right = Actions(ui, *g, plan, mid + 20, y0 + banner + 40, x1 + 20);
+    float y = y0 + banner + 40 + std::max(left, right) + 50;
+    y += Community(ui, *g, x0, y, x1);
+    ui.EndScroll(y + off + 40);
     Modals(ui, *g);
 
     std::vector<kit::Hint> hints = {{kit::Pad::Back, Fill(text_, "hint.back")}, {kit::Pad::Accept, Fill(text_, "hint.select")}};
     ui.HintBar(hints);
 }
 
-void GamePage::Banner(kit::Ui &ui, const core::games::LibraryGame &g, float bottom) {
+float GamePage::Community(kit::Ui &ui, const core::games::LibraryGame &g, float x0, float y, float x1) {
+    const std::string &network = g.facts.game->infinity.server_game;
+    if (network.empty()) return 0;
+    const core::online::CommunitySnapshot c = community_.Snapshot(network);
+    const float gap = 60, mid = (x0 + x1) / 2;
+    const float left = Board(ui, c, x0, y, mid - gap / 2);
+    const float right = LobbyList(ui, c, mid + gap / 2, y, x1);
+    return std::max(left, right);
+}
+
+float GamePage::Board(kit::Ui &ui, const core::online::CommunitySnapshot &c, float x0, float y, float x1) {
+    const auto &pal = ui.theme.pal;
+    const float top = y;
+    y += ui.Section(Fill(text_, "game.board"), x0, y, x1, 0);
+    if (!c.board) {
+        y += ui.Note(Fill(text_, c.loading ? "game.community.loading" : c.error.empty() ? "game.board.none" : "game.community.offline"), x0, y, x1);
+        return y - top;
+    }
+    const core::online::Leaderboard &b = *c.board;
+    const bool ranked = b.kind == "ranked";
+    auto row = [&](const core::online::BoardRow &r, bool mine) {
+        kit::RowSpec s;
+        s.id = "game.board." + std::to_string(r.rank) + "." + r.name;
+        s.label = "#" + std::to_string(r.rank) + "  " + r.name;
+        s.kind = kit::RowKind::Value;
+        s.value = ranked ? r.grade + " \xC2\xB7 " + std::to_string(r.points) : Fill(text_, "game.board.vr", {{"vr", std::to_string(r.vr)}});
+        if (ranked) s.subtitle = Fill(text_, "game.board.record", {{"wins", std::to_string(r.wins)}, {"losses", std::to_string(r.losses)}});
+        else if (r.races >= 0) s.subtitle = Fill(text_, "game.board.races", {{"races", std::to_string(r.races)}});
+        s.art.avatar = true;
+        s.art.round = true;
+        s.art.name = r.name;
+        s.art.image = pictures_.Avatar(r.avatar).id;
+        if (mine) s.value_colour = pal.accent;
+        y += ui.Row(s, x0 - 20, y, x1 + 20).h;
+    };
+    const bool me_shown = b.me && b.me->rank <= 10;
+    for (size_t i = 0; i < b.rows.size() && i < 10; ++i) row(b.rows[i], b.me && b.rows[i].name == b.me->name);
+    if (b.me && !me_shown) {
+        y += ui.Note(Fill(text_, "game.board.you"), x0, y + 8, x1) + 12;
+        row(*b.me, true);
+    }
+    y += ui.Note(Fill(text_, "game.board.total", {{"count", std::to_string(b.total)}}), x0, y + 10, x1) + 10;
+    return y - top;
+}
+
+float GamePage::LobbyList(kit::Ui &ui, const core::online::CommunitySnapshot &c, float x0, float y, float x1) {
+    const float top = y;
+    y += ui.Section(Fill(text_, "game.lobbies"), x0, y, x1, 0);
+    if (!c.lobbies) {
+        y += ui.Note(Fill(text_, c.loading ? "game.community.loading" : "game.community.offline"), x0, y, x1);
+        return y - top;
+    }
+    const core::online::Lobbies &l = *c.lobbies;
+    y += ui.Note(Fill(text_, "game.lobbies.summary", {{"online", std::to_string(l.online)}, {"in", std::to_string(l.in_lobbies)},
+                                                     {"searching", std::to_string(l.searching)}}),
+                 x0, y, x1) + 10;
+    if (l.lobbies.empty()) {
+        y += ui.Note(Fill(text_, l.supported ? "game.lobbies.none" : "game.lobbies.unsupported"), x0, y, x1);
+        return y - top;
+    }
+    int n = 0;
+    for (const core::online::Lobby &lobby : l.lobbies) {
+        if (++n > 12) break;
+        kit::RowSpec s;
+        s.id = "game.lobby." + std::to_string(n);
+        s.label = lobby.kind_name + (lobby.state_name.empty() ? "" : " \xC2\xB7 " + lobby.state_name);
+        std::string who;
+        for (size_t i = 0; i < lobby.players.size() && i < 4; ++i) who += (i ? ", " : "") + lobby.players[i].name;
+        const int more = static_cast<int>(lobby.players.size()) - 4 + lobby.more_players;
+        if (more > 0) who += " +" + std::to_string(more);
+        s.subtitle = lobby.course.empty() ? who : lobby.course + " \xC2\xB7 " + who;
+        s.kind = kit::RowKind::Value;
+        s.value = std::to_string(lobby.taken) + "/" + std::to_string(lobby.capacity);
+        if (!lobby.players.empty()) {
+            s.art.avatar = true;
+            s.art.round = true;
+            s.art.name = lobby.players.front().name;
+            s.art.image = pictures_.Avatar(lobby.players.front().avatar).id;
+        } else {
+            s.icon = "flag";
+        }
+        y += ui.Row(s, x0 - 20, y, x1 + 20).h;
+    }
+    return y - top;
+}
+
+void GamePage::Banner(kit::Ui &ui, const core::games::LibraryGame &g, float top, float bottom) {
     const auto &pal = ui.theme.pal;
     const std::string &id = g.entry.game_id;
+    const float height = bottom - top;
     if (const Picture hero = art_.Get(id, ArtKind::Hero)) {
-        ui.Image(hero.id, hero.w, hero.h, 0, 0, ui.W(), bottom);
+        ui.Image(hero.id, hero.w, hero.h, 0, top, ui.W(), bottom);
         // the banner fades into the page, top to bottom
-        ui.RectFade(0, bottom * 0.3f, ui.W(), bottom * 0.75f, pal.background & 0x00FFFFFF, (pal.background & 0x00FFFFFF) | 0xC0000000);
-        ui.RectFade(0, bottom * 0.75f, ui.W(), bottom + 1, (pal.background & 0x00FFFFFF) | 0xC0000000, pal.background);
+        ui.RectFade(0, top + height * 0.3f, ui.W(), top + height * 0.75f, pal.background & 0x00FFFFFF, (pal.background & 0x00FFFFFF) | 0xC0000000);
+        ui.RectFade(0, top + height * 0.75f, ui.W(), bottom + 1, (pal.background & 0x00FFFFFF) | 0xC0000000, pal.background);
     } else {
-        ui.RectFill(0, 0, ui.W(), bottom, pal.surface);
+        ui.RectFill(0, top, ui.W(), bottom, pal.surface);
     }
     const float m = ui.theme.m.margin + 40;
     if (const Picture logo = art_.Get(id, ArtKind::Logo)) {
