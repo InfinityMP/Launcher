@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -26,6 +27,13 @@ class IAppControl {
     virtual bool IsFullscreen() const = 0;
     // Opens a web page in the system's browser. false when none could open it.
     virtual bool OpenUrl(const std::string &url) = 0;
+
+    // The system's folder or file picker. It answers later: TakePicked(id) gives the path once, after the player
+    // chose ("" when they cancelled); nullopt while it is open or when nothing was asked under id.
+    // extensions: the files it shows ("nup;nx"); empty: any.
+    virtual void PickFolder(const std::string &id, const std::string &title) = 0;
+    virtual void PickFile(const std::string &id, const std::string &title, const std::string &extensions) = 0;
+    virtual std::optional<std::string> TakePicked(const std::string &id) = 0;
 };
 
 } // namespace infinity::ui

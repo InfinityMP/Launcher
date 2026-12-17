@@ -27,8 +27,9 @@ std::string ClockText() {
 
 } // namespace
 
-HomePage::HomePage(INavigator &navigator, IAppControl &app, core::identity::ISignIn &signin, const core::i18n::ITextCatalog &text)
-    : navigator_(navigator), app_(app), signin_(signin), text_(text) {}
+HomePage::HomePage(INavigator &navigator, IAppControl &app, core::identity::ISignIn &signin, core::games::IGameService &games,
+                   IGameArt &art, GameSelection &selection, const core::i18n::ITextCatalog &text)
+    : navigator_(navigator), app_(app), signin_(signin), games_(games), art_(art), selection_(selection), text_(text) {}
 
 void HomePage::Frame(kit::Ui &ui) {
     // signed out (here, or in a game sharing the account): back to the welcome page
@@ -93,18 +94,57 @@ void HomePage::Library(kit::Ui &ui, float top) {
     const float m = ui.theme.m.margin;
     ui.Text(kit::Weight::Regular, 36, m + 4, top - 70, pal.accent, Str(text_.Get("home.your_games")));
 
+    // a setup that finished changes what the tiles say
+    const auto setup = games_.Setup();
+    if (setup.revision != seen_setup_ && setup.phase != core::games::SetupSnapshot::Phase::Running) {
+        seen_setup_ = setup.revision;
+        games_.Refresh();
+    }
+    const auto playing = games_.Playing();
+    const bool busy_play = playing.phase == core::games::PlaySnapshot::Phase::Running ||
+                           playing.phase == core::games::PlaySnapshot::Phase::Preparing;
+
     ui.BeginGroup("home.library");
+    float x = m;
+    const float step = ui.theme.m.tile + ui.theme.m.tile_gap;
+    for (const core::games::LibraryGame &g : games_.Games()) {
+        const std::string &id = g.entry.game_id;
+        kit::TileSpec tile;
+        tile.id = "home.game." + id;
+        tile.title = g.facts.game->Name();
+        tile.seed = g.facts.game->infinity.tile_seed;
+        tile.icon = "play";
+        // the art carries the game's logo: no title written over it
+        if (const Picture pic = art_.Get(id, ArtKind::Square)) tile.image = pic.id, tile.image_w = pic.w, tile.image_h = pic.h, tile.title.clear();
+        const bool setting_up = setup.phase == core::games::SetupSnapshot::Phase::Running && games_.SetupGame() == id;
+        if (setting_up) {
+            tile.subtitle = Str(text_.Get("home.tile.setting_up"));
+            tile.progress = static_cast<float>(setup.overall);
+        } else if (busy_play && playing.game_id == id) {
+            tile.subtitle = Str(text_.Get("home.tile.playing"));
+        } else {
+            tile.subtitle = Str(text_.Get(g.ReadyToPlay() ? "home.tile.ready" : "home.tile.needs_setup"));
+            tile.alert = !g.ReadyToPlay();
+        }
+        if (g.entry.origin == core::games::LibraryEntry::Origin::RecompLauncher) tile.footer = Str(text_.Get("home.tile.from_rl"));
+        tile.is_default = x == m;
+        if (ui.Tile(tile, x, top).activated) {
+            selection_.game_id = id;
+            navigator_.Push("game");
+        }
+        x += step;
+    }
     kit::TileSpec add;
     add.id = "home.add_game";
     add.title = Str(text_.Get("home.add_game"));
     add.subtitle = Str(text_.Get("home.add_game.subtitle"));
     add.icon = "plus";
     add.seed = "#2";
-    add.is_default = true;
-    if (ui.Tile(add, m, top).activated) ComingSoon(ui, add.title);
+    add.is_default = games_.Games().empty();
+    // every game is on Home already: nothing left to add
+    if (games_.Games().size() < games_.Catalog().All().size() && ui.Tile(add, x, top).activated) navigator_.Push("addgame");
     ui.EndGroup();
 }
-
 void HomePage::Dock(kit::Ui &ui, float y) {
     std::vector<kit::DockSpec> buttons(4);
     buttons[0].id = "dock.friends", buttons[0].icon = "friends", buttons[0].label = Str(text_.Get("home.friends"));

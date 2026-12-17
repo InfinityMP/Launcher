@@ -1,7 +1,9 @@
 #pragma once
 
 #include "core/i18n/TextCatalog.h"
+#include "core/games/GameService.h"
 #include "core/identity/SignIn.h"
+#include "ui/pages/GamePages.h"
 #include "ui/nav/Navigator.h"
 #include "ui/nav/Page.h"
 
@@ -12,9 +14,11 @@ class HomePage final : public IPage {
   public:
     static constexpr std::string_view kId = "home";
 
-    HomePage(INavigator &navigator, IAppControl &app, core::identity::ISignIn &signin, const core::i18n::ITextCatalog &text);
+    HomePage(INavigator &navigator, IAppControl &app, core::identity::ISignIn &signin, core::games::IGameService &games,
+             IGameArt &art, GameSelection &selection, const core::i18n::ITextCatalog &text);
 
     std::string_view Id() const override { return kId; }
+    void OnEnter() override { games_.Refresh(); }
     void Frame(kit::Ui &ui) override;
     bool OnBack() override { return true; } // Home is the bottom of the stack: Back does nothing here
 
@@ -28,6 +32,10 @@ class HomePage final : public IPage {
     INavigator &navigator_;
     IAppControl &app_;
     core::identity::ISignIn &signin_;
+    core::games::IGameService &games_;
+    IGameArt &art_;
+    GameSelection &selection_;
+    uint64_t seen_setup_ = 0;
     const core::i18n::ITextCatalog &text_;
 };
 

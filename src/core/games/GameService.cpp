@@ -1,0 +1,185 @@
+#include "core/games/GameService.h"
+
+#include <system_error>
+
+#include "core/log/Log.h"
+#include "core/platform/Paths.h"
+
+namespace infinity::core::games {
+
+namespace fs = std::filesystem;
+namespace log = core::log;
+
+GameService::GameService(GameLibrary &library, system::ISystemProbe &probe, system::IDownloader &downloader,
+                         system::IProcessLauncher &processes, fs::path data_dir)
+    : library_(library), probe_(probe), system_(probe.Scan()), host_(CurrentHost(system_)), data_dir_(std::move(data_dir)),
+      setup_(downloader, processes), play_(processes) {
+    log::Info("system: {}, {} threads, AVX2 {}, {} runner(s)", system_.os, system_.threads, system_.avx2 ? "yes" : "no",
+              system_.runners.size());
+    library_.Refresh();
+    // what Recomp Launcher installed shows on Home at once; anything it needs (the mod, a swap) is asked on its page
+    const std::vector<FoundInstall> found = library_.Found();
+    for (const FoundInstall &f : found) {
+        log::Info("library: {} found in Recomp Launcher at {}", f.game->Id(), platform::ToUtf8(f.facts.install));
+        AddFound(f, nullptr);
+    }
+}
+
+SetupPlan GameService::Plan(std::string_view game_id) const {
+    const LibraryGame *g = library_.Find(game_id);
+    if (!g) return {};
+    // no program yet (a new install, or one stopped before its package was unpacked): a fresh one
+    const bool fresh = !g->facts.installed;
+    return PlanSetup(g->facts, host_, fresh);
+}
+
+SetupPlan GameService::PlanFresh(std::string_view game_id) const {
+    const GameDescriptor *game = Catalog().Find(game_id);
+    if (!game) return {};
+    InstallFacts facts;
+    facts.game = game;
+    facts.install = GameLibrary::DefaultInstallDir(game_id);
+    return PlanSetup(facts, host_, true);
+}
+
+bool GameService::AddNew(std::string_view game_id, const fs::path &folder, std::string *error) {
+    if (!Catalog().Find(game_id)) {
+        if (error) *error = "unknown game";
+        return false;
+    }
+    LibraryEntry e;
+    e.game_id = std::string(game_id);
+    e.install = folder.empty() ? GameLibrary::DefaultInstallDir(game_id) : folder;
+    e.origin = LibraryEntry::Origin::Infinity;
+    if (!library_.Add(std::move(e))) {
+        if (error) *error = "the library cannot be saved";
+        return false;
+    }
+    return true;
+}
+
+bool GameService::AddFound(const FoundInstall &found, std::string *error) {
+    LibraryEntry e;
+    e.game_id = found.game->Id();
+    e.install = found.facts.install;
+    e.origin = LibraryEntry::Origin::RecompLauncher;
+    if (!library_.Add(std::move(e))) {
+        if (error) *error = "the library cannot be saved";
+        return false;
+    }
+    return true;
+}
+
+bool GameService::AddFolder(const fs::path &folder, std::string *game_id, std::string *error) {
+    const InstallFacts facts = InspectInstall(Catalog(), folder);
+    if (!facts.game) {
+        if (error) *error = "not-a-game";
+        return false;
+    }
+    if (game_id) *game_id = facts.game->Id();
+    LibraryEntry e;
+    e.game_id = facts.game->Id();
+    e.install = facts.install;
+    e.origin = LibraryEntry::Origin::Folder;
+    if (!library_.Add(std::move(e))) {
+        if (error) *error = "the library cannot be saved";
+        return false;
+    }
+    return true;
+}
+
+const system::IRunner *GameService::RunnerFor(const LibraryEntry &entry, Platform package_platform) {
+    const bool windows_on_linux = package_platform == Platform::WindowsX64 && host_.platform != Platform::WindowsX64;
+    if (!windows_on_linux) return nullptr;
+    const system::RunnerInfo *pick = nullptr;
+    for (const system::RunnerInfo &r : system_.runners) {
+        if (r.kind == system::RunnerInfo::Kind::Native) continue;
+        if (!pick) pick = &r; // the best there is
+        if (r.id == entry.runner) {
+            pick = &r;
+            break;
+        }
+    }
+    if (!pick) return nullptr;
+    for (const auto &r : runners_)
+        if (r->Info().id == pick->id) return r.get();
+    auto made = probe_.MakeRunner(*pick);
+    if (!made) return nullptr;
+    runners_.push_back(std::move(made));
+    return runners_.back().get();
+}
+
+std::string GameService::PrefixDir(std::string_view game_id) const {
+    return platform::ToUtf8(data_dir_ / "prefixes" / std::string(game_id));
+}
+
+bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, std::string *error) {
+    const LibraryGame *g = library_.Find(game_id);
+    if (!g) {
+        if (error) *error = "unknown game";
+        return false;
+    }
+    const SetupPlan plan = Plan(game_id);
+    if (!plan.blocker.empty()) {
+        if (error) *error = plan.blocker;
+        return false;
+    }
+    SetupRequest req;
+    req.game = g->facts.game;
+    req.install = g->facts.install;
+    req.copy = copy;
+    req.package = plan.package;
+    req.install_mod = plan.install_mod;
+    req.build = plan.build;
+    req.downloads = data_dir_ / "downloads";
+    req.runner = RunnerFor(g->entry, plan.platform);
+    req.prefix = PrefixDir(game_id);
+    if (plan.needs_compat_runner && !req.runner) {
+        if (error) *error = "no-runner";
+        return false;
+    }
+    if (!setup_.Start(req)) {
+        if (error) *error = "busy";
+        return false;
+    }
+    setup_game_ = std::string(game_id);
+    // remember the copy and the package: a later rebuild uses the same copy
+    LibraryEntry entry = g->entry;
+    if (!copy.empty()) entry.copy = copy;
+    if (plan.package) entry.package = plan.package->name;
+    library_.Update(entry);
+    return true;
+}
+
+bool GameService::Play(std::string_view game_id, const LaunchContext &context, std::string *error) {
+    library_.Refresh();
+    const LibraryGame *g = library_.Find(game_id);
+    if (!g || !g->facts.game) {
+        if (error) *error = "unknown game";
+        return false;
+    }
+    // the folder's program decides the runner: an .exe on Linux runs through Proton/Wine
+    Platform platform = host_.platform;
+    if (host_.platform != Platform::WindowsX64) {
+        const auto &program = g->facts.Manifest().start.program;
+        bool native = false;
+        for (const std::string &p : program) {
+            std::error_code ec;
+            if (p.ends_with(".exe")) continue;
+            if (fs::is_regular_file(g->facts.install / p, ec)) native = true;
+        }
+        if (!native) platform = Platform::WindowsX64;
+    }
+    const system::IRunner *runner = RunnerFor(g->entry, platform);
+    if (platform == Platform::WindowsX64 && host_.platform != Platform::WindowsX64 && !runner) {
+        if (error) *error = "no-runner";
+        return false;
+    }
+    if (!play_.Play(g->facts, context, runner, PrefixDir(game_id))) {
+        if (error) *error = "busy";
+        return false;
+    }
+    return true;
+}
+
+} // namespace infinity::core::games

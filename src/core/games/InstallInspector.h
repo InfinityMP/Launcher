@@ -17,6 +17,7 @@ struct InstallFacts {
     std::string version;                   // what its version file says ("" unknown)
     bool accepted = false;                 // its recomp runs the Infinity mod as it is
     bool needs_swap = false;               // the game, from a recomp without mod support: our package must replace it
+    bool installed = false;                // the recomp's program is there (a start candidate exists)
     bool set_up = false;                   // its prepare.done files all exist
     bool mod_installed = false;            // the Infinity mod's folder is there
     std::string mod_version;               // what its mod.json says ("" unknown)

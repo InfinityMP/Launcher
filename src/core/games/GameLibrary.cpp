@@ -17,7 +17,7 @@ void GameLibrary::Refresh() {
     games_.clear();
     for (const LibraryEntry &e : entries_) {
         const GameDescriptor *game = catalog_.Find(e.game_id);
-        if (!game) continue; // a game an older launcher supported: kept in the file, not shown
+        if (!game || e.hidden) continue; // a game an older launcher supported, or one taken off Home: kept, not shown
         games_.push_back({e, InspectInstall(*game, e.install)});
     }
     // the catalog's order on Home, as Add a game lists them
@@ -33,7 +33,8 @@ void GameLibrary::Refresh() {
     std::error_code ec;
     for (const RecompLauncherEntry &rl : ReadRecompLauncherLibrary(recomplauncher_dir_)) {
         const GameDescriptor *game = catalog_.FindByRepo(rl.repo);
-        if (!game || Find(game->Id()) || !fs::is_directory(rl.path, ec)) continue;
+        const bool known = std::any_of(entries_.begin(), entries_.end(), [&](const LibraryEntry &e) { return game && e.game_id == game->Id(); });
+        if (!game || known || !fs::is_directory(rl.path, ec)) continue;
         const bool listed = std::any_of(found_.begin(), found_.end(), [&](const FoundInstall &f) { return f.game == game; });
         if (listed) continue;
         found_.push_back({game, rl, InspectInstall(*game, rl.path)});
@@ -55,7 +56,10 @@ bool GameLibrary::Add(LibraryEntry entry) {
 }
 
 bool GameLibrary::Remove(std::string_view game_id) {
-    std::erase_if(entries_, [&](const LibraryEntry &e) { return e.game_id == game_id; });
+    // a Recomp Launcher install stays known, hidden: otherwise the next start would list it again
+    for (LibraryEntry &e : entries_)
+        if (e.game_id == game_id && e.origin == LibraryEntry::Origin::RecompLauncher) e.hidden = true;
+    std::erase_if(entries_, [&](const LibraryEntry &e) { return e.game_id == game_id && !e.hidden; });
     const bool ok = store_.Save(entries_);
     Refresh();
     return ok;

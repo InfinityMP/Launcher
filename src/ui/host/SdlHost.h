@@ -44,6 +44,7 @@ class SdlHost {
     bool IsFullscreen() const;
     void SetFullscreen(bool on);
     SDL_Window *Window() const { return window_; }
+    SDL_Renderer *Renderer() const { return renderer_; }
 
   private:
     void SteamKeyboardHint();

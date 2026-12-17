@@ -15,7 +15,7 @@ namespace infinity::core::games {
 struct LibraryGame {
     LibraryEntry entry;
     InstallFacts facts;
-    bool ReadyToPlay() const { return facts.game && facts.accepted && facts.set_up && !ModNeedsInstall(facts); }
+    bool ReadyToPlay() const { return facts.game && facts.installed && facts.accepted && facts.set_up && !ModNeedsInstall(facts); }
 };
 
 // A game Recomp Launcher installed that Infinity supports and does not list yet.

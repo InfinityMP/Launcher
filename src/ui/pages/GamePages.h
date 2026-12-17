@@ -1,0 +1,31 @@
+#pragma once
+
+#include <string>
+#include <string_view>
+
+#include "imgui.h"
+
+namespace infinity::ui {
+
+// A picture the GPU has: what the kit draws (Tile image, Ui::Image).
+struct Picture {
+    ImTextureID id = 0;
+    float w = 0, h = 0;
+    explicit operator bool() const { return id != 0; }
+};
+
+enum class ArtKind { Square, Hero, Logo };
+
+// Each game's art, by game id. A game without art gets an empty Picture (its tile draws the generated art).
+class IGameArt {
+  public:
+    virtual ~IGameArt() = default;
+    virtual Picture Get(std::string_view game_id, ArtKind kind) = 0;
+};
+
+// The game the game pages show (Home picks it, the game page and its settings read it).
+struct GameSelection {
+    std::string game_id;
+};
+
+} // namespace infinity::ui

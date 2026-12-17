@@ -62,6 +62,11 @@ void Fill(InstallFacts &facts) {
     }
     const Placeholders places(facts.install);
     const RecompManifest &manifest = facts.Manifest();
+    {
+        std::error_code ec;
+        facts.installed = std::any_of(manifest.start.program.begin(), manifest.start.program.end(),
+                                      [&](const std::string &p) { return fs::is_regular_file(places.Path(p), ec); });
+    }
     if (manifest.prepare) {
         std::error_code ec;
         facts.set_up = !manifest.prepare->done.empty() &&

@@ -654,6 +654,25 @@ void Ui::DrawArt(const Art &art, float x, float y, float size, float a) {
     }
 }
 
+void Ui::RectFade(float x0, float y0, float x1, float y1, uint32_t top, uint32_t bottom, float a) {
+    dl_->AddRectFilledMultiColor(P(x0, y0), P(x1, y1), C(top, a), C(top, a), C(bottom, a), C(bottom, a));
+}
+
+void Ui::Image(ImTextureID image, float image_w, float image_h, float x0, float y0, float x1, float y1, float r, float a,
+               ImDrawFlags flags) {
+    if (!image || image_w <= 0 || image_h <= 0 || x1 <= x0 || y1 <= y0) return;
+    ImVec2 uv0(0, 0), uv1(1, 1);
+    const float box = (x1 - x0) / (y1 - y0), pic = image_w / image_h;
+    if (pic > box) { // wider than the box: crop the sides
+        const float k = box / pic;
+        uv0.x = (1 - k) / 2, uv1.x = 1 - uv0.x;
+    } else { // taller: crop top and bottom
+        const float k = pic / box;
+        uv0.y = (1 - k) / 2, uv1.y = 1 - uv0.y;
+    }
+    dl_->AddImageRounded(image, P(x0, y0), P(x1, y1), uv0, uv1, C(0xFFFFFFFF, a), r * stage_.scale, flags);
+}
+
 const std::string &Ui::ToastBoxAt(float x, float y) const {
     for (auto it = toast_boxes_.rbegin(); it != toast_boxes_.rend(); ++it)
         if (it->second.Has(x, y)) return it->first;

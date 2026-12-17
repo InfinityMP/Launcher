@@ -1,0 +1,353 @@
+#include "ui/pages/GamePage.h"
+
+#include <algorithm>
+#include <format>
+#include <system_error>
+
+#include "core/platform/Paths.h"
+#include "ui/kit/widgets/kit.h"
+#include "ui/pages/PageText.h"
+
+namespace infinity::ui {
+
+namespace fs = std::filesystem;
+using core::games::PlaySnapshot;
+using core::games::SetupSnapshot;
+
+namespace {
+
+const char *StageKey(SetupSnapshot::Stage s) {
+    switch (s) {
+    case SetupSnapshot::Stage::Download: return "setup.stage.download";
+    case SetupSnapshot::Stage::Unpack: return "setup.stage.unpack";
+    case SetupSnapshot::Stage::Mod: return "setup.stage.mod";
+    case SetupSnapshot::Stage::Build:
+    case SetupSnapshot::Stage::None: break;
+    }
+    return "setup.stage.build";
+}
+
+std::string FileUrl(const fs::path &folder) {
+    std::string p = core::platform::ToUtf8(folder);
+    std::replace(p.begin(), p.end(), '\\', '/');
+    return p.starts_with('/') ? "file://" + p : "file:///" + p;
+}
+
+} // namespace
+
+GamePage::GamePage(INavigator &navigator, IAppControl &app, core::games::IGameService &games, IGameArt &art, GameSelection &selection,
+                   const core::i18n::ITextCatalog &text)
+    : navigator_(navigator), app_(app), games_(games), art_(art), selection_(selection), text_(text) {}
+
+void GamePage::Frame(kit::Ui &ui) {
+    // a setup or a game that ended changes the folder: look at it again
+    const SetupSnapshot setup = games_.Setup();
+    const PlaySnapshot play = games_.Playing();
+    if ((setup.revision != seen_setup_ && setup.phase != SetupSnapshot::Phase::Running) ||
+        (play.revision != seen_play_ && play.phase == PlaySnapshot::Phase::Ended)) {
+        seen_setup_ = setup.revision, seen_play_ = play.revision;
+        games_.Refresh();
+    }
+    const core::games::LibraryGame *found = games_.Find(selection_.game_id);
+    if (!found) {
+        navigator_.Pop(); // removed, or never there
+        return;
+    }
+    // a copy: setting up or removing it refreshes the library under this frame
+    const core::games::LibraryGame game = *found;
+    const core::games::LibraryGame *g = &game;
+    const core::games::SetupPlan plan = games_.Plan(g->entry.game_id);
+    const auto &m = ui.theme.m;
+    const float banner = 380;
+    Banner(ui, *g, banner);
+    const float mid = ui.W() * 0.55f;
+    Checklist(ui, *g, plan, m.margin + 40, banner + 40, mid - 40);
+    Actions(ui, *g, plan, mid + 20, banner + 40, ui.W() - m.margin - 20);
+    Modals(ui, *g);
+
+    std::vector<kit::Hint> hints = {{kit::Pad::Back, Fill(text_, "hint.back")}, {kit::Pad::Accept, Fill(text_, "hint.select")}};
+    ui.HintBar(hints);
+}
+
+void GamePage::Banner(kit::Ui &ui, const core::games::LibraryGame &g, float bottom) {
+    const auto &pal = ui.theme.pal;
+    const std::string &id = g.entry.game_id;
+    if (const Picture hero = art_.Get(id, ArtKind::Hero)) {
+        ui.Image(hero.id, hero.w, hero.h, 0, 0, ui.W(), bottom);
+        // the banner fades into the page, top to bottom
+        ui.RectFade(0, bottom * 0.3f, ui.W(), bottom * 0.75f, pal.background & 0x00FFFFFF, (pal.background & 0x00FFFFFF) | 0xC0000000);
+        ui.RectFade(0, bottom * 0.75f, ui.W(), bottom + 1, (pal.background & 0x00FFFFFF) | 0xC0000000, pal.background);
+    } else {
+        ui.RectFill(0, 0, ui.W(), bottom, pal.surface);
+    }
+    const float m = ui.theme.m.margin + 40;
+    if (const Picture logo = art_.Get(id, ArtKind::Logo)) {
+        const float h = 150, w = std::min(h * logo.w / logo.h, ui.W() * 0.4f);
+        ui.Image(logo.id, logo.w, logo.h, m, bottom - h - 30, m + w, bottom - 30);
+    } else {
+        ui.Text(kit::Weight::ExtraBold, 72, m, bottom - 140, pal.text, g.facts.game->Name());
+    }
+}
+
+float GamePage::Checklist(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y,
+                          float x1) {
+    const auto &pal = ui.theme.pal;
+    const float top = y;
+    auto check = [&](const std::string &id, const std::string &label, bool ok, const std::string &value) {
+        kit::RowSpec row;
+        row.id = "game.check." + id;
+        row.label = label;
+        row.value = value;
+        row.kind = kit::RowKind::Value;
+        row.stop = false;
+        row.icon = ok ? "check" : "warning";
+        row.value_colour = ok ? pal.good : pal.warn;
+        y += ui.Row(row, x0, y, x1).h;
+    };
+    const auto &facts = g.facts;
+    std::string files = Fill(text_, facts.installed ? "game.check.files.ok" : "game.check.files.missing");
+    if (facts.installed && !facts.version.empty()) files += " · " + facts.version;
+    check("files", Fill(text_, "game.check.files"), facts.installed && !plan.swap, files);
+    if (plan.swap)
+        check("swap", Fill(text_, "game.check.swap"), false, Fill(text_, "game.check.swap.value", {{"repo", facts.repo}}));
+    const bool rebuild = facts.set_up && plan.build;
+    check("build", Fill(text_, "game.check.build"), facts.set_up && !plan.build,
+          Fill(text_, rebuild ? "game.check.build.mod" : facts.set_up ? "game.check.build.ok" : "game.check.build.missing"));
+    if (const auto &mod = facts.game->infinity.mod) {
+        std::string value = facts.mod_version.empty() ? Fill(text_, "game.check.mod.missing") : facts.mod_version;
+        if (facts.mod_installed && plan.install_mod)
+            value = Fill(text_, "game.check.mod.old", {{"have", facts.mod_version.empty() ? "?" : facts.mod_version}, {"want", mod->version}});
+        check("mod", Fill(text_, "game.check.mod") + " · " + mod->name, !plan.install_mod, value);
+    }
+    if (plan.needs_compat_runner) {
+        const auto &runners = games_.System().runners;
+        const auto it = std::find_if(runners.begin(), runners.end(), [](const auto &r) { return r.kind != core::system::RunnerInfo::Kind::Native; });
+        check("runner", Fill(text_, "game.check.runner"), it != runners.end(), it != runners.end() ? it->name : Fill(text_, "game.check.runner.none"));
+    }
+    return y - top;
+}
+
+std::string GamePage::PlanText(const core::games::LibraryGame &g, const core::games::SetupPlan &plan) const {
+    const auto &profile = g.facts.game->infinity;
+    if (plan.package)
+        return Fill(text_, "game.plan.download",
+                    {{"size", BytesText(plan.package->size)}, {"minutes", std::to_string(std::max(profile.setup_minutes, 1))}});
+    std::string out;
+    if (plan.install_mod) out += Fill(text_, "game.plan.mod");
+    if (plan.build) out += (out.empty() ? "" : " ") + Fill(text_, "game.plan.build");
+    return out;
+}
+
+void GamePage::Actions(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1) {
+    const auto &pal = ui.theme.pal;
+    const auto &type = ui.theme.type;
+    const std::string &id = g.entry.game_id;
+    const SetupSnapshot setup = games_.Setup();
+    const PlaySnapshot play = games_.Playing();
+    const bool mine = games_.SetupGame() == id;
+    const bool setting_up = setup.phase == SetupSnapshot::Phase::Running;
+    const bool playing = (play.phase == PlaySnapshot::Phase::Running || play.phase == PlaySnapshot::Phase::Preparing) && play.game_id == id;
+
+    if (setting_up && mine) {
+        y += Progress(ui, setup, x0, y, x1) + 28;
+    } else if (playing) {
+        ui.Spinner(x0 + 22, y + 44, 40);
+        ui.Text(kit::Weight::SemiBold, type.heading, x0 + 70, y + 44 - type.heading * kit::kLine / 2, pal.text, Fill(text_, "game.playing"));
+        y += 110;
+        kit::ButtonSpec stop;
+        stop.id = "game.stop";
+        stop.label = Fill(text_, "game.stop");
+        stop.width = x1 - x0;
+        if (ui.Button(stop, x0, y).activated) games_.StopPlaying();
+        y += stop.height + 28;
+    } else {
+        if (mine && (setup.phase == SetupSnapshot::Phase::Failed || setup.phase == SetupSnapshot::Phase::Cancelled))
+            y += Failure(ui, setup, x0, y, x1);
+        const bool ready = g.ReadyToPlay() && plan.Empty();
+        kit::ButtonSpec main;
+        main.id = "game.main";
+        main.kind = kit::ButtonKind::Primary;
+        main.is_default = true;
+        main.width = x1 - x0;
+        main.height = 104;
+        main.em = 36;
+        if (ready) {
+            main.icon = "play";
+            main.label = Fill(text_, "game.play");
+        } else {
+            main.icon = "download";
+            main.label = Fill(text_, g.facts.installed && !plan.swap ? "game.setup.update" : "game.setup");
+            main.enabled = !setting_up && plan.blocker.empty();
+        }
+        if (ui.Button(main, x0, y).activated) {
+            error_code_.clear();
+            if (ready) {
+                core::games::LaunchContext context;
+                context.big_picture = app_.IsFullscreen() || games_.System().steam_deck;
+                std::string error;
+                if (!games_.Play(id, context, &error)) error_code_ = error;
+            } else {
+                BeginSetup(ui, g, plan);
+            }
+        }
+        y += main.height + 20;
+        std::string note = ready ? Fill(text_, "game.ready") : PlanText(g, plan);
+        if (!plan.blocker.empty()) note = Fill(text_, "setup.error." + plan.blocker);
+        else if (setting_up && !mine) note = Fill(text_, "setup.error.busy");
+        if (!error_code_.empty()) {
+            const auto known = text_.Find("setup.error." + error_code_);
+            note = known ? Fill(text_, "setup.error." + error_code_, {{"detail", error_detail_}}) : error_code_;
+        }
+        const bool bad = !plan.blocker.empty() || !error_code_.empty();
+        y += ui.TextWrap(kit::Weight::Regular, type.caption, x0, y, bad ? pal.bad : pal.text_muted, note, x1 - x0, type.caption_line) + 20;
+        if (play.phase == PlaySnapshot::Phase::Ended && play.game_id == id && play.crashed) {
+            std::string crash = play.message.empty() ? Fill(text_, "game.crashed", {{"code", std::to_string(play.exit_code)}}) : play.message;
+            if (!play.fatal_line.empty()) crash += "\n" + Fill(text_, "game.ended.fatal", {{"line", play.fatal_line}});
+            y += ui.TextWrap(kit::Weight::SemiBold, type.caption, x0, y, pal.warn, crash, x1 - x0, type.caption_line) + 20;
+        }
+    }
+
+    // what else there is to do with it
+    kit::RowSpec settings;
+    settings.id = "game.settings";
+    settings.icon = "settings";
+    settings.label = Fill(text_, "game.settings");
+    settings.kind = kit::RowKind::Chevron;
+    settings.enabled = g.facts.installed && !playing;
+    if (ui.ActionRow(settings, x0 - 20, y, x1 + 20).activated && settings.enabled) navigator_.Push("gamesettings");
+    y += ui.theme.m.row;
+    kit::RowSpec folder;
+    folder.id = "game.folder";
+    folder.icon = "folder";
+    folder.label = Fill(text_, "game.open_folder");
+    folder.subtitle = core::platform::ToUtf8(g.facts.install);
+    if (ui.ActionRow(folder, x0 - 20, y, x1 + 20).activated) {
+        std::error_code ec;
+        fs::create_directories(g.facts.install, ec);
+        app_.OpenUrl(FileUrl(g.facts.install));
+    }
+    y += ui.theme.m.row;
+    kit::RowSpec remove;
+    remove.id = "game.remove";
+    remove.icon = "trash";
+    remove.label = Fill(text_, "game.remove");
+    remove.destructive = true;
+    remove.enabled = !(setting_up && mine) && !playing;
+    if (ui.ActionRow(remove, x0 - 20, y, x1 + 20).activated && remove.enabled) {
+        kit::ModalSpec modal;
+        modal.id = "game.remove.modal";
+        modal.title = Fill(text_, "game.remove.title", {{"game", g.facts.game->Name()}});
+        modal.body = Fill(text_, "game.remove.body");
+        kit::ModalAction yes;
+        yes.label = Fill(text_, "game.remove.confirm");
+        yes.kind = kit::ButtonKind::Danger;
+        modal.actions = {yes};
+        modal.bottom = Fill(text_, "common.cancel");
+        ui.OpenModal(modal);
+    }
+}
+
+float GamePage::Progress(kit::Ui &ui, const SetupSnapshot &s, float x0, float y, float x1) {
+    const auto &pal = ui.theme.pal;
+    const auto &type = ui.theme.type;
+    const float top = y;
+    ui.Text(kit::Weight::SemiBold, type.heading, x0, y, pal.text, Fill(text_, StageKey(s.stage)));
+    const std::string percent = std::format("{}%", static_cast<int>(s.overall * 100));
+    const float pw = ui.TextWidth(kit::Weight::SemiBold, type.heading, percent);
+    ui.Text(kit::Weight::SemiBold, type.heading, x1 - pw, y, pal.accent, percent);
+    y += type.heading * kit::kLine + 16;
+    ui.RectFill(x0, y, x1, y + 14, pal.track, 7);
+    ui.RectFill(x0, y, x0 + (x1 - x0) * static_cast<float>(std::clamp(s.overall, 0.0, 1.0)), y + 14, pal.accent, 7);
+    y += 14 + 18;
+    std::string detail = s.label;
+    if (s.stage == SetupSnapshot::Stage::Download && s.total)
+        detail = std::format("{} / {}", BytesText(s.received), BytesText(s.total)) +
+                 (s.bytes_per_second > 0 ? std::format(" · {}/s", BytesText(static_cast<uint64_t>(s.bytes_per_second))) : "");
+    if (!detail.empty()) ui.TextFit(kit::Weight::Regular, type.caption, x0, y, pal.text_muted, detail, x1 - x0);
+    y += type.caption_line + 24;
+    kit::ButtonSpec cancel;
+    cancel.id = "game.setup.cancel";
+    cancel.label = Fill(text_, "setup.cancel");
+    cancel.is_default = true;
+    if (ui.Button(cancel, x0, y).activated) games_.CancelSetup();
+    y += cancel.height;
+    return y - top;
+}
+
+float GamePage::Failure(kit::Ui &ui, const SetupSnapshot &s, float x0, float y, float x1) {
+    const auto &pal = ui.theme.pal;
+    const auto &type = ui.theme.type;
+    const float top = y;
+    if (s.phase == SetupSnapshot::Phase::Cancelled) {
+        ui.Text(kit::Weight::SemiBold, type.body, x0, y, pal.text_muted, Fill(text_, "setup.error.cancelled"));
+        return type.body_line + 20;
+    }
+    ui.Icon("warning", x0, y + 2, 34, pal.bad, 2.4f);
+    ui.Text(kit::Weight::SemiBold, type.body, x0 + 50, y, pal.bad, Fill(text_, "setup.error.title"));
+    y += type.body_line + 6;
+    const bool known = text_.Find("setup.error." + s.error_code).has_value();
+    std::string why = known ? Fill(text_, "setup.error." + s.error_code, {{"detail", s.error}}) : s.error;
+    if (known && s.error_code != "wrong-input" && s.error_code != "missing" && !s.error.empty()) why += "\n" + s.error;
+    y += ui.TextWrap(kit::Weight::Regular, type.caption, x0, y, pal.text_muted, why, x1 - x0, type.caption_line) + 20;
+    return y - top;
+}
+
+void GamePage::BeginSetup(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan) {
+    if (plan.swap && !swap_agreed_) {
+        kit::ModalSpec modal;
+        modal.id = "game.swap";
+        modal.title = Fill(text_, "game.swap.title", {{"game", g.facts.game->Name()}});
+        modal.paras.push_back({Fill(text_, "game.swap.body", {{"repo", g.facts.repo}}), kit::ModalPara::Plain});
+        if (g.entry.origin == core::games::LibraryEntry::Origin::RecompLauncher)
+            modal.paras.push_back({Fill(text_, "game.swap.rl"), kit::ModalPara::Warning});
+        kit::ModalAction yes;
+        yes.label = Fill(text_, "game.swap.confirm");
+        yes.kind = kit::ButtonKind::Primary;
+        modal.actions = {yes};
+        modal.bottom = Fill(text_, "common.cancel");
+        ui.OpenModal(modal);
+        return;
+    }
+    if (!plan.needs_copy) {
+        StartSetup({});
+        return;
+    }
+    // the copy used last time, when it is still there
+    std::error_code ec;
+    if (!g.entry.copy.empty() && fs::exists(g.entry.copy, ec)) {
+        StartSetup(core::platform::ToUtf8(g.entry.copy));
+        return;
+    }
+    const core::games::ManifestInput *input = g.facts.Manifest().Input("game");
+    const std::string title = Fill(text_, "game.copy.pick", {{"game", g.facts.game->Name()}});
+    if (!input || input->folder || input->extensions.empty()) {
+        app_.PickFolder("game.copy", title);
+    } else {
+        std::string exts;
+        for (const std::string &e : input->extensions) exts += (exts.empty() ? "" : ";") + e;
+        app_.PickFile("game.copy", title, exts);
+    }
+}
+
+void GamePage::StartSetup(const std::string &copy) {
+    error_code_.clear(), error_detail_.clear();
+    std::string error;
+    if (!games_.StartSetup(selection_.game_id, core::platform::FromUtf8(copy), &error)) error_code_ = error;
+}
+
+void GamePage::Modals(kit::Ui &ui, const core::games::LibraryGame &g) {
+    if (const auto picked = app_.TakePicked("game.copy"); picked && !picked->empty()) {
+        StartSetup(*picked);
+        return;
+    }
+    if (const auto r = ui.PollModal("game.swap"); r.state == kit::ModalResult::Action && r.index == 0) {
+        swap_agreed_ = true;
+        BeginSetup(ui, g, games_.Plan(g.entry.game_id));
+    }
+    if (const auto r = ui.PollModal("game.remove.modal"); r.state == kit::ModalResult::Action && r.index == 0) {
+        games_.Remove(g.entry.game_id);
+        navigator_.Pop();
+    }
+}
+
+} // namespace infinity::ui

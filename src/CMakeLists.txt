@@ -28,6 +28,7 @@ add_library(infinity_core STATIC
     core/games/GameCommands.cpp
     core/games/GameDescriptor.cpp
     core/games/GameLibrary.cpp
+    core/games/GameService.cpp
     core/games/GameSettings.cpp
     core/games/InstallInspector.cpp
     core/games/Library.cpp
@@ -64,7 +65,10 @@ add_library(infinity_ui STATIC
     ui/host/SdlInput.cpp
     ui/nav/PageRegistry.cpp
     ui/nav/PageStack.cpp
+    ui/pages/AddGamePage.cpp
     ui/pages/GalleryPage.cpp
+    ui/pages/GamePage.cpp
+    ui/pages/GameSettingsPage.cpp
     ui/pages/HomePage.cpp
     ui/pages/SignInPage.cpp)
 target_include_directories(infinity_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
@@ -82,6 +86,7 @@ infinity_warnings(infinity_app_logic)
 
 add_executable(infinity-launcher WIN32
     app/Application.cpp
+    app/EmbeddedArt.cpp
     app/main.cpp)
 target_compile_definitions(infinity-launcher PRIVATE INFINITY_VERSION="${PROJECT_VERSION}")
 target_link_libraries(infinity-launcher PRIVATE infinity_ui infinity_app_logic)

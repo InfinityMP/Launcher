@@ -1,0 +1,100 @@
+#pragma once
+
+#include <filesystem>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "core/games/GameLibrary.h"
+#include "core/games/PlaySession.h"
+#include "core/games/SetupJob.h"
+#include "core/games/SetupPlanner.h"
+#include "core/system/Runner.h"
+
+namespace infinity::core::games {
+
+// What the game pages ask of the launcher: the player's games, what each one needs, setting them up and playing.
+// Every call returns at once; long work runs on the setup and play threads and is read back by snapshot.
+class IGameService {
+  public:
+    virtual ~IGameService() = default;
+
+    virtual const IGameCatalog &Catalog() const = 0;
+    virtual const system::SystemReport &System() const = 0;
+    virtual void Refresh() = 0;
+    virtual const std::vector<LibraryGame> &Games() const = 0;
+    virtual const LibraryGame *Find(std::string_view game_id) const = 0;
+    virtual const std::vector<FoundInstall> &Found() const = 0;
+
+    // What the game needs before it plays online (its folder as it is now).
+    virtual SetupPlan Plan(std::string_view game_id) const = 0;
+    // The plan of a new install in folder (default: GameLibrary::DefaultInstallDir).
+    virtual SetupPlan PlanFresh(std::string_view game_id) const = 0;
+
+    // Lists a game: a new install (in folder), a Recomp Launcher install, or a folder the player picked. The folder of
+    // a picked one must hold the game (InspectInstall says so); false with error set otherwise.
+    virtual bool AddNew(std::string_view game_id, const std::filesystem::path &folder, std::string *error) = 0;
+    virtual bool AddFound(const FoundInstall &found, std::string *error) = 0;
+    virtual bool AddFolder(const std::filesystem::path &folder, std::string *game_id, std::string *error) = 0;
+    virtual bool Remove(std::string_view game_id) = 0;
+
+    // Starts what Plan says (copy: the player's copy when the plan needs one). false when a setup runs already, or
+    // the plan is blocked.
+    virtual bool StartSetup(std::string_view game_id, const std::filesystem::path &copy, std::string *error) = 0;
+    virtual SetupSnapshot Setup() const = 0;
+    virtual std::string SetupGame() const = 0; // the game the setup is (or was last) for
+    virtual void CancelSetup() = 0;
+
+    virtual bool Play(std::string_view game_id, const LaunchContext &context, std::string *error) = 0;
+    virtual PlaySnapshot Playing() const = 0;
+    virtual void StopPlaying() = 0;
+};
+
+class GameService final : public IGameService {
+  public:
+    // data_dir: the launcher's own folder (downloads/, prefixes/).
+    GameService(GameLibrary &library, system::ISystemProbe &probe, system::IDownloader &downloader,
+                system::IProcessLauncher &processes, std::filesystem::path data_dir);
+
+    const IGameCatalog &Catalog() const override { return library_.Catalog(); }
+    const system::SystemReport &System() const override { return system_; }
+    void Refresh() override { library_.Refresh(); }
+    const std::vector<LibraryGame> &Games() const override { return library_.Games(); }
+    const LibraryGame *Find(std::string_view game_id) const override { return library_.Find(game_id); }
+    const std::vector<FoundInstall> &Found() const override { return library_.Found(); }
+
+    SetupPlan Plan(std::string_view game_id) const override;
+    SetupPlan PlanFresh(std::string_view game_id) const override;
+
+    bool AddNew(std::string_view game_id, const std::filesystem::path &folder, std::string *error) override;
+    bool AddFound(const FoundInstall &found, std::string *error) override;
+    bool AddFolder(const std::filesystem::path &folder, std::string *game_id, std::string *error) override;
+    bool Remove(std::string_view game_id) override { return library_.Remove(game_id); }
+
+    bool StartSetup(std::string_view game_id, const std::filesystem::path &copy, std::string *error) override;
+    SetupSnapshot Setup() const override { return setup_.Snapshot(); }
+    std::string SetupGame() const override { return setup_game_; }
+    void CancelSetup() override { setup_.Cancel(); }
+
+    bool Play(std::string_view game_id, const LaunchContext &context, std::string *error) override;
+    PlaySnapshot Playing() const override { return play_.Snapshot(); }
+    void StopPlaying() override { play_.Stop(); }
+
+  private:
+    // The runner for a game's package (null: natively), made once per runner id.
+    const system::IRunner *RunnerFor(const LibraryEntry &entry, Platform package_platform);
+    std::string PrefixDir(std::string_view game_id) const;
+
+    GameLibrary &library_;
+    system::ISystemProbe &probe_;
+    system::SystemReport system_;
+    HostFacts host_;
+    std::filesystem::path data_dir_;
+    SetupJob setup_;
+    PlaySession play_;
+    std::string setup_game_;
+    std::vector<std::unique_ptr<system::IRunner>> runners_;
+};
+
+} // namespace infinity::core::games

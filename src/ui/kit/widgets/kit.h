@@ -369,6 +369,11 @@ class Ui {
     void IconFill(const std::string &name, float x, float y, float size, uint32_t col, uint32_t hole, float a = 1);
     // A picture in an icon's place, size across with its top left at x, y. Nothing when it is not set.
     void DrawArt(const Art &art, float x, float y, float size, float a = 1);
+    // Top colour to bottom colour, straight down (a banner fading into the page).
+    void RectFade(float x0, float y0, float x1, float y1, uint32_t top, uint32_t bottom, float a = 1);
+    // A picture filling the rectangle, cropped (centred) to keep its shape; image_w/h: its size in pixels.
+    void Image(ImTextureID image, float image_w, float image_h, float x0, float y0, float x1, float y1, float r = 0, float a = 1,
+               ImDrawFlags flags = 0);
     // A controller's picture in a box of size at x, y (kit_pads.h DrawPadPicture; the fonts are the Ui's).
     void PadPicture(PadFamily family, float x, float y, float size, PadPictureOptions options = PadPictureOptions());
     // A button's glyph size high with its left at x, centred on cy, as amily labels it: its width.
