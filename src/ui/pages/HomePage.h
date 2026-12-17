@@ -3,6 +3,7 @@
 #include "core/i18n/TextCatalog.h"
 #include "core/games/GameService.h"
 #include "core/identity/SignIn.h"
+#include "ui/pages/FriendsPanel.h"
 #include "ui/pages/GamePages.h"
 #include "ui/nav/Navigator.h"
 #include "ui/nav/Page.h"
@@ -15,7 +16,7 @@ class HomePage final : public IPage {
     static constexpr std::string_view kId = "home";
 
     HomePage(INavigator &navigator, IAppControl &app, core::identity::ISignIn &signin, core::games::IGameService &games,
-             IGameArt &art, GameSelection &selection, const core::i18n::ITextCatalog &text);
+             IGameArt &art, GameSelection &selection, core::identity::IFriends &friends, const core::i18n::ITextCatalog &text);
 
     std::string_view Id() const override { return kId; }
     void OnEnter() override { games_.Refresh(); }
@@ -35,6 +36,8 @@ class HomePage final : public IPage {
     core::games::IGameService &games_;
     IGameArt &art_;
     GameSelection &selection_;
+    FriendsPanel friends_;
+    bool show_friends_ = true; // the sidebar is open by default
     uint64_t seen_setup_ = 0;
     const core::i18n::ITextCatalog &text_;
 };

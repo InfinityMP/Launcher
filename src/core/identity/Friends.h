@@ -1,0 +1,53 @@
+#pragma once
+
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "core/identity/AccountStore.h"
+#include "core/identity/IdentityApi.h"
+#include "core/identity/SignIn.h"
+
+namespace infinity::core::identity {
+
+struct FriendsSnapshot {
+    enum class Phase { Off, Connecting, Online, Offline }; // Off: signed out
+    Phase phase = Phase::Off;
+    std::vector<FriendEntry> friends, incoming, outgoing; // friends: playing first, then online, then offline; by name
+    std::string error_code;  // the last action's refusal (NAME_NOT_FOUND, ALREADY_FRIENDS, ...); "" none
+    uint64_t revision = 0;
+};
+
+// The player's friends, kept up to date while signed in. Every call returns at once.
+class IFriends {
+  public:
+    virtual ~IFriends() = default;
+    virtual FriendsSnapshot Snapshot() const = 0;
+    virtual void Request(const std::string &name) = 0; // asks name, or accepts name's request
+    virtual void Accept(const std::string &name) = 0;
+    virtual void Remove(const std::string &name) = 0;  // rejects, cancels or ends
+};
+
+// Signs the account in for presence (it shows online to friends) and long-polls the list; actions run on a second
+// thread so they never wait for a poll. A refused token signs in again; no answer retries with a growing pause.
+class FriendsService final : public IFriends {
+  public:
+    FriendsService(std::shared_ptr<IIdentityApi> api, IAccountStore &store, ISignIn &signin);
+    ~FriendsService() override; // returns at once: a poll in flight ends on its own
+
+    void Start();
+    FriendsSnapshot Snapshot() const override;
+    void Request(const std::string &name) override;
+    void Accept(const std::string &name) override;
+    void Remove(const std::string &name) override;
+
+    // The order the sidebar lists friends in. Pure.
+    static void Sort(std::vector<FriendEntry> &friends);
+
+  private:
+    struct Shared;
+    std::shared_ptr<Shared> shared_;
+};
+
+} // namespace infinity::core::identity

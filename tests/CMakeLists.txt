@@ -1,5 +1,6 @@
 add_executable(infinity_tests
     main.cpp
+    core/FriendsTest.cpp
     core/GameCatalogTest.cpp
     core/GameSettingsTest.cpp
     core/IniFileTest.cpp

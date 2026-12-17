@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 namespace infinity::core::identity {
 
@@ -45,6 +46,20 @@ struct Presence {
     std::string name;        // as the server spells it
 };
 
+// A player on the friends list (or a request), as the Identity Provider says.
+struct FriendEntry {
+    enum class State { Offline, Online, Playing };
+    std::string name;
+    State state = State::Offline;
+    std::string game, game_name;  // Playing: the game's id and its name ("" when the server has none)
+    std::string avatar_url;       // Discord's CDN only; "" none
+};
+
+struct FriendList {
+    std::vector<FriendEntry> friends, incoming, outgoing;
+    std::string cursor;           // the next long poll's "since"
+};
+
 template <typename T> struct ApiResult {
     ApiStatus status;
     T value{};
@@ -64,6 +79,11 @@ class IIdentityApi {
     // Signs the account in (marks it online for friends) and returns its presence token.
     virtual ApiResult<Presence> StartPresence(const std::string &name, const std::string &secret) = 0;
     virtual ApiStatus EndPresence(const std::string &token) = 0;
+
+    // The friends and requests. since "": at once; a cursor: when they change, or after about 25 s (up to 35 s).
+    virtual ApiResult<FriendList> Friends(const std::string &token, const std::string &since) = 0;
+    enum class FriendAction { Request, Accept, Remove }; // Remove: reject, cancel or end
+    virtual ApiStatus ActOnFriend(const std::string &token, FriendAction action, const std::string &name) = 0;
 };
 
 } // namespace infinity::core::identity

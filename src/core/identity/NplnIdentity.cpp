@@ -1,6 +1,7 @@
 #include "core/identity/NplnIdentity.h"
 
 #include <cstring>
+#include <memory>
 
 extern "C" {
 #include "online/store.h"
@@ -51,9 +52,9 @@ template <std::size_t N> void Copy(char (&out)[N], const std::string &in) {
 NplnIdentityApi::NplnIdentityApi(const std::string &origin) {
     char base[300] = {};
     origin_ = seatapi_base(origin.c_str(), base, sizeof base) ? base : origin;
-    char accounts[320] = {};
-    accounts_ = seatapi_accounts_base(origin_.c_str(), origin_.c_str(), accounts, sizeof accounts) ? accounts
-                                                                                                   : origin_ + SEATAPI_IDENTITY_TAG;
+    // the origin is an Identity Provider, never a seat server: its account routes are /identity/v1/... (the tag says
+    // so). seatapi_accounts_base(origin, origin) would read a server naming itself as local, and send them to /seat/v1/.
+    accounts_ = origin_ + SEATAPI_IDENTITY_TAG;
 }
 
 ApiResult<DiscordSignIn> NplnIdentityApi::BeginDiscordSignIn(const std::string &device) {
@@ -94,6 +95,44 @@ ApiResult<Presence> NplnIdentityApi::StartPresence(const std::string &name, cons
 }
 
 ApiStatus NplnIdentityApi::EndPresence(const std::string &token) { return ToStatus(seatapi_presence_end(accounts_.c_str(), token.c_str())); }
+
+namespace {
+
+FriendEntry ToEntry(const SeatApiFriend &f) {
+    FriendEntry e;
+    e.name = f.name;
+    const std::string state = f.state;
+    e.state = state == "playing" ? FriendEntry::State::Playing : state == "online" ? FriendEntry::State::Online : FriendEntry::State::Offline;
+    e.game = f.game;
+    e.game_name = f.game_name;
+    e.avatar_url = f.avatar_url;
+    return e;
+}
+
+} // namespace
+
+ApiResult<FriendList> NplnIdentityApi::Friends(const std::string &token, const std::string &since) {
+    // about 100 KB: on the heap, not this thread's stack
+    auto out = std::make_unique<SeatApiFriends>();
+    char cursor[64] = {};
+    ApiResult<FriendList> result;
+    result.status = ToStatus(seatapi_friends_wait(accounts_.c_str(), token.c_str(), since.c_str(), cursor, sizeof cursor, out.get()));
+    if (!result.status.Ok()) return result;
+    for (int i = 0; i < out->nfriends; ++i) result.value.friends.push_back(ToEntry(out->friends[i]));
+    for (int i = 0; i < out->nincoming; ++i) result.value.incoming.push_back(ToEntry(out->incoming[i]));
+    for (int i = 0; i < out->noutgoing; ++i) result.value.outgoing.push_back(ToEntry(out->outgoing[i]));
+    result.value.cursor = cursor;
+    return result;
+}
+
+ApiStatus NplnIdentityApi::ActOnFriend(const std::string &token, FriendAction action, const std::string &name) {
+    switch (action) {
+    case FriendAction::Request: return ToStatus(seatapi_friend_request(accounts_.c_str(), token.c_str(), name.c_str()));
+    case FriendAction::Accept: return ToStatus(seatapi_friend_accept(accounts_.c_str(), token.c_str(), name.c_str()));
+    case FriendAction::Remove: break;
+    }
+    return ToStatus(seatapi_friend_remove(accounts_.c_str(), token.c_str(), name.c_str()));
+}
 
 SharedAccountStore::SharedAccountStore(const std::string &dir) {
     if (!dir.empty()) store_set_dir(dir.c_str());

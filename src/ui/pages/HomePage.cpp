@@ -28,8 +28,9 @@ std::string ClockText() {
 } // namespace
 
 HomePage::HomePage(INavigator &navigator, IAppControl &app, core::identity::ISignIn &signin, core::games::IGameService &games,
-                   IGameArt &art, GameSelection &selection, const core::i18n::ITextCatalog &text)
-    : navigator_(navigator), app_(app), signin_(signin), games_(games), art_(art), selection_(selection), text_(text) {}
+                   IGameArt &art, GameSelection &selection, core::identity::IFriends &friends, const core::i18n::ITextCatalog &text)
+    : navigator_(navigator), app_(app), signin_(signin), games_(games), art_(art), selection_(selection), friends_(friends, text),
+      text_(text) {}
 
 void HomePage::Frame(kit::Ui &ui) {
     // signed out (here, or in a game sharing the account): back to the welcome page
@@ -41,7 +42,11 @@ void HomePage::Frame(kit::Ui &ui) {
     Library(ui, ui.theme.m.top_bar + 60);
     Dock(ui, ui.H() - ui.theme.m.hint_bar - ui.theme.m.dock_button - 2 * ui.theme.m.dock_pad_y - 40);
     ui.HintBar({{kit::Pad::Accept, Str(text_.Get("hint.select"))}, {kit::Pad::Y, Str(text_.Get("home.friends"))}});
-    if (ui.Pressed(kit::Pad::Y)) ComingSoon(ui, text_.Get("home.friends"));
+    if (ui.Pressed(kit::Pad::Y)) show_friends_ = !show_friends_;
+    if (show_friends_) {
+        const auto &m = ui.theme.m;
+        friends_.Frame(ui, kit::Rect{ui.W() - m.margin - m.sidebar, m.top_bar, ui.W() - m.margin, ui.H() - m.hint_bar - 24});
+    }
 }
 
 void HomePage::TopBar(kit::Ui &ui) {
@@ -155,7 +160,7 @@ void HomePage::Dock(kit::Ui &ui, float y) {
     buttons[3].id = "dock.quit", buttons[3].icon = "exit", buttons[3].label = Str(text_.Get("home.quit")), buttons[3].tint = kit::kTintQuit;
 
     switch (ui.Dock("home.dock", buttons, ui.W() / 2, y)) {
-    case 0: ComingSoon(ui, buttons[0].label); break;
+    case 0: show_friends_ = !show_friends_; break;
     case 1: ComingSoon(ui, buttons[1].label); break;
     case 2: app_.ToggleFullscreen(); break;
     case 3: app_.RequestQuit(); break;

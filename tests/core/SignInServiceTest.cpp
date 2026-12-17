@@ -43,6 +43,8 @@ class FakeApi final : public IIdentityApi {
     }
     ApiResult<Presence> StartPresence(const std::string &, const std::string &) override { return {}; }
     ApiStatus EndPresence(const std::string &) override { return {}; }
+    ApiResult<FriendList> Friends(const std::string &, const std::string &) override { return {}; }
+    ApiStatus ActOnFriend(const std::string &, FriendAction, const std::string &) override { return {}; }
 
     static ApiResult<SignInProgress> Progress(SignInProgress::State state) {
         ApiResult<SignInProgress> r;

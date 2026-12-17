@@ -10,6 +10,7 @@
 #include "core/games/GameService.h"
 #include "core/i18n/TextCatalog.h"
 #include "core/identity/AccountStore.h"
+#include "core/identity/Friends.h"
 #include "core/identity/IdentityApi.h"
 #include "core/identity/SignInService.h"
 #include "ui/host/SdlHost.h"
@@ -45,9 +46,10 @@ class Application final : public ui::IAppControl {
 
     Options options_;
     std::shared_ptr<const core::i18n::ITextCatalog> text_;
-    std::unique_ptr<core::identity::IIdentityApi> identity_;
+    std::shared_ptr<core::identity::IIdentityApi> identity_;
     std::unique_ptr<core::identity::IAccountStore> accounts_;
     std::unique_ptr<core::identity::SignInService> signin_;
+    std::unique_ptr<core::identity::FriendsService> friends_;
     // the games: the built-in catalog, the player's library, the machine, and what sets up and starts them
     std::unique_ptr<GameComposition> composition_;
     core::games::IGameService *games_ = nullptr;

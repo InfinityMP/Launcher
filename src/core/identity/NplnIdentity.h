@@ -22,6 +22,8 @@ class NplnIdentityApi final : public IIdentityApi {
     ApiResult<SignInProgress> FinishDiscordSignIn(const std::string &poll_token, const std::string &gamertag) override;
     ApiResult<Presence> StartPresence(const std::string &name, const std::string &secret) override;
     ApiStatus EndPresence(const std::string &token) override;
+    ApiResult<FriendList> Friends(const std::string &token, const std::string &since) override;
+    ApiStatus ActOnFriend(const std::string &token, FriendAction action, const std::string &name) override;
 
   private:
     std::string origin_;   // as seatapi_base spells it: the key accounts are kept under

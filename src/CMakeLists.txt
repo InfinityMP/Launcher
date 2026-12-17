@@ -39,6 +39,7 @@ add_library(infinity_core STATIC
     core/games/SetupJob.cpp
     core/games/SetupPlanner.cpp
     core/games/SetupProtocols.cpp
+    core/identity/Friends.cpp
     core/identity/NplnIdentity.cpp
     core/identity/QrCode.cpp
     core/identity/SignInService.cpp
@@ -66,6 +67,7 @@ add_library(infinity_ui STATIC
     ui/nav/PageRegistry.cpp
     ui/nav/PageStack.cpp
     ui/pages/AddGamePage.cpp
+    ui/pages/FriendsPanel.cpp
     ui/pages/GalleryPage.cpp
     ui/pages/GamePage.cpp
     ui/pages/GameSettingsPage.cpp

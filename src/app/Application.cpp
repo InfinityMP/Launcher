@@ -20,10 +20,11 @@ Application::Application(Options options) : options_(std::move(options)) {
     text_ = std::make_shared<core::i18n::LangCatalog>(core::i18n::LangCatalog::Parse(EmbeddedEnglishText()));
     // INFINITY_IDENTITY points the launcher at another Identity Provider (a test server)
     const auto override_origin = core::platform::EnvPath("INFINITY_IDENTITY").string();
-    identity_ = std::make_unique<core::identity::NplnIdentityApi>(override_origin.empty() ? core::identity::kInfinityIdentity : override_origin);
+    identity_ = std::make_shared<core::identity::NplnIdentityApi>(override_origin.empty() ? core::identity::kInfinityIdentity : override_origin);
     // INFINITY_ACCOUNTS_DIR keeps the account store elsewhere (tests, screenshots): never the player's own sign-in
     accounts_ = std::make_unique<core::identity::SharedAccountStore>(core::platform::EnvPath("INFINITY_ACCOUNTS_DIR").string());
     signin_ = std::make_unique<core::identity::SignInService>(*identity_, *accounts_, "Infinity Launcher");
+    friends_ = std::make_unique<core::identity::FriendsService>(identity_, *accounts_, *signin_);
 
     composition_ = std::make_unique<GameComposition>();
     games_ = &composition_->Games();
@@ -33,7 +34,7 @@ Application::Application(Options options) : options_(std::move(options)) {
 void Application::RegisterPages() {
     pages_.Register(std::string(ui::SignInPage::kId), [this] { return std::make_unique<ui::SignInPage>(*signin_, stack_, *this, *text_); });
     pages_.Register(std::string(ui::HomePage::kId),
-                    [this] { return std::make_unique<ui::HomePage>(stack_, *this, *signin_, *games_, *art_, selection_, *text_); });
+                    [this] { return std::make_unique<ui::HomePage>(stack_, *this, *signin_, *games_, *art_, selection_, *friends_, *text_); });
     pages_.Register(std::string(ui::AddGamePage::kId),
                     [this] { return std::make_unique<ui::AddGamePage>(stack_, *this, *games_, *art_, selection_, *text_); });
     pages_.Register(std::string(ui::GamePage::kId),
@@ -125,6 +126,8 @@ void Application::HandleEvents() {
 
 int Application::Run() {
     signin_->Start();
+    // a screenshot run stays offline, unless INFINITY_SHOT_ONLINE asks for the real friends list
+    if (options_.screenshot.empty() || SDL_getenv("INFINITY_SHOT_ONLINE")) friends_->Start();
     if (!pages_.Has(FirstPage())) {
         log::Error("no page \"{}\"", FirstPage());
         return 2;
