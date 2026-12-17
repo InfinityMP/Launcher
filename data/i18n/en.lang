@@ -457,6 +457,7 @@ explorer.unreadable = This folder cannot be read
 explorer.not_found = Not found: %s
 explorer.truncated = Only the first %d items are shown
 explorer.folder_only = Pick a folder: open it, then use this folder
+explorer.file_only = Choose the %s file: open the folder it is in, then select it
 explorer.home = Home
 explorer.downloads = Downloads
 explorer.desktop = Desktop

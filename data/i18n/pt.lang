@@ -455,6 +455,7 @@ explorer.unreadable = Não é possível ler esta pasta
 explorer.not_found = Não encontrado: %s
 explorer.truncated = Só são mostrados os primeiros %d itens
 explorer.folder_only = Escolhe uma pasta: abre-a e depois usa esta pasta
+explorer.file_only = Escolha o ficheiro %s: abra a pasta onde está e selecione-o
 explorer.home = Pasta pessoal
 explorer.downloads = Transferências
 explorer.desktop = Ambiente de trabalho

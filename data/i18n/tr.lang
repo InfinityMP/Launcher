@@ -455,6 +455,7 @@ explorer.unreadable = Bu klasör okunamıyor
 explorer.not_found = Bulunamadı: %s
 explorer.truncated = Yalnızca ilk %d öğe gösteriliyor
 explorer.folder_only = Bir klasör seç: aç, sonra bu klasörü kullan
+explorer.file_only = %s dosyasını seçin: bulunduğu klasörü açın, ardından dosyayı seçin
 explorer.home = Ev klasörü
 explorer.downloads = İndirilenler
 explorer.desktop = Masaüstü

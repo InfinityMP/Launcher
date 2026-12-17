@@ -455,6 +455,7 @@ explorer.unreadable = อ่านโฟลเดอร์นี้ไม่ไ�
 explorer.not_found = ไม่พบ: %s
 explorer.truncated = แสดงเพียง %d รายการแรก
 explorer.folder_only = เลือกโฟลเดอร์: เปิดโฟลเดอร์ แล้วใช้โฟลเดอร์นี้
+explorer.file_only = เลือกไฟล์ %s: เปิดโฟลเดอร์ที่มีไฟล์นั้น แล้วเลือกไฟล์
 explorer.home = โฮม
 explorer.downloads = ดาวน์โหลด
 explorer.desktop = เดสก์ท็อป

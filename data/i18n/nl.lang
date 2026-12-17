@@ -457,6 +457,7 @@ explorer.unreadable = Deze map kan niet worden gelezen
 explorer.not_found = Niet gevonden: %s
 explorer.truncated = Alleen de eerste %d items worden getoond
 explorer.folder_only = Kies een map: open hem en gebruik dan deze map
+explorer.file_only = Kies het %s-bestand: open de map waarin het staat en selecteer het
 explorer.home = Persoonlijke map
 explorer.downloads = Downloads
 explorer.desktop = Bureaublad

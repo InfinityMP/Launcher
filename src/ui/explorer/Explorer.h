@@ -90,7 +90,7 @@ struct ExplorerRequest {
     ExplorerMode mode = ExplorerMode::PickFolder;
     std::string purpose;            // the last folder is remembered under it (ExplorerState.last)
     std::string title, icon = "folder";
-    std::string caption;            // under the list: what is asked for
+    std::string caption;            // under the list: what is asked for (PickFile, none: the file's extensions)
     std::vector<std::string> exts;  // PickFile: the extensions taken ("zip"), letter case aside; empty: any file
     std::string root;               // Browse: the folder shown; nothing above it can be opened, the places are hidden
     std::string start;              // where to open (a file: its folder); else the purpose's last folder, else Downloads
@@ -106,6 +106,7 @@ struct ExplorerText {
     std::string denied = "You do not have permission to open this folder", missing = "This folder is not there any more";
     std::string unreadable = "This folder cannot be read", not_found = "Not found: %s";
     std::string truncated = "Only the first %d items are shown", folder_only = "Pick a folder: open it, then use this folder";
+    std::string file_only = "Choose the %s file: open the folder it is in, then select it";
     std::string home = "Home", downloads = "Downloads", desktop = "Desktop", documents = "Documents";
     std::string steam = "Steam library", root = "File system", computer = "This computer";
     std::string drive = "Drive %s", removable = "Removable drive", network = "Network drive %s", free = "%s free";

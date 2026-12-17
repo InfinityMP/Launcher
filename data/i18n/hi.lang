@@ -456,6 +456,7 @@ explorer.unreadable = यह फ़ोल्डर पढ़ा नहीं ज
 explorer.not_found = नहीं मिला: %s
 explorer.truncated = केवल पहले %d आइटम दिखाए गए हैं
 explorer.folder_only = फ़ोल्डर चुनें: उसे खोलें, फिर यह फ़ोल्डर इस्तेमाल करें
+explorer.file_only = %s फ़ाइल चुनें: जिस फ़ोल्डर में वह है उसे खोलें, फिर उसे चुनें
 explorer.home = होम
 explorer.downloads = डाउनलोड
 explorer.desktop = डेस्कटॉप

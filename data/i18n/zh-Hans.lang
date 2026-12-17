@@ -456,6 +456,7 @@ explorer.unreadable = 无法读取此文件夹
 explorer.not_found = 未找到：%s
 explorer.truncated = 只显示前 %d 项
 explorer.folder_only = 请选择文件夹：打开它，然后使用此文件夹
+explorer.file_only = 选择 %s 文件：打开它所在的文件夹，然后选中它
 explorer.home = 主文件夹
 explorer.downloads = 下载
 explorer.desktop = 桌面

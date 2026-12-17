@@ -456,6 +456,7 @@ explorer.unreadable = Folder ini tidak bisa dibaca
 explorer.not_found = Tidak ditemukan: %s
 explorer.truncated = Hanya %d item pertama yang ditampilkan
 explorer.folder_only = Pilih folder: buka, lalu gunakan folder ini
+explorer.file_only = Pilih file %s: buka folder tempatnya berada, lalu pilih file itu
 explorer.home = Beranda
 explorer.downloads = Unduhan
 explorer.desktop = Desktop

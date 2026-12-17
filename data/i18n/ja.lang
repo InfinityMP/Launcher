@@ -456,6 +456,7 @@ explorer.unreadable = このフォルダーを読み込めません
 explorer.not_found = 見つかりません: %s
 explorer.truncated = 最初の %d 件だけを表示しています
 explorer.folder_only = フォルダーを選んでください: 開いてから「このフォルダーを使う」を押します
+explorer.file_only = %s ファイルを選んでください：ファイルのあるフォルダーを開いて選択します
 explorer.home = ホーム
 explorer.downloads = ダウンロード
 explorer.desktop = デスクトップ

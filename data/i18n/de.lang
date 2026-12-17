@@ -456,6 +456,7 @@ explorer.unreadable = Dieser Ordner kann nicht gelesen werden
 explorer.not_found = Nicht gefunden: %s
 explorer.truncated = Nur die ersten %d Einträge werden angezeigt
 explorer.folder_only = Wähle einen Ordner: öffne ihn und verwende dann diesen Ordner
+explorer.file_only = Wähle die %s-Datei: Öffne den Ordner, in dem sie liegt, und wähle sie aus
 explorer.home = Persönlicher Ordner
 explorer.downloads = Downloads
 explorer.desktop = Desktop

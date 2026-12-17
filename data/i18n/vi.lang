@@ -456,6 +456,7 @@ explorer.unreadable = Không đọc được thư mục này
 explorer.not_found = Không tìm thấy: %s
 explorer.truncated = Chỉ hiện %d mục đầu tiên
 explorer.folder_only = Chọn một thư mục: mở nó, rồi dùng thư mục này
+explorer.file_only = Chọn tệp %s: mở thư mục chứa tệp, rồi chọn tệp đó
 explorer.home = Thư mục chính
 explorer.downloads = Tải xuống
 explorer.desktop = Màn hình nền

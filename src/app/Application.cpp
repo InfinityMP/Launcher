@@ -150,8 +150,7 @@ void Application::PickFile(const std::string &id, const std::string &title, cons
     ui::ExplorerRequest req;
     req.mode = ui::ExplorerMode::PickFile;
     req.purpose = id;
-    req.title = title;
-    req.caption = title;
+    req.title = title; // under the list, the explorer names the file asked for
     req.icon = "file";
     for (size_t at = 0; at <= extensions.size();) {
         const size_t end = std::min(extensions.find(';', at), extensions.size());

@@ -456,6 +456,7 @@ explorer.unreadable = Non se pode ler este cartafol
 explorer.not_found = Non se atopou: %s
 explorer.truncated = Só se amosan os primeiros %d elementos
 explorer.folder_only = Escolle un cartafol: ábreo e despois usa este cartafol
+explorer.file_only = Escolle o ficheiro %s: abre o cartafol onde está e selecciónao
 explorer.home = Cartafol persoal
 explorer.downloads = Descargas
 explorer.desktop = Escritorio

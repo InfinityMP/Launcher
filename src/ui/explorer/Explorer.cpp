@@ -337,7 +337,7 @@ struct Explorer {
         st.listed = true;
         Lines();
         if (st.listing.truncated) Note(Fill(text.truncated, std::to_string(st.lines.size())), 0);
-        else Note(st.req.caption, 0);
+        else Note(Caption(), 0);
         st.focus_path = focus;
         st.focus_pending = true;
     }
@@ -355,6 +355,14 @@ struct Explorer {
     void Close() {
         out.closed = true;
         st.open = false;
+    }
+
+    // What is asked for; a file without words of its own: its extensions, and that a file is picked, not a folder
+    std::string Caption() const {
+        if (!st.req.caption.empty() || st.req.mode != ExplorerMode::PickFile || st.req.exts.empty()) return st.req.caption;
+        std::string exts;
+        for (const std::string &e : st.req.exts) exts += (exts.empty() ? "." : " / .") + e;
+        return Fill(text.file_only, exts);
     }
 
     void Activate(const FsEntry &e) {

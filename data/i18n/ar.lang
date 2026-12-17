@@ -456,6 +456,7 @@ explorer.unreadable = تعذرت قراءة هذا المجلد
 explorer.not_found = غير موجود: %s
 explorer.truncated = تُعرض أول %d عناصر فقط
 explorer.folder_only = اختر مجلدًا: افتحه ثم استخدم هذا المجلد
+explorer.file_only = اختر ملف %s: افتح المجلد الذي يوجد فيه، ثم حدده
 explorer.home = المجلد الشخصي
 explorer.downloads = التنزيلات
 explorer.desktop = سطح المكتب

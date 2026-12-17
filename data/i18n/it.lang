@@ -456,6 +456,7 @@ explorer.unreadable = Impossibile leggere questa cartella
 explorer.not_found = Non trovato: %s
 explorer.truncated = Vengono mostrati solo i primi %d elementi
 explorer.folder_only = Scegli una cartella: aprila, poi usa questa cartella
+explorer.file_only = Scegli il file %s: apri la cartella in cui si trova, poi selezionalo
 explorer.home = Home
 explorer.downloads = Download
 explorer.desktop = Desktop

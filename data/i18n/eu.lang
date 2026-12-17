@@ -456,6 +456,7 @@ explorer.unreadable = Ezin da karpeta hau irakurri
 explorer.not_found = Ez da aurkitu: %s
 explorer.truncated = Lehen %d elementuak bakarrik erakusten dira
 explorer.folder_only = Aukeratu karpeta bat: ireki, eta gero erabili karpeta hau
+explorer.file_only = Aukeratu %s fitxategia: ireki dagoen karpeta, eta hautatu
 explorer.home = Karpeta pertsonala
 explorer.downloads = Deskargak
 explorer.desktop = Mahaigaina

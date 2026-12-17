@@ -456,6 +456,7 @@ explorer.unreadable = Не вдається прочитати цю теку
 explorer.not_found = Не знайдено: %s
 explorer.truncated = Показано лише перші %d елементів
 explorer.folder_only = Вибери теку: відкрий її, потім використай цю теку
+explorer.file_only = Виберіть файл %s: відкрийте теку, де він лежить, і виберіть його
 explorer.home = Домашня тека
 explorer.downloads = Завантаження
 explorer.desktop = Робочий стіл

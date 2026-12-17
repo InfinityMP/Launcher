@@ -456,6 +456,7 @@ explorer.unreadable = No es pot llegir aquesta carpeta
 explorer.not_found = No s'ha trobat: %s
 explorer.truncated = Només es mostren els primers %d elements
 explorer.folder_only = Tria una carpeta: obre-la i després fes servir aquesta carpeta
+explorer.file_only = Tria el fitxer %s: obre la carpeta on és i selecciona'l
 explorer.home = Carpeta personal
 explorer.downloads = Baixades
 explorer.desktop = Escriptori

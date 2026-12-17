@@ -269,6 +269,7 @@ ExplorerText MakeExplorerText(const core::i18n::ITextCatalog &text) {
     set(t.not_found, "explorer.not_found");
     set(t.truncated, "explorer.truncated");
     set(t.folder_only, "explorer.folder_only");
+    set(t.file_only, "explorer.file_only");
     set(t.home, "explorer.home");
     set(t.downloads, "explorer.downloads");
     set(t.desktop, "explorer.desktop");

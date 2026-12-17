@@ -456,6 +456,7 @@ explorer.unreadable = No se puede leer esta carpeta
 explorer.not_found = No encontrado: %s
 explorer.truncated = Solo se muestran los primeros %d elementos
 explorer.folder_only = Elige una carpeta: ábrela y luego usa esta carpeta
+explorer.file_only = Elige el archivo %s: abre la carpeta donde está y selecciónalo
 explorer.home = Carpeta personal
 explorer.downloads = Descargas
 explorer.desktop = Escritorio

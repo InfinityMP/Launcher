@@ -456,6 +456,7 @@ explorer.unreadable = Impossible de lire ce dossier
 explorer.not_found = Introuvable : %s
 explorer.truncated = Seuls les %d premiers éléments sont affichés
 explorer.folder_only = Choisissez un dossier : ouvrez-le, puis utilisez ce dossier
+explorer.file_only = Choisissez le fichier %s : ouvrez le dossier qui le contient, puis sélectionnez-le
 explorer.home = Dossier personnel
 explorer.downloads = Téléchargements
 explorer.desktop = Bureau

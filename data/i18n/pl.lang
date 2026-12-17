@@ -457,6 +457,7 @@ explorer.unreadable = Nie można odczytać tego folderu
 explorer.not_found = Nie znaleziono: %s
 explorer.truncated = Pokazano tylko pierwsze %d elementów
 explorer.folder_only = Wybierz folder: otwórz go, a potem użyj tego folderu
+explorer.file_only = Wybierz plik %s: otwórz folder, w którym się znajduje, i zaznacz go
 explorer.home = Folder domowy
 explorer.downloads = Pobrane
 explorer.desktop = Pulpit

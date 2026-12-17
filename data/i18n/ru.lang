@@ -455,6 +455,7 @@ explorer.unreadable = Эту папку невозможно прочитать
 explorer.not_found = Не найдено: %s
 explorer.truncated = Показаны только первые %d элементов
 explorer.folder_only = Выберите папку: откройте её, затем нажмите «Использовать эту папку»
+explorer.file_only = Выберите файл %s: откройте папку, где он лежит, и выберите его
 explorer.home = Домашняя папка
 explorer.downloads = Загрузки
 explorer.desktop = Рабочий стол
