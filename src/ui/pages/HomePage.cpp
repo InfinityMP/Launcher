@@ -16,7 +16,7 @@ namespace infinity::ui {
 
 namespace {
 
-constexpr float kGrow = 1.3f; // the focused game's tile, against the others
+constexpr float kGrow = 1.1f; // the focused game's tile, against the others
 
 std::string Str(std::string_view s) { return std::string(s); }
 
