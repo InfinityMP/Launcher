@@ -1,6 +1,12 @@
 #include "core/games/GameDescriptor.h"
 
+#include <algorithm>
+
+#include "core/games/JsonRead.h"
+
 namespace infinity::core::games {
+
+using namespace json;
 
 std::string_view PlatformName(Platform p) {
     switch (p) {
@@ -19,18 +25,103 @@ std::optional<Platform> ParsePlatform(std::string_view name) {
 
 std::string ReleaseAsset::Url() const { return "https://github.com/" + repo + "/releases/download/" + tag + "/" + name; }
 
-const Build *GameDescriptor::BuildFor(Platform p) const {
-    for (const Build &b : builds)
-        if (b.platform == p) return &b;
+const Package *InfinityProfile::PackageFor(Platform p) const {
+    for (const Package &pkg : packages)
+        if (pkg.platform == p) return &pkg;
     return nullptr;
 }
 
-const SettingRow *SettingsSchema::Find(const std::string &key) const {
-    for (const SettingsPage &page : pages)
-        for (const SettingsSection &section : page.sections)
-            for (const SettingRow &row : section.rows)
-                if (row.key == key) return &row;
-    return nullptr;
+namespace {
+
+std::optional<ReleaseAsset> ReadAsset(yyjson_val *v, std::string *error) {
+    ReleaseAsset a;
+    a.repo = Str(v, "repo");
+    a.tag = Str(v, "tag");
+    a.name = Str(v, "name");
+    a.size = U64(v, "size");
+    a.sha256 = Str(v, "sha256");
+    a.strip = Str(v, "strip");
+    a.needs_avx2 = Bool(v, "avx2", true);
+    const std::string kind = Str(v, "kind");
+    a.kind = kind == "appimage" ? AssetKind::AppImage : AssetKind::Zip;
+    // every package is pinned: an asset without its size and hash is refused, never fetched unchecked
+    if (a.repo.empty() || a.tag.empty() || a.name.empty() || !a.size || a.sha256.size() != 64) {
+        if (error) *error = "asset " + a.name + ": repo, tag, name, size and a SHA-256 are required";
+        return std::nullopt;
+    }
+    return a;
+}
+
+} // namespace
+
+std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::string *error) {
+    const Doc doc(text);
+    yyjson_val *root = doc.Root();
+    if (!yyjson_is_obj(root)) {
+        if (error) *error = "not JSON";
+        return std::nullopt;
+    }
+    InfinityProfile p;
+    p.id = Str(root, "id");
+    p.name = Str(root, "name");
+    p.short_name = Str(root, "short_name");
+    p.version = Str(root, "version");
+    p.server_game = Str(root, "server_game");
+    p.tile_seed = Str(root, "tile_seed");
+    p.repo = Str(root, "repo");
+    p.accepted_repos = Strings(root, "accepted_repos");
+    p.known_repos = Strings(root, "known_repos");
+    p.prepare_args = Strings(root, "prepare_args");
+    p.before_start_args = Strings(root, "before_start_args");
+    p.proof = Strings(root, "proof");
+    p.version_file = Str(root, "version_file");
+    p.protocol = Str(root, "protocol") == "starfox-lines" ? SetupProtocol::StarFoxLines : SetupProtocol::RecompLauncher;
+    p.disk_bytes = U64(root, "disk_bytes");
+    p.memory_bytes = U64(root, "memory_bytes");
+    p.setup_minutes = static_cast<int>(Num(root, "setup_minutes"));
+    if (p.id.empty() || p.name.empty() || p.repo.empty()) {
+        if (error) *error = "id, name and repo are required";
+        return std::nullopt;
+    }
+
+    yyjson_val *packages = Get(root, "packages");
+    size_t i, n;
+    yyjson_val *key, *val;
+    if (yyjson_is_obj(packages)) {
+        yyjson_obj_foreach(packages, i, n, key, val) {
+            const auto platform = ParsePlatform(Str(key));
+            if (!platform) {
+                if (error) *error = "unknown platform " + Str(key);
+                return std::nullopt;
+            }
+            Package pkg;
+            pkg.platform = *platform;
+            size_t j, m;
+            yyjson_val *a;
+            yyjson_arr_foreach(val, j, m, a) {
+                auto asset = ReadAsset(a, error);
+                if (!asset) return std::nullopt;
+                pkg.assets.push_back(std::move(*asset));
+            }
+            p.packages.push_back(std::move(pkg));
+        }
+    }
+
+    if (yyjson_val *mod = Get(root, "mod"); yyjson_is_obj(mod)) {
+        ModSpec m;
+        m.id = Str(mod, "id");
+        m.name = Str(mod, "name");
+        m.version = Str(mod, "version");
+        auto asset = ReadAsset(Get(mod, "asset"), error);
+        if (!asset || m.id.empty()) return std::nullopt;
+        m.asset = std::move(*asset);
+        if (const std::string dir = Str(mod, "mods_dir"); !dir.empty()) m.mods_dir = dir;
+        m.launch_args = Strings(mod, "launch_args");
+        m.needs_rebuild = Bool(mod, "needs_rebuild");
+        p.mod = std::move(m);
+    }
+    if (std::find(p.accepted_repos.begin(), p.accepted_repos.end(), p.repo) == p.accepted_repos.end()) p.accepted_repos.push_back(p.repo);
+    return p;
 }
 
 } // namespace infinity::core::games

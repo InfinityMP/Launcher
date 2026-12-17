@@ -1,0 +1,139 @@
+#include "core/games/RecompManifest.h"
+
+#include "core/games/JsonRead.h"
+
+namespace infinity::core::games {
+
+using namespace json;
+
+namespace {
+
+ManifestCommand ReadCommand(yyjson_val *v) {
+    ManifestCommand c;
+    c.program = Strings(v, "program");
+    c.args = Strings(v, "args");
+    c.env = Map(v, "env");
+    return c;
+}
+
+ManifestInput ReadInput(yyjson_val *v) {
+    ManifestInput in;
+    in.id = Str(v, "id");
+    in.label = Str(v, "label");
+    in.help = Str(v, "help");
+    if (const std::string role = Str(v, "role"); !role.empty()) in.role = role;
+    in.optional = Bool(v, "optional");
+    size_t i, n;
+    yyjson_val *f;
+    yyjson_val *formats = Get(v, "formats");
+    if (yyjson_is_arr(formats)) {
+        yyjson_arr_foreach(formats, i, n, f) {
+            const std::string type = Str(f, "type");
+            if (type == "folder") in.folder = true;
+            if (type == "file")
+                for (const std::string &ext : Strings(f, "extensions")) in.extensions.push_back(ext);
+        }
+    }
+    in.check_file = Str(Get(v, "check"), "file");
+    return in;
+}
+
+ManifestSetting ReadSetting(yyjson_val *v) {
+    ManifestSetting s;
+    s.id = Str(v, "id");
+    s.label = Str(v, "label");
+    s.help = Str(v, "help");
+    if (const std::string in = Str(v, "in"); !in.empty()) s.in = in;
+    s.defaults = Map(v, "defaults");
+    s.when = Map(v, "when");
+    s.group = Str(v, "group");
+    s.advanced = Bool(v, "advanced");
+    size_t i, n;
+    yyjson_val *c;
+    yyjson_val *choices = Get(v, "choices");
+    if (yyjson_is_arr(choices)) {
+        yyjson_arr_foreach(choices, i, n, c) s.choices.push_back({Str(c, "label"), Map(c, "set"), Strings(c, "args")});
+    }
+    if (yyjson_val *slider = Get(v, "slider"); yyjson_is_obj(slider)) {
+        ManifestSlider sl;
+        sl.key = Str(slider, "key");
+        sl.min = Num(slider, "min");
+        sl.max = Num(slider, "max", 100);
+        sl.step = Num(slider, "step");
+        if (const std::string f = Str(slider, "format"); !f.empty()) sl.format = f;
+        s.slider = sl;
+    }
+    return s;
+}
+
+} // namespace
+
+const ManifestInput *RecompManifest::Input(std::string_view id) const {
+    for (const ManifestInput &in : inputs)
+        if (in.id == id) return &in;
+    return nullptr;
+}
+
+const ManifestConfig *RecompManifest::Config(std::string_view id) const {
+    for (const ManifestConfig &c : config)
+        if (c.id == id) return &c;
+    return nullptr;
+}
+
+std::optional<RecompManifest> ParseRecompManifest(std::string_view text, std::string *error) {
+    const Doc doc(text);
+    yyjson_val *root = doc.Root();
+    if (!yyjson_is_obj(root)) {
+        if (error) *error = "not JSON";
+        return std::nullopt;
+    }
+    if (Num(root, "format") != 1) {
+        if (error) *error = "not a format 1 recomplauncher.json";
+        return std::nullopt;
+    }
+    RecompManifest m;
+    m.name = Str(root, "name");
+    m.repo = Str(root, "repo");
+    size_t i, n;
+    yyjson_val *item;
+    if (yyjson_val *inputs = Get(root, "inputs"); yyjson_is_arr(inputs)) {
+        yyjson_arr_foreach(inputs, i, n, item) m.inputs.push_back(ReadInput(item));
+    }
+    m.start = ReadCommand(Get(root, "start"));
+    if (yyjson_val *p = Get(root, "prepare"); yyjson_is_obj(p)) {
+        ManifestPrepare prepare;
+        static_cast<ManifestCommand &>(prepare) = ReadCommand(p);
+        prepare.label = Str(p, "label");
+        prepare.done = Strings(p, "done");
+        prepare.keeps_copy = Bool(p, "keeps_copy");
+        m.prepare = prepare;
+    }
+    if (yyjson_val *config = Get(root, "config"); yyjson_is_arr(config)) {
+        yyjson_arr_foreach(config, i, n, item) {
+            ManifestConfig c;
+            if (const std::string id = Str(item, "id"); !id.empty()) c.id = id;
+            c.format = Str(item, "format");
+            c.files = Places(Get(item, "file"));
+            c.ensure = Map(item, "ensure");
+            c.always = Map(item, "always");
+            c.created = Map(item, "new");
+            m.config.push_back(std::move(c));
+        }
+    }
+    if (yyjson_val *settings = Get(root, "settings"); yyjson_is_arr(settings)) {
+        yyjson_arr_foreach(settings, i, n, item) m.settings.push_back(ReadSetting(item));
+    }
+    if (yyjson_val *folders = Get(root, "folders"); yyjson_is_obj(folders)) {
+        yyjson_val *key, *val;
+        yyjson_obj_foreach(folders, i, n, key, val) m.folders[Str(key)] = Places(val);
+    }
+    m.exit_codes = Map(root, "exit_codes");
+    m.saves = Places(Get(root, "saves"));
+    if (!m.start.program.size()) {
+        if (error) *error = "no start.program";
+        return std::nullopt;
+    }
+    return m;
+}
+
+} // namespace infinity::core::games

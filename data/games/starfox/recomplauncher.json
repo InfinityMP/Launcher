@@ -1,0 +1,162 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "StarFox Remake [recompiled]",
+  "repo": "InfinityMP/SpaceAnimalsRecomp",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your Star Fox (Switch 2) with update 2.0.0, as one .nup file",
+      "formats": [{ "type": "file", "extensions": ["nup"] }]
+    }
+  ],
+  "start": {
+    "program": ["recomp/build/full/recomp_main.exe"],
+    "args": [],
+    "env": {}
+  },
+  "prepare": {
+    "program": ["outils/python/python.exe"],
+    "args": ["-u", "-X", "utf8", "{install}/recomp/launcher/preparer.py", "--copie", "{input:game}"],
+    "label": "Build the game from your copy",
+    "done": ["{install}/recomp/build/full/recomp_main.exe", "{install}/recomp/build/full/manifest.txt"],
+    "keeps_copy": false
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [{ "path": "{install}/recomp/build/full/recomp.ini" }]
+    }
+  ],
+  "saves": ["{appdata}/SpaceAnimalsRecomp/save"],
+  "folders": {
+    "logs": [{ "path": "{install}/recomp/build/full" }],
+    "mods": [{ "path": "{install}/mods" }]
+  },
+  "exit_codes": {
+    "2": "The game hit a fatal error.",
+    "3": "The game stopped unexpectedly.",
+    "4": "The game ran out of memory. Close other programs and try again."
+  },
+  "settings": [
+    {
+      "id": "resolution",
+      "label": "Resolution",
+      "help": "What the game draws at. Automatic follows your display.",
+      "choices": [
+        { "label": "Automatic", "set": { "resolution": "auto" } },
+        { "label": "720p", "set": { "resolution": "720" } },
+        { "label": "1080p", "set": { "resolution": "1080" } },
+        { "label": "1440p", "set": { "resolution": "1440" } },
+        { "label": "2160p", "set": { "resolution": "2160" } }
+      ],
+      "defaults": { "resolution": "auto" }
+    },
+    {
+      "id": "window_mode",
+      "label": "Window mode",
+      "choices": [
+        { "label": "Borderless", "set": { "window_mode": "borderless" } },
+        { "label": "Windowed", "set": { "window_mode": "windowed" } }
+      ],
+      "defaults": { "window_mode": "borderless" }
+    },
+    {
+      "id": "refresh_rate",
+      "label": "Frame rate",
+      "help": "60 is the game's own. 90 and 120 are not stable yet.",
+      "choices": [
+        { "label": "60", "set": { "refresh_rate": "60" } },
+        { "label": "90", "set": { "refresh_rate": "90" } },
+        { "label": "120", "set": { "refresh_rate": "120" } },
+        { "label": "144", "set": { "refresh_rate": "144" } }
+      ],
+      "defaults": { "refresh_rate": "60" }
+    },
+    {
+      "id": "render_scale",
+      "label": "Render scale",
+      "help": "The 3D scene's resolution, as a share of the output.",
+      "choices": [
+        { "label": "100%", "set": { "render_scale": "100" } },
+        { "label": "85%", "set": { "render_scale": "85" } },
+        { "label": "75%", "set": { "render_scale": "75" } },
+        { "label": "67%", "set": { "render_scale": "67" } }
+      ],
+      "defaults": { "render_scale": "100" }
+    },
+    {
+      "id": "fsr",
+      "label": "AMD FSR",
+      "help": "Upscaling for any GPU. NVIDIA DLSS wins over it when both are on.",
+      "choices": [
+        { "label": "Off", "set": { "fsr": "off" } },
+        { "label": "Native", "set": { "fsr": "native" } },
+        { "label": "Quality", "set": { "fsr": "quality" } },
+        { "label": "Balanced", "set": { "fsr": "balanced" } },
+        { "label": "Performance", "set": { "fsr": "performance" } }
+      ],
+      "defaults": { "fsr": "off" }
+    },
+    {
+      "id": "dlss",
+      "label": "NVIDIA DLSS",
+      "help": "NVIDIA RTX GPUs only.",
+      "choices": [
+        { "label": "Off", "set": { "dlss": "off" } },
+        { "label": "DLAA", "set": { "dlss": "dlaa" } },
+        { "label": "Quality", "set": { "dlss": "quality" } },
+        { "label": "Balanced", "set": { "dlss": "balanced" } },
+        { "label": "Performance", "set": { "dlss": "performance" } }
+      ],
+      "defaults": { "dlss": "off" }
+    },
+    {
+      "id": "volumetric_fog",
+      "label": "Volumetric fog",
+      "help": "Off helps the Steam Deck.",
+      "choices": [
+        { "label": "On", "set": { "volumetric_fog": "true" } },
+        { "label": "Off", "set": { "volumetric_fog": "false" } }
+      ],
+      "defaults": { "volumetric_fog": "true" }
+    },
+    {
+      "id": "vibration",
+      "label": "Vibration",
+      "choices": [
+        { "label": "100%", "set": { "vibration": "100" } },
+        { "label": "50%", "set": { "vibration": "50" } },
+        { "label": "Off", "set": { "vibration": "0" } }
+      ],
+      "defaults": { "vibration": "100" }
+    },
+    {
+      "id": "show_fps",
+      "label": "Show FPS",
+      "choices": [
+        { "label": "Off", "set": { "show_fps": "false" } },
+        { "label": "On", "set": { "show_fps": "true" } }
+      ],
+      "defaults": { "show_fps": "false" }
+    },
+    {
+      "id": "language",
+      "label": "Game language",
+      "choices": [
+        { "label": "Automatic", "set": { "language": "auto" } },
+        { "label": "English (US)", "set": { "language": "en-US" } },
+        { "label": "English (UK)", "set": { "language": "en-GB" } },
+        { "label": "Français", "set": { "language": "fr" } },
+        { "label": "Deutsch", "set": { "language": "de" } },
+        { "label": "Italiano", "set": { "language": "it" } },
+        { "label": "Español", "set": { "language": "es" } },
+        { "label": "Español (Latinoamérica)", "set": { "language": "es-419" } },
+        { "label": "Português (Brasil)", "set": { "language": "pt-BR" } },
+        { "label": "日本語", "set": { "language": "ja" } }
+      ],
+      "defaults": { "language": "auto" }
+    }
+  ]
+}

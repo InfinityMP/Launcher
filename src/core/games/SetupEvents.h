@@ -18,7 +18,7 @@ struct SetupEvent {
         Info,      // a line to show under the progress bar (label)
         Skip,      // a step already done (step)
         Done,      // finished
-        Error,     // failed: code (the recomp's error code) and label (its detail)
+        Error,     // failed: code (the recomp's error code, "wrong-input" with step = the input) and label (detail)
     };
     Kind kind = Kind::Info;
     std::string step;
@@ -36,12 +36,10 @@ class ISetupProtocolParser {
     virtual std::optional<SetupEvent> Parse(std::string_view line) = 0;
 };
 
-// mkw-recomp prepare.py: "step <id>", "skip <id>", "progress <done> <total>", "done", "error <code> <detail>".
-// SpaceAnimalsRecomp preparer.py: "@etapes a,b,c", "@etape <id>", "@progres <0..1>", "@info <text>", "@ok <id>",
-// "@saute <id>", "@fini <seconds>", "@erreur <text>".
-// mtf-recompiled installer: one JSON object a line: {"type":"start","steps":[...]}, {"type":"step","step":id,
-// "state":"started|done|skipped"}, {"type":"progress","step":id,"done":n,"total":n}, {"type":"error","id":code},
-// {"type":"end","result":"ok|..."}.
+// RecompLauncher: Recomp Launcher's prepare protocol, which mkw-recomp (--recomplauncher) and mtf-recompiled (--prepare)
+// speak: "progress <0..1> <text>" (the whole setup) and "wrong-input <id> <reason>" (the copy is not the right one).
+// StarFoxLines: SpaceAnimalsRecomp's preparer.py: "@etapes a,b,c", "@etape <id>", "@progres <0..1>", "@info <text>",
+// "@ok <id>", "@saute <id>", "@fini <seconds>", "@erreur <text>".
 std::unique_ptr<ISetupProtocolParser> MakeSetupProtocolParser(SetupProtocol protocol);
 
 } // namespace infinity::core::games

@@ -24,7 +24,10 @@ target_link_libraries(infinity_kit PUBLIC imgui)
 add_library(infinity_core STATIC
     core/i18n/TextCatalog.cpp
     core/config/IniFile.cpp
+    core/games/GameCatalog.cpp
     core/games/GameDescriptor.cpp
+    core/games/RecompLauncherLibrary.cpp
+    core/games/RecompManifest.cpp
     core/games/SetupProtocols.cpp
     core/identity/NplnIdentity.cpp
     core/identity/QrCode.cpp
@@ -42,7 +45,7 @@ else()
     target_link_libraries(infinity_core PRIVATE dl)
 endif()
 target_include_directories(infinity_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(infinity_core PUBLIC npln PRIVATE yyjson miniz_amalgamated)
+target_link_libraries(infinity_core PUBLIC npln yyjson PRIVATE miniz_amalgamated)
 infinity_warnings(infinity_core)
 
 # infinity_ui: the window, input, navigation and pages.
@@ -59,13 +62,16 @@ target_link_libraries(infinity_ui PUBLIC infinity_core infinity_kit SDL3::SDL3-s
 infinity_warnings(infinity_ui)
 
 # The parts of the app the tests reach (command line).
-add_library(infinity_app_logic STATIC app/CommandLine.cpp)
+add_library(infinity_app_logic STATIC app/CommandLine.cpp app/EmbeddedData.cpp)
 target_include_directories(infinity_app_logic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(infinity_app_logic PUBLIC infinity_core)
+# #embed: a change to the data builds the file that embeds it again
+file(GLOB_RECURSE INFINITY_EMBEDDED_DATA CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/data/*)
+set_source_files_properties(app/EmbeddedData.cpp PROPERTIES OBJECT_DEPENDS "${INFINITY_EMBEDDED_DATA}")
 infinity_warnings(infinity_app_logic)
 
 add_executable(infinity-launcher WIN32
     app/Application.cpp
-    app/EmbeddedData.cpp
     app/main.cpp)
 target_compile_definitions(infinity-launcher PRIVATE INFINITY_VERSION="${PROJECT_VERSION}")
 target_link_libraries(infinity-launcher PRIVATE infinity_ui infinity_app_logic)

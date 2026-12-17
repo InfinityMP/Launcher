@@ -79,9 +79,27 @@ size_t WriteChunk(void *opaque, mz_uint64, const void *data, size_t n) {
     return n;
 }
 
+// "name/" when every entry is under that one folder, else "" (nothing to strip).
+std::string CommonTopFolder(mz_zip_archive &zip, mz_uint count) {
+    std::string top;
+    for (mz_uint i = 0; i < count; ++i) {
+        char name[1024];
+        mz_zip_reader_get_filename(&zip, i, name, sizeof name);
+        std::string entry(name);
+        for (char &c : entry)
+            if (c == '\\') c = '/';
+        const auto slash = entry.find('/');
+        if (slash == std::string::npos) return {};
+        const std::string first = entry.substr(0, slash + 1);
+        if (top.empty()) top = first;
+        else if (first != top) return {};
+    }
+    return top;
+}
+
 } // namespace
 
-ExtractResult ExtractArchive(const fs::path &archive, const fs::path &dest, const std::string &strip,
+ExtractResult ExtractArchive(const fs::path &archive, const fs::path &dest, const std::string &strip_rule,
                              const std::function<void(uint64_t bytes)> &on_progress, const std::atomic<bool> &cancel) {
     ExtractResult result;
     ZipReader reader;
@@ -95,6 +113,8 @@ ExtractResult ExtractArchive(const fs::path &archive, const fs::path &dest, cons
     fs::create_directories(dest, ec);
 
     const mz_uint count = mz_zip_reader_get_num_files(&reader.zip);
+    std::string strip = strip_rule;
+    if (strip == "*/") strip = CommonTopFolder(reader.zip, count);
     for (mz_uint i = 0; i < count; ++i) {
         if (cancel.load()) {
             result.error = "cancelled";

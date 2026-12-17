@@ -1,0 +1,33 @@
+{
+  "id": "mtf",
+  "name": "Mario Tennis Fever",
+  "short_name": "MTF",
+  "version": "1.1.0",
+  "server_game": "mtfmp",
+  "tile_seed": "#5",
+  "repo": "InfinityMP/mtf-recompiled",
+  "accepted_repos": ["InfinityMP/mtf-recompiled"],
+  "known_repos": ["rafael-fj/mtf-recompiled"],
+  "protocol": "recomplauncher",
+  "proof": ["installer/__init__.py"],
+  "disk_bytes": 10737418240,
+  "memory_bytes": 17179869184,
+  "setup_minutes": 25,
+  "packages": {
+    "windows-x64": [
+      { "repo": "InfinityMP/mtf-recompiled", "tag": "v1.1.0", "name": "MTF-Recomp-v1.1.0-Windows-x64.zip",
+        "size": 206279142, "sha256": "d85da6068b004568b06c8e3b774719ddceab5c465fdccaf3fcecb91ff8cb2f94",
+        "kind": "zip", "strip": "*/" }
+    ]
+  },
+  "mod": {
+    "id": "mtfmp",
+    "name": "MTFRecompMP",
+    "version": "0.2.0",
+    "asset": { "repo": "InfinityMP/MTFRecompMP", "tag": "v0.2.0", "name": "mtfmp-mod-0.2.0.zip",
+               "size": 546606, "sha256": "b2e6159be715d2bae331b90fd73c29cd2075d682e61b8123df11306745216668" },
+    "mods_dir": "{install}/mods",
+    "launch_args": ["--mod", "mtfmp"],
+    "needs_rebuild": false
+  }
+}

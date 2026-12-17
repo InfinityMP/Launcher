@@ -1,0 +1,54 @@
+#include "core/games/GameCatalog.h"
+
+#include <algorithm>
+#include <cctype>
+
+#include "core/log/Log.h"
+
+namespace infinity::core::games {
+
+namespace {
+
+bool SameRepo(std::string_view a, std::string_view b) {
+    return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](char x, char y) {
+               return std::tolower(static_cast<unsigned char>(x)) == std::tolower(static_cast<unsigned char>(y));
+           });
+}
+
+} // namespace
+
+const GameDescriptor *IGameCatalog::Find(std::string_view id) const {
+    for (const GameDescriptor &g : All())
+        if (g.Id() == id) return &g;
+    return nullptr;
+}
+
+const GameDescriptor *IGameCatalog::FindByRepo(std::string_view repo) const {
+    for (const GameDescriptor &g : All()) {
+        for (const std::string &r : g.infinity.accepted_repos)
+            if (SameRepo(r, repo)) return &g;
+        for (const std::string &r : g.infinity.known_repos)
+            if (SameRepo(r, repo)) return &g;
+    }
+    return nullptr;
+}
+
+BuiltInCatalog::BuiltInCatalog(const std::vector<GameFiles> &files) {
+    for (const GameFiles &f : files) {
+        std::string error;
+        auto profile = ParseInfinityProfile(f.infinity_json, &error);
+        if (!profile) {
+            errors_.push_back("infinity.json: " + error);
+            continue;
+        }
+        auto manifest = ParseRecompManifest(f.recomplauncher_json, &error);
+        if (!manifest) {
+            errors_.push_back(profile->id + "/recomplauncher.json: " + error);
+            continue;
+        }
+        games_.push_back({std::move(*profile), std::move(*manifest)});
+    }
+    for (const std::string &e : errors_) log::Error("games: {}", e);
+}
+
+} // namespace infinity::core::games

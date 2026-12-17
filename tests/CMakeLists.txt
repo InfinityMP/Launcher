@@ -1,5 +1,6 @@
 add_executable(infinity_tests
     main.cpp
+    core/GameCatalogTest.cpp
     core/IniFileTest.cpp
     core/SetupProtocolsTest.cpp
     core/SignInServiceTest.cpp

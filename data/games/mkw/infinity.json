@@ -1,0 +1,49 @@
+{
+  "id": "mkw",
+  "name": "Mario Kart World",
+  "short_name": "MKW",
+  "version": "0.1.26",
+  "server_game": "mkwmp",
+  "tile_seed": "#3",
+  "repo": "adriadam10/mkw-recomp",
+  "accepted_repos": ["adriadam10/mkw-recomp", "anarqz/mkw-recomp"],
+  "known_repos": [],
+  "protocol": "recomplauncher",
+  "proof": ["setup/src/tools/prepare/prepare.py"],
+  "disk_bytes": 32212254720,
+  "memory_bytes": 17179869184,
+  "setup_minutes": 30,
+  "packages": {
+    "windows-x64": [
+      { "repo": "adriadam10/mkw-recomp", "tag": "v0.1.26", "name": "mkw-recomp-0.1.26-windows-x64.zip",
+        "size": 229577550, "sha256": "4545d0300fa94aa9147d9595b17e386f7dba881896f9e5200bec083df735bdb3",
+        "kind": "zip", "strip": "mkw-recomp/" },
+      { "repo": "adriadam10/mkw-recomp", "tag": "v0.1.26", "name": "mkw-recomp-0.1.26-windows-x64-noavx2.zip",
+        "size": 229434957, "sha256": "775daa9bb2bdc82fb11cc09141f02cf5d2f1e6cc7dbeaa28aa71048c8c9fb0c9",
+        "kind": "zip", "strip": "mkw-recomp/", "avx2": false }
+    ],
+    "linux-x64": [
+      { "repo": "adriadam10/mkw-recomp", "tag": "v0.1.26", "name": "mkw-recomp-0.1.26-x86_64.AppImage",
+        "size": 243509752, "sha256": "f22d9caba189f25a4e2320dc597a79478e0358af55b701b5754db0761207a1ac",
+        "kind": "appimage" },
+      { "repo": "adriadam10/mkw-recomp", "tag": "v0.1.26", "name": "mkw-recomp-0.1.26-x86_64-noavx2.AppImage",
+        "size": 243390968, "sha256": "90742c127adf26b876bc4bc8d75990943aa004dea3e50cef1d173c8d33818790",
+        "kind": "appimage", "avx2": false }
+    ],
+    "linux-arm64": [
+      { "repo": "adriadam10/mkw-recomp", "tag": "v0.1.26", "name": "mkw-recomp-0.1.26-aarch64.AppImage",
+        "size": 151783944, "sha256": "5bb145700919eb198438bbab725916ed04693ed8dc966f486c2507f2faeb9866",
+        "kind": "appimage", "avx2": false }
+    ]
+  },
+  "mod": {
+    "id": "mkwmp",
+    "name": "MKWMP",
+    "version": "2.0.0",
+    "asset": { "repo": "anarqz/mkwmp", "tag": "v2.0.0", "name": "mkwmp-mod-2.0.0.zip",
+               "size": 12428014, "sha256": "52783d1f9c44e7f5e0623b98ef7c1f49463bb6b783589c258879612b7a90286a" },
+    "mods_dir": "{data}/mods",
+    "launch_args": ["--mod", "mkwmp"],
+    "needs_rebuild": false
+  }
+}

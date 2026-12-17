@@ -25,6 +25,9 @@ Mario Kart World comes first; the others follow.
 - **Install, or use what you have.** Let the launcher install a game into a folder you choose, or point it at an
   install you already have: one made by [Recomp Launcher](https://github.com/elripalda/RecompLauncher), by the recomp's
   own start screen, or by hand.
+- **Compatible with Recomp Launcher.** Games are described with the same `recomplauncher.json` manifest the recomps
+  already ship, and installed in the same folder layout. Games you installed with Recomp Launcher show up in Infinity on
+  their own; when one needs the Infinity build of its recomp to play online, the launcher says so and swaps it for you.
 - **The same settings page for every game.** Each recomp's own options, laid out the same way and translated.
 - **Ready to play, or says why not.** A checklist shows what's missing and fixes each item with one button.
 - **Controller first.** Made for the Steam Deck and the couch, and just as usable with a mouse and keyboard.
