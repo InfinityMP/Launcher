@@ -32,3 +32,14 @@ std::filesystem::path LauncherDataDir() {
 }
 
 } // namespace infinity::core::platform
+
+namespace infinity::core::platform {
+
+std::string ToUtf8(const std::filesystem::path &path) {
+    const std::u8string s = path.u8string();
+    return std::string(s.begin(), s.end());
+}
+
+std::filesystem::path FromUtf8(std::string_view text) { return std::filesystem::path(std::u8string(text.begin(), text.end())); }
+
+} // namespace infinity::core::platform

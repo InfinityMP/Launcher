@@ -28,3 +28,23 @@ if(INFINITY_BUILD_TESTS)
     set(DOCTEST_NO_INSTALL ON CACHE BOOL "" FORCE)
     FetchContent_MakeAvailable(doctest)
 endif()
+
+# yyjson: the games' data files (data/games/*/game.json) and the Identity Provider's answers.
+FetchContent_Declare(yyjson
+    URL "https://github.com/ibireme/yyjson/archive/refs/tags/0.12.0.tar.gz"
+    URL_HASH SHA256=b16246f617b2a136c78d73e5e2647c6f1de1313e46678062985bdcf1f40bb75d
+    DOWNLOAD_EXTRACT_TIMESTAMP ON
+    SYSTEM)
+set(YYJSON_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(YYJSON_INSTALL OFF CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(yyjson)
+
+# miniz: unpacking the recomps' release zips (and the gzip inside a .tar.gz).
+FetchContent_Declare(miniz
+    URL "https://github.com/richgel999/miniz/releases/download/3.0.2/miniz-3.0.2.zip"
+    URL_HASH SHA256=ada38db0b703a56d3dd6d57bf84a9c5d664921d870d8fea4db153979fb5332c5
+    DOWNLOAD_EXTRACT_TIMESTAMP ON)
+FetchContent_MakeAvailable(miniz)
+add_library(miniz_amalgamated STATIC ${miniz_SOURCE_DIR}/miniz.c)
+target_include_directories(miniz_amalgamated SYSTEM PUBLIC ${miniz_SOURCE_DIR})
+set_target_properties(miniz_amalgamated PROPERTIES C_STANDARD 11)

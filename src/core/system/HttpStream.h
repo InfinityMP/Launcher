@@ -1,0 +1,27 @@
+#pragma once
+
+#include <cstdint>
+#include <functional>
+#include <string>
+
+namespace infinity::core::system {
+
+// One GET whose body comes in pieces (a release package of hundreds of MB): WinHTTP on Windows, libcurl (loaded at
+// run time) on Linux. Redirects are followed, never from https down to http.
+struct HttpStreamResult {
+    int status = 0;        // 0: no answer (error says why)
+    std::string error;
+    bool aborted = false;  // a handler said stop
+};
+
+struct HttpStreamHandlers {
+    // The answer's status and its body's length (0 unknown); false stops before the body.
+    std::function<bool(int status, uint64_t length)> on_response;
+    // A piece of the body; false stops.
+    std::function<bool(const char *data, size_t size)> on_data;
+};
+
+// offset > 0: asks for the body from that byte on (Range), for a download that resumes; a 206 answer says it was.
+HttpStreamResult HttpGetStream(const std::string &url, uint64_t offset, const HttpStreamHandlers &handlers);
+
+} // namespace infinity::core::system
