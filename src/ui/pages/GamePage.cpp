@@ -270,6 +270,8 @@ float GamePage::Progress(kit::Ui &ui, const SetupSnapshot &s, float x0, float y,
     ui.RectFill(x0, y, x0 + (x1 - x0) * static_cast<float>(std::clamp(s.overall, 0.0, 1.0)), y + 14, pal.accent, 7);
     y += 14 + 18;
     std::string detail = s.label;
+    // a setup's own step ("romfs"): its words in the player's language, when the catalog has them
+    if (const auto step = text_.Find("setup.step." + s.label); step && !s.label.empty()) detail = std::string(*step);
     if (s.stage == SetupSnapshot::Stage::Download && s.total)
         detail = std::format("{} / {}", BytesText(s.received), BytesText(s.total)) +
                  (s.bytes_per_second > 0 ? std::format(" · {}/s", BytesText(static_cast<uint64_t>(s.bytes_per_second))) : "");
