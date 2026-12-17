@@ -1,0 +1,41 @@
+#pragma once
+
+#include <string>
+#include <vector>
+
+#include "core/games/InstallInspector.h"
+#include "core/system/Runner.h"
+
+namespace infinity::core::games {
+
+// What a folder needs before the game plays online, item by item: the checklist the game page shows and the plan the
+// setup job runs. Decided from the folder's files and this computer; nothing is done here.
+struct SetupPlan {
+    const ReleaseAsset *package = nullptr; // to download and unpack (a new install, or a recomp swapped for ours)
+    bool swap = false;                     // the folder holds another build of the recomp: ours replaces its program
+    bool install_mod = false;
+    bool build = false;                    // the recomp's setup must run (not set up, or the mod changes its code)
+    bool needs_copy = false;               // the build needs the player's copy of the game
+    Platform platform = Platform::WindowsX64; // the package's platform (Windows on Linux: through Proton/Wine)
+    bool needs_compat_runner = false;      // a Windows package on Linux
+    std::string blocker;                   // why it cannot go on ("" none): "no-package", "no-runner"
+    bool Empty() const { return !package && !install_mod && !build; }
+};
+
+// This computer, as far as a plan needs it.
+struct HostFacts {
+    Platform platform = Platform::WindowsX64;
+    bool avx2 = true;
+    bool has_compat_runner = false;        // a Proton or Wine was found (Linux)
+};
+
+HostFacts CurrentHost(const system::SystemReport &report);
+
+// The package of the game for this computer: its own platform first, else (Linux) the Windows one; the AVX2 variant
+// when the CPU runs it, else the one without.
+const ReleaseAsset *ChoosePackage(const InfinityProfile &profile, const HostFacts &host, Platform *platform);
+
+// fresh: the folder is new (Install it for me).
+SetupPlan PlanSetup(const InstallFacts &facts, const HostFacts &host, bool fresh);
+
+} // namespace infinity::core::games

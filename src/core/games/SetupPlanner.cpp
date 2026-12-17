@@ -1,0 +1,57 @@
+#include "core/games/SetupPlanner.h"
+
+namespace infinity::core::games {
+
+HostFacts CurrentHost(const system::SystemReport &report) {
+    HostFacts host;
+#if defined(_WIN32)
+    host.platform = Platform::WindowsX64;
+#elif defined(__aarch64__)
+    host.platform = Platform::LinuxArm64;
+#else
+    host.platform = Platform::LinuxX64;
+#endif
+    host.avx2 = report.avx2;
+    for (const system::RunnerInfo &r : report.runners)
+        if (r.kind != system::RunnerInfo::Kind::Native) host.has_compat_runner = true;
+    return host;
+}
+
+const ReleaseAsset *ChoosePackage(const InfinityProfile &profile, const HostFacts &host, Platform *platform) {
+    const Package *pkg = profile.PackageFor(host.platform);
+    if (!pkg && host.platform == Platform::LinuxX64) pkg = profile.PackageFor(Platform::WindowsX64);
+    if (!pkg) return nullptr;
+    if (platform) *platform = pkg->platform;
+    for (const ReleaseAsset &a : pkg->assets)
+        if (!a.needs_avx2 || host.avx2) return &a;
+    return nullptr;
+}
+
+SetupPlan PlanSetup(const InstallFacts &facts, const HostFacts &host, bool fresh) {
+    SetupPlan plan;
+    if (!facts.game) return plan;
+    const InfinityProfile &profile = facts.game->infinity;
+    plan.package = nullptr;
+    const ReleaseAsset *package = ChoosePackage(profile, host, &plan.platform);
+    plan.needs_compat_runner = plan.platform == Platform::WindowsX64 && host.platform != Platform::WindowsX64;
+
+    plan.swap = facts.needs_swap;
+    if (fresh || facts.needs_swap) {
+        if (!package) {
+            plan.blocker = "no-package";
+            return plan;
+        }
+        plan.package = package;
+    }
+    if (plan.needs_compat_runner && !host.has_compat_runner) plan.blocker = "no-runner";
+
+    plan.install_mod = fresh || ModNeedsInstall(facts);
+    const bool mod_changes_code = plan.install_mod && profile.mod && profile.mod->needs_rebuild;
+    // a swapped recomp builds again: the game it built belongs to the other recomp
+    plan.build = fresh || facts.needs_swap || !facts.set_up || mod_changes_code;
+    const bool keeps_copy = facts.Manifest().prepare && facts.Manifest().prepare->keeps_copy;
+    plan.needs_copy = plan.build && (fresh || !facts.set_up || !keeps_copy);
+    return plan;
+}
+
+} // namespace infinity::core::games
