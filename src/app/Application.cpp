@@ -5,6 +5,7 @@
 #include "core/identity/NplnIdentity.h"
 #include "core/log/Log.h"
 #include "core/platform/Paths.h"
+#include "ui/explorer/MachineFiles.h"
 #include "ui/pages/AddGamePage.h"
 #include "ui/pages/GalleryPage.h"
 #include "ui/pages/GamePage.h"
@@ -61,49 +62,44 @@ bool Application::OpenUrl(const std::string &url) {
     return ok;
 }
 
-void Application::OnPicked(void *userdata, const char *const *files, int) {
-    std::unique_ptr<Picking> picking(static_cast<Picking *>(userdata));
-    std::string answer;
-    if (!files) log::Warning("picker: {}", SDL_GetError());
-    else if (files[0]) answer = files[0];
-    const std::lock_guard lock(picking->app->picked_mutex_);
-    picking->app->picked_[picking->id] = answer;
-}
-
 void Application::PickFolder(const std::string &id, const std::string &title) {
-    {
-        const std::lock_guard lock(picked_mutex_);
-        picked_[id] = std::nullopt;
-    }
-    auto *picking = new Picking{this, id, {}, {}, {}};
-    const SDL_PropertiesID props = SDL_CreateProperties();
-    SDL_SetPointerProperty(props, SDL_PROP_FILE_DIALOG_WINDOW_POINTER, host_.Window());
-    SDL_SetStringProperty(props, SDL_PROP_FILE_DIALOG_TITLE_STRING, title.c_str());
-    SDL_ShowFileDialogWithProperties(SDL_FILEDIALOG_OPENFOLDER, &Application::OnPicked, picking, props);
-    SDL_DestroyProperties(props);
+    ui::ExplorerRequest req;
+    req.mode = ui::ExplorerMode::PickFolder;
+    req.purpose = id;
+    req.title = title;
+    req.caption = title;
+    ui::ExplorerOpen(explorer_, req);
+    explorer_owner_ = id;
+    picked_[id] = std::nullopt;
 }
 
 void Application::PickFile(const std::string &id, const std::string &title, const std::string &extensions) {
-    {
-        const std::lock_guard lock(picked_mutex_);
-        picked_[id] = std::nullopt;
+    ui::ExplorerRequest req;
+    req.mode = ui::ExplorerMode::PickFile;
+    req.purpose = id;
+    req.title = title;
+    req.caption = title;
+    req.icon = "file";
+    for (size_t at = 0; at <= extensions.size();) {
+        const size_t end = std::min(extensions.find(';', at), extensions.size());
+        if (end > at) req.exts.push_back(extensions.substr(at, end - at));
+        at = end + 1;
     }
-    auto *picking = new Picking{this, id, title, extensions, {}};
-    picking->filter.name = picking->filter_name.c_str();
-    picking->filter.pattern = picking->filter_pattern.c_str();
-    const SDL_PropertiesID props = SDL_CreateProperties();
-    SDL_SetPointerProperty(props, SDL_PROP_FILE_DIALOG_WINDOW_POINTER, host_.Window());
-    SDL_SetStringProperty(props, SDL_PROP_FILE_DIALOG_TITLE_STRING, title.c_str());
-    if (!extensions.empty()) {
-        SDL_SetPointerProperty(props, SDL_PROP_FILE_DIALOG_FILTERS_POINTER, &picking->filter);
-        SDL_SetNumberProperty(props, SDL_PROP_FILE_DIALOG_NFILTERS_NUMBER, 1);
-    }
-    SDL_ShowFileDialogWithProperties(SDL_FILEDIALOG_OPENFILE, &Application::OnPicked, picking, props);
-    SDL_DestroyProperties(props);
+    ui::ExplorerOpen(explorer_, req);
+    explorer_owner_ = id;
+    picked_[id] = std::nullopt;
 }
 
+// The explorer over the page: it takes this frame's buttons (the page drew without them), its hints cover the page's,
+// and its answer waits for TakePicked.
+void Application::Explore() {
+    const float bottom = ui_.H() - ui_.theme.m.hint_bar;
+    const ui::ExplorerOut out = ui::explorer_view(ui_, explorer_, *files_, explorer_text_, bottom);
+    ui_.RectFill(0, bottom, ui_.W(), ui_.H(), ui_.theme.pal.background);
+    ui_.HintBar(out.hints);
+    if (out.closed) picked_[explorer_owner_] = out.picked ? out.path : std::string();
+}
 std::optional<std::string> Application::TakePicked(const std::string &id) {
-    const std::lock_guard lock(picked_mutex_);
     const auto it = picked_.find(id);
     if (it == picked_.end() || !it->second) return std::nullopt;
     std::optional<std::string> answer = std::move(it->second);
@@ -143,6 +139,8 @@ int Application::Run() {
     }
     input_ = std::make_unique<ui::SdlInput>();
     art_ = std::make_unique<EmbeddedGameArt>(host_.Renderer());
+    files_ = std::make_unique<ui::MachineFiles>(games_->System().steam_roots);
+    explorer_text_ = ui::MakeExplorerText(*text_);
     if (const char *game = SDL_getenv("INFINITY_SELECT_GAME")) selection_.game_id = game; // --page game in a screenshot
     ui_.theme = kit::Theme(kit::Scheme::Dark, kit::Contrast::Normal);
     ui_.strings.ok = std::string(text_->Get("hint.select"));
@@ -159,7 +157,19 @@ int Application::Run() {
         float pw = 0, ph = 0;
         ImDrawList *draw_list = host_.BeginFrame(ui_, in.now_ms, &pw, &ph);
         ui_.BeginFrame(draw_list, pw, ph, in);
+        // while the explorer is open, the page under it draws without the buttons: they are the explorer's
+        const bool exploring = explorer_.open;
+        uint32_t buttons = 0;
+        if (exploring) {
+            for (int b = 0; b < static_cast<int>(kit::Pad::Count); ++b)
+                if (ui_.Pressed(static_cast<kit::Pad>(b))) buttons |= kit::Bit(static_cast<kit::Pad>(b));
+            ui_.PutUnhandled(0);
+        }
         stack_.Frame(ui_);
+        if (exploring) {
+            ui_.PutUnhandled(buttons);
+            Explore();
+        }
         ui_.EndFrame();
         host_.EndFrame(ui_);
         if (!options_.screenshot.empty() && frame >= options_.screenshot_frame) {

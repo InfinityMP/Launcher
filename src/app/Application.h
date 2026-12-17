@@ -19,6 +19,7 @@
 #include "ui/nav/Navigator.h"
 #include "ui/nav/PageRegistry.h"
 #include "ui/nav/PageStack.h"
+#include "ui/explorer/Explorer.h"
 #include "ui/pages/GamePages.h"
 
 namespace infinity::app {
@@ -62,15 +63,12 @@ class Application final : public ui::IAppControl {
     ui::PageStack stack_{pages_};
     bool quit_ = false;
 
-    // the pickers' answers, which SDL may give on another thread
-    struct Picking {
-        Application *app;
-        std::string id;
-        std::string filter_name, filter_pattern; // kept alive while the dialog is open
-        SDL_DialogFileFilter filter;
-    };
-    static void OnPicked(void *userdata, const char *const *files, int filter);
-    std::mutex picked_mutex_;
+    // the launcher's own file explorer (a drawer over the page), for every pick: never the system's dialog
+    void Explore();
+    std::unique_ptr<ui::FileSource> files_;
+    ui::ExplorerText explorer_text_;
+    ui::ExplorerState explorer_;
+    std::string explorer_owner_;                               // the id the open explorer answers
     std::map<std::string, std::optional<std::string>> picked_; // id -> answer (nullopt: still open)
 };
 

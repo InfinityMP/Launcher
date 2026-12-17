@@ -62,7 +62,11 @@ void GamePage::Frame(kit::Ui &ui) {
     Banner(ui, *g, banner);
     const float mid = ui.W() * 0.55f;
     Checklist(ui, *g, plan, m.margin + 40, banner + 40, mid - 40);
-    Actions(ui, *g, plan, mid + 20, banner + 40, ui.W() - m.margin - 20);
+    // the right column scrolls when it is taller than the room above the hint bar (a setup's progress, a failure)
+    const float top = banner + 30, bottom = ui.H() - m.hint_bar - 12;
+    const float off = ui.BeginScroll("game.actions", kit::Rect{mid, top, ui.W() - m.margin + 10, bottom});
+    const float h = Actions(ui, *g, plan, mid + 20, top + 10 - off, ui.W() - m.margin - 20);
+    ui.EndScroll(h + 30);
     Modals(ui, *g);
 
     std::vector<kit::Hint> hints = {{kit::Pad::Back, Fill(text_, "hint.back")}, {kit::Pad::Accept, Fill(text_, "hint.select")}};
@@ -138,7 +142,8 @@ std::string GamePage::PlanText(const core::games::LibraryGame &g, const core::ga
     return out;
 }
 
-void GamePage::Actions(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1) {
+float GamePage::Actions(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1) {
+    const float top = y;
     const auto &pal = ui.theme.pal;
     const auto &type = ui.theme.type;
     const std::string &id = g.entry.game_id;
@@ -245,6 +250,8 @@ void GamePage::Actions(kit::Ui &ui, const core::games::LibraryGame &g, const cor
         modal.bottom = Fill(text_, "common.cancel");
         ui.OpenModal(modal);
     }
+    y += ui.theme.m.row;
+    return y - top;
 }
 
 float GamePage::Progress(kit::Ui &ui, const SetupSnapshot &s, float x0, float y, float x1) {

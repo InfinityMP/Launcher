@@ -66,6 +66,8 @@ add_library(infinity_ui STATIC
     ui/host/SdlInput.cpp
     ui/nav/PageRegistry.cpp
     ui/nav/PageStack.cpp
+    ui/explorer/Explorer.cpp
+    ui/explorer/MachineFiles.cpp
     ui/pages/AddGamePage.cpp
     ui/pages/FriendsPanel.cpp
     ui/pages/GalleryPage.cpp
