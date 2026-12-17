@@ -107,6 +107,13 @@ class CountingSource final : public update::IReleaseSource {
         if (!answer_) return std::nullopt;
         return ReleaseOf("2.0.0", {});
     }
+    std::optional<std::vector<update::Release>> All() override {
+        ++asked_;
+        if (!answer_) return std::nullopt;
+        update::Release pre = ReleaseOf("2.1.0-rc1", {});
+        pre.prerelease = true;
+        return std::vector<update::Release>{pre, ReleaseOf("2.0.0", {}), ReleaseOf("1.0.0", {})};
+    }
 
   private:
     std::atomic<int> &asked_;
@@ -179,4 +186,53 @@ TEST_CASE("releases: a kept release reads back as it was, its files' SHA-256 inc
     REQUIRE(back->assets.size() == 1);
     CHECK(back->assets[0].sha256 == std::string(64, 'a'));
     CHECK(back->assets[0].size == 5);
+}
+
+TEST_CASE("releases: GitHub's list keeps pre-releases, marked, and leaves drafts out; the latest is never a pre-release") {
+    const char *json = R"([
+      {"tag_name": "v1.2.0-rc1", "prerelease": true, "draft": false, "assets": []},
+      {"tag_name": "v1.1.0", "prerelease": false, "draft": false,
+       "assets": [{"name": "a.zip", "browser_download_url": "https://x/a.zip", "size": 3,
+                   "digest": "sha256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}]},
+      {"tag_name": "v1.3.0", "draft": true, "assets": []}
+    ])";
+    const auto all = update::ParseGitHubReleases(json);
+    REQUIRE(all);
+    REQUIRE(all->size() == 2);
+    CHECK((*all)[0].prerelease);
+    CHECK((*all)[0].version == "1.2.0-rc1");
+    CHECK((*all)[1].assets[0].sha256 == std::string(64, 'a'));
+    const auto back = update::ParseGitHubReleases(update::GitHubReleasesJson(*all)); // a kept list reads back
+    REQUIRE(back);
+    REQUIRE(back->size() == 2);
+    CHECK((*back)[0].prerelease);
+    CHECK_FALSE(update::ParseGitHubRelease(update::GitHubReleaseJson((*all)[0])));
+    CHECK_FALSE(update::ParseGitHubReleases("{}"));
+}
+
+TEST_CASE("latest releases: a repository's list is asked once, kept, and stands in when GitHub refuses") {
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "infinity-tests" / "releases-list";
+    std::filesystem::remove_all(dir);
+    std::atomic<int> asked{0};
+    {
+        update::LatestReleases releases([&](const std::string &) { return std::make_unique<CountingSource>(asked, true); }, dir);
+        releases.AskList("a/game");
+        releases.AskList("a/game"); // once
+        releases.Wait();
+        const update::ReleaseListSnapshot s = releases.ListSnapshot("a/game");
+        CHECK(s.phase == update::AskPhase::Known);
+        REQUIRE(s.releases.size() == 3);
+        CHECK(s.releases[0].prerelease);
+        CHECK(releases.Snapshot("a/game").phase == update::AskPhase::Idle); // the latest is asked on its own
+    }
+    CHECK(asked == 1);
+    {
+        update::LatestReleases releases([&](const std::string &) { return std::make_unique<CountingSource>(asked, false); }, dir);
+        releases.AskList("a/game", true);
+        releases.Wait();
+        CHECK(releases.ListSnapshot("a/game").phase == update::AskPhase::Known);
+        CHECK(releases.ListSnapshot("a/game").kept);
+        CHECK(releases.ListSnapshot("a/game").releases.size() == 3);
+    }
+    CHECK(asked == 2);
 }

@@ -48,6 +48,7 @@ class GamePage final : public IPage {
     float Tabs(kit::Ui &ui, const std::vector<TabDef> &tabs, uint32_t accent, float x0, float y, float x1);
     float Install(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1);
     float Recomp(kit::Ui &ui, const core::games::LibraryGame &g, float x0, float y, float x1);
+    void Versions(kit::Ui &ui, const core::games::LibraryGame &g, const std::vector<core::update::Release> &releases);
     void Offer(kit::Ui &ui, const core::games::LibraryGame &g, const std::string &version, const std::string &tag,
                const std::optional<core::games::ReleaseAsset> &asset);
     float Checklist(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1);
@@ -70,6 +71,8 @@ class GamePage final : public IPage {
     const core::i18n::ITextCatalog &text_;
     std::optional<core::games::ReleaseAsset> offered_; // the release the update's question is about (none: no file for this computer)
     std::string offered_page_;                         // its page on GitHub
+    std::string versions_wanted_;                      // the game whose releases the player asked to see (shown once known)
+    std::vector<core::update::Release> versions_;      // the releases the versions' list shows
     GameCommunityView view_;
     Tab tab_ = Tab::Install;
     bool pick_tab_ = true; // a game was opened: its first tab, or its installation while it is not ready

@@ -31,15 +31,29 @@ namespace fs = std::filesystem;
 
 namespace {
 
-// A screenshot run's releases: none, or INFINITY_SHOT_RELEASE's version (no files).
+// A screenshot run's releases: none, or INFINITY_SHOT_RELEASE's versions ("1.2.0,1.1.0-rc1,1.0.2", newest first; no
+// files; one with a "-" is a pre-release).
 class ShotReleases final : public core::update::IReleaseSource {
   public:
     std::optional<core::update::Release> Latest() override {
-        const char *version = SDL_getenv("INFINITY_SHOT_RELEASE");
-        if (!version || !*version) return std::nullopt;
-        core::update::Release r;
-        r.version = version, r.tag = std::string("v") + version;
-        return r;
+        const auto all = All();
+        for (const core::update::Release &r : all ? *all : std::vector<core::update::Release>{})
+            if (!r.prerelease) return r;
+        return std::nullopt;
+    }
+    std::optional<std::vector<core::update::Release>> All() override {
+        const char *versions = SDL_getenv("INFINITY_SHOT_RELEASE");
+        if (!versions || !*versions) return std::nullopt;
+        std::vector<core::update::Release> out;
+        const std::string list = versions;
+        for (size_t at = 0; at <= list.size();) {
+            const size_t end = std::min(list.find(',', at), list.size());
+            core::update::Release r;
+            r.version = list.substr(at, end - at), r.tag = "v" + r.version, r.prerelease = r.version.find('-') != std::string::npos;
+            if (!r.version.empty()) out.push_back(std::move(r));
+            at = end + 1;
+        }
+        return out;
     }
 };
 

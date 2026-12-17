@@ -22,24 +22,45 @@ LatestReleases::~LatestReleases() {
     worker_.join();
 }
 
+template <typename Snapshot> bool LatestReleases::Queue(Snapshot &s, const Job &job) {
+    if (s.phase == AskPhase::Checking) return false;
+    if (s.phase != AskPhase::Idle && !job.again) return false;
+    s.phase = AskPhase::Checking;
+    s.revision = ++revision_;
+    queue_.push_back(job);
+    return true;
+}
+
 void LatestReleases::Ask(const std::string &repo, bool again) {
     if (repo.empty()) return;
+    bool queued;
     {
         std::lock_guard lock(mutex_);
-        LatestSnapshot &s = known_[repo];
-        if (s.phase == LatestSnapshot::Phase::Checking) return;
-        if (s.phase != LatestSnapshot::Phase::Idle && !again) return;
-        s.phase = LatestSnapshot::Phase::Checking;
-        s.revision = ++revision_;
-        queue_.emplace_back(repo, again);
+        queued = Queue(known_[repo], Job{repo, again, false});
     }
-    wake_.notify_all();
+    if (queued) wake_.notify_all();
+}
+
+void LatestReleases::AskList(const std::string &repo, bool again) {
+    if (repo.empty()) return;
+    bool queued;
+    {
+        std::lock_guard lock(mutex_);
+        queued = Queue(lists_[repo], Job{repo, again, true});
+    }
+    if (queued) wake_.notify_all();
 }
 
 LatestSnapshot LatestReleases::Snapshot(const std::string &repo) const {
     std::lock_guard lock(mutex_);
     const auto it = known_.find(repo);
     return it == known_.end() ? LatestSnapshot{} : it->second;
+}
+
+ReleaseListSnapshot LatestReleases::ListSnapshot(const std::string &repo) const {
+    std::lock_guard lock(mutex_);
+    const auto it = lists_.find(repo);
+    return it == lists_.end() ? ReleaseListSnapshot{} : it->second;
 }
 
 void LatestReleases::Wait() const {
@@ -52,49 +73,80 @@ void LatestReleases::Work() {
     for (;;) {
         wake_.wait(lock, [&] { return stop_ || !queue_.empty(); });
         if (stop_) return;
-        const auto [repo, again] = queue_.front();
+        const Job job = queue_.front();
         queue_.pop_front();
         busy_ = true;
         lock.unlock();
-        // asked lately: that answer; else GitHub, which may refuse (offline, its rate limit): the last answer then
-        bool kept = false;
-        std::optional<Release> latest = again ? std::nullopt : Kept(repo, true);
-        if (latest) {
-            kept = true;
-        } else {
-            std::unique_ptr<IReleaseSource> source = source_for_(repo);
-            if (source) latest = source->Latest();
-            if (latest) {
-                Keep(repo, *latest);
-                log::Info("recomp updates: {} is at {}", repo, latest->version);
-            } else if ((latest = Kept(repo, false))) {
-                kept = true;
-                log::Info("recomp updates: {} could not be asked; its last answer: {}", repo, latest->version);
-            } else {
-                log::Info("recomp updates: {} could not be asked", repo);
-            }
-        }
+        if (job.list) AskAll(job);
+        else AskLatest(job);
         lock.lock();
-        LatestSnapshot &s = known_[repo];
-        s.phase = latest ? LatestSnapshot::Phase::Known : LatestSnapshot::Phase::Failed;
-        s.release = std::move(latest);
-        s.kept = kept;
-        s.revision = ++revision_;
         busy_ = false;
         idle_.notify_all();
     }
 }
 
-std::filesystem::path LatestReleases::KeptFile(const std::string &repo) const {
+// Asked lately: that answer; else GitHub, which may refuse (offline, its rate limit): the last answer then.
+void LatestReleases::AskLatest(const Job &job) {
+    bool kept = false;
+    std::optional<Release> latest;
+    if (!job.again)
+        if (const auto text = Kept(job.repo, false, true)) latest = ParseGitHubRelease(*text), kept = latest.has_value();
+    if (!latest) {
+        std::unique_ptr<IReleaseSource> source = source_for_(job.repo);
+        if (source) latest = source->Latest();
+        if (latest) {
+            Keep(job.repo, false, GitHubReleaseJson(*latest));
+            log::Info("recomp updates: {} is at {}", job.repo, latest->version);
+        } else if (const auto text = Kept(job.repo, false, false); text && (latest = ParseGitHubRelease(*text))) {
+            kept = true;
+            log::Info("recomp updates: {} could not be asked; its last answer: {}", job.repo, latest->version);
+        } else {
+            log::Info("recomp updates: {} could not be asked", job.repo);
+        }
+    }
+    std::lock_guard lock(mutex_);
+    LatestSnapshot &s = known_[job.repo];
+    s.phase = latest ? AskPhase::Known : AskPhase::Failed;
+    s.release = std::move(latest);
+    s.kept = kept;
+    s.revision = ++revision_;
+}
+
+void LatestReleases::AskAll(const Job &job) {
+    bool kept = false;
+    std::optional<std::vector<Release>> all;
+    if (!job.again)
+        if (const auto text = Kept(job.repo, true, true)) all = ParseGitHubReleases(*text), kept = all.has_value();
+    if (!all) {
+        std::unique_ptr<IReleaseSource> source = source_for_(job.repo);
+        if (source) all = source->All();
+        if (all) {
+            Keep(job.repo, true, GitHubReleasesJson(*all));
+            log::Info("recomp versions: {} has {} release(s)", job.repo, all->size());
+        } else if (const auto text = Kept(job.repo, true, false); text && (all = ParseGitHubReleases(*text))) {
+            kept = true;
+        } else {
+            log::Info("recomp versions: {} could not be asked", job.repo);
+        }
+    }
+    std::lock_guard lock(mutex_);
+    ReleaseListSnapshot &s = lists_[job.repo];
+    s.phase = all ? AskPhase::Known : AskPhase::Failed;
+    s.releases = all ? std::move(*all) : std::vector<Release>{};
+    s.kept = kept;
+    s.revision = ++revision_;
+}
+
+std::filesystem::path LatestReleases::KeptFile(const std::string &repo, bool list) const {
     std::string name = repo;
     for (char &c : name)
         if (c == '/' || c == '\\' || c == ':') c = '_';
-    return cache_dir_ / (name + ".json");
+    return cache_dir_ / (name + (list ? ".all.json" : ".json"));
 }
 
-std::optional<Release> LatestReleases::Kept(const std::string &repo, bool fresh_only) const {
+std::optional<std::string> LatestReleases::Kept(const std::string &repo, bool list, bool fresh_only) const {
     if (cache_dir_.empty()) return std::nullopt;
-    const std::filesystem::path file = KeptFile(repo);
+    const std::filesystem::path file = KeptFile(repo, list);
     std::error_code ec;
     const auto written = std::filesystem::last_write_time(file, ec);
     if (ec) return std::nullopt;
@@ -102,13 +154,14 @@ std::optional<Release> LatestReleases::Kept(const std::string &repo, bool fresh_
     std::ifstream in(file, std::ios::binary);
     std::ostringstream text;
     text << in.rdbuf();
-    return ParseGitHubRelease(text.str());
+    return text.str();
 }
 
-void LatestReleases::Keep(const std::string &repo, const Release &release) const {
+void LatestReleases::Keep(const std::string &repo, bool list, const std::string &text) const {
     if (cache_dir_.empty()) return;
     std::error_code ec;
     std::filesystem::create_directories(cache_dir_, ec);
-    std::ofstream(KeptFile(repo), std::ios::binary | std::ios::trunc) << GitHubReleaseJson(release);
+    std::ofstream(KeptFile(repo, list), std::ios::binary | std::ios::trunc) << text;
 }
+
 } // namespace infinity::core::update
