@@ -4,6 +4,7 @@
   "name": "Mario Tennis Fever",
   "short_name": "MTF",
   "version": "1.1.0",
+  "soon_tabs": [{"id": "events", "icon": "star"}, {"id": "championships", "icon": "flag"}],
   "server_game": "mtfrecompmp",
   "tile_seed": "#5",
   "accent": "#c8e63c",

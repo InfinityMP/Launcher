@@ -26,10 +26,11 @@ namespace infinity::ui {
 class GamePage final : public IPage {
   public:
     static constexpr std::string_view kId = "game";
-    enum class Tab { Lobbies, Board, Mods, Servers, Install };
+    enum class Tab { Lobbies, Board, Soon, Mods, Servers, Install }; // Soon: one of the game's tabs still to come
     struct TabDef {
         Tab tab;
-        const char *key, *icon, *label;
+        std::string key, icon, label;
+        bool soon = false; // the "coming soon" badge
     };
 
     GamePage(INavigator &navigator, IAppControl &app, core::games::IGameService &games, IGameArt &art, GameSelection &selection,
@@ -84,6 +85,10 @@ class GamePage final : public IPage {
     GameCommunityView view_;
     ModsView mods_;
     Tab tab_ = Tab::Install;
+    std::string soon_key_;                  // which of the game's tabs still to come, when tab_ is Soon
+    bool Shown(const TabDef &t) const { return t.tab == tab_ && (t.tab != Tab::Soon || t.key == soon_key_); }
+    void Show(const TabDef &t) { tab_ = t.tab, soon_key_ = t.key; }
+    float Soon(kit::Ui &ui, const TabDef &t, uint32_t accent, float x0, float y, float x1);
     std::optional<Tab> drawn_tab_;          // the tab drawn last (none: the game was opened or changed since)
     bool pick_tab_ = true; // a game was opened: its first tab, or its installation while it is not ready
     std::string scope_;                     // the leaderboard shown (a ranked game's mode; "" its first)

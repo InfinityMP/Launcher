@@ -40,6 +40,8 @@ class ModsView {
     enum class Pane { Search, Mine };
 
     void Look();
+    // the folder changed: read again at the next frame's start, never while a frame draws from what was read
+    void Stale() { stale_ = true; }
     bool Theirs() const; // the player has a mod besides ours
     float Mine(kit::Ui &ui, float x0, float y, float x1, bool busy, std::vector<kit::Hint> &hints);
     float Bar(kit::Ui &ui, float x0, float y, float x1, bool busy);
@@ -60,6 +62,7 @@ class ModsView {
     std::string game_id_, game_name_;
     std::optional<core::mods::GameMods> game_;
     std::vector<core::mods::InstalledMod> list_;
+    bool stale_ = false;
     std::optional<Pane> pane_;       // the sub-tab shown (none: picked when drawn)
     std::string open_;               // the installed mod whose details are open ("": none)
     std::string error_;              // what went wrong with the last change

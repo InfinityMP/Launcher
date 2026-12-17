@@ -102,3 +102,16 @@ TEST_CASE("each Infinity game has its colour") {
     CHECK(catalog.Find("mkw")->infinity.accent == 0xFFFFB21Eu);
     CHECK(catalog.Find("mtf")->infinity.accent == 0xFFC8E63Cu);
 }
+
+TEST_CASE("a game's tabs still to come, in order, each with its icon") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    for (const char *id : {"mkw", "mtf"}) {
+        CAPTURE(id);
+        const auto &soon = catalog.Find(id)->infinity.soon_tabs;
+        REQUIRE(soon.size() == 2);
+        CHECK(soon[0].id == "events");
+        CHECK(soon[1].id == "championships");
+        CHECK_FALSE(soon[0].icon.empty());
+    }
+    CHECK(catalog.Find("goldeneye")->infinity.soon_tabs.empty());
+}

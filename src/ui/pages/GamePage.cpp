@@ -51,7 +51,7 @@ std::string CopyName(std::string name, size_t most = 30) {
 
 using TabDef = GamePage::TabDef;
 
-constexpr TabDef kTabs[] = {
+const TabDef kTabs[] = {
     {GamePage::Tab::Lobbies, "lobbies", "friends", "game.tab.lobbies"},
     {GamePage::Tab::Board, "board", "trophy", "game.tab.board"},
     {GamePage::Tab::Mods, "mods", "package", "game.mods"},
@@ -79,7 +79,7 @@ void GamePage::OnEnter() {
     drawn_tab_.reset(); // the mods are looked at again
     if (shown_game_ != selection_.game_id) shown_game_ = selection_.game_id, pick_tab_ = true, scope_.clear(), error_code_.clear(), error_detail_.clear();
     for (const TabDef &t : kTabs)
-        if (!selection_.tab.empty() && selection_.tab == t.key) tab_ = t.tab, pick_tab_ = false;
+        if (!selection_.tab.empty() && selection_.tab == t.key) Show(t), pick_tab_ = false;
     selection_.tab.clear();
     // a release chosen and left (the copy's picker closed): forgotten; the recomp's latest, once per launch
     if (games_.Setup().phase != SetupSnapshot::Phase::Running) games_.ForgetRelease(selection_.game_id);
@@ -116,23 +116,28 @@ void GamePage::Frame(kit::Ui &ui) {
     // recomp that loads them, its installation last
     const bool community_tabs = !profile.server_game.empty();
     std::vector<TabDef> tabs;
-    for (const TabDef &t : kTabs)
+    for (const TabDef &t : kTabs) {
         if ((t.tab == Tab::Lobbies || t.tab == Tab::Board) ? community_tabs
             : t.tab == Tab::Mods                          ? g.facts.installed && profile.mods.has_value()
             : t.tab == Tab::Servers                       ? community_tabs && profile.mod && profile.mod->online
                                                           : true)
             tabs.push_back(t);
+        if (t.tab == Tab::Board) // the game's tabs still to come, after its community's
+            for (const core::games::SoonTab &soon : profile.soon_tabs)
+                tabs.push_back({Tab::Soon, soon.id, soon.icon.empty() ? "star" : soon.icon, "game.tab." + soon.id, true});
+    }
     if (pick_tab_) { // a game opened: what it is ready for, or what it still needs
         pick_tab_ = false;
-        tab_ = g.facts.installed && plan.Empty() ? tabs.front().tab : Tab::Install;
+        if (g.facts.installed && plan.Empty()) Show(tabs.front());
+        else tab_ = Tab::Install;
     }
-    int at = static_cast<int>(std::find_if(tabs.begin(), tabs.end(), [&](const TabDef &t) { return t.tab == tab_; }) - tabs.begin());
-    if (at >= static_cast<int>(tabs.size())) at = 0, tab_ = tabs.front().tab;
+    int at = static_cast<int>(std::find_if(tabs.begin(), tabs.end(), [&](const TabDef &t) { return Shown(t); }) - tabs.begin());
+    if (at >= static_cast<int>(tabs.size())) at = 0, Show(tabs.front());
     if (tabs.size() > 1 && !ui.AnyModal() && !(tab_ == Tab::Mods && mods_.DrawerOpen()) && (ui.Pressed(kit::Pad::LB) || ui.Pressed(kit::Pad::RB))) { // the shoulders: the tab before / after
         const int n = static_cast<int>(tabs.size());
         at = (at + (ui.Pressed(kit::Pad::RB) ? 1 : n - 1)) % n;
-        tab_ = tabs[static_cast<size_t>(at)].tab;
-        ui.SetFocus(std::string("game.tab.") + tabs[static_cast<size_t>(at)].key);
+        Show(tabs[static_cast<size_t>(at)]);
+        ui.SetFocus("game.tab." + tabs[static_cast<size_t>(at)].key);
     }
 
     std::vector<kit::Hint> hints;
@@ -153,6 +158,7 @@ void GamePage::Frame(kit::Ui &ui) {
     switch (tab_) {
     case Tab::Lobbies: y += view_.Lobbies(ui, community, accent, x0, y, x1); break;
     case Tab::Board: y += view_.Board(ui, community, accent, &scope_, x0, y, x1); break;
+    case Tab::Soon: y += Soon(ui, tabs[static_cast<size_t>(at)], accent, x0, y, x1); break;
     case Tab::Mods: y += mods_.Flow(ui, x0 + 8, y, x1 - 8, accent, hints); break;
     case Tab::Servers: {
         const bool playing = play.game_id == g.entry.game_id &&
@@ -432,31 +438,72 @@ float GamePage::Notes(kit::Ui &ui, const core::games::LibraryGame &g, const core
     return y - top;
 }
 
-// The tabs, as pills: the one shown filled in the game's colour; moving the focus onto one shows it.
+// The tabs, as pills: the one shown filled in the game's colour; moving the focus onto one shows it. Too many for the
+// width: smaller text and room first, then without their icons.
 float GamePage::Tabs(kit::Ui &ui, const std::vector<TabDef> &tabs, uint32_t accent, float x0, float y, float x1) {
     const auto &pal = ui.theme.pal;
-    const float h = 66;
+    const float h = 66, gap = 12;
+    struct Fit {
+        float em, pad, icon, badge_em;
+    };
+    const Fit fits[] = {{28, 30, 34, 18}, {24, 20, 28, 16}, {24, 20, 0, 16}};
+    auto width = [&](const Fit &f, const TabDef &t) {
+        const float bw = t.soon ? ui.TextWidth(kit::Weight::Bold, f.badge_em, Fill(text_, "game.tab.soon")) + 2 * f.badge_em * 0.65f + 10 : 0;
+        return f.pad + (f.icon > 0 ? f.icon + 12 : 0) + ui.TextWidth(kit::Weight::Bold, f.em, Fill(text_, t.label)) + bw + f.pad;
+    };
+    const Fit *fit = &fits[0];
+    for (const Fit &f : fits) {
+        fit = &f;
+        float total = -gap;
+        for (const TabDef &t : tabs) total += width(f, t) + gap;
+        if (total <= x1 - x0) break;
+    }
     float x = x0;
     ui.BeginGroup("game.tabs");
     for (const TabDef &t : tabs) {
         const std::string label = Fill(text_, t.label);
-        const float w = 30 + 34 + 14 + ui.TextWidth(kit::Weight::Bold, 28, label) + 34;
-        const bool on = t.tab == tab_;
+        const float w = width(*fit, t);
+        const bool on = Shown(t);
         const kit::Rect r{x, y, x + w, y + h};
-        const kit::Reply reply = cards::Card(ui, std::string("game.tab.") + t.key, r, on ? Mix(pal.surface, accent, 0.18f) : 0, on ? WithAlpha(accent, 0.5f) : 0,
+        const kit::Reply reply = cards::Card(ui, "game.tab." + t.key, r, on ? Mix(pal.surface, accent, 0.18f) : 0, on ? WithAlpha(accent, 0.5f) : 0,
                                              h / 2);
-        if ((reply.activated || reply.focused) && !on) tab_ = t.tab;
-        ui.Icon(t.icon, x + 30, y + (h - 34) / 2, 34, on ? Mix(accent, pal.text, 0.25f) : pal.text_muted, 2.2f);
-        ui.Text(kit::Weight::Bold, 28, x + 30 + 34 + 14, y + (h - 28 * kit::kLine) / 2, on ? pal.text : pal.text_muted, label);
-        x += w + 12;
+        if ((reply.activated || reply.focused) && !on) Show(t);
+        float tx = x + fit->pad;
+        if (fit->icon > 0) {
+            ui.Icon(t.icon, tx, y + (h - fit->icon) / 2, fit->icon, on ? Mix(accent, pal.text, 0.25f) : pal.text_muted, 2.2f);
+            tx += fit->icon + 12;
+        }
+        ui.Text(kit::Weight::Bold, fit->em, tx, y + (h - fit->em * kit::kLine) / 2, on ? pal.text : pal.text_muted, label);
+        if (t.soon) { // "coming soon", after the label
+            const std::string badge = Fill(text_, "game.tab.soon");
+            const float bh = fit->badge_em * 1.75f, bw = ui.TextWidth(kit::Weight::Bold, fit->badge_em, badge) + 2 * fit->badge_em * 0.65f;
+            const float bx = x + w - fit->pad - bw, by = y + (h - bh) / 2;
+            ui.RectFill(bx, by, bx + bw, by + bh, WithAlpha(accent, on ? 0.95f : 0.75f), bh / 2);
+            ui.Text(kit::Weight::Bold, fit->badge_em, bx + fit->badge_em * 0.65f, by + (bh - fit->badge_em * kit::kLine) / 2, cards::OnColour(accent), badge);
+        }
+        x += w + gap;
     }
     ui.EndGroup();
     ui.RectFill(x0, y + h + 20, x1, y + h + 21.5f, pal.rule);
     return h + 21.5f + 40;
 }
+// A tab still to come: a card saying so, in the game's colour.
+float GamePage::Soon(kit::Ui &ui, const TabDef &t, uint32_t accent, float x0, float y, float x1) {
+    const auto &pal = ui.theme.pal;
+    const float h = 300, cx = (x0 + x1) / 2;
+    ui.RectFill(x0, y, x1, y + h, Mix(pal.surface, accent, 0.08f), 26);
+    ui.RectLine(x0, y, x1, y + h, WithAlpha(accent, 0.35f), 26, 1.5f);
+    ui.Icon(t.icon, cx - 36, y + 48, 72, Mix(accent, pal.text, 0.2f), 2.4f);
+    const std::string title = Fill(text_, "game.tab.soon");
+    const float tw = ui.TextWidth(kit::Weight::ExtraBold, 40, title);
+    ui.Text(kit::Weight::ExtraBold, 40, cx - tw / 2, y + 140, pal.text, title);
+    const std::string body = Fill(text_, "game.tab.soon.body", {{"tab", Fill(text_, t.label)}});
+    const float bw = std::min(ui.TextWidth(kit::Weight::Regular, 26, body), x1 - x0 - 80);
+    ui.TextFit(kit::Weight::Regular, 26, cx - bw / 2, y + 140 + 40 * kit::kLine + 12, pal.text_muted, body, x1 - x0 - 80);
+    return h;
+}
 
-// What it takes to play at the left; at the right, the player's place and who is online, each opening its tab.
-// What it takes to play (each missing piece fixed from its row) beside where its files are.
+// What it takes to play at the left; at the right, the player's place and who is online, each opening its tab.// What it takes to play (each missing piece fixed from its row) beside where its files are.
 float GamePage::Install(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1) {
     const auto &pal = ui.theme.pal;
     const float mid = x0 + (x1 - x0) * 0.56f, top = y;

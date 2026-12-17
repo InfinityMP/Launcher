@@ -219,12 +219,31 @@ void ImGui_ImplSDLRenderer3_RenderDrawData(ImDrawData* draw_data, SDL_Renderer* 
 
                 // Bind texture, Draw
                 SDL_Texture* tex = (SDL_Texture*)pcmd->GetTexID();
+                // Infinity Launcher: only the window of vertices this command's indices reach, its indices rebased to it.
+                // Upstream passes every vertex from VtxOffset to the end of the list, which each command then converts
+                // and SDL walks again: quadratic in the commands, so a page of many pictures (each its own texture, its
+                // own command) took ~100 ms a frame.
+                const ImDrawIdx* indices = idx_buffer + pcmd->IdxOffset;
+                if (pcmd->ElemCount == 0)
+                    continue;
+                unsigned int lo = (unsigned int)indices[0], hi = lo;
+                for (unsigned int i = 1; i < pcmd->ElemCount; i++)
+                {
+                    const unsigned int v = (unsigned int)indices[i];
+                    if (v < lo) lo = v;
+                    if (v > hi) hi = v;
+                }
+                static ImVector<ImDrawIdx> rebased;
+                rebased.resize((int)pcmd->ElemCount);
+                for (unsigned int i = 0; i < pcmd->ElemCount; i++)
+                    rebased[(int)i] = (ImDrawIdx)(indices[i] - lo);
+                const size_t skip = (size_t)lo * sizeof(ImDrawVert);
                 SDL_RenderGeometryRaw8BitColor(renderer, bd->ColorBuffer, tex,
-                    xy, (int)sizeof(ImDrawVert),
-                    color, (int)sizeof(ImDrawVert),
-                    uv, (int)sizeof(ImDrawVert),
-                    draw_list->VtxBuffer.Size - pcmd->VtxOffset,
-                    idx_buffer + pcmd->IdxOffset, pcmd->ElemCount, sizeof(ImDrawIdx));
+                    (const float*)(const void*)((const char*)xy + skip), (int)sizeof(ImDrawVert),
+                    (const SDL_Color*)(const void*)((const char*)color + skip), (int)sizeof(ImDrawVert),
+                    (const float*)(const void*)((const char*)uv + skip), (int)sizeof(ImDrawVert),
+                    (int)(hi - lo + 1),
+                    rebased.Data, pcmd->ElemCount, sizeof(ImDrawIdx));
             }
         }
     }

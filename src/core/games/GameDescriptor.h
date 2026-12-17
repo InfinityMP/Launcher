@@ -138,6 +138,12 @@ struct ModLoading {
     std::optional<ModImporter> importer;     // null: the archive is unpacked into a folder of its own
 };
 
+// A tab the game page shows before what it holds is ready, with a "coming soon" badge: its label is the text
+// "game.tab.<id>".
+struct SoonTab {
+    std::string id, icon;
+};
+
 struct InfinityProfile {
     std::string id;                          // "mkw"
     std::string name;                        // "Mario Kart World"
@@ -148,6 +154,7 @@ struct InfinityProfile {
     std::map<std::string, std::string> group_icons; // the settings' categories' icons, by group id
     // Keys the recomp reads as text though their values look like numbers ("1.5"): a TOML config writes them quoted.
     std::vector<std::string> text_keys;
+    std::vector<SoonTab> soon_tabs;          // in order, after the community's tabs
     // A recomp whose online is its own (no mod): the file where it keeps the server chosen, its endpoint as a JSON
     // string ("{data}/infinity-server.json", MK8-online's), written before each start with the launcher's choice.
     std::string server_file;

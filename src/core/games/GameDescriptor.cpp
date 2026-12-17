@@ -119,6 +119,13 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
     p.tile_seed = Str(root, "tile_seed");
     p.group_icons = Map(root, "group_icons");
     p.text_keys = Strings(root, "text_keys");
+    if (yyjson_val *soon = yyjson_obj_get(root, "soon_tabs"); yyjson_is_arr(soon)) {
+        size_t i = 0, n = 0;
+        yyjson_val *tab = nullptr;
+        yyjson_arr_foreach(soon, i, n, tab) {
+            if (yyjson_is_obj(tab) && !Str(tab, "id").empty()) p.soon_tabs.push_back({Str(tab, "id"), Str(tab, "icon")});
+        }
+    }
     p.server_file = Str(root, "server_file");
     if (const std::string accent = Str(root, "accent"); accent.size() == 7 && accent[0] == '#') {
         char *end = nullptr;

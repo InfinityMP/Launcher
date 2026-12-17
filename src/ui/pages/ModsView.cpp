@@ -97,6 +97,7 @@ bool ModsView::Theirs() const {
 }
 
 float ModsView::Flow(kit::Ui &ui, float x0, float y0, float x1, uint32_t accent, std::vector<kit::Hint> &hints) {
+    if (stale_) stale_ = false, Look();
     if (!game_) // a recomp that loads no mods
         return ui.Note(Fill(text_, "mods.none"), x0, y0 + 10, x1, ui.theme.pal.warn) + 30;
     const bool busy = Busy(games_, game_id_);
@@ -143,7 +144,7 @@ void ModsView::Overlays(kit::Ui &ui, std::vector<kit::Hint> &hints) {
         } else {
             error_ = Fill(text_, "mods.error.remove", {{"detail", error}});
         }
-        Look();
+        Stale();
     }
     Job(ui);
 }
@@ -181,7 +182,7 @@ void ModsView::SwitchAll(bool on) {
     std::string error;
     if (!game_->store->SetAllEnabled(on, &error)) error_ = Fill(text_, "mods.error.switch", {{"detail", error}});
     else error_.clear();
-    Look();
+    Stale();
 }
 
 float ModsView::Mine(kit::Ui &ui, float x0, float y0, float x1, bool busy, std::vector<kit::Hint> &hints) {
@@ -231,10 +232,9 @@ float ModsView::Mine(kit::Ui &ui, float x0, float y0, float x1, bool busy, std::
 
 void ModsView::Switch(const InstalledMod &mod, bool on) {
     std::string error;
-    const std::string folder = mod.folder; // the list is read again below
-    if (!game_->store->SetEnabled(folder, on, &error)) error_ = Fill(text_, "mods.error.switch", {{"detail", error}});
+    if (!game_->store->SetEnabled(mod.folder, on, &error)) error_ = Fill(text_, "mods.error.switch", {{"detail", error}});
     else error_.clear();
-    Look();
+    Stale(); // the row drawing this one goes on with the list as it was
 }
 
 // An installed mod's details, in a drawer: switched on or off, removed, its page on the site.
@@ -387,7 +387,7 @@ void ModsView::Job(kit::Ui &ui) {
         toast.kind = kit::ToastKind::Success;
         ui.Toast(toast);
         mods_.Clear();
-        Look();
+        Stale();
         return;
     }
     Failed(ui, snap.outcome);
