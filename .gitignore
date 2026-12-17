@@ -1,0 +1,16 @@
+# Local notes, never committed
+.notes/
+
+# Build output
+build/
+out/
+*.exe
+*.dll
+*.so
+*.AppImage
+
+# Editors
+.vs/
+.vscode/
+.idea/
+*.swp
