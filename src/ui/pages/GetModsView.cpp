@@ -5,6 +5,7 @@
 
 #include "ui/pages/Cards.h"
 #include "ui/pages/PageText.h"
+#include "ui/pages/Toolbar.h"
 
 namespace infinity::ui {
 
@@ -20,6 +21,7 @@ namespace {
 
 constexpr const char *kDrawer = "getmods.mod";
 constexpr const char *kConfirm = "getmods.confirm";
+constexpr const char *kOrder = "getmods.order";
 constexpr ModSort kSorts[] = {ModSort::Popular, ModSort::Newest, ModSort::Liked};
 
 std::string Trimmed(const std::string &s) {
@@ -96,7 +98,54 @@ Picture GetModsView::Shown(const std::string &url, bool mature) {
     return pictures_.Preview(url);
 }
 
-float GetModsView::Flow(kit::Ui &ui, float x0, float y0, float x1) {
+// The row on top: the search, then at the right the order, the mature switch, a mod's archive from the disk and the
+// site's own page. Its height.
+float GetModsView::Bar(kit::Ui &ui, float x0, float y, float x1, bool can_zip, const std::function<void()> &install_zip) {
+    const std::vector<std::string> sorts = {Fill(text_, "mods.sort.popular"), Fill(text_, "mods.sort.newest"), Fill(text_, "mods.sort.liked")};
+    sort_ = std::clamp(sort_, 0, static_cast<int>(sorts.size()) - 1);
+    const kit::ButtonSpec order = toolbar::Small("getmods.sort", "filter", sorts[static_cast<size_t>(sort_)], search_.empty()); // a search is by relevance
+    const std::string mature = Fill(text_, "mods.mature");
+    const kit::ButtonSpec zip = toolbar::Small("getmods.zip", "plus", Fill(text_, "mods.install_zip"), can_zip);
+    const kit::ButtonSpec site = toolbar::Small("getmods.site", "globe", Fill(text_, "mods.explore"));
+    const float tools = ui.ButtonWidth(order) + toolbar::SwitchWidth(ui, mature) + ui.ButtonWidth(zip) + ui.ButtonWidth(site) + 4 * toolbar::kGap;
+
+    ui.BeginGroup("getmods.bar");
+    kit::TextSpec search;
+    search.id = "getmods.search";
+    search.label = Fill(text_, "mods.search");
+    search.placeholder = Fill(text_, "mods.search.placeholder");
+    search.title = Fill(text_, "mods.search.title", {{"game", game_name_}});
+    search.max_length = 48;
+    float x = std::max(x0 + 260, x1 - tools);
+    if (toolbar::SearchField(ui, search, &search_, x0, y, x - toolbar::kGap).changed) {
+        search_ = Trimmed(search_);
+        query_.search = search_;
+        query_.page = 1;
+    }
+    if (ui.Button(order, x, y).activated && order.enabled) {
+        kit::ModalSpec modal;
+        modal.id = kOrder;
+        modal.title = Fill(text_, "mods.sort");
+        for (size_t i = 0; i < sorts.size(); ++i) modal.choices.push_back({sorts[i], "", static_cast<int>(i) == sort_});
+        modal.bottom = Fill(text_, "common.cancel");
+        ui.OpenModal(modal);
+    }
+    x += ui.ButtonWidth(order) + toolbar::kGap;
+    x += toolbar::Switch(ui, "getmods.mature", mature, &mature_, x, y).w + toolbar::kGap;
+    if (ui.Button(zip, x, y).activated && zip.enabled && install_zip) install_zip();
+    x += ui.ButtonWidth(zip) + toolbar::kGap;
+    if (ui.Button(site, x, y).activated) app_.OpenUrl(source_.GamePage(query_.game));
+    ui.EndGroup();
+
+    if (const auto r = ui.PollModal(kOrder); r.state == kit::ModalResult::Choice && r.index >= 0 && r.index < static_cast<int>(sorts.size()) && r.index != sort_) {
+        sort_ = r.index;
+        query_.sort = kSorts[sort_];
+        query_.page = 1;
+    }
+    return toolbar::kHeight;
+}
+
+float GetModsView::Flow(kit::Ui &ui, float x0, float y0, float x1, bool can_zip, const std::function<void()> &install_zip) {
     const auto &pal = ui.theme.pal;
     if (query_.game <= 0) return 0;
     if (!(asked_ == query_)) List();
@@ -104,36 +153,9 @@ float GetModsView::Flow(kit::Ui &ui, float x0, float y0, float x1) {
     const bool current = list.query == query_; // not an older answer (another game's, another page)
     any_mature_ = std::any_of(list.cards.begin(), list.cards.end(), [](const ModCard &c) { return c.mature; });
 
-    ui.BeginGroup("getmods.pane");
     float y = y0;
-    y += ui.Section(Fill(text_, "mods.get.section", {{"game", game_name_}}), x0, y, x1, 30) + 16;
-
-    // the search and the order, side by side
-    const float half = (x1 - x0 - 24) / 2;
-    kit::TextSpec search;
-    search.id = "getmods.search";
-    search.label = Fill(text_, "mods.search");
-    search.placeholder = Fill(text_, "mods.search.placeholder");
-    search.title = Fill(text_, "mods.search.title", {{"game", game_name_}});
-    search.max_length = 48;
-    search.field_width = std::max(200.0f, half - 220);
-    const kit::Reply sr = ui.TextRow(search, &search_, x0 - 12, y, x0 + half + 12);
-    if (sr.changed) {
-        search_ = Trimmed(search_);
-        query_.search = search_;
-        query_.page = 1;
-    }
-    kit::RowSpec order;
-    order.id = "getmods.sort";
-    order.label = Fill(text_, "mods.sort");
-    order.enabled = search_.empty(); // the site answers a search by relevance
-    const std::vector<std::string> sorts = {Fill(text_, "mods.sort.popular"), Fill(text_, "mods.sort.newest"), Fill(text_, "mods.sort.liked")};
-    const kit::Reply orr = ui.ChoiceRow(order, sorts, &sort_, x0 + half + 24 - 12, y, x1 + 12);
-    if (orr.changed && order.enabled) {
-        query_.sort = kSorts[std::clamp(sort_, 0, 2)];
-        query_.page = 1;
-    }
-    y += std::max(sr.h, orr.h) + 24;
+    y += Bar(ui, x0, y, x1, can_zip, install_zip) + 32;
+    ui.BeginGroup("getmods.pane");
 
     if (!current || list.state == ModList::State::Loading || list.state == ModList::State::Idle) {
         ui.Spinner((x0 + x1) / 2, y + 120);

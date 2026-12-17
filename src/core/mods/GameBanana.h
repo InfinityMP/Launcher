@@ -22,6 +22,7 @@ namespace infinity::core::mods {
 // The addresses asked (pure).
 std::string GameBananaListUrl(const ModQuery &query, int per_page);
 std::string GameBananaProfileUrl(int mod);
+std::string GameBananaGameUrl(int game); // the game's page on the site, for the browser
 // An address on GameBanana itself (gamebanana.com or one of its hosts), over https.
 bool IsGameBananaUrl(std::string_view url);
 
@@ -48,6 +49,7 @@ class GameBananaSource final : public IModSource {
     ModList Listing() const override;
     void Open(int game, int mod) override;
     ModDetail Detail(int mod) const override;
+    std::string GamePage(int game) const override { return GameBananaGameUrl(game); }
 
   private:
     struct Ask {

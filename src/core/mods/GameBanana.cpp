@@ -117,6 +117,8 @@ std::string GameBananaListUrl(const ModQuery &q, int per_page) {
 
 std::string GameBananaProfileUrl(int mod) { return std::string(kApi) + "Mod/" + std::to_string(mod) + "/ProfilePage"; }
 
+std::string GameBananaGameUrl(int game) { return "https://gamebanana.com/games/" + std::to_string(game); }
+
 bool IsGameBananaUrl(std::string_view url) {
     if (!url.starts_with("https://")) return false;
     std::string_view host = url.substr(8);

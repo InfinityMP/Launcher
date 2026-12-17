@@ -386,7 +386,7 @@ Reply Ui::Tile(const TileSpec &t, float x, float y) {
     const Palette &p = theme.pal;
     const float w = t.width, h = t.height, s = stage_.scale, r = theme.m.radius_tile;
     const bool focused = t.enabled && Focused(t.id);
-    const float pop = TweenTo(t.id + "#pop", focused ? 1.045f : 1.0f, theme.motion.tile_pop);
+    const float pop = t.scale > 0 ? t.scale : TweenTo(t.id + "#pop", focused ? 1.045f : 1.0f, theme.motion.tile_pop);
     const float keep = SetAlpha(Alpha() * (t.enabled ? 1.0f : 0.5f));
     const int mark = Mark();
     if (focused) FocusRing(x - 11, y - 11, x + w + 11, y + h + 11, theme.m.radius_ring_tile, p.focus_fill, theme.m.ring_tile);
@@ -470,10 +470,12 @@ Reply Ui::Tile(const TileSpec &t, float x, float y) {
         if (fill >= 8) RectFill(sx0, sy, sx0 + fill, sy + 8, 0xFFFFFFFF, 4);
     }
     if (t.enabled && pressed_ && !dragged_ && press_id_ == t.id) RectFill(x, y, x + w, y + h, 0x14000000, r);
-    ScaleAbout(mark, x + w / 2, y + h / 2, pop);
+    if (t.scale > 0) ScaleAbout(mark, x, y, pop);
+    else ScaleAbout(mark, x + w / 2, y + h / 2, pop);
     SetAlpha(keep);
     Reply reply;
-    if (t.enabled) reply = Stop(t.id, Rect{x, y, x + w, y + h}, t.is_default ? kStopDefault : 0u);
+    const float bw = t.scale > 0 ? w * pop : w, bh = t.scale > 0 ? h * pop : h; // a scaled tile is found where it shows
+    if (t.enabled) reply = Stop(t.id, Rect{x, y, x + bw, y + bh}, t.is_default ? kStopDefault : 0u);
     reply.w = w, reply.h = h;
     return reply;
 }

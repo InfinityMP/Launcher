@@ -107,10 +107,11 @@ class LinesList final : public IModList {
         return out;
     }
 
-    bool Set(const std::string &folder, bool on, const std::vector<std::string> &installed) const override {
+    bool SetMany(const std::vector<std::string> &folders, bool on, const std::vector<std::string> &installed) const override {
         TextLines t = TextLines::Read(file_);
+        if (!t.existed && on) return true; // every folder loads already
         if (!t.existed) t.lines = installed; // every folder loaded: listed as they loaded
-        t.Put(folder, (on ? "" : "-") + folder, NameOf);
+        for (const std::string &folder : folders) t.Put(folder, (on ? "" : "-") + folder, NameOf);
         return t.Write(file_);
     }
 
@@ -147,9 +148,9 @@ class PerModList final : public IModList {
         return out;
     }
 
-    bool Set(const std::string &folder, bool on, const std::vector<std::string> &) const override {
+    bool SetMany(const std::vector<std::string> &folders, bool on, const std::vector<std::string> &) const override {
         TextLines t = TextLines::Read(file_);
-        t.Put(folder, folder + (on ? "=1" : "=0"), [](const std::string &l) { return Split(l).first; });
+        for (const std::string &folder : folders) t.Put(folder, folder + (on ? "=1" : "=0"), [](const std::string &l) { return Split(l).first; });
         return t.Write(file_);
     }
 
@@ -193,10 +194,14 @@ class ValueList final : public IModList {
         return names;
     }
 
-    bool Set(const std::string &folder, bool on, const std::vector<std::string> &installed) const override {
-        std::vector<std::string> names = Enabled().value_or(installed);
-        std::erase(names, folder);
-        if (on) names.push_back(folder); // the last one wins a file two mods change, as the recomps read the list
+    bool SetMany(const std::vector<std::string> &folders, bool on, const std::vector<std::string> &installed) const override {
+        const auto enabled = Enabled();
+        if (!enabled && on) return true; // every folder loads already
+        std::vector<std::string> names = enabled.value_or(installed);
+        for (const std::string &folder : folders) {
+            if (!on) std::erase(names, folder);
+            else if (!Contains(names, folder)) names.push_back(folder); // the last one wins a file two mods change, as the recomps read the list
+        }
         return Write(names);
     }
 

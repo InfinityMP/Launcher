@@ -7,6 +7,8 @@
 #include <string_view>
 #include <vector>
 
+struct yyjson_val;
+
 namespace infinity::core::games {
 
 // A recomp's recomplauncher.json (Recomp Launcher's manifest, format 1: https://recomplauncher.com/schema/recomplauncher.json),
@@ -65,11 +67,21 @@ struct ManifestSlider {
     std::string format = "%g";
 };
 
+// Infinity's: a setting whose value is one of the computer's devices, by the id the game's mod stores ("" the system's
+// default, or the first camera). The launcher lists the devices and tests them (a microphone's level, a camera's picture).
+struct ManifestDevice {
+    std::string kind;   // "microphone", "speaker" or "camera"
+    std::string key;    // where the id goes ("voice_input")
+    std::string volume; // microphone, speaker: the slider's key of its volume, 1..its max ("voice_in_gain"); "" none
+    std::string mirror; // camera: the key of its mirror switch ("camera_mirror"); "" none
+};
+
 struct ManifestSetting {
     std::string id, label, help;
     std::string in = "main";          // a config id, or "args"
     std::vector<ManifestChoice> choices;
     std::optional<ManifestSlider> slider;
+    std::optional<ManifestDevice> device; // Infinity's (online options): neither choices nor a slider
     Values defaults, when;
     std::string group;
     bool advanced = false;
@@ -102,6 +114,9 @@ struct RecompManifest {
 
 // nullopt with error set when the text is not a format 1 manifest. Keys the launcher does not use are ignored.
 std::optional<RecompManifest> ParseRecompManifest(std::string_view json, std::string *error);
+// The "config", "settings" and "groups" of a JSON object written as a recomplauncher.json has them (infinity.json's
+// "online_options": the online mod's own options), into a manifest that has only those.
+RecompManifest ReadManifestOptions(yyjson_val *object);
 
 // An install's own manifest (upstream's, or one a package shipped) with Infinity's settings: Infinity's copy lists every
 // option the recomp's own menu has, in its categories, so its settings and categories are shown; a config they write that

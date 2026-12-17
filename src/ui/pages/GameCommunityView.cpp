@@ -102,6 +102,8 @@ float GameCommunityView::LobbyCard(kit::Ui &ui, const Lobby &lobby, int n, uint3
             lobby_players_.push_back(p.name);
             kit::ModalChoice choice;
             choice.label = p.name;
+            choice.art = Face(p.name, p.avatar);
+            if (p.count > 1) choice.caption = "\xC3\x97" + std::to_string(p.count);
             modal.choices.push_back(std::move(choice));
         }
         modal.bottom = Fill(text_, "common.cancel");

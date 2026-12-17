@@ -18,6 +18,8 @@
 #include "ui/pages/GamePage.h"
 #include "ui/pages/GameFoldersPage.h"
 #include "ui/pages/GameSettingsPage.h"
+#include "ui/media/SdlMedia.h"
+#include "ui/pages/OnlineOptionsPage.h"
 #include "ui/pages/HomePage.h"
 #include "ui/pages/LauncherSettingsPage.h"
 #include "ui/pages/PrivacyPage.h"
@@ -66,6 +68,7 @@ Application::Application(Options options) : options_(std::move(options)) {
     settings_ = std::make_unique<core::settings::JsonSettingsFile>(data_dir_ / "settings.json");
     localization_ = std::make_unique<Localization>(*settings_);
     localization_->on_change = [this] { LanguageChanged(); };
+    first_run_ = std::make_unique<FirstRun>(*settings_);
     // INFINITY_IDENTITY points the launcher at another Identity Provider (a test server)
     endpoints_ = std::make_unique<core::online::SettingsEndpoints>(*settings_);
     identity_ = std::make_shared<core::identity::NplnIdentityApi>(endpoints_->Identity());
@@ -96,9 +99,12 @@ Application::Application(Options options) : options_(std::move(options)) {
 
 void Application::RegisterPages() {
     pages_.Register(std::string(ui::PrivacyPage::kId), [this] { return std::make_unique<ui::PrivacyPage>(stack_, *friends_, Text()); });
-    pages_.Register(std::string(ui::SignInPage::kId), [this] { return std::make_unique<ui::SignInPage>(*signin_, stack_, *this, *art_, *endpoints_, Text()); });
+    pages_.Register(std::string(ui::SignInPage::kId), [this] {
+        return std::make_unique<ui::SignInPage>(*signin_, stack_, *this, *art_, *endpoints_,
+                                                ui::WelcomeChoices{*localization_, *appearance_, *size_, *first_run_}, Text());
+    });
     pages_.Register(std::string(ui::HomePage::kId),
-                    [this] { return std::make_unique<ui::HomePage>(stack_, *this, *signin_, *games_, *art_, ui::ShellServices{*art_, *pictures_, *device_, *online_, *endpoints_, *updates_, *friends_}, selection_, *friends_, Text()); });
+                    [this] { return std::make_unique<ui::HomePage>(stack_, *this, *signin_, *games_, *art_, ui::ShellServices{*art_, *pictures_, *device_, *online_, *endpoints_, *updates_, *friends_}, selection_, *friends_, *settings_, Text()); });
     pages_.Register(std::string(ui::AddGamePage::kId),
                     [this] { return std::make_unique<ui::AddGamePage>(stack_, *this, *games_, *art_, selection_, Text()); });
     pages_.Register(std::string(ui::GamePage::kId),
@@ -107,6 +113,9 @@ void Application::RegisterPages() {
     });
     pages_.Register(std::string(ui::GameSettingsPage::kId),
                     [this] { return std::make_unique<ui::GameSettingsPage>(*games_, selection_, Text()); });
+    pages_.Register(std::string(ui::OnlineOptionsPage::kId), [this] {
+        return std::make_unique<ui::OnlineOptionsPage>(*games_, selection_, Text(), *media_devices_, *microphone_test_, *camera_preview_);
+    });
     pages_.Register(std::string(ui::GameFoldersPage::kId),
                     [this] { return std::make_unique<ui::GameFoldersPage>(*this, *games_, selection_, Text()); });
     pages_.Register(std::string(ui::LauncherSettingsPage::kId),
@@ -242,7 +251,10 @@ int Application::Run() {
     update_downloader_ = std::make_unique<core::system::HttpDownloader>();
     updates_ = std::make_unique<core::update::SelfUpdater>(*releases_, *update_downloader_, INFINITY_VERSION);
     pictures_ = std::make_unique<RemotePictures>(host_.Renderer(), data_dir_ / "cache" / "avatars", data_dir_ / "cache" / "mods");
-    files_ = std::make_unique<ui::MachineFiles>(games_->System().steam_roots, data_dir_ / "shares.txt");
+    media_devices_ = std::make_unique<ui::media::SdlMediaDevices>();
+    microphone_test_ = std::make_unique<ui::media::SdlMicrophoneTest>();
+    camera_preview_ = std::make_unique<ui::media::SdlCameraPreview>(host_.Renderer());
+    files_ =std::make_unique<ui::MachineFiles>(games_->System().steam_roots, data_dir_ / "shares.txt");
     explorer_text_ = ui::MakeExplorerText(Text());
     if (const char *game = SDL_getenv("INFINITY_SELECT_GAME")) selection_.game_id = game; // --page game in a screenshot
     if (const char *tab = SDL_getenv("INFINITY_GAME_TAB")) selection_.tab = tab;

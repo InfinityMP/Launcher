@@ -11,7 +11,6 @@ namespace infinity::ui {
 
 using core::games::ShelfItem;
 using core::games::ShelfState;
-using cards::Mix;
 
 namespace {
 
@@ -27,16 +26,6 @@ const core::games::FoundInstall *FoundFor(const core::games::IGameService &games
 std::string Trimmed(const std::string &s) {
     const size_t a = s.find_first_not_of(' '), b = s.find_last_not_of(' ');
     return a == std::string::npos ? std::string() : s.substr(a, b - a + 1);
-}
-
-// A card's state: a pill with a dot of its colour and its word, at most max wide (the word cut with "…").
-void StateChip(kit::Ui &ui, const std::string &text, uint32_t dot, float x, float y, float max) {
-    const auto &pal = ui.theme.pal;
-    const float em = 20, h = 36, inner = h * 0.375f + 18;
-    const float w = std::min(max, ui.TextWidth(kit::Weight::SemiBold, em, text) + inner + h * 0.375f);
-    ui.RectFill(x, y, x + w, y + h, Mix(pal.surface_alt, pal.text, 0.06f), h / 2);
-    ui.Disc(x + h * 0.375f + 5, y + h / 2, 5, dot);
-    ui.TextFit(kit::Weight::SemiBold, em, x + inner, y + (h - em * kit::kLine) / 2, pal.text_muted, text, w - inner - h * 0.3f);
 }
 
 } // namespace
@@ -89,45 +78,30 @@ float AddGamePage::Grid(kit::Ui &ui, const std::vector<ShelfItem> &items, float 
     // portrait cards about 230 across, three to six in a row
     const float gap = 32;
     const int cols = std::clamp(static_cast<int>((x1 - x0 + gap) / (230 + gap)), 3, 6);
-    const float cw = (x1 - x0 - gap * static_cast<float>(cols - 1)) / static_cast<float>(cols), ih = cw * 1.5f;
-    const float name_em = 26, chip_h = 36, ch = ih + 16 + name_em * kit::kLine + 10 + chip_h + 18;
-    const float radius = 20;
+    const float cw = (x1 - x0 - gap * static_cast<float>(cols - 1)) / static_cast<float>(cols);
+    const float ch = cards::CoverHeight(cw);
     int n = 0;
     for (const ShelfItem &item : items) {
         const core::games::GameDescriptor &game = *item.game;
         const float cx = x0 + static_cast<float>(n % cols) * (cw + gap), cy = y + static_cast<float>(n / cols) * (ch + gap);
-        const kit::Rect r{cx, cy, cx + cw, cy + ch};
-        const kit::Reply reply =
-            cards::Card(ui, "addgame.card." + game.Id(), r, pal.surface, cards::WithAlpha(pal.rule, 1), radius, n == 0 ? kit::kStopDefault : 0u);
+        cards::Cover cover;
+        cover.id = "addgame.card." + game.Id();
+        cover.name = game.Name();
+        cover.flags = n == 0 ? kit::kStopDefault : 0u;
         ++n;
-
         // the box art (the Home tile's square art cropped to it when there is none)
         Picture pic = art_.Get(game.Id(), ArtKind::Cover);
         if (!pic) pic = art_.Get(game.Id(), ArtKind::Square);
-        if (pic) {
-            ui.Image(pic.id, pic.w, pic.h, cx, cy, cx + cw, cy + ih, radius, 1, ImDrawFlags_RoundCornersTop);
-        } else {
-            ui.RectFill(cx, cy, cx + cw, cy + ih, Mix(pal.surface_alt, pal.text, 0.05f), radius, 1, ImDrawFlags_RoundCornersTop);
-            ui.Icon("play", cx + (cw - 56) / 2, cy + (ih - 56) / 2, 56, pal.text_faint, 2.0f);
-        }
-
-        const float tx0 = cx + 16, tx1 = cx + cw - 16;
-        float ty = cy + ih + 16;
-        ui.TextFit(kit::Weight::SemiBold, name_em, tx0, ty, pal.text, game.Name(), tx1 - tx0);
-        ty += name_em * kit::kLine + 10;
-        std::string state;
-        uint32_t dot = pal.text_faint;
+        if (pic) cover.image = pic.id, cover.image_w = pic.w, cover.image_h = pic.h;
         switch (item.state) {
-        case ShelfState::FromRecompLauncher: state = Fill(text_, "add.state.found"), dot = pal.accent; break;
-        case ShelfState::NotInstalled: state = Fill(text_, "add.state.not_installed"); break;
+        case ShelfState::FromRecompLauncher: cover.state = Fill(text_, "add.state.found"), cover.dot = pal.accent; break;
+        case ShelfState::NotInstalled: cover.state = Fill(text_, "add.state.not_installed"); break;
         case ShelfState::Installed:
-            state = Fill(text_, item.listed && item.listed->facts.installed ? "add.state.installed" : "add.on_home");
-            dot = pal.good;
+            cover.state = Fill(text_, item.listed && item.listed->facts.installed ? "add.state.installed" : "add.on_home");
+            cover.dot = pal.good;
             break;
         }
-        StateChip(ui, state, dot, tx0, ty, tx1 - tx0);
-
-        if (reply.activated && !uninstall_.IsOpen()) Pick(ui, item);
+        if (cards::DrawCover(ui, cover, cx, cy, cw).activated && !uninstall_.IsOpen()) Pick(ui, item);
     }
     const int rows = (n + cols - 1) / cols;
     return static_cast<float>(rows) * (ch + gap) - gap;

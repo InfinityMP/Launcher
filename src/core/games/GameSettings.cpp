@@ -66,10 +66,14 @@ std::pair<std::string, std::string> SplitKey(const std::string &key) {
 }
 
 std::optional<GameSettings> GameSettings::Load(const InstallFacts &facts, std::string *error) {
+    return Load(facts.Manifest(), facts.Places(), facts.game ? facts.game->infinity.text_keys : std::vector<std::string>{}, error);
+}
+
+std::optional<GameSettings> GameSettings::Load(const RecompManifest &options, const Placeholders &places,
+                                               std::vector<std::string> text_keys, std::string *error) {
     GameSettings s;
-    s.manifest_ = &facts.Manifest();
-    if (facts.game) s.text_keys_ = facts.game->infinity.text_keys;
-    const Placeholders places = facts.Places();
+    s.manifest_ = &options;
+    s.text_keys_ = std::move(text_keys);
     for (const ManifestConfig &c : s.manifest_->config) {
         const auto syntax = SyntaxOf(c);
         if (!syntax) continue;
@@ -119,7 +123,7 @@ std::optional<std::string> GameSettings::Value(const std::string &key) const {
     for (const ManifestSetting &s : manifest_->settings) {
         const bool names = s.defaults.contains(key) || std::any_of(s.choices.begin(), s.choices.end(), [&](const ManifestChoice &c) {
                                return c.set.contains(key);
-                           }) || (s.slider && s.slider->key == key);
+                           }) || (s.slider && s.slider->key == key) || (s.device && s.device->key == key);
         if (names) return Value(s, key);
     }
     for (const Config &c : configs_)
@@ -159,6 +163,9 @@ std::vector<SettingView> GameSettings::Views() const {
             v.number = raw ? Number(*raw) : std::nullopt;
             const auto def = s.defaults.find(s.slider->key);
             v.changed = raw && def != s.defaults.end() && !SameValue(*raw, def->second);
+        } else if (s.device) {
+            v.raw = Value(s, s.device->key).value_or("");
+            v.changed = !v.raw.empty();
         } else {
             for (size_t i = 0; i < s.choices.size(); ++i) {
                 const Values &set = s.choices[i].set;
@@ -203,12 +210,25 @@ void GameSettings::Slide(const std::string &setting_id, double value) {
     Write(*s, s->slider->key, FormatNumber(s->slider->format, value));
 }
 
+void GameSettings::PickDevice(const std::string &setting_id, const std::string &device_id) {
+    const ManifestSetting *s = Find(setting_id);
+    Config *c = s && s->device ? ConfigFor(*s) : nullptr;
+    if (!c) return;
+    if (!device_id.empty()) {
+        Write(*s, s->device->key, device_id);
+    } else if (c->ini.Get(IniKey(s->device->key))) { // the default: no key, as the mod writes it
+        c->ini.Remove(IniKey(s->device->key));
+        c->dirty = dirty_ = true;
+    }
+}
+
 void GameSettings::Reset(const std::string &setting_id) {
     const ManifestSetting *s = Find(setting_id);
     Config *c = s ? ConfigFor(*s) : nullptr;
     if (!c) return;
     std::vector<std::string> keys;
     if (s->slider) keys.push_back(s->slider->key);
+    if (s->device) keys.push_back(s->device->key);
     for (const ManifestChoice &ch : s->choices)
         for (const auto &kv : ch.set) keys.push_back(kv.first);
     for (const std::string &k : keys) {

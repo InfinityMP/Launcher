@@ -10,6 +10,7 @@
 #include "app/EmbeddedArt.h"
 #include "app/GameComposition.h"
 #include "app/Appearance.h"
+#include "app/FirstRun.h"
 #include "app/InterfaceSize.h"
 #include "app/Localization.h"
 #include "core/games/GameService.h"
@@ -26,6 +27,7 @@
 #include "ui/nav/PageRegistry.h"
 #include "ui/nav/PageStack.h"
 #include "ui/explorer/Explorer.h"
+#include "ui/media/MediaDevices.h"
 #include "core/online/Endpoints.h"
 #include "core/online/GameCommunity.h"
 #include "core/online/PlayerProfiles.h"
@@ -74,6 +76,7 @@ class Application final : public ui::IAppControl {
     std::unique_ptr<Appearance> appearance_;
     void ApplyTheme();
     std::unique_ptr<InterfaceSize> size_; // made once the window is open (automatic reads the screen)
+    std::unique_ptr<FirstRun> first_run_; // whether the welcome's choices were made once
     const core::i18n::ITextCatalog &Text() const { return localization_->Text(); }
     void LanguageChanged();
     std::shared_ptr<core::identity::IIdentityApi> identity_;
@@ -96,6 +99,10 @@ class Application final : public ui::IAppControl {
     ui::SdlHost host_;
     std::unique_ptr<EmbeddedGameArt> art_; // textures: made once the window is open, gone before it closes
     std::unique_ptr<ui::IRemotePictures> pictures_; // the avatars: the same
+    // the computer's microphones, outputs and cameras, for the online options' tests (the camera's picture: a texture)
+    std::unique_ptr<ui::media::IMediaDevices> media_devices_;
+    std::unique_ptr<ui::media::IMicrophoneTest> microphone_test_;
+    std::unique_ptr<ui::media::ICameraPreview> camera_preview_;
     std::unique_ptr<ui::IDeviceStatus> device_;     // the battery and the network, read every few seconds
     std::unique_ptr<core::online::IOnlineStatus> online_; // the network's games: who plays, on which servers
     std::unique_ptr<core::update::IReleaseSource> releases_; // the launcher's own, on GitHub

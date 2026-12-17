@@ -65,10 +65,48 @@ ManifestSetting ReadSetting(yyjson_val *v) {
         if (const std::string f = Str(slider, "format"); !f.empty()) sl.format = f;
         s.slider = sl;
     }
+    if (yyjson_val *device = Get(v, "device"); yyjson_is_obj(device)) {
+        ManifestDevice d{Str(device, "kind"), Str(device, "key"), Str(device, "volume"), Str(device, "mirror")};
+        if (!d.kind.empty() && !d.key.empty()) s.device = std::move(d);
+    }
     return s;
 }
 
+// config, settings and groups: the options of a manifest, wherever they are written
+void ReadOptions(yyjson_val *root, RecompManifest &m) {
+    size_t i, n;
+    yyjson_val *item;
+    if (yyjson_val *config = Get(root, "config"); yyjson_is_arr(config)) {
+        yyjson_arr_foreach(config, i, n, item) {
+            ManifestConfig c;
+            if (const std::string id = Str(item, "id"); !id.empty()) c.id = id;
+            c.format = Str(item, "format");
+            c.files = Places(Get(item, "file"));
+            c.ensure = Map(item, "ensure");
+            c.always = Map(item, "always");
+            c.created = Map(item, "new");
+            m.config.push_back(std::move(c));
+        }
+    }
+    if (yyjson_val *settings = Get(root, "settings"); yyjson_is_arr(settings)) {
+        yyjson_arr_foreach(settings, i, n, item) m.settings.push_back(ReadSetting(item));
+    }
+    if (yyjson_val *groups = Get(root, "groups"); yyjson_is_arr(groups)) {
+        // "name" and "icon": what Infinity wrote before it kept to the schema (still in players' folders)
+        yyjson_arr_foreach(groups, i, n, item) {
+            const std::string id = Str(item, "id");
+            m.groups.push_back({id.empty() ? Str(item, "name") : id, Str(item, "icon"), Bool(item, "advanced")});
+        }
+    }
+}
+
 } // namespace
+
+RecompManifest ReadManifestOptions(yyjson_val *object) {
+    RecompManifest m;
+    ReadOptions(object, m);
+    return m;
+}
 
 const ManifestInput *RecompManifest::Input(std::string_view id) const {
     for (const ManifestInput &in : inputs)
@@ -110,28 +148,7 @@ std::optional<RecompManifest> ParseRecompManifest(std::string_view text, std::st
         prepare.keeps_copy = Bool(p, "keeps_copy");
         m.prepare = prepare;
     }
-    if (yyjson_val *config = Get(root, "config"); yyjson_is_arr(config)) {
-        yyjson_arr_foreach(config, i, n, item) {
-            ManifestConfig c;
-            if (const std::string id = Str(item, "id"); !id.empty()) c.id = id;
-            c.format = Str(item, "format");
-            c.files = Places(Get(item, "file"));
-            c.ensure = Map(item, "ensure");
-            c.always = Map(item, "always");
-            c.created = Map(item, "new");
-            m.config.push_back(std::move(c));
-        }
-    }
-    if (yyjson_val *settings = Get(root, "settings"); yyjson_is_arr(settings)) {
-        yyjson_arr_foreach(settings, i, n, item) m.settings.push_back(ReadSetting(item));
-    }
-    if (yyjson_val *groups = Get(root, "groups"); yyjson_is_arr(groups)) {
-        // "name" and "icon": what Infinity wrote before it kept to the schema (still in players' folders)
-        yyjson_arr_foreach(groups, i, n, item) {
-            const std::string id = Str(item, "id");
-            m.groups.push_back({id.empty() ? Str(item, "name") : id, Str(item, "icon"), Bool(item, "advanced")});
-        }
-    }
+    ReadOptions(root, m);
     if (yyjson_val *folders = Get(root, "folders"); yyjson_is_obj(folders)) {
         yyjson_val *key, *val;
         yyjson_obj_foreach(folders, i, n, key, val) m.folders[Str(key)] = Places(val);

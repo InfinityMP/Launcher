@@ -193,6 +193,23 @@ bool FolderModStore::SetEnabled(const std::string &folder, bool on, std::string 
     return true;
 }
 
+bool FolderModStore::SetAllEnabled(bool on, std::string *error) {
+    if (!CanSwitch()) {
+        if (error) *error = "unknown";
+        return false;
+    }
+    const std::vector<std::string> installed = Folders();
+    std::vector<std::string> theirs = installed;
+    if (!spec_.ours_id.empty()) std::erase(theirs, spec_.ours_id);
+    if (theirs.empty()) return true;
+    if (!list_->SetMany(theirs, on, installed)) {
+        if (error) *error = "write";
+        return false;
+    }
+    log::Info("mods: every mod {} ({})", on ? "on" : "off", theirs.size());
+    return true;
+}
+
 bool FolderModStore::Remove(const std::string &folder, std::string *error) {
     if (folder == spec_.ours_id && !spec_.ours_id.empty()) {
         if (error) *error = "ours";

@@ -30,4 +30,21 @@ uint32_t GradeHue(const std::string &grade);
 float DrawGrade(kit::Ui &ui, const std::string &grade, float x, float cy, float em = 24); // its width
 std::string Thousands(int value); // 5675 -> "5,675"
 
+// A state in a pill: a dot of its colour and its word, at most max wide (the word cut with "…"); its height is 36.
+void StateChip(kit::Ui &ui, const std::string &text, uint32_t dot, float x, float y, float max);
+
+// A game's portrait card: its box art (an icon on a plain fill without one) over its name and its state, a badge at the
+// art's top right, a progress strip at the art's foot. A stop with its id.
+struct Cover {
+    std::string id, name, state, badge;
+    uint32_t dot = 0;           // the state's dot (0: the faint text colour)
+    ImTextureID image = 0;
+    float image_w = 0, image_h = 0;
+    std::string icon = "play"; // without art
+    float progress = -1;        // 0..1: a strip at the art's foot; below 0: none
+    unsigned flags = 0;         // the stop's (kit::kStopDefault)
+};
+float CoverHeight(float width);
+kit::Reply DrawCover(kit::Ui &ui, const Cover &c, float x, float y, float width);
+
 } // namespace infinity::ui::cards

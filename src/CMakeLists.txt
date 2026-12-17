@@ -109,17 +109,29 @@ add_library(infinity_ui STATIC
     ui/pages/GamePage.cpp
     ui/pages/GameFoldersPage.cpp
     ui/pages/GameSettingsPage.cpp
+    ui/pages/OnlineOptionsPage.cpp
+    ui/pages/SettingRows.cpp
+    ui/media/AudioEndpoints.cpp
+    ui/media/SdlMedia.cpp
     ui/pages/GetModsView.cpp
     ui/pages/HomePage.cpp
     ui/pages/ModsView.cpp
     ui/pages/ProfileGamesView.cpp
     ui/pages/ProfilePage.cpp
     ui/pages/SignInPage.cpp
+    ui/pages/welcome/DiscordStep.cpp
+    ui/pages/welcome/IntroStep.cpp
+    ui/pages/welcome/LanguageStep.cpp
+    ui/pages/welcome/LooksStep.cpp
+    ui/pages/welcome/WelcomeFlow.cpp
+    ui/pages/welcome/WelcomeStep.cpp
+    ui/pages/Toolbar.cpp
     ui/pages/UninstallView.cpp)
 target_include_directories(infinity_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(infinity_ui PUBLIC infinity_core infinity_kit SDL3::SDL3-static)
 if(WIN32)
     target_link_libraries(infinity_ui PRIVATE mpr netapi32) # network shares: WNet, NetShareEnum
+    target_link_libraries(infinity_ui PRIVATE ole32) # the audio endpoints' ids (MMDevice API)
 endif()
 infinity_warnings(infinity_ui)
 

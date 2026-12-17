@@ -7,6 +7,7 @@
 #include "core/platform/Paths.h"
 #include "ui/kit/widgets/kit.h"
 #include "ui/pages/PageText.h"
+#include "ui/pages/Toolbar.h"
 
 namespace infinity::ui {
 
@@ -65,7 +66,7 @@ ModsView::ModsView(IAppControl &app, core::games::IGameService &games, core::mod
     : app_(app), games_(games), mods_(mods), text_(text), get_(source, mods, pictures, app, text) {}
 
 void ModsView::Show(const std::string &game_id) {
-    if (game_id != game_id_) open_.clear(), error_.clear(), game_id_ = game_id;
+    if (game_id != game_id_) open_.clear(), error_.clear(), pane_.reset(), game_id_ = game_id;
     Look();
 }
 
@@ -91,12 +92,34 @@ bool ModsView::Back() {
     return false;
 }
 
-float ModsView::Flow(kit::Ui &ui, float x0, float y0, float x1, std::vector<kit::Hint> &hints) {
+bool ModsView::Theirs() const {
+    return std::any_of(list_.begin(), list_.end(), [](const InstalledMod &m) { return !m.ours; });
+}
+
+float ModsView::Flow(kit::Ui &ui, float x0, float y0, float x1, uint32_t accent, std::vector<kit::Hint> &hints) {
     if (!game_) // a recomp that loads no mods
         return ui.Note(Fill(text_, "mods.none"), x0, y0 + 10, x1, ui.theme.pal.warn) + 30;
     const bool busy = Busy(games_, game_id_);
-    float y = y0 + Installed(ui, x0, y0, x1, busy, hints);
-    if (game_->gamebanana > 0) y += 48 + get_.Flow(ui, x0, y + 48, x1);
+    float y = y0;
+    if (game_->gamebanana <= 0) { // no site to search: the player's mods alone
+        pane_ = Pane::Mine;
+    } else {
+        if (!pane_) pane_ = Theirs() ? Pane::Mine : Pane::Search;
+        const std::vector<toolbar::SubTab> tabs = {{"mods.tab.search", "search", Fill(text_, "mods.tab.search")},
+                                                   {"mods.tab.mine", "package", Fill(text_, "mods.tab.mine")}};
+        int shown = *pane_ == Pane::Search ? 0 : 1;
+        if (!DrawerOpen()) { // Select: the other one
+            hints.push_back({kit::Pad::Select, tabs[static_cast<size_t>(1 - shown)].label});
+            if (!ui.AnyModal() && ui.Pressed(kit::Pad::Select)) {
+                shown = 1 - shown;
+                ui.SetFocus(tabs[static_cast<size_t>(shown)].id);
+            }
+        }
+        y += toolbar::SubTabs(ui, "mods.tabs", tabs, &shown, accent, x0, y);
+        pane_ = shown == 0 ? Pane::Search : Pane::Mine;
+    }
+    if (*pane_ == Pane::Search) y += get_.Flow(ui, x0, y, x1, !busy && !mods_.Job().Busy(), [this] { PickZip(); });
+    else y += Mine(ui, x0, y, x1, busy, hints);
     return y - y0;
 }
 
@@ -105,7 +128,7 @@ void ModsView::Overlays(kit::Ui &ui, std::vector<kit::Hint> &hints) {
     if (!game_) return;
     const bool busy = Busy(games_, game_id_);
     Details(ui, busy);
-    if (game_->gamebanana > 0) get_.Overlays(ui, *game_, busy || mods_.Job().Busy(), hints);
+    if (game_->gamebanana > 0 && pane_ == Pane::Search) get_.Overlays(ui, *game_, busy || mods_.Job().Busy(), hints);
     if (const auto r = ui.PollModal("mods.remove.modal"); r.state == kit::ModalResult::Action && r.index == 0 && !open_.empty() && !busy) {
         std::string error;
         const auto it = std::find_if(list_.begin(), list_.end(), [&](const InstalledMod &mod) { return mod.folder == open_; });
@@ -125,50 +148,53 @@ void ModsView::Overlays(kit::Ui &ui, std::vector<kit::Hint> &hints) {
     Job(ui);
 }
 
-float ModsView::Installed(kit::Ui &ui, float x0, float y0, float x1, bool busy, std::vector<kit::Hint> &hints) {
-    const auto &pal = ui.theme.pal;
-    const bool job = mods_.Job().Busy();
-    const core::mods::IModStore &store = *game_->store;
-    ui.BeginGroup("mods.pane");
-    float y = y0;
-    y += ui.Section(Fill(text_, "mods.installed"), x0, y, x1, 30) + 8;
-    y += ui.Note(Fill(text_, store.CanSwitch() ? "mods.caption" : "mods.caption.all", {{"game", game_name_}}), x0, y + 10, x1) + 30;
-    if (busy) y += ui.Note(Fill(text_, "mods.busy"), x0, y, x1, pal.warn) + 20;
-    if (!error_.empty()) y += ui.Note(error_, x0, y, x1, pal.bad) + 20;
+void ModsView::PickZip() {
+    if (!game_ || Busy(games_, game_id_) || mods_.Job().Busy()) return;
+    app_.PickFile(kPicker, Fill(text_, "mods.install_zip.pick", {{"game", game_name_}}), Joined(game_->installer->Formats(), ";"));
+}
 
-    const std::vector<std::string> formats = game_->installer->Formats();
-    kit::RowSpec zip;
-    zip.id = "mods.install_zip";
-    zip.icon = "plus";
-    zip.label = Fill(text_, "mods.install_zip");
-    zip.kind = kit::RowKind::Chevron;
-    zip.enabled = !busy && !job;
-    std::vector<std::string> upper;
-    for (const std::string &f : formats) {
-        std::string u = f;
-        std::transform(u.begin(), u.end(), u.begin(), [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
-        upper.push_back("." + u);
-    }
-    zip.subtitle = Fill(text_, "mods.install_zip.caption", {{"formats", Joined(upper, ", ")}});
-    kit::Reply r = ui.ActionRow(zip, x0 - 20, y, x1 + 20);
-    if (r.activated && zip.enabled) app_.PickFile(kPicker, Fill(text_, "mods.install_zip.pick", {{"game", game_name_}}), Joined(formats, ";"));
-    y += r.h + 8;
-    kit::RowSpec folder;
-    folder.id = "mods.open_folder";
-    folder.icon = "folder";
-    folder.label = Fill(text_, "mods.open_folder");
-    folder.kind = kit::RowKind::Chevron;
-    folder.subtitle = core::platform::ToUtf8(store.Folder());
-    r = ui.ActionRow(folder, x0 - 20, y, x1 + 20);
-    if (r.activated) {
+// The row on top: at the left a mod's archive from the disk and the mods folder, at the right every mod switched on
+// or off (the recomp keeps a list, and the player has mods of their own).
+float ModsView::Bar(kit::Ui &ui, float x0, float y, float x1, bool busy) {
+    const core::mods::IModStore &store = *game_->store;
+    ui.BeginGroup("mods.bar");
+    const kit::ButtonSpec zip = toolbar::Small("mods.install_zip", "plus", Fill(text_, "mods.install_zip"), !busy && !mods_.Job().Busy());
+    const kit::ButtonSpec folder = toolbar::Small("mods.open_folder", "folder", Fill(text_, "mods.open_folder"));
+    if (ui.Button(zip, x0, y).activated && zip.enabled) PickZip();
+    if (ui.Button(folder, x0 + ui.ButtonWidth(zip) + toolbar::kGap, y).activated) {
         std::error_code ec;
         fs::create_directories(store.Folder(), ec);
         app_.OpenUrl(FileUrl(store.Folder()));
     }
-    y += r.h + 8;
+    if (store.CanSwitch() && Theirs()) { // both stay pressable (the focus stays where it is), each a no-op when done
+        const kit::ButtonSpec on = toolbar::Small("mods.enable_all", "check", Fill(text_, "mods.enable_all"), !busy);
+        const kit::ButtonSpec off = toolbar::Small("mods.disable_all", "close", Fill(text_, "mods.disable_all"), !busy);
+        const float off_x = x1 - ui.ButtonWidth(off), on_x = off_x - toolbar::kGap - ui.ButtonWidth(on);
+        if (ui.Button(on, on_x, y).activated && on.enabled) SwitchAll(true);
+        if (ui.Button(off, off_x, y).activated && off.enabled) SwitchAll(false);
+    }
+    ui.EndGroup();
+    return toolbar::kHeight;
+}
 
-    y += ui.Section(Fill(text_, "mods.list", {{"count", std::to_string(list_.size())}}), x0, y, x1) + 8;
-    if (list_.empty()) y += ui.Note(Fill(text_, "mods.empty"), x0, y + 10, x1) + 20;
+void ModsView::SwitchAll(bool on) {
+    std::string error;
+    if (!game_->store->SetAllEnabled(on, &error)) error_ = Fill(text_, "mods.error.switch", {{"detail", error}});
+    else error_.clear();
+    Look();
+}
+
+float ModsView::Mine(kit::Ui &ui, float x0, float y0, float x1, bool busy, std::vector<kit::Hint> &hints) {
+    const auto &pal = ui.theme.pal;
+    const core::mods::IModStore &store = *game_->store;
+    float y = y0;
+    y += Bar(ui, x0, y, x1, busy) + 18;
+    y += ui.Note(Fill(text_, store.CanSwitch() ? "mods.caption" : "mods.caption.all", {{"game", game_name_}}), x0, y, x1) + 24;
+    if (busy) y += ui.Note(Fill(text_, "mods.busy"), x0, y, x1, pal.warn) + 20;
+    if (!error_.empty()) y += ui.Note(error_, x0, y, x1, pal.bad) + 20;
+
+    ui.BeginGroup("mods.pane");
+    if (!Theirs()) y += ui.Note(Fill(text_, "mods.empty"), x0, y, x1) + 20;
     const InstalledMod *focused = nullptr;
     for (const InstalledMod &mod : list_) {
         kit::RowSpec row;

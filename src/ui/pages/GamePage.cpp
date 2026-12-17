@@ -153,7 +153,7 @@ void GamePage::Frame(kit::Ui &ui) {
     switch (tab_) {
     case Tab::Lobbies: y += view_.Lobbies(ui, community, accent, x0, y, x1); break;
     case Tab::Board: y += view_.Board(ui, community, accent, &scope_, x0, y, x1); break;
-    case Tab::Mods: y += mods_.Flow(ui, x0 + 8, y, x1 - 8, hints); break;
+    case Tab::Mods: y += mods_.Flow(ui, x0 + 8, y, x1 - 8, accent, hints); break;
     case Tab::Servers: {
         const bool playing = play.game_id == g.entry.game_id &&
                              (play.phase == PlaySnapshot::Phase::Running || play.phase == PlaySnapshot::Phase::Preparing);
@@ -277,20 +277,22 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         const char *id, *icon, *label;
         bool enabled, destructive;
     };
-    const Action actions[] = {
+    std::vector<Action> actions = {
         {"game.settings", "settings", "game.settings", g.facts.installed && !playing, false},
         {"game.folders", "folder", "game.folders", !playing && !(setting_up && mine), false},
         {"game.open", "file", "game.open_folder", true, false},
         {"game.remove", "trash", "game.remove", !(setting_up && mine) && !playing, true},
     };
+    if (g.facts.game->infinity.online_options) // the online mod's own options (voice, camera...)
+        actions.insert(actions.begin(), {"game.online", "globe", "online.button", g.facts.installed && !playing, false});
     const float ib = 78, gap = 14;
     float ix = x1 - 24 - ib;
-    const int kActions = static_cast<int>(std::size(actions));
+    const int kActions = static_cast<int>(actions.size());
     const float icons_x0 = x1 - 24 - static_cast<float>(kActions) * ib - static_cast<float>(kActions - 1) * gap;
     std::string named;
     float named_x = 0;
     for (int i = kActions - 1; i >= 0; --i, ix -= ib + gap) {
-        const Action &a = actions[i];
+        const Action &a = actions[static_cast<size_t>(i)];
         const kit::Rect ir{ix, cy - ib / 2, ix + ib, cy + ib / 2};
         const kit::Reply ar = cards::Card(ui, a.id, ir, Mix(pal.surface_alt, pal.text, 0.07f), 0, 18, a.enabled ? 0u : kit::kStopInert);
         const float keep = ui.SetAlpha(ui.Alpha() * (a.enabled ? 1.0f : 0.4f));
@@ -298,7 +300,8 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         ui.SetAlpha(keep);
         if (ar.focused || ar.hovered) named = Fill(text_, a.label), named_x = ix + ib / 2;
         if (!ar.activated || !a.enabled) continue;
-        if (std::string(a.id) == "game.settings") navigator_.Push("gamesettings");
+        if (std::string(a.id) == "game.online") navigator_.Push("onlineoptions");
+        else if (std::string(a.id) == "game.settings") navigator_.Push("gamesettings");
         else if (std::string(a.id) == "game.folders") navigator_.Push("gamefolders");
         else if (std::string(a.id) == "game.open") {
             std::error_code ec;

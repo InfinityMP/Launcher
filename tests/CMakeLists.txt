@@ -12,6 +12,7 @@ add_executable(infinity_tests
     core/SetupProtocolsTest.cpp
     core/SettingsTest.cpp
     core/OnlineStatusTest.cpp
+    core/OnlineOptionsTest.cpp
     core/PlayerProfilesTest.cpp
     core/UpdateTest.cpp
     core/PlayPreparationTest.cpp
@@ -22,6 +23,7 @@ add_executable(infinity_tests
     core/I18nTest.cpp
     ui/ExplorerTest.cpp
     ui/IconsTest.cpp
+    ui/WelcomeFlowTest.cpp
     core/RecompUpdateTest.cpp
     core/RecompLauncherAdoptTest.cpp
     core/UninstallTest.cpp

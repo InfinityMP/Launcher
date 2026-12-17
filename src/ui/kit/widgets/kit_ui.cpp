@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <limits>
 
 #include "kit_icons.h"
 
@@ -723,6 +724,16 @@ void Ui::FadeEdges(int from, float top, float bottom, float fade, bool at_top, b
         if (at_bottom && t > 1 - edge) k = std::min(k, ((1 - clear) - t) / (edge - clear));
         if (k < 1) VtxAlpha(dl_->VtxBuffer[i], k);
     }
+}
+
+float Ui::Follow(const std::string &key, float target, float glide_time) {
+    const auto [it, made] = follows_.try_emplace(key);
+    Spring &s = it->second;
+    s.target = target;
+    if (made) s.pos = target;
+    ::kit::Glide(s, dt_, std::numeric_limits<float>::max(), glide_time);
+    if (s.pos != s.target) animating_ = true;
+    return s.pos;
 }
 
 float Ui::TweenTo(const std::string &key, float to, float duration_ms) {

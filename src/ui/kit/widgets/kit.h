@@ -170,6 +170,7 @@ struct TileSpec {
     ImTextureID image = 0; // a picture instead of the generated art, cropped to fill
     float image_w = 0, image_h = 0;
     Art icon_art = {};     // on the generated art, in the icon's place
+    float scale = 0;       // above 0: drawn this much larger from its top-left corner (the caller animates it), not popped
 };
 
 struct DockSpec {
@@ -237,6 +238,7 @@ struct ModalPara {
 struct ModalChoice {
     std::string label, caption;
     bool selected = false;
+    Art art = {}; // a face or a picture at its left
 };
 // A modal card: a title, a body (its text, then paragraphs in their own tone), a list of options and / or buttons,
 // and the Bottom button (Cancel / Close). Back and a tap beside the card answer as the Bottom button.
@@ -299,6 +301,9 @@ class Ui {
     float Scale() const { return stage_.scale; } // pixels per unit
     uint64_t Now() const { return now_; }
     float Dt() const { return dt_; }
+    // A value at or above 0 that glides to target (a critically damped spring, glide_time its time constant in seconds),
+    // keeping frames coming while it moves; a key seen the first time starts at its target.
+    float Follow(const std::string &key, float target, float glide_time = 0.07f);
     Hands hands() const { return hands_; }
     bool PadPresent() const { return pad_present_; }
     // The controller the glyphs are drawn for (kit_pads.h), and which of its face buttons accepts: the host sets them
@@ -640,6 +645,7 @@ class Ui {
 
     // what lives between frames
     std::map<std::string, Spring> scroll_;
+    std::map<std::string, Spring> follows_;
     std::map<std::string, TweenSlot> tweens_;
     std::vector<Modal> modals_;
     std::vector<std::pair<std::string, ModalResult>> modal_results_;

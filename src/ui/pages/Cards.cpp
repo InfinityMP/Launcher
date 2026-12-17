@@ -89,4 +89,49 @@ std::string Thousands(int value) {
     return value < 0 ? "-" + out : out;
 }
 
+void StateChip(kit::Ui &ui, const std::string &text, uint32_t dot, float x, float y, float max) {
+    const auto &pal = ui.theme.pal;
+    const float em = 20, h = 36, inner = h * 0.375f + 18;
+    const float w = std::min(max, ui.TextWidth(kit::Weight::SemiBold, em, text) + inner + h * 0.375f);
+    ui.RectFill(x, y, x + w, y + h, Mix(pal.surface_alt, pal.text, 0.06f), h / 2);
+    ui.Disc(x + h * 0.375f + 5, y + h / 2, 5, dot);
+    ui.TextFit(kit::Weight::SemiBold, em, x + inner, y + (h - em * kit::kLine) / 2, pal.text_muted, text, w - inner - h * 0.3f);
+}
+
+namespace {
+constexpr float kCoverName = 26, kCoverChip = 36, kCoverRadius = 20;
+float ArtHeight(float width) { return width * 1.5f; }
+} // namespace
+
+float CoverHeight(float width) { return ArtHeight(width) + 16 + kCoverName * kit::kLine + 10 + kCoverChip + 18; }
+
+kit::Reply DrawCover(kit::Ui &ui, const Cover &c, float x, float y, float width) {
+    const auto &pal = ui.theme.pal;
+    const float ih = ArtHeight(width), h = CoverHeight(width);
+    const kit::Reply reply = Card(ui, c.id, kit::Rect{x, y, x + width, y + h}, pal.surface, WithAlpha(pal.rule, 1), kCoverRadius, c.flags);
+    if (c.image && c.image_w > 0 && c.image_h > 0) {
+        ui.Image(c.image, c.image_w, c.image_h, x, y, x + width, y + ih, kCoverRadius, 1, ImDrawFlags_RoundCornersTop);
+    } else {
+        ui.RectFill(x, y, x + width, y + ih, Mix(pal.surface_alt, pal.text, 0.05f), kCoverRadius, 1, ImDrawFlags_RoundCornersTop);
+        ui.Icon(c.icon, x + (width - 56) / 2, y + (ih - 56) / 2, 56, pal.text_faint, 2.0f);
+    }
+    if (!c.badge.empty()) {
+        const float bw = ui.TextWidth(kit::Weight::Bold, 20, c.badge) + 32, bx1 = x + width - 14, by = y + 14;
+        ui.RectFill(bx1 - bw, by, bx1, by + 40, 0xF2FFFFFF, 20);
+        ui.Text(kit::Weight::Bold, 20, bx1 - bw + 16, by + (40 - 20 * kit::kLine) / 2, 0xFF2B2B2B, c.badge);
+    }
+    if (c.progress >= 0) {
+        const float sx0 = x + 16, sx1 = x + width - 16, sy = y + ih - 22;
+        ui.RectFill(sx0, sy, sx1, sy + 8, 0x66000000, 4);
+        const float fill = (sx1 - sx0) * std::clamp(c.progress, 0.0f, 1.0f);
+        if (fill >= 8) ui.RectFill(sx0, sy, sx0 + fill, sy + 8, 0xFFFFFFFF, 4);
+    }
+    const float tx0 = x + 16, tx1 = x + width - 16;
+    float ty = y + ih + 16;
+    ui.TextFit(kit::Weight::SemiBold, kCoverName, tx0, ty, pal.text, c.name, tx1 - tx0);
+    ty += kCoverName * kit::kLine + 10;
+    if (!c.state.empty()) StateChip(ui, c.state, c.dot ? c.dot : pal.text_faint, tx0, ty, tx1 - tx0);
+    return reply;
+}
+
 } // namespace infinity::ui::cards

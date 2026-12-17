@@ -200,6 +200,10 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
         }
         p.mod = std::move(m);
     }
+    if (yyjson_val *options = Get(root, "online_options"); yyjson_is_obj(options)) {
+        RecompManifest m = ReadManifestOptions(options);
+        if (!m.settings.empty() && !m.config.empty()) p.online_options = std::move(m);
+    }
     if (yyjson_val *mods = Get(root, "mods"); yyjson_is_obj(mods)) p.mods = ReadModLoading(mods);
     if (yyjson_val *layouts = Get(root, "layouts"); yyjson_is_arr(layouts)) {
         size_t li, ln;

@@ -21,7 +21,7 @@ struct SettingView {
     const ManifestSetting *setting = nullptr;
     int choice = -1;              // choices: the one in the file; -1 none matches
     std::optional<double> number; // slider: the value in the file (or its default)
-    std::string raw;              // slider: the text in the file
+    std::string raw;              // slider, device: the text in the file ("" for a device: the system's default)
     bool enabled = true;          // its "when" holds
     bool changed = false;         // differs from what the recomp would use on its own (its defaults)
 };
@@ -30,13 +30,21 @@ class GameSettings {
   public:
     // nullopt with error set when the settings file cannot be read.
     static std::optional<GameSettings> Load(const InstallFacts &facts, std::string *error);
+    // Options other than the recomp's (the online mod's: InfinityProfile::online_options), in the files they name through
+    // these placeholders. The manifest must outlive the settings.
+    static std::optional<GameSettings> Load(const RecompManifest &options, const Placeholders &places,
+                                            std::vector<std::string> text_keys, std::string *error);
 
     std::vector<SettingView> Views() const;
+    // A key's value in the files, else a setting's default for it (what the game would use); nullopt when neither has it.
+    std::optional<std::string> KeyValue(const std::string &key) const { return Value(key); }
     // The categories of the settings shown, in order: the ones without a group first (name ""), then those the manifest
     // lists in its "groups" (with their icon), then any other group as the settings first name it.
     std::vector<ManifestGroup> Groups() const;
     void Choose(const std::string &setting_id, int choice);
     void Slide(const std::string &setting_id, double value);
+    // A device setting's device, by its id ("": the system's default, the key removed).
+    void PickDevice(const std::string &setting_id, const std::string &device_id);
     // Back to the recomp's own values (the setting's defaults; keys without one are removed from the file).
     void Reset(const std::string &setting_id);
     bool Dirty() const { return dirty_; }

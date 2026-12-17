@@ -1,6 +1,7 @@
 #include "ui/pages/HomePage.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <ctime>
 #include <format>
 #include <string>
@@ -8,11 +9,14 @@
 
 #include "core/online/Links.h"
 #include "ui/kit/widgets/kit.h"
+#include "ui/pages/Cards.h"
 #include "ui/pages/PageText.h"
 
 namespace infinity::ui {
 
 namespace {
+
+constexpr float kGrow = 1.3f; // the focused game's tile, against the others
 
 std::string Str(std::string_view s) { return std::string(s); }
 
@@ -32,10 +36,12 @@ std::string ClockText() {
 
 HomePage::HomePage(INavigator &navigator, IAppControl &app, core::identity::ISignIn &signin, core::games::IGameService &games,
                    IGameArt &art, ShellServices shell, GameSelection &selection, core::identity::IFriends &friends,
-                   const core::i18n::ITextCatalog &text)
+                   core::settings::ISettings &settings, const core::i18n::ITextCatalog &text)
     : navigator_(navigator), app_(app), signin_(signin), games_(games), art_(art), shell_(shell), selection_(selection), friends_(friends, shell.pictures, text),
-      account_(signin, text), text_(text) {
+      account_(signin, text), settings_(settings), desktop_(settings.Get(kLayoutKey) == "desktop"), text_(text) {
     friends_.open_profile = [this](const std::string &player) { OpenProfile(player); };
+    // INFINITY_HOME_LAYOUT (desktop, bigscreen), when set, wins without being kept (screenshots)
+    if (const char *forced = std::getenv("INFINITY_HOME_LAYOUT")) desktop_ = std::string_view(forced) == "desktop";
 }
 
 void HomePage::Frame(kit::Ui &ui) {
@@ -61,8 +67,9 @@ void HomePage::Frame(kit::Ui &ui) {
         navigator_.Push("privacy");
     }
     TopBar(ui);
-    Library(ui, ui.theme.m.top_bar + 60);
-    Dock(ui, ui.H() - ui.theme.m.hint_bar - ui.DockHeight() - 24); // the focused button's label clear of the hint bar
+    const float dock = ui.H() - ui.theme.m.hint_bar - ui.DockHeight() - 24; // the focused button's label clear of the hint bar
+    Library(ui, ui.theme.m.top_bar + 60, dock - 24);
+    Dock(ui, dock);
     // Friends: a sidebar over the page, opened from its hint (Y), never open by itself
     if (show_friends_) {
         show_friends_ = friends_.Frame(ui);
@@ -89,7 +96,7 @@ void HomePage::TopBar(kit::Ui &ui) {
     for (char &c : name)
         if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
     ui.Text(kit::Weight::ExtraBold, type.display, x, cy - type.display * kit::kLine / 2, pal.text, name);
-    const float links = Links(ui, ui.W() - m, cy) - 36;
+    const float links = Mode(ui, ui.W() - m, cy) - 36;
     const std::string clock = ClockText();
     const float w = ui.TextWidth(kit::Weight::SemiBold, type.heading, clock);
     ui.Text(kit::Weight::SemiBold, type.heading, links - w, cy - type.heading * kit::kLine / 2, pal.text, clock);
@@ -105,34 +112,25 @@ void HomePage::TopBar(kit::Ui &ui) {
     Account(ui, left - 8, cy);
 }
 
-// Where the community is, in the top right corner: Discord and GitHub, each in its own colour while in focus.
-float HomePage::Links(kit::Ui &ui, float x1, float cy) {
+// The layout of the games, in the top right corner: big screen (a row of tiles) or desktop (a grid of box art). The
+// button shows the one it switches to; the choice is kept.
+float HomePage::Mode(kit::Ui &ui, float x1, float cy) {
     const auto &pal = ui.theme.pal;
-    struct Link {
-        const char *id, *icon, *tip;
-        std::string_view url;
-        uint32_t brand;
-    };
-    const Link links[] = {{"home.github", "brand.github", "launcher.settings.about.github", core::online::kGitHub, 0xFF24292F},
-                          {"home.discord", "brand.discord", "launcher.settings.about.discord", core::online::kDiscordInvite, 0xFF5865F2}};
-    const float d = 66;
-    float x = x1;
-    for (const Link &l : links) {
-        x -= d;
-        const kit::Rect r{x, cy - d / 2, x + d, cy + d / 2};
-        const kit::Reply reply = ui.Stop(l.id, r);
-        const bool lit = reply.focused || reply.hovered;
-        if (reply.focused) ui.FocusRing(r.x0 - 7, r.y0 - 7, r.x1 + 7, r.y1 + 7, d / 2 + 7, 0, ui.theme.m.ring);
-        const uint32_t fill = lit ? l.brand : pal.surface_alt;
-        ui.Disc(x + d / 2, cy, d / 2, fill);
-        ui.IconFill(l.icon, x + (d - 34) / 2, cy - 17, 34, lit ? 0xFFFFFFFF : pal.text, fill);
-        if (lit) ui.ShowTip(Fill(text_, l.tip), r);
-        if (reply.activated) app_.OpenUrl(std::string(l.url));
-        x -= 14;
+    const float d = 66, x = x1 - d;
+    const kit::Rect r{x, cy - d / 2, x1, cy + d / 2};
+    const kit::Reply reply = ui.Stop("home.mode", r);
+    const bool lit = reply.focused || reply.hovered;
+    if (reply.focused) ui.FocusRing(r.x0 - 7, r.y0 - 7, r.x1 + 7, r.y1 + 7, d / 2 + 7, 0, ui.theme.m.ring);
+    const uint32_t fill = lit ? pal.accent : pal.surface_alt;
+    ui.Disc(x + d / 2, cy, d / 2, fill);
+    ui.Icon(desktop_ ? "gamepad" : "monitor", x + (d - 36) / 2, cy - 18, 36, lit ? cards::OnColour(fill) : pal.text, 2.2f);
+    if (lit) ui.ShowTip(Fill(text_, desktop_ ? "home.mode.bigscreen" : "home.mode.desktop"), r);
+    if (reply.activated) {
+        desktop_ = !desktop_;
+        settings_.Set(kLayoutKey, desktop_ ? "desktop" : "");
     }
-    return x + 14;
+    return x;
 }
-
 float HomePage::Device(kit::Ui &ui, float x1, float cy) {
     using core::system::BatteryStatus;
     using core::system::NetworkStatus;
@@ -254,12 +252,9 @@ void HomePage::OpenProfile(const std::string &player) {
     navigator_.Push("profile");
 }
 
-void HomePage::Library(kit::Ui &ui, float top) {
-    const auto &pal = ui.theme.pal;
-    const float m = ui.theme.m.margin;
-    ui.Text(kit::Weight::Regular, 36, m + 4, top - 70, pal.accent, Str(text_.Get("home.your_games")));
-
-    // a setup that finished changes what the tiles say
+// Each game on Home as either layout shows it, then "Add a game" while a game is left to add.
+std::vector<HomePage::Shelved> HomePage::Shelf() {
+    // a setup that finished changes what the games say
     const auto setup = games_.Setup();
     if (setup.revision != seen_setup_ && setup.phase != core::games::SetupSnapshot::Phase::Running) {
         seen_setup_ = setup.revision;
@@ -268,51 +263,130 @@ void HomePage::Library(kit::Ui &ui, float top) {
     const auto playing = games_.Playing();
     const bool busy_play = playing.phase == core::games::PlaySnapshot::Phase::Running ||
                            playing.phase == core::games::PlaySnapshot::Phase::Preparing;
-
     const core::online::OnlineSnapshot online = shell_.online.Snapshot();
-    ui.BeginGroup("home.library");
-    float x = m;
-    const float step = ui.theme.m.tile + ui.theme.m.tile_gap;
+
+    std::vector<Shelved> out;
     for (const core::games::LibraryGame &g : games_.Games()) {
-        const std::string &id = g.entry.game_id;
-        kit::TileSpec tile;
-        tile.id = "home.game." + id;
-        tile.title = g.facts.game->Name();
-        tile.seed = g.facts.game->infinity.tile_seed;
-        tile.icon = "play";
-        // the art carries the game's logo: no title written over it
-        if (const Picture pic = art_.Get(id, ArtKind::Square)) tile.image = pic.id, tile.image_w = pic.w, tile.image_h = pic.h, tile.title.clear();
-        const bool setting_up = setup.phase == core::games::SetupSnapshot::Phase::Running && games_.SetupGame() == id;
-        if (setting_up) {
-            tile.subtitle = Str(text_.Get("home.tile.setting_up"));
-            tile.progress = static_cast<float>(setup.overall);
-        } else if (busy_play && playing.game_id == id) {
-            tile.subtitle = Str(text_.Get("home.tile.playing"));
+        Shelved s;
+        s.stop = "home.game." + g.entry.game_id;
+        s.game_id = g.entry.game_id;
+        s.name = g.facts.game->Name();
+        s.seed = g.facts.game->infinity.tile_seed;
+        s.square = art_.Get(g.entry.game_id, ArtKind::Square);
+        s.cover = art_.Get(g.entry.game_id, ArtKind::Cover);
+        if (setup.phase == core::games::SetupSnapshot::Phase::Running && games_.SetupGame() == g.entry.game_id) {
+            s.state = Str(text_.Get("home.tile.setting_up"));
+            s.progress = static_cast<float>(setup.overall);
+        } else if (busy_play && playing.game_id == g.entry.game_id) {
+            s.state = Str(text_.Get("home.tile.playing"));
         } else {
-            tile.subtitle = Str(text_.Get(g.ReadyToPlay() ? "home.tile.ready" : "home.tile.needs_setup"));
-            tile.alert = !g.ReadyToPlay();
+            s.state = Str(text_.Get(g.ReadyToPlay() ? "home.tile.ready" : "home.tile.needs_setup"));
+            s.ready = g.ReadyToPlay();
+            s.alert = !s.ready;
         }
-        if (g.entry.origin == core::games::LibraryEntry::Origin::RecompLauncher) tile.footer = Str(text_.Get("home.tile.from_rl"));
+        if (g.entry.origin == core::games::LibraryEntry::Origin::RecompLauncher) s.footer = Str(text_.Get("home.tile.from_rl"));
         // how many play it now, on every server (the network's status)
         if (const auto it = online.games.find(g.facts.game->infinity.server_game); online.known && it != online.games.end())
-            tile.badge = Fill(text_, "home.tile.online", {{"count", std::to_string(it->second.players)}});
-        tile.is_default = x == m;
-        if (ui.Tile(tile, x, top).activated) {
-            selection_.game_id = id;
-            navigator_.Push("game");
-        }
-        x += step;
+            s.badge = Fill(text_, "home.tile.online", {{"count", std::to_string(it->second.players)}});
+        out.push_back(std::move(s));
     }
-    kit::TileSpec add;
-    add.id = "home.add_game";
-    add.title = Str(text_.Get("home.add_game"));
-    add.subtitle = Str(text_.Get("home.add_game.subtitle"));
-    add.icon = "plus";
-    add.seed = "#2";
-    add.is_default = games_.Games().empty();
-    // every game is on Home already: nothing left to add
-    if (games_.Games().size() < games_.Catalog().All().size() && ui.Tile(add, x, top).activated) navigator_.Push("addgame");
+    if (games_.Games().size() < games_.Catalog().All().size()) { // every game is on Home already: nothing to add
+        Shelved add;
+        add.stop = "home.add_game";
+        add.name = Str(text_.Get("home.add_game"));
+        add.state = Str(text_.Get("home.add_game.subtitle"));
+        add.seed = "#2";
+        out.push_back(std::move(add));
+    }
+    return out;
+}
+
+void HomePage::Open(const Shelved &s) {
+    if (s.game_id.empty()) {
+        navigator_.Push("addgame");
+        return;
+    }
+    selection_.game_id = s.game_id;
+    navigator_.Push("game");
+}
+
+void HomePage::Library(kit::Ui &ui, float top, float bottom) {
+    const float m = ui.theme.m.margin;
+    ui.Text(kit::Weight::Regular, 36, m + 4, top - 70, ui.theme.pal.accent, Str(text_.Get("home.your_games")));
+    const std::vector<Shelved> shelf = Shelf();
+    ui.BeginGroup("home.library");
+    if (desktop_) Grid(ui, shelf, top, bottom);
+    else Row(ui, shelf, top);
     ui.EndGroup();
+}
+
+// Big screen: one row of tiles. The focused tile grows from its left edge and the others make room; the row slides so
+// the focus keeps the second place (where the second tile stands when the row starts), but never past either end: at
+// the start the focus walks to the first tile, at the end to the last.
+void HomePage::Row(kit::Ui &ui, const std::vector<Shelved> &shelf, float top) {
+    const float m = ui.theme.m.margin;
+    int focus = -1;
+    for (size_t i = 0; i < shelf.size(); ++i)
+        if (ui.Focused(shelf[i].stop)) focus = static_cast<int>(i);
+    if (focus >= 0) row_focus_ = focus;
+    const float tile = ui.theme.m.tile, gap = ui.theme.m.tile_gap, count = static_cast<float>(shelf.size());
+    const float row = count * tile + std::max(0.0f, count - 1) * gap + (kGrow - 1) * tile; // with one tile grown
+    const float end = std::max(0.0f, row - (ui.W() - 2 * m));
+    float x = m - ui.Follow("home.row", std::clamp(static_cast<float>(row_focus_ - 1) * (tile + gap), 0.0f, end));
+    for (size_t i = 0; i < shelf.size(); ++i) {
+        const Shelved &s = shelf[i];
+        kit::TileSpec spec;
+        spec.id = s.stop;
+        spec.title = s.name;
+        spec.subtitle = s.state;
+        spec.seed = s.seed;
+        spec.icon = s.game_id.empty() ? "plus" : "play";
+        // the art carries the game's logo: no title written over it
+        if (s.square) spec.image = s.square.id, spec.image_w = s.square.w, spec.image_h = s.square.h, spec.title.clear();
+        spec.progress = s.progress;
+        spec.alert = s.alert;
+        spec.footer = s.footer;
+        spec.badge = s.badge;
+        spec.is_default = i == 0;
+        spec.width = spec.height = tile;
+        spec.scale = 1 + (kGrow - 1) * ui.Follow(s.stop + "#grow", static_cast<int>(i) == focus ? 1000.0f : 0.0f, 0.06f) / 1000;
+        if (ui.Tile(spec, x, top).activated) Open(s);
+        x += tile * spec.scale + gap;
+    }
+}
+
+// Desktop: the games' box art in a grid, as tall as the room above the dock lets one row of cards be.
+void HomePage::Grid(kit::Ui &ui, const std::vector<Shelved> &shelf, float top, float bottom) {
+    const auto &pal = ui.theme.pal;
+    const float m = ui.theme.m.margin, gap = 32, x0 = m, x1 = ui.W() - m;
+    const float extra = cards::CoverHeight(0); // a card's height besides its art
+    const float fit = (bottom - top - 16 - extra) / 1.5f;
+    const float want = std::clamp(fit, 180.0f, 280.0f);
+    const int cols = std::max(1, static_cast<int>((x1 - x0 + gap) / (want + gap)));
+    const float cw = std::min(want, (x1 - x0 - gap * static_cast<float>(cols - 1)) / static_cast<float>(cols));
+    const float ch = cards::CoverHeight(cw);
+    kit::ScrollSpec spec;
+    spec.fade = 40;
+    const float off = ui.BeginScroll("home.grid", kit::Rect{x0 - 30, top - 20, x1 + 30, bottom}, spec);
+    for (size_t i = 0; i < shelf.size(); ++i) {
+        const Shelved &s = shelf[i];
+        cards::Cover cover;
+        cover.id = s.stop;
+        cover.name = s.name;
+        cover.state = s.state;
+        cover.dot = s.game_id.empty() ? 0 : s.ready ? pal.good : s.alert ? pal.warn : pal.accent;
+        cover.badge = s.badge;
+        cover.progress = s.progress;
+        cover.icon = s.game_id.empty() ? "plus" : "play";
+        const Picture &pic = s.cover ? s.cover : s.square;
+        if (pic) cover.image = pic.id, cover.image_w = pic.w, cover.image_h = pic.h;
+        cover.flags = i == 0 ? kit::kStopDefault : 0u;
+        const int col = static_cast<int>(i) % cols, line = static_cast<int>(i) / cols;
+        const float cx = x0 + static_cast<float>(col) * (cw + gap), cy = top - off + static_cast<float>(line) * (ch + gap);
+        if (cards::DrawCover(ui, cover, cx, cy, cw).activated) Open(s);
+    }
+    const int lines = (static_cast<int>(shelf.size()) + cols - 1) / cols;
+    ui.EndScroll(20 + static_cast<float>(lines) * (ch + gap) - gap + 16); // the focus ring's room above and below
 }
 void HomePage::Dock(kit::Ui &ui, float y) {
     std::vector<kit::DockSpec> buttons(3);

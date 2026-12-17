@@ -59,6 +59,8 @@ class IModStore {
     virtual bool CanSwitch() const = 0;
     // false with error: "ours", "unknown", "write".
     virtual bool SetEnabled(const std::string &folder, bool on, std::string *error) = 0;
+    // Every mod but ours on or off, in one change of the list. false with error: "unknown" (no list), "write".
+    virtual bool SetAllEnabled(bool on, std::string *error) = 0;
     // Its folder deleted and its name taken off the list. false with error: "ours", "unknown", "delete".
     virtual bool Remove(const std::string &folder, std::string *error) = 0;
 };
@@ -73,6 +75,7 @@ class FolderModStore final : public IModStore {
     std::vector<InstalledMod> List() const override;
     bool CanSwitch() const override { return list_ != nullptr; }
     bool SetEnabled(const std::string &folder, bool on, std::string *error) override;
+    bool SetAllEnabled(bool on, std::string *error) override;
     bool Remove(const std::string &folder, std::string *error) override;
 
   private:

@@ -18,9 +18,12 @@ class IModList {
     virtual ~IModList() = default;
     // The folders it loads, in its order; nullopt: every folder loads (no list yet, or one that means all).
     virtual std::optional<std::vector<std::string>> Enabled() const = 0;
-    // One mod on or off. installed: every mod's folder, in the order the recomp loads them without a list: what a list
-    // made where every folder loaded names. false on a disk error.
-    virtual bool Set(const std::string &folder, bool on, const std::vector<std::string> &installed) const = 0;
+    // Mods on or off, in one write. installed: every mod's folder, in the order the recomp loads them without a list:
+    // what a list made where every folder loaded names. A mod switched on that was already on keeps its place; one
+    // that was off goes last (the last one wins a file two mods change). false on a disk error.
+    virtual bool SetMany(const std::vector<std::string> &folders, bool on, const std::vector<std::string> &installed) const = 0;
+    // One mod on or off.
+    bool Set(const std::string &folder, bool on, const std::vector<std::string> &installed) const { return SetMany({folder}, on, installed); }
     // A removed mod taken off the list. false on a disk error.
     virtual bool Forget(const std::string &folder) const = 0;
 };

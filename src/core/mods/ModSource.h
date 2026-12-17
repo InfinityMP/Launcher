@@ -70,6 +70,8 @@ class IModSource {
     // A mod's page: asked for once, kept for the next times.
     virtual void Open(int game, int mod) = 0;
     virtual ModDetail Detail(int mod) const = 0;
+    // The site's own page of a game's mods, for the browser.
+    virtual std::string GamePage(int game) const = 0;
 };
 
 } // namespace infinity::core::mods

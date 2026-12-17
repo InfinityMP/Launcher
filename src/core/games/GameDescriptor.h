@@ -162,6 +162,9 @@ struct InfinityProfile {
     std::vector<std::string> proof;          // files every install of it has, relative to {install}
     std::string version_file;                // relative to {install}: holds the recomp's version ("" unknown)
     std::optional<ModSpec> mod;
+    // The online mod's own options ("online_options": its settings file, categories and settings, written as a
+    // recomplauncher.json writes them; a device setting is Infinity's). Null: none to show.
+    std::optional<RecompManifest> online_options;
     std::optional<ModLoading> mods;          // the player's own mods (null: the recomp loads none)
     std::vector<SettingDefault> setting_defaults;
     std::vector<InstallLayout> layouts;      // besides the manifest's own (proof, prepare.done, version_file)

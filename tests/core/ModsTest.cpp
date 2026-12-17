@@ -466,6 +466,8 @@ TEST_CASE("GameBanana's lists and pages are read") {
         q.search = "rainbow road & co";
         CHECK(GameBananaListUrl(q, 20) == "https://gamebanana.com/apiv11/Util/Search/Results?_sModelName=Mod&_sSearchString=rainbow%20road%20%26%20co&_idGameRow=22152&_nPage=2&_nPerpage=20");
         CHECK(GameBananaProfileUrl(7) == "https://gamebanana.com/apiv11/Mod/7/ProfilePage");
+        CHECK(GameBananaGameUrl(22152) == "https://gamebanana.com/games/22152");
+        CHECK(IsGameBananaUrl(GameBananaGameUrl(22152)));
         CHECK(IsGameBananaUrl("https://gamebanana.com/dl/1"));
         CHECK(IsGameBananaUrl("https://files.gamebanana.com/mods/x.zip"));
         CHECK_FALSE(IsGameBananaUrl("http://gamebanana.com/dl/1"));
@@ -669,6 +671,73 @@ TEST_CASE("ge.toml: the mods value of a TOML file; naming none loads every mod, 
     REQUIRE(list->Forget("extra"));
     CHECK(list->Enabled() == std::vector<std::string>{"spyagentmp"});
     CHECK_FALSE(MakeModList(spec, {}));
+}
+
+TEST_CASE("Every mod but ours switched on or off at once, in one change of each recomp's list") {
+    const fs::path dir = Fresh("store-all");
+    Write(dir / "mods" / "testmp" / "mod.json", "{}");
+    Write(dir / "mods" / "Alpha" / "romfs" / "a.bin", "a");
+    Write(dir / "mods" / "beta" / "plugin" / "b.dll", "b");
+    std::string error;
+    const auto states = [](const FolderModStore &store) {
+        std::string out;
+        for (const InstalledMod &m : store.List()) out += m.folder + (m.enabled ? "+ " : "- ");
+        return out;
+    };
+
+    SUBCASE("a value (mods = a, b): the ones on keep their place, the others go last; ours stays") {
+        Write(dir / "game.ini", "[launcher]\nmods = beta, testmp\n");
+        FolderModStore store(Spec(dir));
+        REQUIRE(store.SetAllEnabled(true, &error));
+        CHECK(Read(dir / "game.ini") == "[launcher]\nmods = beta,testmp,Alpha\n");
+        CHECK(states(store) == "testmp+ Alpha+ beta+ ");
+        REQUIRE(store.SetAllEnabled(false, &error));
+        CHECK(Read(dir / "game.ini") == "[launcher]\nmods = testmp\n");
+        CHECK(states(store) == "testmp+ Alpha- beta- ");
+    }
+    SUBCASE("a TOML value that loads every mod when it names none") {
+        ModStoreSpec spec = Spec(dir);
+        spec.list_file = dir / "ge.toml";
+        spec.list.section.clear();
+        spec.list.toml = true;
+        spec.list.empty_loads_all = true;
+        spec.list.none = "none";
+        Write(spec.list_file, "fullscreen = false\n");
+        FolderModStore store(spec);
+        REQUIRE(store.SetAllEnabled(true, &error)); // every one loads already: nothing written
+        CHECK(Read(spec.list_file) == "fullscreen = false\n");
+        REQUIRE(store.SetAllEnabled(false, &error));
+        CHECK(Read(spec.list_file) == "fullscreen = false\nmods = \"testmp\"\n");
+        CHECK(states(store) == "testmp+ Alpha- beta- ");
+    }
+    SUBCASE("load_order.txt: made from every folder where there was none, '-' for each one off") {
+        ModStoreSpec spec = Spec(dir);
+        spec.list.style = games::ModListStyle::Lines;
+        spec.list_file = dir / "mods" / "load_order.txt";
+        FolderModStore store(spec);
+        REQUIRE(store.SetAllEnabled(false, &error));
+        CHECK(Read(spec.list_file) == "-Alpha\n-beta\ntestmp\n");
+        REQUIRE(store.SetAllEnabled(true, &error));
+        CHECK(Read(spec.list_file) == "Alpha\nbeta\ntestmp\n");
+    }
+    SUBCASE("mods.ini: a line per mod, its comments kept, ours never written") {
+        ModStoreSpec spec = Spec(dir);
+        spec.list.style = games::ModListStyle::PerMod;
+        spec.list_file = dir / "mods" / "mods.ini";
+        Write(spec.list_file, "beta=0\n# mine\n");
+        FolderModStore store(spec);
+        REQUIRE(store.SetAllEnabled(true, &error));
+        CHECK(Read(spec.list_file) == "beta=1\n# mine\nAlpha=1\n");
+        REQUIRE(store.SetAllEnabled(false, &error));
+        CHECK(Read(spec.list_file) == "beta=0\n# mine\nAlpha=0\n");
+    }
+    SUBCASE("a recomp without a list: nothing to switch") {
+        ModStoreSpec spec = Spec(dir);
+        spec.list_file.clear();
+        FolderModStore store(spec);
+        CHECK_FALSE(store.SetAllEnabled(false, &error));
+        CHECK(error == "unknown");
+    }
 }
 
 TEST_CASE("The new games' mods: their folder and their list, for an install and with the player's own folder") {
