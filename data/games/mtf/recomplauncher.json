@@ -465,7 +465,7 @@
     "label": "Extracting, lifting, translating shaders, and compiling the game",
     "done": [
       "{install}/mtf-game.dll",
-      "{install}/shaders.bin"
+      "{install}/mtf-install.json"
     ],
     "keeps_copy": true
   }

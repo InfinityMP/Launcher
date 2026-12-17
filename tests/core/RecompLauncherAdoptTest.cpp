@@ -90,3 +90,17 @@ TEST_CASE("recomp launcher: a folder with Infinity's own recomplauncher.json is 
     CHECK(mtf->facts.accepted);
     CHECK_FALSE(mtf->facts.needs_swap);
 }
+
+TEST_CASE("install: a finished setup as the recomp's own record says counts, even when the manifest's list names a file it no longer leaves") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const RecompLauncherWithMtf setup;
+    std::string manifest = catalog.Find("mtf")->manifest_json;
+    const std::string now = "{install}/mtf-install.json", before = "{install}/shaders.bin";
+    REQUIRE(manifest.find(now) != std::string::npos);
+    manifest.replace(manifest.find(now), now.size(), before); // as Infinity's 1.1.0 package shipped it
+    std::ofstream(setup.game / "recomplauncher.json") << manifest;
+    const InstallFacts facts = InspectInstall(*catalog.Find("mtf"), setup.game);
+    REQUIRE(facts.manifest);
+    CHECK(facts.set_up);
+    CHECK(facts.version == "1.0.2"); // its VERSION file, the manifest notwithstanding
+}

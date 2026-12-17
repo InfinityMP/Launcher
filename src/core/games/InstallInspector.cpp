@@ -48,7 +48,10 @@ bool IsGame(const GameDescriptor &game, const fs::path &install) { return HasAll
 
 void Fill(InstallFacts &facts) {
     const GameDescriptor &game = *facts.game;
-    const InstallLayout *layout = facts.manifest ? nullptr : LayoutOf(game, facts.install);
+    // the recomp's own setup leaves these files: its record of a finished setup and its version count with or without a
+    // manifest (a manifest's list can name a file a newer setup no longer leaves)
+    const InstallLayout *own = LayoutOf(game, facts.install);
+    const InstallLayout *layout = facts.manifest ? nullptr : own;
     if (facts.manifest) facts.repo = facts.manifest->repo;
     auto in = [&](const std::vector<std::string> &repos) {
         return std::any_of(repos.begin(), repos.end(), [&](const std::string &r) { return SameRepo(r, facts.repo); });
@@ -60,7 +63,7 @@ void Fill(InstallFacts &facts) {
         facts.accepted = in(game.infinity.accepted_repos);
         facts.needs_swap = !facts.accepted && in(game.infinity.known_repos);
     }
-    if (const std::string &file = layout && !layout->version_file.empty() ? layout->version_file : game.infinity.version_file; !file.empty()) {
+    if (const std::string &file = own && !own->version_file.empty() ? own->version_file : game.infinity.version_file; !file.empty()) {
         std::string v = ReadText(facts.install / file);
         while (!v.empty() && std::isspace(static_cast<unsigned char>(v.back()))) v.pop_back();
         facts.version = v;
@@ -89,6 +92,11 @@ void Fill(InstallFacts &facts) {
         };
         facts.set_up = all(false) || (in_place && all(true));
     }
+    if (!facts.set_up && own && own != layout && !own->done.empty())
+        facts.set_up = std::all_of(own->done.begin(), own->done.end(), [&](const std::string &f) {
+            std::error_code ec;
+            return fs::exists(places.Path(f), ec);
+        });
     if (game.infinity.mod) {
         std::error_code ec;
         const fs::path dir = facts.ModsDir() / game.infinity.mod->id;
