@@ -23,9 +23,13 @@ target_link_libraries(infinity_kit PUBLIC imgui)
 # infinity_core: everything without a window (state, files, network, games). Never includes SDL or the kit.
 add_library(infinity_core STATIC
     core/i18n/TextCatalog.cpp
+    core/identity/NplnIdentity.cpp
+    core/identity/QrCode.cpp
+    core/identity/SignInService.cpp
     core/log/Log.cpp
     core/platform/Paths.cpp)
 target_include_directories(infinity_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(infinity_core PUBLIC npln)
 infinity_warnings(infinity_core)
 
 # infinity_ui: the window, input, navigation and pages.
@@ -35,7 +39,8 @@ add_library(infinity_ui STATIC
     ui/nav/PageRegistry.cpp
     ui/nav/PageStack.cpp
     ui/pages/GalleryPage.cpp
-    ui/pages/HomePage.cpp)
+    ui/pages/HomePage.cpp
+    ui/pages/SignInPage.cpp)
 target_include_directories(infinity_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(infinity_ui PUBLIC infinity_core infinity_kit SDL3::SDL3-static)
 infinity_warnings(infinity_ui)

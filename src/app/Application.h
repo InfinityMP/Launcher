@@ -4,6 +4,9 @@
 
 #include "app/CommandLine.h"
 #include "core/i18n/TextCatalog.h"
+#include "core/identity/AccountStore.h"
+#include "core/identity/IdentityApi.h"
+#include "core/identity/SignInService.h"
 #include "ui/host/SdlHost.h"
 #include "ui/host/SdlInput.h"
 #include "ui/kit/widgets/kit.h"
@@ -24,6 +27,7 @@ class Application final : public ui::IAppControl {
     void RequestQuit() override { quit_ = true; }
     void ToggleFullscreen() override;
     bool IsFullscreen() const override;
+    bool OpenUrl(const std::string &url) override;
 
   private:
     void RegisterPages();
@@ -32,6 +36,9 @@ class Application final : public ui::IAppControl {
 
     Options options_;
     std::shared_ptr<const core::i18n::ITextCatalog> text_;
+    std::unique_ptr<core::identity::IIdentityApi> identity_;
+    std::unique_ptr<core::identity::IAccountStore> accounts_;
+    std::unique_ptr<core::identity::SignInService> signin_;
     ui::SdlHost host_;
     std::unique_ptr<ui::SdlInput> input_;
     kit::Ui ui_;

@@ -27,10 +27,15 @@ std::string ClockText() {
 
 } // namespace
 
-HomePage::HomePage(INavigator &navigator, IAppControl &app, const core::i18n::ITextCatalog &text)
-    : navigator_(navigator), app_(app), text_(text) {}
+HomePage::HomePage(INavigator &navigator, IAppControl &app, core::identity::ISignIn &signin, const core::i18n::ITextCatalog &text)
+    : navigator_(navigator), app_(app), signin_(signin), text_(text) {}
 
 void HomePage::Frame(kit::Ui &ui) {
+    // signed out (here, or in a game sharing the account): back to the welcome page
+    if (signin_.Snapshot().phase == core::identity::SignInSnapshot::Phase::SignedOut) {
+        navigator_.Reset("signin");
+        return;
+    }
     TopBar(ui);
     Library(ui, ui.theme.m.top_bar + 60);
     Dock(ui, ui.H() - ui.theme.m.hint_bar - ui.theme.m.dock_button - 2 * ui.theme.m.dock_pad_y - 40);
@@ -47,6 +52,40 @@ void HomePage::TopBar(kit::Ui &ui) {
     const std::string clock = ClockText();
     const float w = ui.TextWidth(kit::Weight::SemiBold, type.heading, clock);
     ui.Text(kit::Weight::SemiBold, type.heading, ui.W() - m - w, cy - type.heading * kit::kLine / 2, pal.text, clock);
+    Account(ui, ui.W() - m - w - 48, cy);
+}
+
+// The account chip: the gamertag with its disc; A opens what can be done with it (sign out).
+void HomePage::Account(kit::Ui &ui, float x1, float cy) {
+    const auto &pal = ui.theme.pal;
+    const std::string name = signin_.Snapshot().name;
+    const float em = ui.theme.type.row, disc = 56, pad = 14;
+    const float w = pad + disc + 16 + ui.TextWidth(kit::Weight::SemiBold, em, name) + 24;
+    const kit::Rect r{x1 - w, cy - disc / 2 - pad, x1, cy + disc / 2 + pad};
+    const kit::Reply reply = ui.Stop("home.account", r);
+    if (reply.focused) ui.FocusRing(r.x0, r.y0, r.x1, r.y1, 40, pal.focus_fill);
+    ui.HoverFill("home.account", r.x0, r.y0, r.x1, r.y1, 40);
+    kit::Art art;
+    art.avatar = true;
+    art.name = name;
+    ui.DrawArt(art, r.x0 + pad, cy - disc / 2, disc);
+    ui.Text(kit::Weight::SemiBold, em, r.x0 + pad + disc + 16, cy - em * kit::kLine / 2, pal.text, name);
+    if (reply.activated) {
+        kit::ModalSpec modal;
+        modal.id = "home.account.modal";
+        std::string title = Str(text_.Get("account.signed_in_as"));
+        if (const auto at = title.find("{name}"); at != std::string::npos) title.replace(at, 6, name);
+        modal.title = title;
+        modal.body = Str(text_.Get("account.body"));
+        kit::ModalAction sign_out;
+        sign_out.label = Str(text_.Get("account.sign_out"));
+        sign_out.kind = kit::ButtonKind::Danger;
+        modal.actions = {sign_out};
+        modal.bottom = Str(text_.Get("common.cancel"));
+        ui.OpenModal(modal);
+    }
+    const kit::ModalResult result = ui.PollModal("home.account.modal");
+    if (result.state == kit::ModalResult::Action && result.index == 0) signin_.SignOut();
 }
 
 void HomePage::Library(kit::Ui &ui, float top) {

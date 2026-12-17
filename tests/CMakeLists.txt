@@ -1,5 +1,6 @@
 add_executable(infinity_tests
     main.cpp
+    core/SignInServiceTest.cpp
     core/TextCatalogTest.cpp
     app/CommandLineTest.cpp
     ui/PageStackTest.cpp)

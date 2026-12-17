@@ -1,5 +1,6 @@
 #pragma once
 
+#include <string>
 #include <string_view>
 
 namespace infinity::ui {
@@ -23,6 +24,8 @@ class IAppControl {
     virtual void RequestQuit() = 0;
     virtual void ToggleFullscreen() = 0;
     virtual bool IsFullscreen() const = 0;
+    // Opens a web page in the system's browser. false when none could open it.
+    virtual bool OpenUrl(const std::string &url) = 0;
 };
 
 } // namespace infinity::ui

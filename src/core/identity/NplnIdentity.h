@@ -1,0 +1,41 @@
+#pragma once
+
+#include <string>
+
+#include "core/identity/AccountStore.h"
+#include "core/identity/IdentityApi.h"
+
+namespace infinity::core::identity {
+
+// The Infinity network's Identity Provider.
+inline constexpr const char *kInfinityIdentity = "https://id.anarqz.dev";
+
+// IIdentityApi over the npln core's seatapi (the same calls the Infinity mods make).
+class NplnIdentityApi final : public IIdentityApi {
+  public:
+    // origin: the provider's base URL ("https://id.anarqz.dev").
+    explicit NplnIdentityApi(const std::string &origin);
+
+    const std::string &Origin() const override { return origin_; }
+    ApiResult<DiscordSignIn> BeginDiscordSignIn(const std::string &device) override;
+    ApiResult<SignInProgress> PollDiscordSignIn(const std::string &poll_token) override;
+    ApiResult<SignInProgress> FinishDiscordSignIn(const std::string &poll_token, const std::string &gamertag) override;
+    ApiResult<Presence> StartPresence(const std::string &name, const std::string &secret) override;
+    ApiStatus EndPresence(const std::string &token) override;
+
+  private:
+    std::string origin_;   // as seatapi_base spells it: the key accounts are kept under
+    std::string accounts_; // the accounts address (origin + "#identity"): routes go to /identity/v1
+};
+
+// IAccountStore over the npln core's shared store (%APPDATA%\Infinity\accounts.dat, ~/.config/infinity/accounts.dat).
+class SharedAccountStore final : public IAccountStore {
+  public:
+    // dir: where the store is kept instead of the user's own folder (tests, screenshots); empty: the shared one.
+    explicit SharedAccountStore(const std::string &dir = {});
+    Read Load(const std::string &origin, Account *out) override;
+    bool Save(const std::string &origin, const Account &account) override;
+    bool Remove(const std::string &origin, const std::string &name) override;
+};
+
+} // namespace infinity::core::identity

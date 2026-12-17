@@ -1,9 +1,12 @@
 #include "app/Application.h"
 
 #include "app/EmbeddedData.h"
+#include "core/identity/NplnIdentity.h"
 #include "core/log/Log.h"
+#include "core/platform/Paths.h"
 #include "ui/pages/GalleryPage.h"
 #include "ui/pages/HomePage.h"
+#include "ui/pages/SignInPage.h"
 
 namespace infinity::app {
 
@@ -11,22 +14,37 @@ namespace log = core::log;
 
 Application::Application(Options options) : options_(std::move(options)) {
     text_ = std::make_shared<core::i18n::LangCatalog>(core::i18n::LangCatalog::Parse(EmbeddedEnglishText()));
+    // INFINITY_IDENTITY points the launcher at another Identity Provider (a test server)
+    const auto override_origin = core::platform::EnvPath("INFINITY_IDENTITY").string();
+    identity_ = std::make_unique<core::identity::NplnIdentityApi>(override_origin.empty() ? core::identity::kInfinityIdentity : override_origin);
+    // INFINITY_ACCOUNTS_DIR keeps the account store elsewhere (tests, screenshots): never the player's own sign-in
+    accounts_ = std::make_unique<core::identity::SharedAccountStore>(core::platform::EnvPath("INFINITY_ACCOUNTS_DIR").string());
+    signin_ = std::make_unique<core::identity::SignInService>(*identity_, *accounts_, "Infinity Launcher");
     RegisterPages();
 }
 
 void Application::RegisterPages() {
-    pages_.Register(std::string(ui::HomePage::kId), [this] { return std::make_unique<ui::HomePage>(stack_, *this, *text_); });
+    pages_.Register(std::string(ui::SignInPage::kId), [this] { return std::make_unique<ui::SignInPage>(*signin_, stack_, *this, *text_); });
+    pages_.Register(std::string(ui::HomePage::kId), [this] { return std::make_unique<ui::HomePage>(stack_, *this, *signin_, *text_); });
     pages_.Register(std::string(ui::GalleryPage::kId), [] { return std::make_unique<ui::GalleryPage>(); });
 }
 
 std::string_view Application::FirstPage() const {
     if (!options_.page.empty()) return options_.page;
-    return ui::HomePage::kId;
+    // Sign in with Discord comes first: the Infinity network needs it to play online
+    return signin_->Snapshot().phase == core::identity::SignInSnapshot::Phase::SignedIn ? ui::HomePage::kId : ui::SignInPage::kId;
 }
 
 void Application::ToggleFullscreen() { host_.SetFullscreen(!host_.IsFullscreen()); }
 
 bool Application::IsFullscreen() const { return host_.IsFullscreen(); }
+
+bool Application::OpenUrl(const std::string &url) {
+    if (!options_.screenshot.empty()) return true; // a screenshot run opens nothing
+    const bool ok = SDL_OpenURL(url.c_str());
+    if (!ok) log::Warning("browser: {} not opened: {}", url, SDL_GetError());
+    return ok;
+}
 
 void Application::HandleEvents() {
     const bool shooting = !options_.screenshot.empty();
@@ -42,6 +60,7 @@ void Application::HandleEvents() {
 }
 
 int Application::Run() {
+    signin_->Start();
     if (!pages_.Has(FirstPage())) {
         log::Error("no page \"{}\"", FirstPage());
         return 2;

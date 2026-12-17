@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/i18n/TextCatalog.h"
+#include "core/identity/SignIn.h"
 #include "ui/nav/Navigator.h"
 #include "ui/nav/Page.h"
 
@@ -11,7 +12,7 @@ class HomePage final : public IPage {
   public:
     static constexpr std::string_view kId = "home";
 
-    HomePage(INavigator &navigator, IAppControl &app, const core::i18n::ITextCatalog &text);
+    HomePage(INavigator &navigator, IAppControl &app, core::identity::ISignIn &signin, const core::i18n::ITextCatalog &text);
 
     std::string_view Id() const override { return kId; }
     void Frame(kit::Ui &ui) override;
@@ -21,10 +22,12 @@ class HomePage final : public IPage {
     void TopBar(kit::Ui &ui);
     void Library(kit::Ui &ui, float top);
     void Dock(kit::Ui &ui, float y);
+    void Account(kit::Ui &ui, float x1, float cy);
     void ComingSoon(kit::Ui &ui, std::string_view what);
 
     INavigator &navigator_;
     IAppControl &app_;
+    core::identity::ISignIn &signin_;
     const core::i18n::ITextCatalog &text_;
 };
 

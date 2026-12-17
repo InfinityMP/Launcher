@@ -25,6 +25,7 @@ include(Warnings)
 include(Dependencies)
 
 add_subdirectory(third_party/imgui)
+add_subdirectory(third_party/npln)
 add_subdirectory(src)
 
 if(INFINITY_BUILD_TESTS)
