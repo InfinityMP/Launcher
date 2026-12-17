@@ -31,6 +31,7 @@ class HomePage final : public IPage {
     void Dock(kit::Ui &ui, float y);
     void Account(kit::Ui &ui, float x1, float cy);
     float Device(kit::Ui &ui, float x1, float cy); // the network and the battery, right to left from x1: their left
+    float Update(kit::Ui &ui, float x1, float cy); // the launcher's update, when there is one: its left (x1 when none)
     void ComingSoon(kit::Ui &ui, std::string_view what);
 
     INavigator &navigator_;

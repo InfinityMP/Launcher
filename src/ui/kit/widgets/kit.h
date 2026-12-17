@@ -414,6 +414,16 @@ class Ui {
     // The dock: the pill and its buttons, centred on cx with its top at y. The index of the one activated, or -1.
     int Dock(const std::string &id, const std::vector<DockSpec> &buttons, float cx, float y);
     // From the dock's top to the bottom of the focused button's label under it: the room to keep for it.
+    // A small warning pill (its icon and a word) ending at x1, centred on cy, that is a stop: while it is hovered or
+    // has the focus, its tip shows under it, over everything (a community service in an official one's place).
+    Reply AlertBadge(const std::string &id, const std::string &text, const std::string &tip, float x1, float cy);
+    struct BadgeSpec {
+        std::string id, icon, text, tip;
+        uint32_t colour = 0;  // 0: the accent
+        float progress = -1;  // 0..1: a bar along its bottom; below 0: none
+        bool busy = false;    // the spinner in the icon's place
+    };
+    Reply Badge(const BadgeSpec &b, float x1, float cy);
     float DockHeight() const { return theme.m.dock_pad_y + theme.m.dock_button + kDockLabelDrop; }
     static constexpr float kDockLabelDrop = 66; // a button's label ends this far under the button
     // The navigation list of a [sidebar | content] page. Moving the focus onto an entry selects it: the index of the
@@ -565,6 +575,12 @@ class Ui {
     void FinishModal(const std::string &id, ModalResult::State state, int index);
     void DrawKeyboard();
     void DrawToasts();
+    void DrawTip();
+    struct Tip {
+        std::string text;
+        Rect anchor;
+        bool set = false;
+    } tip_; // this frame's (AlertBadge), drawn last
     const std::string &ToastBoxAt(float x, float y) const;
     void PressToast(const std::string &id);
     bool KbAllowed(const std::string &c) const;

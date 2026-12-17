@@ -25,6 +25,10 @@ target_link_libraries(infinity_kit PUBLIC imgui)
 add_library(infinity_core STATIC
     core/settings/Settings.cpp
     core/online/OnlineStatus.cpp
+    core/online/Endpoints.cpp
+    core/platform/Restart.cpp
+    core/update/Releases.cpp
+    core/update/SelfUpdate.cpp
     core/system/SystemStatus.cpp
     core/i18n/TextCatalog.cpp
     core/i18n/Languages.cpp

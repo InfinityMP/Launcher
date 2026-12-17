@@ -23,6 +23,8 @@ class IAppControl {
   public:
     virtual ~IAppControl() = default;
     virtual void RequestQuit() = 0;
+    // Ends the launcher and starts it again (a new Identity Provider, an update installed).
+    virtual void RequestRestart() = 0;
     virtual void ToggleFullscreen() = 0;
     virtual bool IsFullscreen() const = 0;
     // Opens a web page in the system's browser. false when none could open it.

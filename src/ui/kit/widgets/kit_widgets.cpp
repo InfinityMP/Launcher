@@ -707,6 +707,50 @@ void Ui::HintRow(const std::vector<Hint> &hints, float x1, float cy, float k) {
     }
 }
 
+Reply Ui::AlertBadge(const std::string &id, const std::string &text, const std::string &tip, float x1, float cy) {
+    return Badge({.id = id, .icon = "warning", .text = text, .tip = tip, .colour = theme.pal.warn}, x1, cy);
+}
+
+Reply Ui::Badge(const BadgeSpec &b, float x1, float cy) {
+    const uint32_t colour = b.colour ? b.colour : theme.pal.accent;
+    const float em = 21, h = 42, icon = 26;
+    const float w = 14 + icon + 8 + TextWidth(Weight::Bold, em, b.text) + 18;
+    const Rect r{x1 - w, cy - h / 2, x1, cy + h / 2};
+    Reply reply = Stop(b.id, r);
+    const bool focused = Focused(b.id), on = focused || Hovered(b.id);
+    if (focused) FocusRing(r.x0, r.y0, r.x1, r.y1, h / 2, 0, 4);
+    RectFill(r.x0, r.y0, r.x1, r.y1, colour, h / 2, on ? 0.28f : 0.16f);
+    if (b.progress >= 0) RectFill(r.x0, r.y0, r.x0 + w * std::clamp(b.progress, 0.0f, 1.0f), r.y1, colour, h / 2, 0.30f);
+    RectLine(r.x0, r.y0, r.x1, r.y1, colour, h / 2, 2);
+    if (b.busy) Spinner(r.x0 + 14 + icon / 2, cy, icon);
+    else Icon(b.icon, r.x0 + 14, cy - icon / 2, icon, colour, 2.2f);
+    Text(Weight::Bold, em, r.x0 + 14 + icon + 8, cy - em * kLine / 2, colour, b.text);
+    if (on && !b.tip.empty()) tip_ = {b.tip, r, true};
+    reply.w = w, reply.h = h;
+    return reply;
+}
+
+void Ui::DrawTip() {
+    if (!tip_.set || !dl_) return;
+    tip_.set = false;
+    const Palette &p = theme.pal;
+    const float em = theme.type.caption, line = theme.type.caption_line, pad = 20, max_w = 560;
+    const std::vector<std::string> lines = Lines(Weight::Regular, em, tip_.text, max_w);
+    float tw = 0;
+    for (const std::string &l : lines) tw = std::max(tw, TextWidth(Weight::Regular, em, l));
+    const float w = tw + 2 * pad, h = static_cast<float>(lines.size()) * line + 2 * pad - (line - em * kLine);
+    // under the badge, its right edge on the badge's, kept on the stage
+    float x0 = std::clamp(tip_.anchor.x1 - w, 12.0f, W() - w - 12), y0 = tip_.anchor.y1 + 12;
+    if (y0 + h > H() - 12) y0 = tip_.anchor.y0 - 12 - h;
+    RectFill(x0, y0, x0 + w, y0 + h, p.modal, 16);
+    RectLine(x0, y0, x0 + w, y0 + h, p.warn, 16, 2);
+    float y = y0 + pad;
+    for (const std::string &l : lines) {
+        Text(Weight::Regular, em, x0 + pad, y, p.text, l);
+        y += line;
+    }
+}
+
 Rect Ui::BeginDrawer(const DrawerSpec &d) {
     const Palette &p = theme.pal;
     const float bottom = d.bottom < 0 ? H() : d.bottom, header = theme.m.header, w = std::min(d.width, W());

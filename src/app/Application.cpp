@@ -1,5 +1,7 @@
 #include "app/Application.h"
 
+#include "core/system/HttpDownloader.h"
+
 #include "app/EmbeddedArt.h"
 #include "app/DeviceStatusPoller.h"
 #include "app/InterfaceSize.h"
@@ -31,8 +33,9 @@ Application::Application(Options options) : options_(std::move(options)) {
     localization_ = std::make_unique<Localization>(*settings_);
     localization_->on_change = [this] { LanguageChanged(); };
     // INFINITY_IDENTITY points the launcher at another Identity Provider (a test server)
-    const auto override_origin = core::platform::EnvPath("INFINITY_IDENTITY").string();
-    identity_ = std::make_shared<core::identity::NplnIdentityApi>(override_origin.empty() ? core::identity::kInfinityIdentity : override_origin);
+    endpoints_ = std::make_unique<core::online::SettingsEndpoints>(*settings_);
+    identity_ = std::make_shared<core::identity::NplnIdentityApi>(endpoints_->Identity());
+    log::Info("identity: {}{}", endpoints_->Identity(), core::online::IsOfficialIdentity(endpoints_->Identity()) ? "" : " (a community one)");
     // INFINITY_ACCOUNTS_DIR keeps the account store elsewhere (tests, screenshots): never the player's own sign-in
     accounts_ = std::make_unique<core::identity::SharedAccountStore>(core::platform::EnvPath("INFINITY_ACCOUNTS_DIR").string());
     signin_ = std::make_unique<core::identity::SignInService>(*identity_, *accounts_, "Infinity Launcher");
@@ -46,7 +49,7 @@ Application::Application(Options options) : options_(std::move(options)) {
 void Application::RegisterPages() {
     pages_.Register(std::string(ui::SignInPage::kId), [this] { return std::make_unique<ui::SignInPage>(*signin_, stack_, *this, Text()); });
     pages_.Register(std::string(ui::HomePage::kId),
-                    [this] { return std::make_unique<ui::HomePage>(stack_, *this, *signin_, *games_, *art_, ui::ShellServices{*art_, *pictures_, *device_, *online_}, selection_, *friends_, Text()); });
+                    [this] { return std::make_unique<ui::HomePage>(stack_, *this, *signin_, *games_, *art_, ui::ShellServices{*art_, *pictures_, *device_, *online_, *endpoints_, *updates_}, selection_, *friends_, Text()); });
     pages_.Register(std::string(ui::AddGamePage::kId),
                     [this] { return std::make_unique<ui::AddGamePage>(stack_, *this, *games_, *art_, selection_, Text()); });
     pages_.Register(std::string(ui::GamePage::kId),
@@ -54,7 +57,7 @@ void Application::RegisterPages() {
     pages_.Register(std::string(ui::GameSettingsPage::kId),
                     [this] { return std::make_unique<ui::GameSettingsPage>(*games_, selection_, Text()); });
     pages_.Register(std::string(ui::LauncherSettingsPage::kId),
-                    [this] { return std::make_unique<ui::LauncherSettingsPage>(*localization_, *size_, Text()); });
+                    [this] { return std::make_unique<ui::LauncherSettingsPage>(*localization_, *size_, *endpoints_, *this, Text()); });
     pages_.Register(std::string(ui::GalleryPage::kId), [] { return std::make_unique<ui::GalleryPage>(); });
 }
 
@@ -166,6 +169,9 @@ int Application::Run() {
     art_ = std::make_unique<EmbeddedGameArt>(host_.Renderer());
     device_ = std::make_unique<DeviceStatusPoller>();
     online_ = std::make_unique<core::online::PortalStatusPoller>();
+    releases_ = std::make_unique<core::update::GitHubReleases>("InfinityMP/Launcher");
+    update_downloader_ = std::make_unique<core::system::HttpDownloader>();
+    updates_ = std::make_unique<core::update::SelfUpdater>(*releases_, *update_downloader_, INFINITY_VERSION);
     pictures_ = std::make_unique<RemotePictures>(host_.Renderer(), data_dir_ / "cache" / "avatars");
     files_ = std::make_unique<ui::MachineFiles>(games_->System().steam_roots, data_dir_ / "shares.txt");
     explorer_text_ = ui::MakeExplorerText(Text());

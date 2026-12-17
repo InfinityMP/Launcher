@@ -24,7 +24,10 @@
 #include "ui/nav/PageRegistry.h"
 #include "ui/nav/PageStack.h"
 #include "ui/explorer/Explorer.h"
+#include "core/online/Endpoints.h"
 #include "core/online/OnlineStatus.h"
+#include "core/system/Download.h"
+#include "core/update/SelfUpdate.h"
 #include "ui/nav/DeviceStatus.h"
 #include "ui/nav/Pictures.h"
 #include "ui/pages/GamePages.h"
@@ -40,6 +43,9 @@ class Application final : public ui::IAppControl {
 
     // ui::IAppControl
     void RequestQuit() override { quit_ = true; }
+    void RequestRestart() override { quit_ = restart_ = true; }
+    // The launcher asked to start again once this one is gone (main does it, after the window closed).
+    bool WantsRestart() const { return restart_; }
     void ToggleFullscreen() override;
     bool IsFullscreen() const override;
     bool OpenUrl(const std::string &url) override;
@@ -55,6 +61,7 @@ class Application final : public ui::IAppControl {
     Options options_;
     std::filesystem::path data_dir_; // the launcher's own files: settings.json, shares.txt
     std::unique_ptr<core::settings::ISettings> settings_; // settings.json
+    std::unique_ptr<core::online::IEndpoints> endpoints_; // the Identity Provider and the Beholder
     std::unique_ptr<Localization> localization_;
     std::unique_ptr<InterfaceSize> size_; // made once the window is open (automatic reads the screen)
     const core::i18n::ITextCatalog &Text() const { return localization_->Text(); }
@@ -72,11 +79,14 @@ class Application final : public ui::IAppControl {
     std::unique_ptr<ui::IRemotePictures> pictures_; // the avatars: the same
     std::unique_ptr<ui::IDeviceStatus> device_;     // the battery and the network, read every few seconds
     std::unique_ptr<core::online::IOnlineStatus> online_; // the network's games: who plays, on which servers
+    std::unique_ptr<core::update::IReleaseSource> releases_; // the launcher's own, on GitHub
+    std::unique_ptr<core::system::IDownloader> update_downloader_;
+    std::unique_ptr<core::update::IUpdates> updates_;
     std::unique_ptr<ui::SdlInput> input_;
     kit::Ui ui_;
     ui::PageRegistry pages_;
     ui::PageStack stack_{pages_};
-    bool quit_ = false;
+    bool quit_ = false, restart_ = false;
 
     // the launcher's own file explorer (a drawer over the page), for every pick: never the system's dialog
     void Explore();

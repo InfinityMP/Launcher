@@ -10,6 +10,7 @@
 #include "app/GameComposition.h"
 #include "core/log/Log.h"
 #include "core/platform/Paths.h"
+#include "core/platform/Restart.h"
 
 namespace {
 
@@ -51,8 +52,14 @@ int main(int argc, char *argv[]) {
         log::Info("Infinity Launcher ends ({})", code);
         return code;
     }
-    infinity::app::Application app(parsed.options);
-    const int code = app.Run();
+    int code = 0;
+    bool restart = false;
+    {
+        infinity::app::Application app(parsed.options);
+        code = app.Run();
+        restart = app.WantsRestart();
+    } // the window closed, the services stopped
     log::Info("Infinity Launcher ends ({})", code);
+    if (restart) infinity::core::platform::RestartSelf(args);
     return code;
 }

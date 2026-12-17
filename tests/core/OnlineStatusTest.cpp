@@ -1,6 +1,7 @@
 // The portal's public status, read into the network's games.
 #include <doctest/doctest.h>
 
+#include "core/online/Endpoints.h"
 #include "core/online/OnlineStatus.h"
 
 using namespace infinity::core::online;
@@ -25,4 +26,19 @@ TEST_CASE("online: the portal's status gives each game's players and servers") {
     CHECK(games->at("forzamp").servers.empty());
     CHECK_FALSE(ParseStatus("<html>Under attack</html>"));
     CHECK_FALSE(ParseStatus(R"({"games":"none"})"));
+}
+TEST_CASE("online: a service's address made an origin; official only on Infinity's own host") {
+    CHECK(NormalizeServiceUrl("id.anarqz.dev") == "https://id.anarqz.dev");
+    CHECK(NormalizeServiceUrl("  HTTPS://ID.Anarqz.dev/ ") == "https://id.anarqz.dev");
+    CHECK(NormalizeServiceUrl("http://192.168.1.5:8080/identity/") == "http://192.168.1.5:8080/identity");
+    CHECK(NormalizeServiceUrl("ftp://x").empty());
+    CHECK(NormalizeServiceUrl("https://").empty());
+    CHECK(NormalizeServiceUrl("a b").empty());
+    CHECK(NormalizeServiceUrl("https://me@id.anarqz.dev").empty());
+    CHECK(IsOfficialIdentity("https://id.anarqz.dev/"));
+    CHECK_FALSE(IsOfficialIdentity("https://id.anarqz.dev.evil.example"));
+    CHECK_FALSE(IsOfficialIdentity("http://id.anarqz.dev"));
+    CHECK_FALSE(IsOfficialIdentity("https://id.anarqz.dev:8443"));
+    CHECK(IsOfficialBeholder("beholder.anarqz.dev"));
+    CHECK_FALSE(IsOfficialBeholder("https://id.anarqz.dev"));
 }

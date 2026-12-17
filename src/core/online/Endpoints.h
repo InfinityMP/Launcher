@@ -1,0 +1,48 @@
+#pragma once
+
+#include <string>
+#include <string_view>
+
+#include "core/settings/Settings.h"
+
+namespace infinity::core::online {
+
+// The services the launcher talks to: the Identity Provider (accounts, friends) and the Beholder (each game's server
+// list). Infinity's own by default; another (a community's) when the player sets one in Settings > Advanced.
+inline constexpr std::string_view kOfficialIdentity = "https://id.anarqz.dev";
+inline constexpr std::string_view kOfficialBeholder = "https://beholder.anarqz.dev";
+
+// A service's address as the player typed it, made an origin: "id.example.org/" -> "https://id.example.org"; a path
+// kept ("https://host/beholder"); "" when it is not one (no host, a scheme other than http(s), spaces).
+std::string NormalizeServiceUrl(std::string_view typed);
+// Official: exactly Infinity's own host (https, no other port). A trust statement signed by Infinity's root key will
+// replace this exact-host check.
+bool IsOfficialIdentity(std::string_view url);
+bool IsOfficialBeholder(std::string_view url);
+
+class IEndpoints {
+  public:
+    virtual ~IEndpoints() = default;
+    virtual std::string Identity() const = 0;
+    virtual std::string Beholder() const = 0;
+    // Kept for the next start ("" or the official one: back to Infinity's). false when it is not an address.
+    virtual bool SetIdentity(std::string_view url) = 0;
+    virtual bool SetBeholder(std::string_view url) = 0;
+};
+
+// The player's choices in settings ("identity_url", "beholder_url"). The Identity Provider in use is read once, at
+// the start: signing in against another one needs the launcher started again. INFINITY_IDENTITY wins (tests).
+class SettingsEndpoints final : public IEndpoints {
+  public:
+    explicit SettingsEndpoints(settings::ISettings &settings);
+    std::string Identity() const override { return identity_; }
+    std::string Beholder() const override;
+    bool SetIdentity(std::string_view url) override;
+    bool SetBeholder(std::string_view url) override;
+
+  private:
+    settings::ISettings &settings_;
+    std::string identity_; // the one this run signs in with
+};
+
+} // namespace infinity::core::online

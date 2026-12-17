@@ -73,7 +73,16 @@ void HomePage::TopBar(kit::Ui &ui) {
     const std::string clock = ClockText();
     const float w = ui.TextWidth(kit::Weight::SemiBold, type.heading, clock);
     ui.Text(kit::Weight::SemiBold, type.heading, ui.W() - m - w, cy - type.heading * kit::kLine / 2, pal.text, clock);
-    Account(ui, Device(ui, ui.W() - m - w - 36, cy) - 36, cy);
+    float left = Device(ui, ui.W() - m - w - 36, cy) - 28;
+    // a community service in the place of an official one: marked, its tip saying which
+    std::string community;
+    for (const std::string &url : {shell_.endpoints.Identity(), shell_.endpoints.Beholder()})
+        if (!core::online::IsOfficialIdentity(url) && !core::online::IsOfficialBeholder(url)) community += (community.empty() ? "" : ", ") + url;
+    if (!community.empty())
+        left -= ui.AlertBadge("home.community", Fill(text_, "launcher.settings.community"), Fill(text_, "launcher.settings.community.tip", {{"service", community}}),
+                              left, cy).w + 24;
+    left = Update(ui, left, cy);
+    Account(ui, left - 8, cy);
 }
 
 float HomePage::Device(kit::Ui &ui, float x1, float cy) {
@@ -117,6 +126,61 @@ float HomePage::Device(kit::Ui &ui, float x1, float cy) {
 }
 
 // The account chip: the gamertag with its disc; A opens what can be done with it (sign out).
+// The launcher's update beside the account: offered (its notes asked about), coming down, or in place. Once in
+// place the launcher starts again by itself, unless a game or a setup runs (then the badge waits for the player).
+float HomePage::Update(kit::Ui &ui, float x1, float cy) {
+    using Phase = core::update::UpdateSnapshot::Phase;
+    const core::update::UpdateSnapshot u = shell_.updates.Snapshot();
+    const auto setup = games_.Setup().phase;
+    const auto play = games_.Playing().phase;
+    const bool busy = setup == core::games::SetupSnapshot::Phase::Running || play == core::games::PlaySnapshot::Phase::Preparing ||
+                      play == core::games::PlaySnapshot::Phase::Running;
+    if (u.phase == Phase::Ready && !busy) {
+        app_.RequestRestart();
+        return x1;
+    }
+    kit::Ui::BadgeSpec b;
+    b.id = "home.update";
+    switch (u.phase) {
+    case Phase::Available:
+        b.icon = "download", b.text = Fill(text_, "home.update.available", {{"version", u.version}});
+        break;
+    case Phase::Downloading:
+        b.busy = true, b.progress = static_cast<float>(u.progress);
+        b.text = Fill(text_, "home.update.downloading", {{"percent", std::to_string(static_cast<int>(u.progress * 100))}});
+        break;
+    case Phase::Ready:
+        b.icon = "refresh", b.text = Fill(text_, "home.update.ready");
+        b.tip = Fill(text_, "home.update.ready.tip");
+        break;
+    case Phase::Failed:
+        b.icon = "warning", b.colour = ui.theme.pal.warn, b.text = Fill(text_, "home.update.failed");
+        b.tip = u.error;
+        break;
+    default:
+        return x1;
+    }
+    const kit::Reply r = ui.Badge(b, x1, cy);
+    if (r.activated) {
+        if (u.phase == Phase::Ready) {
+            app_.RequestRestart();
+        } else if (u.phase == Phase::Available || u.phase == Phase::Failed) {
+            kit::ModalSpec modal;
+            modal.id = "home.update.modal";
+            modal.title = Fill(text_, "home.update.title", {{"version", u.version}});
+            modal.body = u.phase == Phase::Failed ? u.error : (u.notes.empty() ? Fill(text_, "home.update.body") : u.notes);
+            kit::ModalAction install;
+            install.label = Fill(text_, "home.update.install");
+            install.kind = kit::ButtonKind::Primary;
+            modal.actions = {install};
+            modal.bottom = Fill(text_, "common.cancel");
+            ui.OpenModal(modal);
+        }
+    }
+    if (const auto m = ui.PollModal("home.update.modal"); m.state == kit::ModalResult::Action && m.index == 0) shell_.updates.Install();
+    return x1 - r.w - 20;
+}
+
 void HomePage::Account(kit::Ui &ui, float x1, float cy) {
     const auto &pal = ui.theme.pal;
     const auto me = signin_.Snapshot();

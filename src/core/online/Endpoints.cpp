@@ -1,0 +1,63 @@
+#include "core/online/Endpoints.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cstdlib>
+
+namespace infinity::core::online {
+
+namespace {
+
+std::string Lower(std::string s) {
+    for (char &c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+}
+
+} // namespace
+
+std::string NormalizeServiceUrl(std::string_view typed) {
+    std::string url(typed);
+    while (!url.empty() && std::isspace(static_cast<unsigned char>(url.front()))) url.erase(url.begin());
+    while (!url.empty() && std::isspace(static_cast<unsigned char>(url.back()))) url.pop_back();
+    if (url.empty() || std::any_of(url.begin(), url.end(), [](char c) { return std::isspace(static_cast<unsigned char>(c)) != 0; })) return "";
+    const size_t scheme = url.find("://");
+    if (scheme == std::string::npos) url = "https://" + url;
+    else if (const std::string s = Lower(url.substr(0, scheme)); s != "https" && s != "http") return "";
+    else url = s + url.substr(scheme);
+    while (url.size() > 8 && url.back() == '/') url.pop_back();
+    const size_t host = url.find("://") + 3;
+    const size_t end = url.find_first_of("/?#", host);
+    std::string authority = url.substr(host, end == std::string::npos ? std::string::npos : end - host);
+    if (authority.empty() || authority.find('@') != std::string::npos) return "";
+    return url.substr(0, host) + Lower(authority) + (end == std::string::npos ? "" : url.substr(end));
+}
+
+bool IsOfficialIdentity(std::string_view url) { return NormalizeServiceUrl(url) == kOfficialIdentity; }
+bool IsOfficialBeholder(std::string_view url) { return NormalizeServiceUrl(url) == kOfficialBeholder; }
+
+SettingsEndpoints::SettingsEndpoints(settings::ISettings &settings) : settings_(settings) {
+    identity_ = NormalizeServiceUrl(settings_.Get("identity_url"));
+    if (const char *forced = std::getenv("INFINITY_IDENTITY"); forced && *forced) identity_ = forced;
+    if (identity_.empty()) identity_ = std::string(kOfficialIdentity);
+}
+
+std::string SettingsEndpoints::Beholder() const {
+    const std::string chosen = NormalizeServiceUrl(settings_.Get("beholder_url"));
+    return chosen.empty() ? std::string(kOfficialBeholder) : chosen;
+}
+
+bool SettingsEndpoints::SetIdentity(std::string_view url) {
+    const std::string normal = url.empty() ? std::string(kOfficialIdentity) : NormalizeServiceUrl(url);
+    if (normal.empty()) return false;
+    settings_.Set("identity_url", normal == kOfficialIdentity ? "" : normal);
+    return true;
+}
+
+bool SettingsEndpoints::SetBeholder(std::string_view url) {
+    const std::string normal = url.empty() ? std::string(kOfficialBeholder) : NormalizeServiceUrl(url);
+    if (normal.empty()) return false;
+    settings_.Set("beholder_url", normal == kOfficialBeholder ? "" : normal);
+    return true;
+}
+
+} // namespace infinity::core::online

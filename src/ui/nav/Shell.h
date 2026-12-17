@@ -1,6 +1,8 @@
 #pragma once
 
+#include "core/online/Endpoints.h"
 #include "core/online/OnlineStatus.h"
+#include "core/update/SelfUpdate.h"
 #include "ui/nav/DeviceStatus.h"
 #include "ui/nav/Pictures.h"
 #include "ui/pages/GamePages.h"
@@ -14,6 +16,8 @@ struct ShellServices {
     IRemotePictures &pictures;
     IDeviceStatus &device;
     core::online::IOnlineStatus &online;
+    core::online::IEndpoints &endpoints;
+    core::update::IUpdates &updates; // the launcher's own
 };
 
 } // namespace infinity::ui

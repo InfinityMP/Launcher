@@ -82,6 +82,7 @@ void Ui::EndFrame() {
     DrawModals();
     DrawKeyboard();
     DrawToasts();
+    DrawTip();
     open_.clear();
     group_.clear();
 
