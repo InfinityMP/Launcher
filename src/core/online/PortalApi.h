@@ -108,6 +108,13 @@ template <typename T> struct PortalResult {
     std::optional<T> value;
 };
 
+// Why a player is reported to Infinity's moderators.
+enum class ReportReason { Cheating, OffensiveName, Harassment, Other };
+// As the portal takes it: "cheating", "offensive-name", "harassment", "other".
+std::string_view ReportReasonId(ReportReason reason);
+// The body of a report: {"name":..., "reason":...}. Pure.
+std::string ReportBody(const std::string &name, ReportReason reason);
+
 class IPortalApi {
   public:
     virtual ~IPortalApi() = default;
@@ -115,6 +122,8 @@ class IPortalApi {
     virtual PortalResult<Leaderboard> Board(const std::string &game, const std::string &scope, int page) = 0; // scope "": the game's first
     virtual PortalResult<Lobbies> LiveLobbies(const std::string &game) = 0;
     virtual PortalResult<Profile> PlayerProfile(const std::string &name) = 0; // "" the player's own
+    // POST /api/v1/reports: a player reported as the signed-in one; value true once the portal took it.
+    virtual PortalResult<bool> ReportPlayer(const std::string &name, ReportReason reason) = 0;
 };
 
 // The answers' JSON. Pure.
@@ -131,10 +140,13 @@ class PortalApi final : public IPortalApi {
     PortalResult<Leaderboard> Board(const std::string &game, const std::string &scope, int page) override;
     PortalResult<Lobbies> LiveLobbies(const std::string &game) override;
     PortalResult<Profile> PlayerProfile(const std::string &name) override;
+    PortalResult<bool> ReportPlayer(const std::string &name, ReportReason reason) override;
 
   private:
     // GET origin + path with the token; the body of a 200 (status and the error's words otherwise)
     PortalResult<std::string> Get(const std::string &path);
+    // POST origin + path with the token and a JSON body; the body of a 2xx (status and the error's words otherwise)
+    PortalResult<std::string> Post(const std::string &path, const std::string &payload);
     std::string Token(bool fresh);
 
     identity::IIdentityTokens &tokens_;

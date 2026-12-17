@@ -12,6 +12,7 @@
 #include "core/games/PlaySession.h"
 #include "core/games/SetupJob.h"
 #include "core/games/SetupPlanner.h"
+#include "core/games/Uninstall.h"
 #include "core/system/Runner.h"
 
 namespace infinity::core::games {
@@ -42,6 +43,12 @@ class IGameService {
     virtual bool AddFound(const FoundInstall &found, std::string *error) = 0;
     virtual bool AddFolder(const std::filesystem::path &folder, std::string *game_id, std::string *error) = 0;
     virtual bool Remove(std::string_view game_id) = 0;
+    // What uninstalling the game would take, and what the player may choose to take with it (Uninstall.h).
+    virtual UninstallPreview PreviewUninstall(std::string_view game_id) const = 0;
+    // Removes the game's install (a Recomp Launcher install only when chosen), the saves and the copy when chosen, and
+    // takes it off Home. false with error set: "playing", "setting-up", "unknown game", or a file that could not be
+    // removed (the game stays listed then).
+    virtual bool Uninstall(std::string_view game_id, const UninstallChoices &choices, std::string *error) = 0;
     // Where the player keeps the game's program, mods and data, each empty for the recomp's own place: saved and the
     // folders looked at again. false with error set: "not-a-file" (the program), "not-a-folder", or another failure.
     virtual bool SetPaths(std::string_view game_id, const RecompPaths &paths, std::string *error) = 0;
@@ -86,6 +93,8 @@ class GameService final : public IGameService {
     bool AddFound(const FoundInstall &found, std::string *error) override;
     bool AddFolder(const std::filesystem::path &folder, std::string *game_id, std::string *error) override;
     bool Remove(std::string_view game_id) override { return library_.Remove(game_id); }
+    UninstallPreview PreviewUninstall(std::string_view game_id) const override;
+    bool Uninstall(std::string_view game_id, const UninstallChoices &choices, std::string *error) override;
     bool SetPaths(std::string_view game_id, const RecompPaths &paths, std::string *error) override;
 
     bool StartSetup(std::string_view game_id, const std::filesystem::path &copy, const InputPaths &others, bool in_place,
@@ -107,6 +116,8 @@ class GameService final : public IGameService {
     // The runner for a game's package (null: natively), made once per runner id.
     const system::IRunner *RunnerFor(const LibraryEntry &entry, Platform package_platform);
     std::string PrefixDir(std::string_view game_id) const;
+    // The folders no uninstall of game_id may remove: GuardedFolders and every other game's install.
+    std::vector<std::filesystem::path> Guarded(std::string_view game_id) const;
 
     GameLibrary &library_;
     system::ISystemProbe &probe_;

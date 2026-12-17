@@ -3,6 +3,7 @@
 #include "core/i18n/TextCatalog.h"
 #include "core/games/GameService.h"
 #include "core/identity/SignIn.h"
+#include "ui/pages/AccountMenu.h"
 #include "ui/pages/FriendsPanel.h"
 #include "ui/pages/GamePages.h"
 #include "ui/nav/Navigator.h"
@@ -45,6 +46,7 @@ class HomePage final : public IPage {
     ShellServices shell_;
     GameSelection &selection_;
     FriendsPanel friends_;
+    AccountMenu account_;       // the account button's modal
     bool show_friends_ = false; // the sidebar, opened from its hint (Y)
     uint64_t seen_setup_ = 0;
     const core::i18n::ITextCatalog &text_;

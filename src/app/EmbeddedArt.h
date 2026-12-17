@@ -20,6 +20,7 @@ class EmbeddedGameArt final : public ui::IGameArt, public ui::IBrandArt {
 
     ui::Picture Get(std::string_view game_id, ui::ArtKind kind) override;
     ui::Picture Logo() override;
+    ui::Picture Backdrop() override;
 
   private:
     ui::Picture Load(std::string key, std::span<const unsigned char> bytes);

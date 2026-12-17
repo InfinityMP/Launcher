@@ -96,6 +96,7 @@ struct FriendsService::Shared {
                     Set([](FriendsSnapshot &s) {
                         FriendsSnapshot off;
                         off.revision = s.revision;
+                        off.acted = s.acted;
                         s = off;
                     });
                     SetConsent([](ConsentSnapshot &c) {
@@ -184,9 +185,12 @@ void Queue(const std::shared_ptr<FriendsService::Shared> &s, Action action, cons
     {
         const std::lock_guard lock(s->m);
         s->actions.emplace_back([s = s.get(), action, name](const std::string &token) {
-            if (token.empty()) return s->Set([](FriendsSnapshot &f) { f.error_code = "OFFLINE"; });
+            if (token.empty()) return s->Set([](FriendsSnapshot &f) { f.error_code = "OFFLINE", ++f.acted; });
             const ApiStatus r = s->api->ActOnFriend(token, action, name);
-            s->Set([&](FriendsSnapshot &f) { f.error_code = r.Ok() ? std::string() : (r.code.empty() ? "OFFLINE" : r.code); });
+            s->Set([&](FriendsSnapshot &f) {
+                f.error_code = r.Ok() ? std::string() : (r.code.empty() ? "OFFLINE" : r.code);
+                ++f.acted;
+            });
         });
     }
     s->cv.notify_all();

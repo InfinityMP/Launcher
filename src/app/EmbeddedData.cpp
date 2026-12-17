@@ -131,8 +131,12 @@ constexpr char kGoldenEyeInfinity[] = {
 constexpr unsigned char kBrandLogo[] = {
 #embed "../../data/brand/logo.png"
 };
+// Infinity's backdrop: its neon network around the mark, cut to a wide strip.
+constexpr unsigned char kBrandBackdrop[] = {
+#embed "../../data/brand/backdrop.png"
+};
 
-// Each game's art (from the Infinity portal): the Home tile, the game page's banner, its logo.
+// Each game's art (from the Infinity portal): the Home tile, the game page's banner, its logo, its box art.
 constexpr unsigned char kMkwSquare[] = {
 #embed "../../data/games/mkw/art/square.png"
 };
@@ -141,6 +145,9 @@ constexpr unsigned char kMkwHero[] = {
 };
 constexpr unsigned char kMkwLogo[] = {
 #embed "../../data/games/mkw/art/logo.png"
+};
+constexpr unsigned char kMkwCover[] = {
+#embed "../../data/games/mkw/art/cover.png"
 };
 constexpr unsigned char kStarFoxSquare[] = {
 #embed "../../data/games/starfox/art/square.png"
@@ -151,6 +158,9 @@ constexpr unsigned char kStarFoxHero[] = {
 constexpr unsigned char kStarFoxLogo[] = {
 #embed "../../data/games/starfox/art/logo.png"
 };
+constexpr unsigned char kStarFoxCover[] = {
+#embed "../../data/games/starfox/art/cover.png"
+};
 constexpr unsigned char kMtfSquare[] = {
 #embed "../../data/games/mtf/art/square.png"
 };
@@ -159,6 +169,9 @@ constexpr unsigned char kMtfHero[] = {
 };
 constexpr unsigned char kMtfLogo[] = {
 #embed "../../data/games/mtf/art/logo.png"
+};
+constexpr unsigned char kMtfCover[] = {
+#embed "../../data/games/mtf/art/cover.png"
 };
 constexpr unsigned char kMk8Square[] = {
 #embed "../../data/games/mk8/art/square.png"
@@ -169,6 +182,9 @@ constexpr unsigned char kMk8Hero[] = {
 constexpr unsigned char kMk8Logo[] = {
 #embed "../../data/games/mk8/art/logo.png"
 };
+constexpr unsigned char kMk8Cover[] = {
+#embed "../../data/games/mk8/art/cover.png"
+};
 constexpr unsigned char kDreadSquare[] = {
 #embed "../../data/games/dread/art/square.png"
 };
@@ -178,6 +194,9 @@ constexpr unsigned char kDreadHero[] = {
 constexpr unsigned char kDreadLogo[] = {
 #embed "../../data/games/dread/art/logo.png"
 };
+constexpr unsigned char kDreadCover[] = {
+#embed "../../data/games/dread/art/cover.png"
+};
 constexpr unsigned char kGoldenEyeSquare[] = {
 #embed "../../data/games/goldeneye/art/square.png"
 };
@@ -186,6 +205,9 @@ constexpr unsigned char kGoldenEyeHero[] = {
 };
 constexpr unsigned char kGoldenEyeLogo[] = {
 #embed "../../data/games/goldeneye/art/logo.png"
+};
+constexpr unsigned char kGoldenEyeCover[] = {
+#embed "../../data/games/goldeneye/art/cover.png"
 };
 #pragma clang diagnostic pop
 
@@ -243,18 +265,20 @@ std::vector<core::games::GameFiles> EmbeddedGames() {
 
 std::span<const unsigned char> EmbeddedBrandLogo() { return Bytes(kBrandLogo); }
 
+std::span<const unsigned char> EmbeddedBrandBackdrop() { return Bytes(kBrandBackdrop); }
+
 std::span<const unsigned char> EmbeddedArt(std::string_view game_id, GameArt kind) {
     struct Set {
         std::string_view id;
-        std::span<const unsigned char> square, hero, logo;
+        std::span<const unsigned char> square, hero, logo, cover;
     };
     static const Set kSets[] = {
-        {"mkw", Bytes(kMkwSquare), Bytes(kMkwHero), Bytes(kMkwLogo)},
-        {"starfox", Bytes(kStarFoxSquare), Bytes(kStarFoxHero), Bytes(kStarFoxLogo)},
-        {"mtf", Bytes(kMtfSquare), Bytes(kMtfHero), Bytes(kMtfLogo)},
-        {"mk8", Bytes(kMk8Square), Bytes(kMk8Hero), Bytes(kMk8Logo)},
-        {"dread", Bytes(kDreadSquare), Bytes(kDreadHero), Bytes(kDreadLogo)},
-        {"goldeneye", Bytes(kGoldenEyeSquare), Bytes(kGoldenEyeHero), Bytes(kGoldenEyeLogo)},
+        {"mkw", Bytes(kMkwSquare), Bytes(kMkwHero), Bytes(kMkwLogo), Bytes(kMkwCover)},
+        {"starfox", Bytes(kStarFoxSquare), Bytes(kStarFoxHero), Bytes(kStarFoxLogo), Bytes(kStarFoxCover)},
+        {"mtf", Bytes(kMtfSquare), Bytes(kMtfHero), Bytes(kMtfLogo), Bytes(kMtfCover)},
+        {"mk8", Bytes(kMk8Square), Bytes(kMk8Hero), Bytes(kMk8Logo), Bytes(kMk8Cover)},
+        {"dread", Bytes(kDreadSquare), Bytes(kDreadHero), Bytes(kDreadLogo), Bytes(kDreadCover)},
+        {"goldeneye", Bytes(kGoldenEyeSquare), Bytes(kGoldenEyeHero), Bytes(kGoldenEyeLogo), Bytes(kGoldenEyeCover)},
     };
     for (const Set &s : kSets) {
         if (s.id != game_id) continue;
@@ -262,6 +286,7 @@ std::span<const unsigned char> EmbeddedArt(std::string_view game_id, GameArt kin
         case GameArt::Square: return s.square;
         case GameArt::Hero: return s.hero;
         case GameArt::Logo: return s.logo;
+        case GameArt::Cover: return s.cover;
         }
     }
     return {};

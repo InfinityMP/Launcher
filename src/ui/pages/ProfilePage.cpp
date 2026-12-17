@@ -2,7 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
-#include <cstdlib>
+#include <iterator>
 #include <vector>
 
 #include "ui/kit/widgets/kit.h"
@@ -12,57 +12,69 @@
 namespace infinity::ui {
 
 using cards::Mix;
-using cards::Thousands;
 using cards::WithAlpha;
-using core::online::GameNumbers;
+using core::identity::FriendEntry;
+using core::identity::FriendsSnapshot;
 using core::online::Profile;
 using core::online::ProfileFriend;
 using core::online::ProfileSnapshot;
-using core::online::RankedMode;
+using core::online::ReportReason;
 
 namespace {
 
-constexpr uint64_t kRefreshMs = 60000;      // what they play changes: asked again every minute while open
-constexpr float kPad = 28, kArt = 156;       // a game card's padding and picture
-constexpr float kModeRow = 84, kModeGap = 10; // a ranked mode's row
+constexpr uint64_t kRefreshMs = 60000; // what they play changes: asked again every minute while open
+// the backdrop's two colours (the avatar's ring and its glow), and Steam's blue of a player online
+constexpr uint32_t kCyan = 0xFF2BD9FF, kMagenta = 0xFFF048FF, kOnline = 0xFF57CBDE;
+constexpr float kAvatar = 216, kRing = 9;      // the avatar across, its ring
+constexpr float kFade = 120;                   // the band's bottom, fading into the page
+constexpr float kTileH = 124, kTileGap = 14;   // a count's glass tile
+constexpr float kButtonH = 72, kButtonGap = 14;
+constexpr float kFriendRow = 84, kFriendStep = 90;
+constexpr float kStackBelowPx = 1400;          // a window narrower than this (in pixels) stacks the two columns
+constexpr const char *kRemoveModal = "profile.remove.modal";
+constexpr const char *kReportModal = "profile.report.modal";
 
-// A game without a picture: the first letters of its words ("GoldenEye 007": "G0").
-std::string Initials(const std::string &title) {
-    std::string out;
-    bool word = true;
-    for (const char ch : title) {
-        const auto c = static_cast<unsigned char>(ch);
-        if (std::isspace(c)) {
-            word = true;
-            continue;
-        }
-        if (word && std::isalnum(c) && out.size() < 3) out += static_cast<char>(std::toupper(c));
-        word = false;
-    }
-    return out;
+// The reasons a report offers, in its modal's order, and their words.
+struct Reason {
+    ReportReason reason;
+    const char *key;
+};
+constexpr Reason kReasons[] = {{ReportReason::Cheating, "profile.report.cheating"},
+                               {ReportReason::OffensiveName, "profile.report.name"},
+                               {ReportReason::Harassment, "profile.report.harassment"},
+                               {ReportReason::Other, "profile.report.other"}};
+
+bool SameName(const std::string &a, const std::string &b) {
+    return std::equal(a.begin(), a.end(), b.begin(), b.end(),
+                      [](char x, char y) { return std::tolower(static_cast<unsigned char>(x)) == std::tolower(static_cast<unsigned char>(y)); });
 }
+
+bool Lists(const std::vector<FriendEntry> &list, const std::string &name) {
+    return std::any_of(list.begin(), list.end(), [&](const FriendEntry &f) { return SameName(f.name, name); });
+}
+
+// What is drawn while it lives takes another palette (the band's dark one), the page's given back after.
+class PaletteScope {
+  public:
+    PaletteScope(kit::Ui &ui, const kit::Palette &pal) : ui_(ui), kept_(ui.theme.pal) { ui_.theme.pal = pal; }
+    ~PaletteScope() { ui_.theme.pal = kept_; }
+    PaletteScope(const PaletteScope &) = delete;
+    PaletteScope &operator=(const PaletteScope &) = delete;
+
+  private:
+    kit::Ui &ui_;
+    kit::Palette kept_;
+};
 
 } // namespace
 
-ProfilePage::ProfilePage(INavigator &navigator, core::online::IPlayerProfiles &profiles, core::games::IGameService &games, IGameArt &art,
-                         IRemotePictures &pictures, GameSelection &selection, const core::i18n::ITextCatalog &text)
-    : navigator_(navigator), profiles_(profiles), games_(games), art_(art), pictures_(pictures), selection_(selection), text_(text),
+ProfilePage::ProfilePage(INavigator &navigator, core::online::IPlayerProfiles &profiles, core::online::IPlayerReports &reports,
+                         core::identity::IFriends &friends, core::identity::ISignIn &signin, core::games::IGameService &games, IGameArt &art,
+                         IBrandArt &brand, IRemotePictures &pictures, GameSelection &selection, const core::i18n::ITextCatalog &text)
+    : navigator_(navigator), profiles_(profiles), reports_(reports), friends_(friends), signin_(signin), games_(games), art_(art), brand_(brand),
+      pictures_(pictures), selection_(selection), text_(text), games_view_(navigator, games, art, selection, text), account_(signin, text),
       name_(selection.player) {
     selection_.player.clear();
-}
-
-const core::games::GameDescriptor *ProfilePage::GameOf(const std::string &portal_game) const {
-    if (portal_game.empty()) return nullptr;
-    for (const core::games::GameDescriptor &g : games_.Catalog().All())
-        if (g.infinity.server_game == portal_game) return &g;
-    return nullptr;
-}
-
-std::string ProfilePage::MonthName(const std::string &month) const {
-    if (month.size() != 7 || month[4] != '-') return month;
-    const int n = std::atoi(month.c_str() + 5);
-    if (n < 1 || n > 12) return month;
-    return Fill(text_, "game.board.month", {{"month", Fill(text_, "month." + std::to_string(n))}, {"year", month.substr(0, 4)}});
 }
 
 void ProfilePage::Open(const std::string &player) {
@@ -70,8 +82,21 @@ void ProfilePage::Open(const std::string &player) {
     navigator_.Push(kId);
 }
 
+const kit::Palette &ProfilePage::Dark(const kit::Ui &ui) {
+    if (!dark_ || dark_contrast_ != ui.theme.contrast) {
+        dark_ = kit::Theme(kit::Scheme::Dark, ui.theme.contrast).pal;
+        dark_contrast_ = ui.theme.contrast;
+    }
+    return *dark_;
+}
+
 void ProfilePage::Frame(kit::Ui &ui) {
-    const auto &m = ui.theme.m;
+    // signed out from the account's modal here: the welcome page, as Home goes
+    if (account_opened_ && signin_.Snapshot().phase == core::identity::SignInSnapshot::Phase::SignedOut) {
+        navigator_.Reset("signin");
+        return;
+    }
+    Outcomes(ui);
     if (refreshed_at_ == 0) refreshed_at_ = ui.Now();
     if (ui.Pressed(kit::Pad::Y) || ui.Now() - refreshed_at_ > kRefreshMs) {
         profiles_.Refresh(name_);
@@ -85,15 +110,16 @@ void ProfilePage::Frame(kit::Ui &ui) {
     }
     const Profile &p = *s.profile;
 
-    // one page that scrolls: the band, the games, the friends
+    // one page that scrolls: the band, then the games and the friends
+    const auto &m = ui.theme.m;
     const float bottom = ui.H() - m.hint_bar;
     const float off = ui.BeginScroll("profile.page", kit::Rect{0, 0, ui.W(), bottom});
     const float inset = std::max(m.margin + 8, (ui.W() - 2000) / 2), x0 = inset, x1 = ui.W() - inset;
     float y = -off;
-    y += Header(ui, p, core::online::NumbersByGame(p).size(), y, x0, x1);
-    y += Games(ui, p, x0, y, x1);
-    y += Friends(ui, p, x0, y, x1);
+    y += Band(ui, p, y, x0, x1);
+    y += Body(ui, p, x0, y + 8, x1) + 8;
     ui.EndScroll(y + off + 40);
+    Modals(ui);
 
     ui.HintBar({{kit::Pad::Back, Fill(text_, "hint.back")}, {kit::Pad::Accept, Fill(text_, "hint.select")}, {kit::Pad::Y, Fill(text_, "profile.refresh")}});
 }
@@ -124,265 +150,379 @@ void ProfilePage::Problem(kit::Ui &ui, const ProfileSnapshot &s) {
     }
 }
 
-// The band at the top: the game they play now behind it (else the accent's glow), the big avatar ringed in their
-// state's colour, the gamertag, how they relate to the player, what they do now, and their counts at the right.
-float ProfilePage::Header(kit::Ui &ui, const Profile &p, size_t games, float top, float x0, float x1) {
-    const auto &pal = ui.theme.pal;
-    const float h = 400, bottom = top + h;
-    const core::games::GameDescriptor *playing = GameOf(p.playing_game);
-    const uint32_t accent = playing && playing->infinity.accent ? playing->infinity.accent : pal.accent;
-    const uint32_t bg = pal.background & 0x00FFFFFFu;
-    if (const Picture hero = playing ? art_.Get(playing->Id(), ArtKind::Hero) : Picture()) {
-        ui.Image(hero.id, hero.w, hero.h, 0, top, ui.W(), bottom);
-        ui.RectSweep(0, top, ui.W(), bottom, bg | 0xD8000000u, bg | 0x70000000u); // the name's side darker
-        ui.RectFade(0, top + h * 0.45f, ui.W(), bottom + 1, bg, pal.background);
-    } else {
-        ui.RectGradient(0, top, ui.W(), bottom, Mix(pal.background, accent, 0.28f), pal.background, 0);
-    }
+// The band across the page: Infinity's backdrop, darker at the name's side and at the window's top, fading into the
+// page at its bottom. What is on it takes the dark palette in either theme: the avatar at the left, the gamertag and
+// what they do beside it, the counts and the actions at the right, all above the fade.
+float ProfilePage::Band(kit::Ui &ui, const Profile &p, float top, float x0, float x1) {
+    const uint32_t page = ui.theme.pal.background;
+    const kit::Palette &dark = Dark(ui);
+    const uint32_t night = dark.background;
+    const float h = std::clamp(ui.H() * 0.43f, 420.0f, 520.0f), bottom = top + h;
+    ui.RectFill(0, top, ui.W(), bottom, night);
+    if (const ui::Picture back = brand_.Backdrop()) ui.Image(back.id, back.w, back.h, 0, top, ui.W(), bottom);
+    else ui.RectSweep(0, top, ui.W(), bottom, Mix(night, kCyan, 0.2f), Mix(night, kMagenta, 0.2f));
+    ui.RectSweep(0, top, ui.W() * 0.62f, bottom, WithAlpha(night, 0.78f), WithAlpha(night, 0));
+    ui.RectFade(0, top, ui.W(), top + 110, WithAlpha(night, 0.6f), WithAlpha(night, 0));
+    ui.RectFade(0, bottom - kFade, ui.W(), bottom + 1, WithAlpha(page, 0), page);
 
-    // the avatar, in a ring of their state's colour
-    const bool busy = !p.playing_title.empty();
-    const uint32_t state = busy ? pal.good : p.online ? pal.accent : pal.text_faint;
-    const float size = 200, ax = x0 + 8, ay = top + (h - size) / 2 + 10, acx = ax + size / 2, acy = ay + size / 2;
-    ui.Disc(acx, acy, size / 2 + 9, state);
-    ui.Disc(acx, acy, size / 2 + 3, pal.background);
+    const PaletteScope scope(ui, dark);
+    const float cy = top + (h - kFade) / 2 + 6;
+    const float right = Side(ui, p, cy, x1);
+    const float face = Avatar(ui, p, x0 + 8, cy);
+    Identity(ui, p, face + 44, cy, right - 48);
+    return h;
+}
+
+// The avatar in a glow and a ring of the backdrop's colours, cyan to magenta, with the dot of what they do.
+float ProfilePage::Avatar(kit::Ui &ui, const Profile &p, float x0, float cy) {
+    const auto &pal = ui.theme.pal;
+    const float r = kAvatar / 2, outer = r + kRing, cx = x0 + outer;
+    for (int i = 3; i >= 1; --i) ui.Disc(cx, cy, outer + 8.0f * static_cast<float>(i), WithAlpha(Mix(kCyan, kMagenta, 0.5f), 0.07f));
+    ui.RectGradient(cx - outer, cy - outer, cx + outer, cy + outer, kCyan, kMagenta, outer);
+    ui.Disc(cx, cy, r + 3, pal.background);
     kit::Art face;
     face.avatar = true;
     face.round = true;
     face.name = p.name;
     face.image = pictures_.Avatar(p.avatar).id;
-    ui.DrawArt(face, ax, ay, size);
+    ui.DrawArt(face, cx - r, cy - r, kAvatar);
+    const uint32_t state = !p.playing_title.empty() ? pal.good : p.online ? kOnline : pal.text_faint;
+    const float dx = cx + r * 0.7071f, dy = cy + r * 0.7071f;
+    ui.Disc(dx, dy, 25, pal.background);
+    ui.Disc(dx, dy, 17, state);
+    return cx + outer;
+}
 
-    // the counts at the right: games with numbers, friends (when the list can be seen)
+// The gamertag, big with a soft shadow, a chip for the player's own profile or a friend's; under it what they do now
+// (the game with its picture, online, offline) and where in the game they are.
+void ProfilePage::Identity(kit::Ui &ui, const Profile &p, float x0, float cy, float x1) {
+    const auto &pal = ui.theme.pal;
+    const float width = std::max(240.0f, x1 - x0);
+    cards::Chip chip;
+    chip.text = p.relation == "owner" ? Fill(text_, "game.board.me") : TieWith(p) == Tie::Friend ? Fill(text_, "profile.relation.friend") : "";
+    chip.fill = WithAlpha(0xFFFFFFFF, 0.14f);
+    chip.fg = 0xFFFFFFFF;
+    chip.height = 38;
+    chip.em = 20;
+    chip.weight = kit::Weight::Bold;
+    const float chip_w = chip.text.empty() ? 0 : cards::ChipWidth(ui, chip) + 20;
+    const float em = 76, ny = cy - em * kit::kLine + 4, name_max = std::max(120.0f, width - chip_w);
+    ui.TextFit(kit::Weight::ExtraBold, em, x0 + 1, ny + 8, 0xFF000000, p.name, name_max, 0.2f);
+    ui.TextFit(kit::Weight::ExtraBold, em, x0 + 2, ny + 3, 0xFF000000, p.name, name_max, 0.45f);
+    ui.TextFit(kit::Weight::ExtraBold, em, x0, ny, 0xFFFFFFFF, p.name, name_max);
+    if (!chip.text.empty())
+        cards::DrawChip(ui, chip, x0 + std::min(ui.TextWidth(kit::Weight::ExtraBold, em, p.name), name_max) + 20, ny + (em * kit::kLine - chip.height) / 2);
+
+    const float sy = cy + 12, line = 32 * kit::kLine;
+    if (p.playing_title.empty()) {
+        ui.TextFit(kit::Weight::Bold, 32, x0, sy, p.online ? kOnline : pal.text_muted, Fill(text_, p.online ? "friends.state.online" : "friends.state.offline"),
+                   width);
+        return;
+    }
+    float sx = x0;
+    const core::games::GameDescriptor *game = PortalGame(games_, p.playing_game);
+    if (const ui::Picture pic = game ? art_.Get(game->Id(), ArtKind::Square) : ui::Picture()) {
+        const float ic = 44;
+        ui.Image(pic.id, pic.w, pic.h, sx, sy + (line - ic) / 2, sx + ic, sy + (line + ic) / 2, 10);
+        sx += ic + 14;
+    }
+    ui.TextFit(kit::Weight::Bold, 32, sx, sy, pal.good, Fill(text_, "friends.playing", {{"game", p.playing_title}}), x0 + width - sx);
+    std::string where = p.in_lobby ? p.playing_state : Fill(text_, "profile.in_menus");
+    if (p.in_lobby && !p.playing_course.empty()) where += (where.empty() ? "" : " \xC2\xB7 ") + p.playing_course;
+    if (!where.empty()) ui.TextFit(kit::Weight::Regular, 25, sx, sy + line + 4, pal.text_muted, where, x0 + width - sx);
+}
+
+// At the band's right: the counts in glass tiles (their games, their friends, their best leaderboard place), and under
+// them the actions as the kit's buttons, both rows ending at x1.
+float ProfilePage::Side(kit::Ui &ui, const Profile &p, float cy, float x1) {
+    const auto &pal = ui.theme.pal;
     struct Count {
         std::string value, label;
     };
-    std::vector<Count> counts = {{std::to_string(games), Fill(text_, "profile.games")}};
+    std::vector<Count> counts = {{std::to_string(core::online::NumbersByGame(p).size()), Fill(text_, "profile.games")}};
     if (p.friends_visible) counts.push_back({std::to_string(p.friends.size()), Fill(text_, "profile.friends")});
-    float cx1 = x1;
-    for (auto it = counts.rbegin(); it != counts.rend(); ++it) {
-        const float cw = std::max({150.0f, ui.TextWidth(kit::Weight::ExtraBold, 52, it->value), ui.TextWidth(kit::Weight::Bold, 20, it->label)}) + 48;
-        const float cy0 = acy - 66;
-        ui.RectFill(cx1 - cw, cy0, cx1, cy0 + 132, WithAlpha(pal.surface, 0.72f), 22);
-        ui.RectLine(cx1 - cw, cy0, cx1, cy0 + 132, WithAlpha(pal.rule, 1), 22, 1.5f);
-        ui.Text(kit::Weight::ExtraBold, 52, cx1 - cw / 2 - ui.TextWidth(kit::Weight::ExtraBold, 52, it->value) / 2, cy0 + 14, pal.text, it->value);
-        ui.Text(kit::Weight::Bold, 20, cx1 - cw / 2 - ui.TextWidth(kit::Weight::Bold, 20, it->label) / 2, cy0 + 88, pal.text_muted, it->label);
-        cx1 -= cw + 20;
-    }
+    int best = 0;
+    for (const core::online::GameStats &s : p.stats)
+        if (s.rank > 0 && (best == 0 || s.rank < best)) best = s.rank;
+    if (best > 0) counts.push_back({"#" + std::to_string(best), Fill(text_, "profile.best_place")});
 
-    // the gamertag, and beside it the relation (the player's own, a friend)
-    const float tx = ax + size + 56, tmax = std::max(200.0f, cx1 - 40 - tx);
-    float ty = acy - 112;
-    ui.TextFit(kit::Weight::ExtraBold, 72, tx, ty, pal.text, p.name, tmax - 160);
-    const std::string relation = p.relation == "owner" ? Fill(text_, "game.board.me") : p.relation == "friend" ? Fill(text_, "profile.relation.friend") : "";
-    if (!relation.empty()) {
-        cards::Chip chip;
-        chip.text = relation;
-        chip.fill = WithAlpha(accent, 0.9f);
-        chip.fg = cards::OnColour(accent);
-        chip.height = 40;
-        chip.em = 20;
-        chip.weight = kit::Weight::Bold;
-        cards::DrawChip(ui, chip, tx + std::min(ui.TextWidth(kit::Weight::ExtraBold, 72, p.name), tmax - 160) + 20, ty + 30);
-    }
-    ty += 72 * kit::kLine + 6;
-
-    // what they do now: playing (what, and where in it), online, or offline
-    const std::string now = busy ? Fill(text_, "friends.playing", {{"game", p.playing_title}})
-                                 : Fill(text_, p.online ? "friends.state.online" : "friends.state.offline");
-    ui.Disc(tx + 9, ty + 32 * kit::kLine / 2, 9, state);
-    ui.TextFit(kit::Weight::Bold, 32, tx + 30, ty, busy ? Mix(pal.good, pal.text, 0.3f) : pal.text_muted, now, tmax - 30);
-    if (busy) {
-        std::string where = p.in_lobby ? p.playing_state : Fill(text_, "profile.in_menus");
-        if (p.in_lobby && !p.playing_course.empty()) where += (where.empty() ? "" : " \xC2\xB7 ") + p.playing_course;
-        if (!where.empty()) ui.TextFit(kit::Weight::Regular, 26, tx + 30, ty + 50, pal.text_muted, where, tmax - 30);
-    }
-    return h + 10;
-}
-
-// A card per game with numbers, two to a row on a wide page, each row as tall as its tallest.
-float ProfilePage::Games(kit::Ui &ui, const Profile &p, float x0, float y, float x1) {
-    const float top = y;
-    y += ui.Section(Fill(text_, "profile.games"), x0, y, x1, 10);
-    const std::vector<GameNumbers> games = core::online::NumbersByGame(p);
-    if (games.empty()) return y + ui.Note(Fill(text_, "profile.games.none", {{"name", p.name}}), x0, y + 6, x1) + 30 - top;
-    ui.BeginGroup("profile.games");
-    const size_t cols = x1 - x0 >= 1300 ? 2 : 1;
-    const float gap = 28, w = (x1 - x0 - gap * static_cast<float>(cols - 1)) / static_cast<float>(cols);
-    for (size_t i = 0; i < games.size(); i += cols) {
-        float row_h = 0;
-        for (size_t j = i; j < i + cols && j < games.size(); ++j) row_h = std::max(row_h, CardHeight(games[j]));
-        for (size_t j = i; j < i + cols && j < games.size(); ++j) {
-            const float gx = x0 + static_cast<float>(j - i) * (w + gap);
-            GameCard(ui, games[j], j == 0, gx, y, gx + w, row_h);
+    // the actions: on another player, the friendship's and Report; on the player's own profile, the account
+    const bool own = p.relation == "owner";
+    const Tie tie = own ? Tie::None : TieWith(p);
+    std::vector<kit::ButtonSpec> buttons;
+    auto add = [&](const char *id, const char *icon, const char *label, kit::ButtonKind kind) {
+        kit::ButtonSpec b;
+        b.id = id, b.icon = icon, b.label = Fill(text_, label), b.kind = kind;
+        b.height = kButtonH, b.em = 26, b.pad = 30, b.min_width = 0;
+        b.is_default = buttons.empty();
+        buttons.push_back(std::move(b));
+    };
+    if (own) {
+        add("profile.account", "user", "profile.action.account", kit::ButtonKind::Secondary);
+    } else {
+        switch (tie) {
+        case Tie::None: add("profile.friend", "userPlus", "profile.action.add", kit::ButtonKind::Primary); break;
+        case Tie::Wants: add("profile.friend", "check", "profile.action.accept", kit::ButtonKind::Primary); break;
+        case Tie::Asked: add("profile.friend", "clock", "profile.action.cancel", kit::ButtonKind::Secondary); break;
+        case Tie::Friend: add("profile.friend", "close", "profile.action.remove", kit::ButtonKind::Secondary); break;
         }
-        y += row_h + gap;
+        add("profile.report", "flag", "profile.action.report", kit::ButtonKind::Secondary);
+    }
+
+    std::vector<float> tile_w;
+    float tiles = 0, row = 0;
+    for (const Count &c : counts) {
+        const float w = std::max({150.0f, ui.TextWidth(kit::Weight::ExtraBold, 50, c.value) + 44, ui.TextWidth(kit::Weight::Bold, 19, c.label) + 32});
+        tile_w.push_back(w);
+        tiles += w + (tiles > 0 ? kTileGap : 0);
+    }
+    for (const kit::ButtonSpec &b : buttons) row += ui.ButtonWidth(b) + (row > 0 ? kButtonGap : 0);
+    const float y0 = cy - (kTileH + 22 + kButtonH) / 2;
+
+    // the tiles: dark glass, a sheen from the top left, a fine light edge
+    float tx = x1 - tiles;
+    for (size_t i = 0; i < counts.size(); ++i) {
+        const float w = tile_w[i], tx1 = tx + w, ty1 = y0 + kTileH;
+        ui.RectFill(tx, y0, tx1, ty1, WithAlpha(pal.background, 0.55f), 18);
+        ui.RectGradient(tx, y0, tx1, ty1, WithAlpha(0xFFFFFFFF, 0.10f), WithAlpha(0xFFFFFFFF, 0.02f), 18);
+        ui.RectLine(tx, y0, tx1, ty1, WithAlpha(0xFFFFFFFF, 0.18f), 18, 1.5f);
+        const Count &c = counts[i];
+        ui.Text(kit::Weight::ExtraBold, 50, tx + (w - ui.TextWidth(kit::Weight::ExtraBold, 50, c.value)) / 2, y0 + 12, 0xFFFFFFFF, c.value);
+        ui.Text(kit::Weight::Bold, 19, tx + (w - ui.TextWidth(kit::Weight::Bold, 19, c.label)) / 2, y0 + 84, pal.text_muted, c.label);
+        tx = tx1 + kTileGap;
+    }
+
+    // the buttons: the quiet ones on a dark plate, so the backdrop never shows through their words
+    const float by = y0 + kTileH + 22;
+    float bx = x1 - row;
+    ui.BeginGroup("profile.actions");
+    for (const kit::ButtonSpec &b : buttons) {
+        const float w = ui.ButtonWidth(b);
+        if (b.kind != kit::ButtonKind::Primary) ui.RectFill(bx, by, bx + w, by + kButtonH, WithAlpha(pal.background, 0.62f), b.radius);
+        if (ui.Button(b, bx, by).activated) {
+            if (b.id == "profile.account") {
+                account_opened_ = true;
+                account_.Open(ui, false);
+            } else if (b.id == "profile.friend") {
+                OnFriendButton(ui, p, tie);
+            } else {
+                modal_name_ = p.name;
+                kit::ModalSpec modal;
+                modal.id = kReportModal;
+                modal.title = Fill(text_, "profile.report.title", {{"name", p.name}});
+                modal.body = Fill(text_, "profile.report.body");
+                for (const Reason &r : kReasons) modal.choices.push_back({Fill(text_, r.key), Fill(text_, std::string(r.key) + ".caption"), false});
+                modal.bottom = Fill(text_, "common.cancel");
+                ui.OpenModal(modal);
+            }
+        }
+        bx += w + kButtonGap;
     }
     ui.EndGroup();
-    return y - top + 10;
+    return x1 - std::max(tiles, row);
 }
 
-float ProfilePage::CardHeight(const GameNumbers &g) const {
-    const size_t modes = g.ranked ? g.ranked->modes.size() : 0;
-    return kPad + kArt + (modes ? 20 + static_cast<float>(modes) * (kModeRow + kModeGap) - kModeGap : 0) + kPad;
-}
-
-// A game's card: its picture, its name, its leaderboard place with VR and races, a ranked game's modes under them.
-// A opens the game's leaderboard when the game is on Home.
-void ProfilePage::GameCard(kit::Ui &ui, const GameNumbers &g, bool first, float x0, float y, float x1, float height) {
-    const auto &pal = ui.theme.pal;
-    const core::games::GameDescriptor *game = GameOf(g.game);
-    const uint32_t accent = game && game->infinity.accent ? game->infinity.accent : pal.accent;
-    const bool on_home = game && games_.Find(game->Id());
-    const kit::Rect r{x0, y, x1, y + height};
-    const unsigned flags = (on_home ? 0u : kit::kStopInert) | (first ? kit::kStopDefault : 0u);
-    const kit::Reply reply = cards::Card(ui, "profile.game." + g.game, r, Mix(pal.surface, accent, 0.06f), WithAlpha(pal.rule, 1), 22, flags);
-    if (reply.activated && on_home) {
-        selection_.game_id = game->Id();
-        selection_.tab = "board";
-        navigator_.Push("game");
+// Add, accept or cancel at once; removing a friend asks first. Nothing while the last action is on its way.
+void ProfilePage::OnFriendButton(kit::Ui &ui, const Profile &p, Tie tie) {
+    if (act_ != FriendAct::None) return;
+    switch (tie) {
+    case Tie::None: Act(FriendAct::Request, p.name); break;
+    case Tie::Wants: Act(FriendAct::Accept, p.name); break;
+    case Tie::Asked: Act(FriendAct::Cancel, p.name); break;
+    case Tie::Friend: {
+        modal_name_ = p.name;
+        kit::ModalSpec modal;
+        modal.id = kRemoveModal;
+        modal.title = Fill(text_, "profile.remove.title", {{"name", p.name}});
+        modal.body = Fill(text_, "profile.remove.body", {{"name", p.name}});
+        kit::ModalAction remove;
+        remove.label = Fill(text_, "profile.action.remove");
+        remove.kind = kit::ButtonKind::Danger;
+        modal.actions = {remove};
+        modal.bottom = Fill(text_, "common.cancel");
+        ui.OpenModal(modal);
+        break;
     }
-    const std::string title = g.title.empty() && game ? game->Name() : g.title;
+    }
+}
 
-    // the picture, or the game's colour with its initials
-    const float ax = x0 + kPad, ay = y + kPad;
-    if (const Picture pic = game ? art_.Get(game->Id(), ArtKind::Square) : Picture()) {
-        ui.Image(pic.id, pic.w, pic.h, ax, ay, ax + kArt, ay + kArt, 18);
+void ProfilePage::Act(FriendAct act, const std::string &name) {
+    act_ends_at_ = friends_.Snapshot().acted + 1;
+    act_ = act;
+    act_on_ = name;
+    switch (act) {
+    case FriendAct::Request: friends_.Request(name); break;
+    case FriendAct::Accept: friends_.Accept(name); break;
+    case FriendAct::Cancel:
+    case FriendAct::Remove: friends_.Remove(name); break;
+    case FriendAct::None: break;
+    }
+}
+
+ProfilePage::Tie ProfilePage::TieWith(const Profile &p) const {
+    const FriendsSnapshot s = friends_.Snapshot();
+    if (s.phase != FriendsSnapshot::Phase::Online) return p.relation == "friend" ? Tie::Friend : Tie::None;
+    if (Lists(s.friends, p.name)) return Tie::Friend;
+    if (Lists(s.incoming, p.name)) return Tie::Wants;
+    if (Lists(s.outgoing, p.name)) return Tie::Asked;
+    return Tie::None;
+}
+
+void ProfilePage::Modals(kit::Ui &ui) {
+    if (const kit::ModalResult r = ui.PollModal(kRemoveModal); r.state == kit::ModalResult::Action && r.index == 0 && act_ == FriendAct::None)
+        Act(FriendAct::Remove, modal_name_);
+    if (const kit::ModalResult r = ui.PollModal(kReportModal); r.state == kit::ModalResult::Choice && r.index >= 0 &&
+                                                                r.index < static_cast<int>(std::size(kReasons)) && report_ticket_ == 0) {
+        report_ticket_ = reports_.File(modal_name_, kReasons[r.index].reason);
+        reported_ = modal_name_;
+    }
+    account_.ProfileChosen(ui); // the profile is this page: only Sign out acts
+}
+
+std::string ProfilePage::FriendError(const std::string &code) const {
+    const auto known = text_.Find("friends.error." + code);
+    return known ? std::string(*known) : Fill(text_, "friends.error.generic");
+}
+
+// A friend action or a report that ended: a toast with how it went.
+void ProfilePage::Outcomes(kit::Ui &ui) {
+    if (act_ != FriendAct::None) {
+        const FriendsSnapshot s = friends_.Snapshot();
+        if (s.acted >= act_ends_at_) {
+            kit::ToastSpec t;
+            t.id = "profile.friend.toast";
+            t.avatar = true;
+            t.avatar_name = act_on_;
+            if (s.error_code.empty()) {
+                const char *key = act_ == FriendAct::Request ? "profile.toast.requested"
+                                  : act_ == FriendAct::Accept ? "profile.toast.accepted"
+                                  : act_ == FriendAct::Cancel ? "profile.toast.cancelled"
+                                                              : "profile.toast.removed";
+                t.kind = kit::ToastKind::Success;
+                t.title = Fill(text_, std::string(key) + ".title");
+                t.body = Fill(text_, std::string(key) + ".body", {{"name", act_on_}});
+            } else {
+                t.kind = kit::ToastKind::Error;
+                t.title = Fill(text_, "profile.toast.failed");
+                t.body = FriendError(s.error_code);
+            }
+            ui.Toast(t);
+            act_ = FriendAct::None;
+            profiles_.Refresh(name_);
+        }
+    }
+    if (report_ticket_ == 0) return;
+    const std::optional<core::online::ReportOutcome> o = reports_.Take(report_ticket_);
+    if (!o) return;
+    report_ticket_ = 0;
+    kit::ToastSpec t;
+    t.id = "profile.report.toast";
+    t.icon = "flag";
+    if (o->filed) {
+        t.kind = kit::ToastKind::Success;
+        t.title = Fill(text_, "profile.toast.reported.title");
+        t.body = Fill(text_, "profile.toast.reported.body", {{"name", reported_}});
     } else {
-        ui.RectGradient(ax, ay, ax + kArt, ay + kArt, accent, Mix(accent, 0xFF000000u, 0.45f), 18);
-        const std::string initials = game && !game->infinity.short_name.empty() ? game->infinity.short_name : Initials(title);
-        const float em = initials.size() > 2 ? 40 : 52;
-        const float iw = std::min(ui.TextWidth(kit::Weight::ExtraBold, em, initials), kArt - 20);
-        ui.TextFit(kit::Weight::ExtraBold, em, ax + (kArt - iw) / 2, ay + (kArt - em * kit::kLine) / 2, cards::OnColour(accent), initials, kArt - 20);
+        t.kind = kit::ToastKind::Error;
+        t.title = Fill(text_, "profile.toast.failed");
+        t.body = o->status == 0 ? Fill(text_, "friends.error.OFFLINE")
+                 : o->status == 429 ? Fill(text_, "profile.report.error.busy")
+                                    : Fill(text_, "friends.error.generic");
     }
-    const float tx = ax + kArt + 32, tw = x1 - kPad - tx;
-    ui.TextFit(kit::Weight::ExtraBold, 36, tx, ay - 4, pal.text, title, tw);
-
-    if (g.board) { // place, VR, races: label over value, side by side at the picture's bottom
-        const core::online::GameStats &b = *g.board;
-        struct Block {
-            std::string label, value, unit;
-            uint32_t colour;
-        };
-        std::vector<Block> blocks = {{Fill(text_, "profile.place"), "#" + std::to_string(b.rank), Fill(text_, "profile.place.of", {{"count", Thousands(b.of)}}),
-                                      Mix(accent, pal.text, 0.35f)},
-                                     {Fill(text_, "profile.vr"), Thousands(b.vr), "", pal.text}};
-        if (b.races >= 0) blocks.push_back({Fill(text_, "profile.races"), Thousands(b.races), "", pal.text});
-        float bx = tx;
-        const float by = ay + kArt - 92;
-        for (const Block &k : blocks) {
-            const float lw = ui.TextWidth(kit::Weight::Bold, 19, k.label), vw = ui.TextWidth(kit::Weight::ExtraBold, 48, k.value);
-            const float uw = k.unit.empty() ? 0 : ui.TextWidth(kit::Weight::SemiBold, 22, k.unit) + 10;
-            if (bx + std::max(lw, vw + uw) > x1 - kPad) break;
-            ui.Text(kit::Weight::Bold, 19, bx, by, pal.text_faint, k.label);
-            ui.Text(kit::Weight::ExtraBold, 48, bx, by + 26, k.colour, k.value);
-            if (!k.unit.empty()) ui.Text(kit::Weight::SemiBold, 22, bx + vw + 10, by + 26 + 48 * kit::kLine - 22 * kit::kLine - 6, pal.text_muted, k.unit);
-            bx += std::max(lw, vw + uw) + 56;
-        }
-    }
-    if (!g.ranked) return;
-    if (!g.board) { // a ranked game alone: Ranked Match and its month under the name
-        std::string month;
-        for (const RankedMode &mode : g.ranked->modes)
-            if (mode.current) month = mode.current->month;
-        ui.Text(kit::Weight::Bold, 21, tx, ay + 56, Mix(accent, pal.text, 0.35f), Fill(text_, "game.board.ranked"));
-        if (!month.empty()) ui.TextFit(kit::Weight::ExtraBold, 40, tx, ay + 88, pal.text, MonthName(month), tw);
-    }
-    float my = ay + kArt + 20;
-    for (const RankedMode &mode : g.ranked->modes) my += RankedRow(ui, mode, x0 + kPad, my, x1 - kPad);
+    ui.Toast(t);
 }
 
-// A ranked mode: its name and rackets at the left; this month's grade and points, place and record at the right, and
-// the way to the next grade along its bottom. Not ranked this month: the last month played.
-float ProfilePage::RankedRow(kit::Ui &ui, const RankedMode &mode, float x0, float y, float x1) {
-    const auto &pal = ui.theme.pal;
-    const float h = kModeRow;
-    ui.RectFill(x0, y, x1, y + h, WithAlpha(pal.surface_alt, 0.85f), 16);
-    const float right = x1 - 22, half = (x1 - x0) * 0.45f;
-    ui.TextFit(kit::Weight::ExtraBold, 26, x0 + 22, y + 10, pal.text, mode.name, half);
-    if (!mode.rackets.empty()) ui.TextFit(kit::Weight::Regular, 19, x0 + 22, y + 48, pal.text_faint, mode.rackets, half);
-    if (const auto &c = mode.current) {
-        const std::string points = Thousands(c->points);
-        const float pw = ui.TextWidth(kit::Weight::ExtraBold, 30, points);
-        ui.Text(kit::Weight::ExtraBold, 30, right - pw, y + 6, pal.text, points);
-        if (!c->grade.empty()) {
-            const float gw = std::max(22 * 1.5f * 1.3f, ui.TextWidth(kit::Weight::ExtraBold, 22, c->grade) + 22);
-            cards::DrawGrade(ui, c->grade, right - pw - 16 - gw, y + 6 + 30 * kit::kLine / 2, 22);
-        }
-        std::string line = c->of > 0 ? "#" + std::to_string(c->rank) + " " + Fill(text_, "profile.place.of", {{"count", Thousands(c->of)}}) : "";
-        const std::string record = Fill(text_, "game.board.record", {{"wins", std::to_string(c->wins)}, {"losses", std::to_string(c->losses)}});
-        line += (line.empty() ? "" : " \xC2\xB7 ") + record;
-        const float lw = std::min(ui.TextWidth(kit::Weight::Regular, 20, line), x1 - x0 - half - 60);
-        ui.TextFit(kit::Weight::Regular, 20, right - lw, y + 48, pal.text_muted, line, lw + 1);
-        if (c->progress >= 0) { // toward the next grade
-            const float bx0 = x0 + 22, bx1 = x0 + 22 + half, share = std::clamp(c->progress, 0.0f, 1.0f);
-            ui.RectFill(bx0, y + h - 9, bx1, y + h - 4, Mix(pal.surface_alt, pal.text, 0.1f), 3);
-            if (share > 0) ui.RectFill(bx0, y + h - 9, std::max(bx0 + 6, bx0 + (bx1 - bx0) * share), y + h - 4, cards::GradeHue(c->grade), 3);
-        }
-    } else {
-        const std::string none = Fill(text_, "profile.ranked.none");
-        const float nw = ui.TextWidth(kit::Weight::SemiBold, 24, none);
-        ui.Text(kit::Weight::SemiBold, 24, right - nw, y + 10, pal.text_muted, none);
-        if (!mode.history.empty()) {
-            const auto &last = mode.history.front();
-            const std::string line = Fill(text_, "profile.ranked.last", {{"month", MonthName(last.month)}, {"grade", last.grade}, {"points", Thousands(last.points)}});
-            const float lw = std::min(ui.TextWidth(kit::Weight::Regular, 20, line), x1 - x0 - half - 60);
-            ui.TextFit(kit::Weight::Regular, 20, right - lw, y + 48, pal.text_faint, line, lw + 1);
-        }
+// Under the band: the games, and their friends at the right (under the games on a narrow window).
+float ProfilePage::Body(kit::Ui &ui, const Profile &p, float x0, float y, float x1) {
+    if (ui.W() * ui.Scale() < kStackBelowPx) {
+        const float games = games_view_.Draw(ui, p, x0, y, x1);
+        return games + 16 + Friends(ui, p, x0, y + games + 16, x1, 600);
     }
-    return h + kModeGap;
+    const float side = std::round((x1 - x0) * 0.32f), gap = 40, games_x1 = x1 - side - gap;
+    const float games = games_view_.Draw(ui, p, x0, y, games_x1);
+    return std::max(games, Friends(ui, p, games_x1 + gap, y, x1, std::max(560.0f, games - 90)));
 }
 
-// Their friends as cards (a face, the gamertag, and in the player's own list what each does), each opening its profile.
-float ProfilePage::Friends(kit::Ui &ui, const Profile &p, float x0, float y, float x1) {
+// Their friends in a square panel: a face, the gamertag and (in the player's own list) what each does, each opening
+// its profile. A list taller than `most` scrolls in the panel.
+float ProfilePage::Friends(kit::Ui &ui, const Profile &p, float x0, float y, float x1, float most) {
     const auto &pal = ui.theme.pal;
     const float top = y;
-    y += ui.Section(Fill(text_, "profile.friends"), x0, y, x1, 20);
-    if (!p.friends_visible) return y + ui.Note(Fill(text_, "profile.friends.hidden", {{"name", p.name}}), x0, y + 6, x1) + 30 - top;
-    if (p.friends.empty()) return y + ui.Note(Fill(text_, "profile.friends.none"), x0, y + 6, x1) + 30 - top;
-    const float gap = 20, h = 104;
-    const size_t cols = std::max<size_t>(1, static_cast<size_t>((x1 - x0 + gap) / (380 + gap)));
-    const float w = (x1 - x0 - gap * static_cast<float>(cols - 1)) / static_cast<float>(cols);
+    const std::string title = p.friends_visible ? Fill(text_, "profile.friends.count", {{"count", std::to_string(p.friends.size())}})
+                                                : Fill(text_, "profile.friends");
+    y += ui.Section(title, x0, y, x1, 10) + 18;
+    const std::string note = !p.friends_visible ? Fill(text_, "profile.friends.hidden", {{"name", p.name}})
+                             : p.friends.empty() ? Fill(text_, "profile.friends.none")
+                                                 : std::string();
+    if (!note.empty()) {
+        const auto lines = ui.Lines(kit::Weight::Regular, ui.theme.type.caption, note, x1 - x0 - 2 * ui.theme.m.row_pad);
+        const float h = static_cast<float>(lines.size()) * ui.theme.type.caption_line + 48;
+        ui.RectFill(x0, y, x1, y + h, pal.surface);
+        ui.RectLine(x0, y, x1, y + h, pal.rule, 0, 1.5f);
+        ui.Note(note, x0, y + 24, x1);
+        return y + h - top;
+    }
+    const float pad = 12, list = static_cast<float>(p.friends.size()) * kFriendStep - (kFriendStep - kFriendRow) + 2 * pad;
+    const float h = std::min(list, std::max(most, kFriendStep * 3 + 2 * pad));
+    ui.RectFill(x0, y, x1, y + h, pal.surface);
+    ui.RectLine(x0, y, x1, y + h, pal.rule, 0, 1.5f);
+    kit::ScrollSpec spec;
+    spec.edge = 30;
+    spec.bleed = 0;
+    const float off = ui.BeginScroll("profile.friends.list", kit::Rect{x0, y, x1, y + h}, spec);
     ui.BeginGroup("profile.friends");
-    for (size_t i = 0; i < p.friends.size(); ++i) {
-        const ProfileFriend &f = p.friends[i];
-        const float fx = x0 + static_cast<float>(i % cols) * (w + gap), fy = y + static_cast<float>(i / cols) * (h + gap);
-        const kit::Rect r{fx, fy, fx + w, fy + h};
-        if (cards::Card(ui, "profile.friend." + f.name, r, pal.surface, WithAlpha(pal.rule, 1), 20).activated) Open(f.name);
-        kit::Art face;
-        face.avatar = true;
-        face.round = true;
-        face.name = f.name;
-        face.image = pictures_.Avatar(f.avatar).id;
-        const float d = 64, ax = fx + 20, ay = fy + (h - d) / 2;
-        ui.DrawArt(face, ax, ay, d);
-        // what they do: only the player's own list says
-        std::string doing;
-        uint32_t dot = 0;
-        if (f.state == "playing") {
-            doing = f.game_name.empty() ? Fill(text_, "friends.playing.unknown") : Fill(text_, "friends.playing", {{"game", f.game_name}});
-            dot = pal.good;
-        } else if (f.state == "online") {
-            doing = Fill(text_, "friends.state.online");
-            dot = pal.accent;
-        } else if (f.state == "offline") {
-            doing = Fill(text_, "friends.state.offline");
-        }
-        if (dot) {
-            ui.Disc(ax + d - 8, ay + d - 8, 11, pal.surface);
-            ui.Disc(ax + d - 8, ay + d - 8, 7, dot);
-        }
-        const float tx = ax + d + 18, tw = fx + w - 20 - tx;
-        if (doing.empty()) {
-            ui.TextFit(kit::Weight::ExtraBold, 28, tx, fy + (h - 28 * kit::kLine) / 2, pal.text, f.name, tw);
-        } else {
-            ui.TextFit(kit::Weight::ExtraBold, 28, tx, fy + 16, pal.text, f.name, tw);
-            ui.TextFit(kit::Weight::Regular, 21, tx, fy + 58, dot == pal.good ? Mix(pal.good, pal.text, 0.3f) : pal.text_muted, doing, tw);
-        }
-    }
+    float ry = y + pad - off;
+    for (const ProfileFriend &f : p.friends) ry += FriendRow(ui, f, x0 + pad, ry, x1 - pad - (list > h ? 14 : 0));
     ui.EndGroup();
-    const size_t rows = (p.friends.size() + cols - 1) / cols;
-    return y + static_cast<float>(rows) * (h + gap) + 20 - top;
+    ui.EndScroll(list);
+    return y + h - top;
+}
+
+// A friend: the face with the dot of what they do, the gamertag, and under it what they do (the game's picture beside
+// a game they play).
+float ProfilePage::FriendRow(kit::Ui &ui, const ProfileFriend &f, float x0, float y, float x1) {
+    const auto &pal = ui.theme.pal;
+    const kit::Rect r{x0, y, x1, y + kFriendRow};
+    if (cards::Card(ui, "profile.friend." + f.name, r, 0, 0, 14).activated) Open(f.name);
+    kit::Art face;
+    face.avatar = true;
+    face.round = true;
+    face.name = f.name;
+    face.image = pictures_.Avatar(f.avatar).id;
+    const float d = 60, ax = x0 + 12, ay = y + (kFriendRow - d) / 2;
+    ui.DrawArt(face, ax, ay, d);
+    std::string doing;
+    uint32_t dot = 0;
+    const core::games::GameDescriptor *game = nullptr;
+    if (f.state == "playing") {
+        doing = f.game_name.empty() ? Fill(text_, "friends.playing.unknown") : Fill(text_, "friends.playing", {{"game", f.game_name}});
+        dot = pal.good;
+        game = PortalGame(games_, f.game);
+    } else if (f.state == "online") {
+        doing = Fill(text_, "friends.state.online");
+        dot = pal.accent;
+    } else if (f.state == "offline") {
+        doing = Fill(text_, "friends.state.offline");
+    }
+    if (dot) {
+        ui.Disc(ax + d - 8, ay + d - 8, 10, pal.surface);
+        ui.Disc(ax + d - 8, ay + d - 8, 6.5f, dot);
+    }
+    const float tx = ax + d + 18, tw = x1 - 12 - tx;
+    if (doing.empty()) {
+        ui.TextFit(kit::Weight::ExtraBold, 27, tx, y + (kFriendRow - 27 * kit::kLine) / 2, pal.text, f.name, tw);
+        return kFriendStep;
+    }
+    ui.TextFit(kit::Weight::ExtraBold, 27, tx, y + 10, pal.text, f.name, tw);
+    float sx = tx;
+    const float sy = y + 48;
+    if (const ui::Picture pic = game ? art_.Get(game->Id(), ArtKind::Square) : ui::Picture()) {
+        ui.Image(pic.id, pic.w, pic.h, sx, sy + 2, sx + 24, sy + 26, 5);
+        sx += 32;
+    }
+    const uint32_t colour = dot == pal.good ? Mix(pal.good, pal.text, 0.3f) : f.state == "offline" ? pal.text_faint : pal.text_muted;
+    ui.TextFit(kit::Weight::Regular, 21, sx, sy, colour, doing, x1 - 12 - sx);
+    return kFriendStep;
 }
 
 } // namespace infinity::ui

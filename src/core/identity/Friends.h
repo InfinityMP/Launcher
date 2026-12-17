@@ -18,6 +18,7 @@ struct FriendsSnapshot {
     std::vector<FriendEntry> friends, incoming, outgoing; // friends: playing first, then online, then offline; by name
     std::string my_avatar_url; // the signed-in player's own avatar, as the friends list gives it
     std::string error_code;  // the last action's refusal (NAME_NOT_FOUND, ALREADY_FRIENDS, ...); "" none
+    uint64_t acted = 0;      // how many actions have ended (error_code says how the last one did): they end in order
     uint64_t revision = 0;
 };
 

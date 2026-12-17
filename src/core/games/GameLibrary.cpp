@@ -18,6 +18,8 @@ GameLibrary::GameLibrary(const IGameCatalog &catalog, ILibraryStore &store, fs::
 void GameLibrary::Refresh() {
     entries_ = store_.Load();
     const std::vector<RecompLauncherEntry> rl = ReadRecompLauncherLibrary(recomplauncher_dir_);
+    recomplauncher_paths_.clear();
+    for (const RecompLauncherEntry &r : rl) recomplauncher_paths_.push_back(r.path);
     std::error_code ec;
     auto same = [&](const fs::path &a, const fs::path &b) { return a == b || fs::equivalent(a, b, ec); };
     // where Recomp Launcher says a folder's recomp is from (a folder without a recomplauncher.json of its own)
@@ -61,15 +63,20 @@ void GameLibrary::Refresh() {
         return index(a.entry.game_id) < index(b.entry.game_id);
     });
 
-    // the others: a game the list has from another folder (Add a game offers to use this one instead)
+    // the others: a game the list has from another folder, or one the player took off Home (Add a game offers to use
+    // this one)
     found_.clear();
     for (const RecompLauncherEntry &r : rl) {
         const GameDescriptor *game = catalog_.FindByRepo(r.repo);
         if (!game || !fs::is_directory(r.path, ec)) continue;
-        const bool here = std::any_of(entries_.begin(), entries_.end(), [&](const LibraryEntry &e) { return same(e.install, r.path); });
+        const bool here =
+            std::any_of(entries_.begin(), entries_.end(), [&](const LibraryEntry &e) { return !e.hidden && same(e.install, r.path); });
         const bool listed = std::any_of(found_.begin(), found_.end(), [&](const FoundInstall &f) { return f.game == game; });
         if (here || listed) continue;
-        found_.push_back({game, r, InspectInstall(*game, r.path, {}, r.repo)});
+        FoundInstall f{game, r, InspectInstall(*game, r.path, {}, r.repo)};
+        f.taken_off = std::any_of(entries_.begin(), entries_.end(), [&](const LibraryEntry &e) { return e.hidden && e.game_id == game->Id(); });
+        if (f.taken_off && !f.facts.installed) continue; // what an uninstall left (the saves kept): nothing to play
+        found_.push_back(std::move(f));
     }
 }
 
@@ -96,6 +103,21 @@ bool GameLibrary::Remove(std::string_view game_id) {
     const bool ok = store_.Save(entries_);
     Refresh();
     return ok;
+}
+
+bool GameLibrary::Hide(std::string_view game_id) {
+    for (LibraryEntry &e : entries_)
+        if (e.game_id == game_id) e.hidden = true;
+    const bool ok = store_.Save(entries_);
+    Refresh();
+    return ok;
+}
+
+bool GameLibrary::FromRecompLauncher(const LibraryEntry &entry) const {
+    if (entry.origin == LibraryEntry::Origin::RecompLauncher) return true;
+    std::error_code ec;
+    return std::any_of(recomplauncher_paths_.begin(), recomplauncher_paths_.end(),
+                       [&](const fs::path &p) { return p == entry.install || fs::equivalent(p, entry.install, ec); });
 }
 
 bool GameLibrary::Update(const LibraryEntry &entry) {

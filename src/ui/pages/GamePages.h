@@ -14,7 +14,7 @@ struct Picture {
     explicit operator bool() const { return id != 0; }
 };
 
-enum class ArtKind { Square, Hero, Logo };
+enum class ArtKind { Square, Hero, Logo, Cover }; // Cover: the box art, portrait (2:3)
 
 // Each game's art, by game id. A game without art gets an empty Picture (its tile draws the generated art).
 class IGameArt {
@@ -23,11 +23,13 @@ class IGameArt {
     virtual Picture Get(std::string_view game_id, ArtKind kind) = 0;
 };
 
-// The launcher's own art: the Infinity logo (on a transparent ground).
+// The launcher's own art: the Infinity logo (on a transparent ground) and its backdrop (a dark neon network around
+// the Infinity mark, cyan at the left and magenta at the right: a profile's band).
 class IBrandArt {
   public:
     virtual ~IBrandArt() = default;
     virtual Picture Logo() = 0;
+    virtual Picture Backdrop() = 0;
 };
 
 // The game the game pages show (Home picks it, the game page and its settings read it).

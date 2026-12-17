@@ -31,6 +31,7 @@ add_library(infinity_core STATIC
     core/online/PortalApi.cpp
     core/online/GameCommunity.cpp
     core/online/PlayerProfiles.cpp
+    core/online/PlayerReports.cpp
     core/settings/Ini.cpp
     core/games/PlayPreparation.cpp
     core/platform/Restart.cpp
@@ -48,6 +49,7 @@ add_library(infinity_core STATIC
     core/games/GameLibrary.cpp
     core/games/GameService.cpp
     core/games/GameSettings.cpp
+    core/games/GameShelf.cpp
     core/games/InstallInspector.cpp
     core/games/Library.cpp
     core/games/Placeholders.cpp
@@ -58,6 +60,7 @@ add_library(infinity_core STATIC
     core/games/SetupPlanner.cpp
     core/games/RecompSupport.cpp
     core/games/SetupProtocols.cpp
+    core/games/Uninstall.cpp
     core/identity/Friends.cpp
     core/identity/NplnIdentity.cpp
     core/identity/QrCode.cpp
@@ -95,6 +98,7 @@ add_library(infinity_ui STATIC
     ui/explorer/Explorer.cpp
     ui/explorer/MachineFiles.cpp
     ui/explorer/NetworkShares.cpp
+    ui/pages/AccountMenu.cpp
     ui/pages/AddGamePage.cpp
     ui/pages/LauncherSettingsPage.cpp
     ui/pages/PrivacyPage.cpp
@@ -108,8 +112,10 @@ add_library(infinity_ui STATIC
     ui/pages/GetModsView.cpp
     ui/pages/HomePage.cpp
     ui/pages/ModsView.cpp
+    ui/pages/ProfileGamesView.cpp
     ui/pages/ProfilePage.cpp
-    ui/pages/SignInPage.cpp)
+    ui/pages/SignInPage.cpp
+    ui/pages/UninstallView.cpp)
 target_include_directories(infinity_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(infinity_ui PUBLIC infinity_core infinity_kit SDL3::SDL3-static)
 if(WIN32)

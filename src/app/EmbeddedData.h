@@ -22,10 +22,13 @@ std::string_view EmbeddedHindiSyllables();        // data/i18n/hi.syllables.tsv
 // The games built into the launcher (data/games/<id>/).
 std::vector<core::games::GameFiles> EmbeddedGames();
 
-// A game's art as PNG bytes: the Home tile (square), the game page's banner (hero), its logo. Empty when it has none.
-enum class GameArt { Square, Hero, Logo };
+// A game's art as PNG bytes: the Home tile (square), the game page's banner (hero), its logo, its box art (cover, 2:3,
+// Add a game's card). Empty when it has none.
+enum class GameArt { Square, Hero, Logo, Cover };
 std::span<const unsigned char> EmbeddedArt(std::string_view game_id, GameArt kind);
 // The Infinity logo as PNG bytes (data/brand/logo.png).
 std::span<const unsigned char> EmbeddedBrandLogo();
+// Infinity's backdrop as PNG bytes (data/brand/backdrop.png, 1672 x 540): the profile's band.
+std::span<const unsigned char> EmbeddedBrandBackdrop();
 
 } // namespace infinity::app

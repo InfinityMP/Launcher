@@ -23,6 +23,7 @@ struct FoundInstall {
     const GameDescriptor *game = nullptr;
     RecompLauncherEntry entry;
     InstallFacts facts;
+    bool taken_off = false; // the player took it off Home (or uninstalled it from Infinity): offered again, never added by itself
 };
 
 // The player's games: Infinity's own list, checked against the folders, and what Recomp Launcher has.
@@ -34,8 +35,8 @@ class GameLibrary {
     void Refresh();
     const std::vector<LibraryGame> &Games() const { return games_; }
     const LibraryGame *Find(std::string_view game_id) const;
-    // Recomp Launcher's installs of supported games the list has from another folder (read only from its library.json;
-    // one of a game the list does not have yet is added to it by Refresh).
+    // Recomp Launcher's installs of supported games the list has from another folder, or that the player took off Home
+    // (read only from its library.json; one of a game the list does not have yet is added to it by Refresh).
     const std::vector<FoundInstall> &Found() const { return found_; }
     // The games Refresh added from Recomp Launcher since this was last asked.
     std::vector<std::string> TakeAdopted();
@@ -43,8 +44,13 @@ class GameLibrary {
     // Adds a folder (replacing the game's earlier entry: one install per game) and saves the list.
     bool Add(LibraryEntry entry);
     bool Remove(std::string_view game_id); // only from the list: the folder stays
+    // Takes the game off Home and keeps its entry, hidden: its folder (Recomp Launcher's) is not listed again by itself.
+    bool Hide(std::string_view game_id);
     // Remembers a change to an entry (its copy, its runner).
     bool Update(const LibraryEntry &entry);
+    // The entry's folder is Recomp Launcher's own: adopted from it, or a folder its library.json names.
+    bool FromRecompLauncher(const LibraryEntry &entry) const;
+    const std::filesystem::path &RecompLauncherDir() const { return recomplauncher_dir_; }
 
     // Where Infinity installs a game when the player has no preference: a short path, as Recomp Launcher's library
     // (recomps limit their path length): C:\Infinity Library\<id>, ~/Games/Infinity Library/<id>.
@@ -60,6 +66,7 @@ class GameLibrary {
     std::vector<LibraryGame> games_;
     std::vector<FoundInstall> found_;
     std::vector<std::string> adopted_;
+    std::vector<std::filesystem::path> recomplauncher_paths_; // every install Recomp Launcher's library.json names
 };
 
 } // namespace infinity::core::games

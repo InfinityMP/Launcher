@@ -1,17 +1,21 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 #include "core/games/GameService.h"
+#include "core/games/GameShelf.h"
 #include "core/i18n/TextCatalog.h"
 #include "ui/nav/Navigator.h"
 #include "ui/nav/Page.h"
 #include "ui/pages/GamePages.h"
+#include "ui/pages/UninstallView.h"
 
 namespace infinity::ui {
 
-// Add a game: Infinity's games, each with how to get it (install it, Recomp Launcher's, a folder the player has).
-// The game lands on Home and its page opens, where what it still needs is set up.
+// Add a game: Infinity's games as box art, a search over them, Recomp Launcher's installs to set up first, then the
+// games not installed, then the installed ones. A game not on Home is added (install it, Recomp Launcher's, a folder
+// the player has) and its page opens, where what it still needs is set up; an installed one offers to be uninstalled.
 class AddGamePage final : public IPage {
   public:
     static constexpr std::string_view kId = "addgame";
@@ -22,9 +26,15 @@ class AddGamePage final : public IPage {
     std::string_view Id() const override { return kId; }
     void OnEnter() override { games_.Refresh(); }
     void Frame(kit::Ui &ui) override;
+    bool OnBack() override { return uninstall_.Back(); }
 
   private:
+    float Search(kit::Ui &ui, float x0, float y, float x1);
+    // The cards, cols across from y; their height.
+    float Grid(kit::Ui &ui, const std::vector<core::games::ShelfItem> &items, float x0, float y, float x1);
+    void Pick(kit::Ui &ui, const core::games::ShelfItem &item);
     void AskHow(kit::Ui &ui, const core::games::GameDescriptor &game);
+    void AskSetUp(kit::Ui &ui, const core::games::GameDescriptor &game);
     void Answer(kit::Ui &ui);
     void Opened(const std::string &game_id);
     void ShowError(kit::Ui &ui, const std::string &code, const std::string &detail);
@@ -35,6 +45,8 @@ class AddGamePage final : public IPage {
     IGameArt &art_;
     GameSelection &selection_;
     const core::i18n::ITextCatalog &text_;
+    UninstallView uninstall_;
+    std::string search_;                 // what the search field holds
     std::string asking_;                 // the game the "how" modal is for
     std::vector<int> how_;               // the modal's choices: 0 install, 1 Recomp Launcher's, 2 a folder
 };

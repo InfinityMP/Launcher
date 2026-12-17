@@ -156,13 +156,16 @@ TEST_CASE("friends: signed in, the list comes, an expired presence signs in agai
             const std::lock_guard lock(api->m);
             return api->acts.size() == 1;
         }));
+        CHECK(WaitFor([&] { return friends.Snapshot().acted == 1; })); // ended, and said so
+        CHECK(friends.Snapshot().error_code.empty());
         {
             const std::lock_guard lock(api->m);
             CHECK(api->acts[0].first == IIdentityApi::FriendAction::Accept);
             api->refuse_code = "NAME_NOT_FOUND";
         }
         friends.Request("nobody");
-        CHECK(WaitFor([&] { return friends.Snapshot().error_code == "NAME_NOT_FOUND"; }));
+        CHECK(WaitFor([&] { return friends.Snapshot().acted == 2; }));
+        CHECK(friends.Snapshot().error_code == "NAME_NOT_FOUND");
 
         signin.signed_in = false;
         CHECK(WaitFor([&] { return friends.Snapshot().phase == FriendsSnapshot::Phase::Off; }));

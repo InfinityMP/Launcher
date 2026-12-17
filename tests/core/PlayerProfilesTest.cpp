@@ -7,6 +7,7 @@
 #include <thread>
 
 #include "core/online/PlayerProfiles.h"
+#include "core/online/PlayerReports.h"
 
 using namespace infinity::core::online;
 
@@ -42,6 +43,12 @@ class FakePortal final : public IPortalApi {
         PortalResult<Profile> r;
         if (name.empty()) r.status = 200, r.value = ParseProfile(kAna);
         else r.status = 404, r.error = "No player has this gamertag.";
+        return r;
+    }
+    PortalResult<bool> ReportPlayer(const std::string &name, ReportReason reason) override {
+        PortalResult<bool> r;
+        if (name == "Cheater" && reason == ReportReason::Cheating) r.status = 201, r.value = true;
+        else r.status = 429, r.error = "TOO_MANY_REPORTS";
         return r;
     }
     std::atomic<int> calls{0};
@@ -135,4 +142,31 @@ TEST_CASE("profile: the worker fetches each player once, by gamertag in any case
     profiles.Refresh("Nobody"); // asked a moment ago: not again yet
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
     CHECK(api.calls == 2);
+}
+
+TEST_CASE("report: the portal's body names the player and the reason, as text") {
+    CHECK(ReportBody("Ana", ReportReason::OffensiveName) == R"({"name":"Ana","reason":"offensive-name"})");
+    CHECK(ReportBody("a\"b\\c", ReportReason::Other) == R"({"name":"a\"b\\c","reason":"other"})");
+    CHECK(ReportReasonId(ReportReason::Cheating) == "cheating");
+    CHECK(ReportReasonId(ReportReason::Harassment) == "harassment");
+}
+
+TEST_CASE("report: each ticket's outcome, once, after the portal answered") {
+    FakePortal api;
+    PortalReports reports(api);
+    const uint64_t filed = reports.File("Cheater", ReportReason::Cheating);
+    const uint64_t refused = reports.File("Ana", ReportReason::Other);
+    CHECK(filed != refused);
+    std::optional<ReportOutcome> a, b;
+    REQUIRE(Eventually([&] {
+        if (!a) a = reports.Take(filed);
+        if (!b) b = reports.Take(refused);
+        return a && b;
+    }));
+    CHECK(a->filed);
+    CHECK(a->status == 201);
+    CHECK_FALSE(b->filed);
+    CHECK(b->status == 429);
+    CHECK(b->error == "TOO_MANY_REPORTS");
+    CHECK_FALSE(reports.Take(filed)); // given once
 }

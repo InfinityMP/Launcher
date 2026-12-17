@@ -7,6 +7,10 @@
 #include "core/log/Log.h"
 #include "core/system/HttpStream.h"
 
+extern "C" {
+#include "plat_http.h"
+}
+
 namespace infinity::core::online {
 
 namespace json = core::games::json;
@@ -106,7 +110,39 @@ std::string Escape(const std::string &s) {
     return out;
 }
 
+// A JSON string with its quotes: quotes, backslashes and control characters escaped.
+std::string JsonText(const std::string &s) {
+    std::string out = "\"";
+    for (const char ch : s) {
+        const auto c = static_cast<unsigned char>(ch);
+        if (c == '"' || c == '\\') out += '\\', out += ch;
+        else if (c < 0x20) {
+            static const char *hex = "0123456789abcdef";
+            out += "\\u00";
+            out += hex[c >> 4];
+            out += hex[c & 15];
+        } else out += ch;
+    }
+    return out + "\"";
+}
+
+constexpr int kPostTimeoutMs = 15000;
+
 } // namespace
+
+std::string_view ReportReasonId(ReportReason reason) {
+    switch (reason) {
+    case ReportReason::Cheating: return "cheating";
+    case ReportReason::OffensiveName: return "offensive-name";
+    case ReportReason::Harassment: return "harassment";
+    case ReportReason::Other: break;
+    }
+    return "other";
+}
+
+std::string ReportBody(const std::string &name, ReportReason reason) {
+    return "{\"name\":" + JsonText(name) + ",\"reason\":" + JsonText(std::string(ReportReasonId(reason))) + "}";
+}
 
 int64_t TokenExpiry(std::string_view token) {
     const size_t a = token.find('.');
@@ -300,6 +336,47 @@ PortalResult<std::string> PortalApi::Get(const std::string &path) {
         }
         return out;
     }
+    return out;
+}
+
+PortalResult<std::string> PortalApi::Post(const std::string &path, const std::string &payload) {
+    PortalResult<std::string> out;
+    const std::string url = origin_ + path;
+    for (int attempt = 0; attempt < 2; ++attempt) {
+        const std::string token = Token(attempt > 0);
+        if (token.empty()) {
+            out.error = "NOT_SIGNED_IN";
+            return out;
+        }
+        std::string body(16 * 1024, '\0');
+        PlatHttpRequest q{};
+        q.method = "POST";
+        q.url = url.c_str();
+        q.bearer = token.c_str();
+        q.body = payload.c_str();
+        q.body_len = payload.size();
+        q.accept = "application/json";
+        q.timeout_ms = kPostTimeoutMs;
+        q.no_redirect = 1; // the token goes to the portal only
+        const PlatHttpResult r = plat_http_ex(&q, body.data(), body.size());
+        body.resize(r.length);
+        out.status = r.status;
+        if (r.status == 401 && attempt == 0) continue; // the token ended early: a new one, once
+        if (r.status >= 200 && r.status < 300) out.value = std::move(body);
+        else if (r.status != 0) {
+            const json::Doc doc(body);
+            out.error = json::Str(doc.Root(), "error");
+        }
+        return out;
+    }
+    return out;
+}
+
+PortalResult<bool> PortalApi::ReportPlayer(const std::string &name, ReportReason reason) {
+    auto r = Post("/api/v1/reports", ReportBody(name, reason));
+    PortalResult<bool> out{r.status, r.error, std::nullopt};
+    if (r.value) out.value = true;
+    else log::Info("portal: a report was not taken ({} {})", r.status, r.error);
     return out;
 }
 

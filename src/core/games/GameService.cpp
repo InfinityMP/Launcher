@@ -42,6 +42,7 @@ GameService::GameService(GameLibrary &library, system::ISystemProbe &probe, syst
     // what Recomp Launcher installed shows on Home at once; anything it needs (the mod, a swap) is asked on its page
     const std::vector<FoundInstall> found = library_.Found();
     for (const FoundInstall &f : found) {
+        if (f.taken_off) continue; // the player's to add again, from Add a game
         log::Info("library: {} found in Recomp Launcher at {}", f.game->Id(), platform::ToUtf8(f.facts.install));
         AddFound(f, nullptr);
     }
@@ -111,6 +112,48 @@ bool GameService::AddFolder(const fs::path &folder, std::string *game_id, std::s
         return false;
     }
     return true;
+}
+
+std::vector<fs::path> GameService::Guarded(std::string_view game_id) const {
+    std::vector<fs::path> guarded = GuardedFolders(data_dir_, library_.RecompLauncherDir());
+    for (const LibraryGame &g : library_.Games())
+        if (g.entry.game_id != game_id) guarded.push_back(g.entry.install);
+    for (const FoundInstall &f : library_.Found())
+        if (f.game->Id() != game_id) guarded.push_back(f.facts.install);
+    return guarded;
+}
+
+UninstallPreview GameService::PreviewUninstall(std::string_view game_id) const {
+    const LibraryGame *g = library_.Find(game_id);
+    if (!g) return {};
+    UninstallPreview preview = games::PreviewUninstall(*g, library_.FromRecompLauncher(g->entry), Guarded(game_id));
+    const PlaySnapshot play = play_.Snapshot();
+    if ((play.phase == PlaySnapshot::Phase::Preparing || play.phase == PlaySnapshot::Phase::Running) && play.game_id == game_id)
+        preview.blocker = "playing";
+    else if (setup_.Snapshot().phase == SetupSnapshot::Phase::Running && setup_game_ == game_id)
+        preview.blocker = "setting-up";
+    return preview;
+}
+
+bool GameService::Uninstall(std::string_view game_id, const UninstallChoices &choices, std::string *error) {
+    const std::string id(game_id); // the entry goes away under us
+    if (!library_.Find(id)) {
+        if (error) *error = "unknown game";
+        return false;
+    }
+    const UninstallPreview preview = PreviewUninstall(id);
+    if (!preview.blocker.empty()) {
+        if (error) *error = preview.blocker;
+        return false;
+    }
+    const UninstallPlan plan = PlanUninstall(preview, choices, Guarded(id));
+    log::Info("uninstall: {} (install {}, {} kept, {} more removed, {})", id, plan.install.empty() ? "-" : platform::ToUtf8(plan.install),
+              plan.keep.size(), plan.remove.size(), plan.hide ? "hidden" : "forgotten");
+    if (!CarryOut(plan, error)) return false; // still listed: the player may try again
+    ForgetRelease(id);
+    const bool saved = plan.hide ? library_.Hide(id) : library_.Remove(id);
+    if (!saved && error) *error = "the library cannot be saved";
+    return saved;
 }
 
 bool GameService::SetPaths(std::string_view game_id, const RecompPaths &paths, std::string *error) {

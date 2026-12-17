@@ -1,0 +1,271 @@
+#include <doctest/doctest.h>
+
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
+
+#include "app/EmbeddedData.h"
+#include "core/games/GameCatalog.h"
+#include "core/games/GameService.h"
+#include "core/games/GameShelf.h"
+#include "core/games/Uninstall.h"
+#include "core/platform/Paths.h"
+
+namespace fs = std::filesystem;
+using namespace infinity::core;
+using namespace infinity::core::games;
+
+namespace {
+
+class MemoryStore final : public ILibraryStore {
+  public:
+    std::vector<LibraryEntry> Load() override { return entries; }
+    bool Save(const std::vector<LibraryEntry> &list) override {
+        entries = list;
+        return true;
+    }
+    std::vector<LibraryEntry> entries;
+};
+
+class NoProbe final : public system::ISystemProbe {
+  public:
+    system::SystemReport Scan() override { return {}; }
+    std::unique_ptr<system::IRunner> MakeRunner(const system::RunnerInfo &) override { return nullptr; }
+};
+
+class NoDownloads final : public system::IDownloader {
+  public:
+    system::DownloadResult Download(const system::DownloadRequest &, const ProgressHandler &, const std::atomic<bool> &) override { return {}; }
+};
+
+class NoProcesses final : public system::IProcessLauncher {
+  public:
+    std::unique_ptr<system::IProcess> Start(const system::ProcessSpec &, LineHandler, std::string *) override { return nullptr; }
+};
+
+fs::path Fresh(const char *name) {
+    const fs::path dir = fs::temp_directory_path() / "infinity-tests" / name;
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    return dir;
+}
+
+void Touch(const fs::path &file) {
+    fs::create_directories(file.parent_path());
+    std::ofstream(file) << "x";
+}
+
+std::string JsonPath(const fs::path &p) {
+    std::string out;
+    for (const char c : platform::ToUtf8(p)) out += c == '\\' ? std::string("\\\\") : std::string(1, c);
+    return out;
+}
+
+bool Has(const std::vector<fs::path> &list, const fs::path &p) {
+    return std::any_of(list.begin(), list.end(), [&](const fs::path &q) { return PathWithin(q, p) && PathWithin(p, q); });
+}
+
+LibraryGame Listed(const IGameCatalog &catalog, const char *id, const fs::path &install, LibraryEntry::Origin origin) {
+    LibraryGame g;
+    g.entry.game_id = id;
+    g.entry.install = install;
+    g.entry.origin = origin;
+    g.facts = InspectInstall(*catalog.Find(id), install);
+    return g;
+}
+
+// Mario Kart World installed by Infinity: its program, its build, a save, and the copy it was set up from beside it.
+struct MkwInstall {
+    fs::path root = Fresh("uninstall");
+    fs::path install = root / "mkw", copy = root / "copies" / "mkw.nsp", other = root / "other" / "keep.txt";
+    fs::path save = install / "recompdata" / "profile";
+    MkwInstall() {
+        Touch(install / "mkw-recomp.exe");
+        Touch(install / "recompdata" / "romfs" / "a.bin");
+        Touch(save / "slot0.sav");
+        Touch(copy);
+        Touch(other);
+    }
+};
+
+} // namespace
+
+TEST_CASE("add a game: Recomp Launcher's installs to set up first, then the games not installed, then the installed ones") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const fs::path root = Fresh("shelf");
+    std::vector<LibraryGame> games;
+    games.push_back(Listed(catalog, "mtf", root / "mtf", LibraryEntry::Origin::Infinity));             // installed
+    games.push_back(Listed(catalog, "dread", root / "dread", LibraryEntry::Origin::RecompLauncher));    // adopted, not set up
+    std::vector<FoundInstall> found(2);
+    found[0].game = catalog.Find("goldeneye"), found[0].facts.game = found[0].game, found[0].facts.installed = true; // off Home
+    found[1].game = catalog.Find("starfox"), found[1].facts.game = found[1].game;                                     // no program
+
+    std::vector<std::string> order;
+    for (const ShelfItem &item : ArrangeShelf(catalog, games, found)) order.push_back(item.game->Id());
+    CHECK(order == std::vector<std::string>{"dread", "goldeneye", "mkw", "starfox", "mk8", "mtf"});
+
+    const auto shelf = ArrangeShelf(catalog, games, found);
+    CHECK(shelf[0].state == ShelfState::FromRecompLauncher);
+    CHECK(shelf[0].listed == &games[1]);
+    CHECK(shelf[1].found == &found[0]);
+    CHECK(shelf[3].state == ShelfState::NotInstalled);
+    CHECK(shelf[5].state == ShelfState::Installed);
+
+    order.clear();
+    for (const ShelfItem &item : ArrangeShelf(catalog, games, found, "  mario ")) order.push_back(item.game->Id());
+    CHECK(order == std::vector<std::string>{"mkw", "mk8", "mtf"});
+    CHECK(ArrangeShelf(catalog, games, found, "zelda").empty());
+}
+
+TEST_CASE("uninstall: the install goes, the saves in it stay unless chosen, the copy only when chosen, nothing else") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const MkwInstall mkw;
+    LibraryGame game = Listed(catalog, "mkw", mkw.install, LibraryEntry::Origin::Infinity);
+    game.entry.copy = mkw.copy;
+    const std::vector<fs::path> guarded = {mkw.root / "other"};
+
+    const UninstallPreview preview = PreviewUninstall(game, false, guarded);
+    CHECK(preview.copy_blocker.empty());
+    CHECK_FALSE(preview.copy_on_network);
+    CHECK(preview.saves_blocker.empty());
+    REQUIRE(preview.saves.size() == 1);
+    CHECK(Has(preview.saves, mkw.save));
+
+    SUBCASE("nothing extra chosen") {
+        const UninstallPlan plan = PlanUninstall(preview, {}, guarded);
+        CHECK(Has({plan.install}, mkw.install));
+        CHECK(Has(plan.keep, mkw.save));
+        CHECK(plan.remove.empty());
+        CHECK_FALSE(plan.hide);
+        std::string error;
+        CHECK(CarryOut(plan, &error));
+        CHECK_FALSE(fs::exists(mkw.install / "mkw-recomp.exe"));
+        CHECK_FALSE(fs::exists(mkw.install / "recompdata" / "romfs"));
+        CHECK(fs::exists(mkw.save / "slot0.sav"));
+        CHECK(fs::exists(mkw.copy));
+        CHECK(fs::exists(mkw.other));
+    }
+    SUBCASE("the saves and the copy chosen") {
+        const UninstallPlan plan = PlanUninstall(preview, {.copy = true, .saves = true}, guarded);
+        CHECK(plan.keep.empty());
+        CHECK(Has(plan.remove, mkw.copy));
+        CHECK(CarryOut(plan, nullptr));
+        CHECK_FALSE(fs::exists(mkw.install));
+        CHECK_FALSE(fs::exists(mkw.copy));
+        CHECK(fs::exists(mkw.copy.parent_path()));
+        CHECK(fs::exists(mkw.other));
+    }
+}
+
+TEST_CASE("uninstall: a Recomp Launcher install stays unless chosen; its saves go only when chosen") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const MkwInstall mkw;
+    const LibraryGame game = Listed(catalog, "mkw", mkw.install, LibraryEntry::Origin::RecompLauncher);
+    const UninstallPreview preview = PreviewUninstall(game, true, {});
+    CHECK(preview.recomplauncher);
+    CHECK(preview.copy_blocker == "unknown"); // Recomp Launcher's setup: Infinity never saw the copy
+
+    UninstallPlan plan = PlanUninstall(preview, {.copy = true}, {});
+    CHECK(plan.install.empty());
+    CHECK(plan.remove.empty());
+    CHECK(plan.hide);
+    CHECK(CarryOut(plan, nullptr));
+    CHECK(fs::exists(mkw.install / "mkw-recomp.exe"));
+
+    plan = PlanUninstall(preview, {.saves = true}, {});
+    CHECK(plan.install.empty());
+    CHECK(Has(plan.remove, mkw.save));
+    CHECK(CarryOut(plan, nullptr));
+    CHECK(fs::exists(mkw.install / "mkw-recomp.exe"));
+    CHECK_FALSE(fs::exists(mkw.save));
+
+    plan = PlanUninstall(preview, {.recomplauncher_install = true}, {});
+    CHECK(Has({plan.install}, mkw.install));
+    CHECK(plan.hide);
+}
+
+TEST_CASE("uninstall: never a drive, a guarded folder or one holding it, nor a copy holding the install") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const MkwInstall mkw;
+    CHECK(PathGuarded(mkw.root.root_path(), {}));
+    CHECK(PathGuarded(fs::path("\\\\server\\share"), {}));
+    CHECK_FALSE(PathGuarded(fs::path("\\\\server\\share\\games"), {}));
+    CHECK(PathOnNetwork(fs::path("\\\\192.168.68.91\\games\\Bean")));
+    CHECK(PathGuarded(mkw.root, {mkw.root / "other"}));        // it holds a guarded folder
+    CHECK_FALSE(PathGuarded(mkw.install, {mkw.root / "other"}));
+    CHECK(PathWithin(mkw.save, mkw.install));
+    CHECK_FALSE(PathWithin(mkw.root / "mkw2", mkw.install));  // a sibling sharing the name's start
+
+    LibraryGame game = Listed(catalog, "mkw", mkw.install, LibraryEntry::Origin::Infinity);
+    game.entry.copy = mkw.root; // the copy is the folder that holds the install
+    const UninstallPreview preview = PreviewUninstall(game, false, {});
+    CHECK(preview.copy_blocker == "unsafe");
+    UninstallPlan plan = PlanUninstall(preview, {.copy = true}, {});
+    CHECK(plan.remove.empty());
+
+    plan = PlanUninstall(preview, {}, {mkw.install}); // the install is another game's
+    CHECK(plan.install.empty());
+
+    const auto folders = GuardedFolders(mkw.root / "data", mkw.root / "rl");
+    CHECK(Has(folders, mkw.root / "data"));
+    CHECK(Has(folders, GameLibrary::DefaultInstallDir("mkw").parent_path()));
+}
+
+TEST_CASE("uninstall: the saves a manifest names with a wildcard are found") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const fs::path install = Fresh("uninstall-mk8");
+    Touch(install / "recompdata" / "user-1" / "save" / "a.dat");
+    Touch(install / "recompdata" / "user-no-mii" / "save" / "b.dat");
+    Touch(install / "recompdata" / "user-1" / "mk8d.ini");
+    Touch(install / "recompdata" / "other" / "save" / "c.dat");
+    const InstallFacts facts = InspectInstall(*catalog.Find("mk8"), install);
+    const auto saves = FindSaves(facts);
+    CHECK(saves.size() == 3);
+    CHECK(Has(saves, install / "recompdata" / "user-1" / "save"));
+    CHECK(Has(saves, install / "recompdata" / "user-no-mii" / "save"));
+    CHECK(Has(saves, install / "recompdata" / "user-1" / "mk8d.ini"));
+}
+
+TEST_CASE("uninstall: the game leaves the library; a Recomp Launcher one stays hidden and is offered again") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const MkwInstall mkw;
+    const fs::path mtf = mkw.root / "MarioTennisFever", rl = mkw.root / "rl";
+    for (const char *f : {"mtf-runtime-manifest.json", "mtf-recomp.exe", "mtf-game.dll", "mtf-install.json"}) Touch(mtf / f);
+    Touch(rl / "library.json");
+    std::ofstream(rl / "library.json") << R"({"format": 4, "installed": {"mtf-recompiled": {"id": "mtf-recompiled", "repo": "rafael-fj/mtf-recompiled",
+        "version": "1.0.2", "path": ")" << JsonPath(mtf) << R"(", "exe": "mtf-recomp.exe"}}})";
+
+    MemoryStore store;
+    LibraryEntry e;
+    e.game_id = "mkw";
+    e.install = mkw.install;
+    e.copy = mkw.copy;
+    store.entries.push_back(e);
+    GameLibrary library(catalog, store, rl);
+    NoProbe probe;
+    NoDownloads downloads;
+    NoProcesses processes;
+    GameService service(library, probe, downloads, processes, mkw.root / "data");
+    REQUIRE(service.Find("mkw"));
+    REQUIRE(service.Find("mtf")); // adopted from Recomp Launcher
+
+    std::string error;
+    CHECK(service.Uninstall("mkw", {}, &error));
+    CHECK(error.empty());
+    CHECK_FALSE(service.Find("mkw"));
+    CHECK(std::none_of(store.entries.begin(), store.entries.end(), [](const LibraryEntry &x) { return x.game_id == "mkw"; }));
+    CHECK_FALSE(fs::exists(mkw.install / "mkw-recomp.exe"));
+    CHECK(fs::exists(mkw.save / "slot0.sav"));
+    CHECK(fs::exists(mkw.copy));
+
+    CHECK(service.Uninstall("mtf", {}, &error));
+    CHECK_FALSE(service.Find("mtf"));
+    CHECK(fs::exists(mtf / "mtf-recomp.exe")); // Recomp Launcher's: only forgotten
+    service.Refresh();
+    CHECK_FALSE(service.Find("mtf"));          // not adopted again
+    REQUIRE(service.Found().size() == 1);
+    CHECK(service.Found()[0].taken_off);         // Add a game offers it
+
+    CHECK_FALSE(service.Uninstall("mkw", {}, &error));
+    CHECK(error == "unknown game");
+}

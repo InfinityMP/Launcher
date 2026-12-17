@@ -34,7 +34,7 @@ HomePage::HomePage(INavigator &navigator, IAppControl &app, core::identity::ISig
                    IGameArt &art, ShellServices shell, GameSelection &selection, core::identity::IFriends &friends,
                    const core::i18n::ITextCatalog &text)
     : navigator_(navigator), app_(app), signin_(signin), games_(games), art_(art), shell_(shell), selection_(selection), friends_(friends, shell.pictures, text),
-      text_(text) {
+      account_(signin, text), text_(text) {
     friends_.open_profile = [this](const std::string &player) { OpenProfile(player); };
 }
 
@@ -245,26 +245,8 @@ void HomePage::Account(kit::Ui &ui, float x1, float cy) {
     art.image = shell_.pictures.Avatar(me.avatar_url.empty() ? friends_.MyAvatarUrl() : me.avatar_url).id;
     ui.DrawArt(art, r.x0 + pad, cy - disc / 2, disc);
     ui.Text(kit::Weight::SemiBold, em, r.x0 + pad + disc + 16, cy - em * kit::kLine / 2, pal.text, name);
-    if (reply.activated) {
-        kit::ModalSpec modal;
-        modal.id = "home.account.modal";
-        std::string title = Str(text_.Get("account.signed_in_as"));
-        if (const auto at = title.find("{name}"); at != std::string::npos) title.replace(at, 6, name);
-        modal.title = title;
-        modal.body = Str(text_.Get("account.body"));
-        kit::ModalAction profile;
-        profile.label = Fill(text_, "profile.view");
-        profile.kind = kit::ButtonKind::Primary;
-        kit::ModalAction sign_out;
-        sign_out.label = Str(text_.Get("account.sign_out"));
-        sign_out.kind = kit::ButtonKind::Danger;
-        modal.actions = {profile, sign_out};
-        modal.bottom = Str(text_.Get("common.cancel"));
-        ui.OpenModal(modal);
-    }
-    const kit::ModalResult result = ui.PollModal("home.account.modal");
-    if (result.state == kit::ModalResult::Action && result.index == 0) OpenProfile("");
-    if (result.state == kit::ModalResult::Action && result.index == 1) signin_.SignOut();
+    if (reply.activated) account_.Open(ui, true);
+    if (account_.ProfileChosen(ui)) OpenProfile("");
 }
 
 void HomePage::OpenProfile(const std::string &player) {
