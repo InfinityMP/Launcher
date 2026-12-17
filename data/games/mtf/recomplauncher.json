@@ -68,12 +68,13 @@
     }
   ],
   "groups": [
-    { "name": "Display", "icon": "monitor" },
+    { "name": "Screen", "icon": "monitor" },
     { "name": "Graphics", "icon": "eye" },
-    { "name": "Audio", "icon": "volume" },
+    { "name": "Game", "icon": "play" },
+    { "name": "Sound", "icon": "volume" },
     { "name": "Controls", "icon": "gamepad" },
-    { "name": "Language", "icon": "globe" },
-    { "name": "Unlocks", "icon": "star" }
+    { "name": "Cheats", "icon": "star" },
+    { "name": "Menu", "icon": "menu" }
   ],
   "settings": [
     {
@@ -92,7 +93,7 @@
     },
     {
       "id": "output_res",
-      "group": "Display",
+      "group": "Screen",
       "label": "Output resolution",
       "help": "Target internal output height. Auto matches your display.",
       "choices": [
@@ -121,7 +122,7 @@
     },
     {
       "id": "fps_limit",
-      "group": "Display",
+      "group": "Screen",
       "label": "Frame rate limit",
       "help": "60 FPS is the console's native simulation rate. Use Frame generation below for 120+ FPS at normal 1x speed.",
       "choices": [
@@ -132,7 +133,7 @@
     },
     {
       "id": "vsync",
-      "group": "Display",
+      "group": "Screen",
       "label": "V-Sync",
       "help": "Prevents screen tearing. Fast keeps low latency without tearing.",
       "choices": [
@@ -144,7 +145,7 @@
     },
     {
       "id": "fullscreen",
-      "group": "Display",
+      "group": "Screen",
       "label": "Fullscreen",
       "help": "Start the game in borderless fullscreen mode (F11 toggles in-game).",
       "choices": [
@@ -155,7 +156,7 @@
     },
     {
       "id": "window_size",
-      "group": "Display",
+      "group": "Screen",
       "label": "Window size",
       "help": "Client area size when running in windowed mode.",
       "choices": [
@@ -235,7 +236,7 @@
     },
     {
       "id": "hdr",
-      "group": "Display",
+      "group": "Graphics",
       "label": "HDR10 output",
       "help": "Requires an HDR-capable display with Windows HDR enabled. Fine-tune nits in-game via F1.",
       "choices": [
@@ -272,7 +273,7 @@
     },
     {
       "id": "framegen",
-      "group": "Graphics",
+      "group": "Screen",
       "label": "Frame generation",
       "help": "Interpolates frames using optical flow for smoother motion.",
       "choices": [
@@ -285,7 +286,7 @@
     },
     {
       "id": "aspect",
-      "group": "Display",
+      "group": "Screen",
       "label": "Aspect ratio",
       "help": "Keep 16:9 aspect with bars or stretch to fill the window.",
       "choices": [
@@ -296,7 +297,7 @@
     },
     {
       "id": "audio_channels",
-      "group": "Audio",
+      "group": "Sound",
       "label": "Audio channels",
       "help": "Auto follows your Windows audio device layout.",
       "choices": [
@@ -308,7 +309,7 @@
     },
     {
       "id": "volume",
-      "group": "Audio",
+      "group": "Sound",
       "label": "Master volume",
       "help": "Overall game audio output level.",
       "choices": [
@@ -348,7 +349,7 @@
     },
     {
       "id": "game_lang",
-      "group": "Language",
+      "group": "Game",
       "label": "Game language",
       "help": "In-game text and voice language.",
       "choices": [
@@ -366,7 +367,7 @@
     },
     {
       "id": "menu_lang",
-      "group": "Language",
+      "group": "Menu",
       "label": "Overlay menu language (F1)",
       "help": "Language used by the in-game F1 settings overlay.",
       "choices": [
@@ -378,7 +379,7 @@
     },
     {
       "id": "cheat_chars",
-      "group": "Unlocks",
+      "group": "Cheats",
       "label": "Unlock all characters",
       "help": "Unlocks all playable characters in memory without editing your save.",
       "choices": [
@@ -389,7 +390,7 @@
     },
     {
       "id": "cheat_costumes",
-      "group": "Unlocks",
+      "group": "Cheats",
       "label": "Unlock all outfits & colors",
       "help": "Unlocks all alternate costumes and color variants in memory.",
       "choices": [
@@ -400,7 +401,7 @@
     },
     {
       "id": "cheat_rackets",
-      "group": "Unlocks",
+      "group": "Cheats",
       "label": "Unlock all rackets",
       "help": "Unlocks all rackets in memory.",
       "choices": [
@@ -411,7 +412,7 @@
     },
     {
       "id": "cheat_courts",
-      "group": "Unlocks",
+      "group": "Cheats",
       "label": "Unlock all courts",
       "help": "Unlocks all courts in memory.",
       "choices": [
@@ -422,7 +423,7 @@
     },
     {
       "id": "cheat_modes",
-      "group": "Unlocks",
+      "group": "Cheats",
       "label": "Unlock all cups & modes",
       "help": "Unlocks all tournament cups and game modes in memory.",
       "choices": [

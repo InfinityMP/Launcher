@@ -1,7 +1,9 @@
 #pragma once
 
+#include <chrono>
 #include <condition_variable>
 #include <deque>
+#include <filesystem>
 #include <functional>
 #include <map>
 #include <memory>
@@ -19,11 +21,13 @@ struct LatestSnapshot {
     enum class Phase { Idle, Checking, Known, Failed };
     Phase phase = Phase::Idle;
     std::optional<Release> release; // Known: the latest published one (none: the repository has no release)
+    bool kept = false;              // Known from the answer kept on disk (GitHub refused, or it was asked lately)
     uint64_t revision = 0;
 };
 
-// The latest releases of the recomps' repositories, asked when the player (or a page) wants them; each answer kept
-// until asked again. Nothing is asked on its own.
+// The latest releases of the recomps' repositories, asked when the player (or a page) wants them. Each answer is kept
+// on disk: one younger than `fresh` is used without asking GitHub (its anonymous limit is 60 requests an hour), and an
+// older one stands in when GitHub refuses. Nothing is asked on its own.
 class ILatestReleases {
   public:
     virtual ~ILatestReleases() = default;
@@ -36,8 +40,9 @@ class ILatestReleases {
 class LatestReleases final : public ILatestReleases {
   public:
     using SourceFor = std::function<std::unique_ptr<IReleaseSource>(const std::string &repo)>;
-    // source_for: GitHub's by default.
-    explicit LatestReleases(SourceFor source_for = {});
+    // source_for: GitHub's by default. cache_dir: where answers are kept ("": nowhere).
+    explicit LatestReleases(SourceFor source_for = {}, std::filesystem::path cache_dir = {},
+                            std::chrono::seconds fresh = std::chrono::hours(6));
     ~LatestReleases() override;
     LatestReleases(const LatestReleases &) = delete;
     LatestReleases &operator=(const LatestReleases &) = delete;
@@ -49,12 +54,17 @@ class LatestReleases final : public ILatestReleases {
 
   private:
     void Work();
+    std::filesystem::path KeptFile(const std::string &repo) const;
+    std::optional<Release> Kept(const std::string &repo, bool fresh_only) const;
+    void Keep(const std::string &repo, const Release &release) const;
 
     SourceFor source_for_;
+    std::filesystem::path cache_dir_;
+    std::chrono::seconds fresh_;
     mutable std::mutex mutex_;
     mutable std::condition_variable wake_, idle_;
     std::map<std::string, LatestSnapshot> known_;
-    std::deque<std::string> queue_;
+    std::deque<std::pair<std::string, bool>> queue_; // repository, asked again by the player
     bool busy_ = false, stop_ = false;
     uint64_t revision_ = 0;
     std::thread worker_;

@@ -1,6 +1,9 @@
 #include "core/update/Releases.h"
 
 #include <cctype>
+#include <cstdlib>
+
+#include <yyjson.h>
 
 #include "core/games/JsonRead.h"
 #include "core/log/Log.h"
@@ -99,4 +102,26 @@ std::optional<Release> GitHubReleases::Latest() {
     return ParseGitHubRelease(body);
 }
 
+std::string GitHubReleaseJson(const Release &release) {
+    yyjson_mut_doc *doc = yyjson_mut_doc_new(nullptr);
+    yyjson_mut_val *root = yyjson_mut_obj(doc);
+    yyjson_mut_doc_set_root(doc, root);
+    yyjson_mut_obj_add_strcpy(doc, root, "tag_name", release.tag.c_str());
+    yyjson_mut_obj_add_strcpy(doc, root, "body", release.notes.c_str());
+    yyjson_mut_val *assets = yyjson_mut_arr(doc);
+    for (const ReleaseAsset &a : release.assets) {
+        yyjson_mut_val *o = yyjson_mut_arr_add_obj(doc, assets);
+        yyjson_mut_obj_add_strcpy(doc, o, "name", a.name.c_str());
+        yyjson_mut_obj_add_strcpy(doc, o, "browser_download_url", a.url.c_str());
+        yyjson_mut_obj_add_uint(doc, o, "size", a.size);
+        if (!a.sha256.empty()) yyjson_mut_obj_add_strcpy(doc, o, "digest", ("sha256:" + a.sha256).c_str());
+    }
+    yyjson_mut_obj_add_val(doc, root, "assets", assets);
+    size_t length = 0;
+    char *text = yyjson_mut_write(doc, YYJSON_WRITE_PRETTY, &length);
+    std::string out = text ? std::string(text, length) : std::string();
+    free(text);
+    yyjson_mut_doc_free(doc);
+    return out;
+}
 } // namespace infinity::core::update

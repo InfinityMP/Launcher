@@ -136,3 +136,47 @@ TEST_CASE("latest releases: asked once unless asked again; a refusal is kept as 
     releases.Wait();
     CHECK(releases.Snapshot("a/refused").phase == update::LatestSnapshot::Phase::Failed);
 }
+
+TEST_CASE("latest releases: an answer is kept on disk, used while fresh and when GitHub refuses") {
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "infinity-tests" / "releases-kept";
+    std::filesystem::remove_all(dir);
+    std::atomic<int> asked{0};
+    {
+        update::LatestReleases releases([&](const std::string &) { return std::make_unique<CountingSource>(asked, true); }, dir);
+        releases.Ask("a/game");
+        releases.Wait();
+        CHECK_FALSE(releases.Snapshot("a/game").kept);
+    }
+    CHECK(asked == 1);
+    { // a new start: the kept answer, GitHub not asked
+        update::LatestReleases releases([&](const std::string &) { return std::make_unique<CountingSource>(asked, true); }, dir);
+        releases.Ask("a/game");
+        releases.Wait();
+        const update::LatestSnapshot s = releases.Snapshot("a/game");
+        CHECK(s.phase == update::LatestSnapshot::Phase::Known);
+        CHECK(s.kept);
+        REQUIRE(s.release);
+        CHECK(s.release->version == "2.0.0");
+    }
+    CHECK(asked == 1);
+    { // the player checks, GitHub refuses: the last answer still
+        update::LatestReleases releases([&](const std::string &) { return std::make_unique<CountingSource>(asked, false); }, dir);
+        releases.Ask("a/game", true);
+        releases.Wait();
+        CHECK(releases.Snapshot("a/game").phase == update::LatestSnapshot::Phase::Known);
+        CHECK(releases.Snapshot("a/game").kept);
+    }
+    CHECK(asked == 2);
+}
+
+TEST_CASE("releases: a kept release reads back as it was, its files' SHA-256 included") {
+    update::Release r = ReleaseOf("1.2.0", {{"a.zip", "https://x/a.zip", 5, std::string(64, 'a')}});
+    r.notes = "notes";
+    const auto back = update::ParseGitHubRelease(update::GitHubReleaseJson(r));
+    REQUIRE(back);
+    CHECK(back->tag == "v1.2.0");
+    CHECK(back->notes == "notes");
+    REQUIRE(back->assets.size() == 1);
+    CHECK(back->assets[0].sha256 == std::string(64, 'a'));
+    CHECK(back->assets[0].size == 5);
+}

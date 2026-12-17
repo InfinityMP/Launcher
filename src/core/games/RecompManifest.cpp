@@ -139,4 +139,15 @@ std::optional<RecompManifest> ParseRecompManifest(std::string_view text, std::st
     return m;
 }
 
+void AdoptGroups(RecompManifest &own, const RecompManifest &ours) {
+    for (ManifestSetting &s : own.settings) {
+        if (!s.group.empty()) continue;
+        for (const ManifestSetting &o : ours.settings)
+            if (o.id == s.id) {
+                s.group = o.group;
+                break;
+            }
+    }
+    if (own.groups.empty()) own.groups = ours.groups;
+}
 } // namespace infinity::core::games

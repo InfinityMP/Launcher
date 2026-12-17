@@ -94,4 +94,8 @@ struct RecompManifest {
 // nullopt with error set when the text is not a format 1 manifest. Keys the launcher does not use are ignored.
 std::optional<RecompManifest> ParseRecompManifest(std::string_view json, std::string *error);
 
+// An install's own manifest without Infinity's settings categories (upstream's, or one a package shipped): each setting
+// without a group takes the one Infinity's copy gives the same setting, and the categories' order and icons too.
+void AdoptGroups(RecompManifest &own, const RecompManifest &ours);
+
 } // namespace infinity::core::games

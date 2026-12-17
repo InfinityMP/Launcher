@@ -213,7 +213,8 @@ int Application::Run() {
     else releases_ = std::make_unique<core::update::GitHubReleases>("InfinityMP/Launcher");
     recomp_releases_ = std::make_unique<core::update::LatestReleases>(
         shooting ? core::update::LatestReleases::SourceFor([](const std::string &) { return std::make_unique<ShotReleases>(); })
-                 : core::update::LatestReleases::SourceFor());
+                 : core::update::LatestReleases::SourceFor(),
+        shooting ? fs::path() : data_dir_ / "cache" / "releases");
     update_downloader_ = std::make_unique<core::system::HttpDownloader>();
     updates_ = std::make_unique<core::update::SelfUpdater>(*releases_, *update_downloader_, INFINITY_VERSION);
     pictures_ = std::make_unique<RemotePictures>(host_.Renderer(), data_dir_ / "cache" / "avatars");

@@ -41,6 +41,8 @@ class GitHubReleases final : public IReleaseSource {
 
 // GitHub's release JSON; nothing when it is not one.
 std::optional<Release> ParseGitHubRelease(std::string_view json);
+// A release written as GitHub's JSON (what ParseGitHubRelease reads back): a kept answer.
+std::string GitHubReleaseJson(const Release &release);
 // "1.2.10" against "v1.2.9": below 0, 0 or above 0 as a is older, the same or newer (numbers compared as numbers; a
 // "-suffix" is older than none).
 int CompareVersions(std::string_view a, std::string_view b);

@@ -104,8 +104,8 @@ TEST_CASE("settings: categories come in the manifest's order, each with its icon
         REQUIRE(settings);
         const std::vector<ManifestGroup> groups = settings->Groups();
         REQUIRE(groups.size() >= 2);
-        CHECK(groups[0].name == "Display");
-        CHECK(groups[0].icon == "monitor");
+        CHECK_FALSE(groups[0].name.empty());
+        CHECK_FALSE(groups[0].icon.empty());
         for (const SettingView &v : settings->Views()) {
             CAPTURE(v.setting->id);
             CHECK(std::any_of(groups.begin(), groups.end(), [&](const ManifestGroup &g) { return g.name == v.setting->group; }));
@@ -114,5 +114,24 @@ TEST_CASE("settings: categories come in the manifest's order, each with its icon
     auto mtf = GameSettings::Load(InspectInstall(*catalog.Find("mtf"), Fresh("settings-groups-mtf")), nullptr);
     std::vector<std::string> names;
     for (const ManifestGroup &g : mtf->Groups()) names.push_back(g.name);
-    CHECK(names == std::vector<std::string>{"Display", "Graphics", "Audio", "Controls", "Language", "Unlocks"});
+    CHECK(names == std::vector<std::string>{"Screen", "Graphics", "Game", "Sound", "Controls", "Cheats", "Menu"}); // as its own overlay's tabs
+}
+
+TEST_CASE("settings: a folder's own manifest without categories takes Infinity's, setting by setting") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const fs::path dir = Fresh("settings-adopt-groups");
+    std::string manifest = catalog.Find("mtf")->manifest_json;
+    const size_t groups = manifest.find("\"groups\""); // upstream's: no categories
+    REQUIRE(groups != std::string::npos);
+    manifest.erase(groups, manifest.find("\"settings\"", groups) - groups);
+    for (size_t at = manifest.find("\"group\": "); at != std::string::npos; at = manifest.find("\"group\": "))
+        manifest.erase(at, manifest.find('\n', at) - at + 1);
+    std::ofstream(dir / "recomplauncher.json", std::ios::binary) << manifest;
+    const InstallFacts facts = InspectInstall(*catalog.Find("mtf"), dir); // the settings read its manifest: kept alive
+    REQUIRE(facts.manifest);
+    auto settings = GameSettings::Load(facts, nullptr);
+    REQUIRE(settings);
+    REQUIRE(settings->Groups().size() == 7);
+    CHECK(settings->Groups()[0].name == "Screen");
+    CHECK(Find(settings->Views(), "volume")->setting->group == "Sound");
 }
