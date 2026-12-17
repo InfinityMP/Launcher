@@ -1,0 +1,47 @@
+#pragma once
+
+#include <filesystem>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace infinity::core::games {
+
+// A game on Home: where it is and how it got there. The folder's files are the truth (InspectInstall reads them
+// again before each use); this only remembers what the files cannot say.
+struct LibraryEntry {
+    enum class Origin { Infinity, RecompLauncher, Folder };
+    std::string game_id;                  // "mkw"
+    std::filesystem::path install;        // {install}
+    Origin origin = Origin::Infinity;
+    std::filesystem::path copy;           // the player's copy the setup used ("" not known)
+    std::string package;                  // the pinned asset Infinity installed ("" not ours)
+    std::string runner;                   // RunnerInfo::id chosen for it ("" the best there is)
+};
+
+std::string_view OriginName(LibraryEntry::Origin o); // "infinity", "recomplauncher", "folder"
+
+// Where the entries are kept.
+class ILibraryStore {
+  public:
+    virtual ~ILibraryStore() = default;
+    virtual std::vector<LibraryEntry> Load() = 0;
+    virtual bool Save(const std::vector<LibraryEntry> &entries) = 0;
+};
+
+// <launcher data>/library.json, written atomically.
+class JsonLibraryStore final : public ILibraryStore {
+  public:
+    explicit JsonLibraryStore(std::filesystem::path file);
+    std::vector<LibraryEntry> Load() override;
+    bool Save(const std::vector<LibraryEntry> &entries) override;
+
+  private:
+    std::filesystem::path file_;
+};
+
+// The text of a library file, and back (tested apart from the disk).
+std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries);
+std::vector<LibraryEntry> ReadLibraryJson(std::string_view json);
+
+} // namespace infinity::core::games

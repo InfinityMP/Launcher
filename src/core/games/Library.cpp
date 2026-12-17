@@ -1,0 +1,97 @@
+#include "core/games/Library.h"
+
+#include <fstream>
+#include <sstream>
+#include <system_error>
+
+#include "core/games/JsonRead.h"
+#include "core/platform/Paths.h"
+
+namespace infinity::core::games {
+
+namespace fs = std::filesystem;
+using namespace json;
+
+std::string_view OriginName(LibraryEntry::Origin o) {
+    switch (o) {
+    case LibraryEntry::Origin::Infinity: return "infinity";
+    case LibraryEntry::Origin::RecompLauncher: return "recomplauncher";
+    case LibraryEntry::Origin::Folder: return "folder";
+    }
+    return "folder";
+}
+
+std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries) {
+    yyjson_mut_doc *doc = yyjson_mut_doc_new(nullptr);
+    yyjson_mut_val *root = yyjson_mut_obj(doc);
+    yyjson_mut_doc_set_root(doc, root);
+    yyjson_mut_obj_add_int(doc, root, "format", 1);
+    yyjson_mut_val *games = yyjson_mut_arr(doc);
+    for (const LibraryEntry &e : entries) {
+        yyjson_mut_val *g = yyjson_mut_obj(doc);
+        yyjson_mut_obj_add_strcpy(doc, g, "game", e.game_id.c_str());
+        yyjson_mut_obj_add_strcpy(doc, g, "install", platform::ToUtf8(e.install).c_str());
+        yyjson_mut_obj_add_strcpy(doc, g, "origin", std::string(OriginName(e.origin)).c_str());
+        yyjson_mut_obj_add_strcpy(doc, g, "copy", platform::ToUtf8(e.copy).c_str());
+        yyjson_mut_obj_add_strcpy(doc, g, "package", e.package.c_str());
+        yyjson_mut_obj_add_strcpy(doc, g, "runner", e.runner.c_str());
+        yyjson_mut_arr_append(games, g);
+    }
+    yyjson_mut_obj_add_val(doc, root, "games", games);
+    size_t len = 0;
+    char *text = yyjson_mut_write(doc, YYJSON_WRITE_PRETTY_TWO_SPACES, &len);
+    std::string out = text ? std::string(text, len) + "\n" : std::string();
+    free(text);
+    yyjson_mut_doc_free(doc);
+    return out;
+}
+
+std::vector<LibraryEntry> ReadLibraryJson(std::string_view text) {
+    std::vector<LibraryEntry> out;
+    const Doc doc(text);
+    yyjson_val *games = Get(doc.Root(), "games");
+    if (!yyjson_is_arr(games)) return out;
+    size_t i, n;
+    yyjson_val *g;
+    yyjson_arr_foreach(games, i, n, g) {
+        LibraryEntry e;
+        e.game_id = Str(g, "game");
+        e.install = platform::FromUtf8(Str(g, "install"));
+        const std::string origin = Str(g, "origin");
+        e.origin = origin == "infinity"         ? LibraryEntry::Origin::Infinity
+                   : origin == "recomplauncher" ? LibraryEntry::Origin::RecompLauncher
+                                                : LibraryEntry::Origin::Folder;
+        e.copy = platform::FromUtf8(Str(g, "copy"));
+        e.package = Str(g, "package");
+        e.runner = Str(g, "runner");
+        if (!e.game_id.empty() && !e.install.empty()) out.push_back(std::move(e));
+    }
+    return out;
+}
+
+JsonLibraryStore::JsonLibraryStore(fs::path file) : file_(std::move(file)) {}
+
+std::vector<LibraryEntry> JsonLibraryStore::Load() {
+    std::ifstream in(file_, std::ios::binary);
+    if (!in) return {};
+    std::ostringstream s;
+    s << in.rdbuf();
+    return ReadLibraryJson(s.str());
+}
+
+bool JsonLibraryStore::Save(const std::vector<LibraryEntry> &entries) {
+    std::error_code ec;
+    fs::create_directories(file_.parent_path(), ec);
+    fs::path temp = file_;
+    temp += ".tmp";
+    {
+        std::ofstream out(temp, std::ios::binary | std::ios::trunc);
+        const std::string text = WriteLibraryJson(entries);
+        out.write(text.data(), static_cast<std::streamsize>(text.size()));
+        if (!out.flush()) return false;
+    }
+    fs::rename(temp, file_, ec);
+    return !ec;
+}
+
+} // namespace infinity::core::games

@@ -26,6 +26,9 @@ add_library(infinity_core STATIC
     core/config/IniFile.cpp
     core/games/GameCatalog.cpp
     core/games/GameDescriptor.cpp
+    core/games/InstallInspector.cpp
+    core/games/Library.cpp
+    core/games/Placeholders.cpp
     core/games/RecompLauncherLibrary.cpp
     core/games/RecompManifest.cpp
     core/games/SetupProtocols.cpp
