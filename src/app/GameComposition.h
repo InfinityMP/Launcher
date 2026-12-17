@@ -1,0 +1,35 @@
+#pragma once
+
+#include <filesystem>
+#include <memory>
+
+#include "core/games/GameService.h"
+#include "core/system/Download.h"
+#include "core/system/Process.h"
+#include "core/system/Runner.h"
+
+namespace infinity::app {
+
+// The game services as the launcher runs them: the built-in catalog, the player's library, this computer's scan, the
+// downloader and the process launcher, and the service the pages (and --setup) use. Built once; owns them all.
+class GameComposition {
+  public:
+    // INFINITY_DATA_DIR and INFINITY_RECOMPLAUNCHER_DIR point elsewhere (tests, screenshots): never the player's own.
+    GameComposition();
+    core::games::IGameService &Games() { return *games_; }
+
+  private:
+    std::unique_ptr<core::games::IGameCatalog> catalog_;
+    std::unique_ptr<core::games::ILibraryStore> store_;
+    std::unique_ptr<core::games::GameLibrary> library_;
+    std::unique_ptr<core::system::ISystemProbe> probe_;
+    std::unique_ptr<core::system::IDownloader> downloader_;
+    std::unique_ptr<core::system::IProcessLauncher> processes_;
+    std::unique_ptr<core::games::IGameService> games_;
+};
+
+// --setup <game>: sets the game up without a window, printing its progress; the process's exit code.
+int RunHeadlessSetup(core::games::IGameService &games, const std::string &game_id, const std::filesystem::path &install,
+                     const std::filesystem::path &copy, bool play_after);
+
+} // namespace infinity::app

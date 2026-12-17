@@ -31,6 +31,7 @@ class GamePage final : public IPage {
     float Progress(kit::Ui &ui, const core::games::SetupSnapshot &s, float x0, float y, float x1);
     float Failure(kit::Ui &ui, const core::games::SetupSnapshot &s, float x0, float y, float x1);
     void BeginSetup(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan);
+    void PickCopy(const core::games::LibraryGame &g, bool file);
     void StartSetup(const std::string &copy);
     void Modals(kit::Ui &ui, const core::games::LibraryGame &g);
     std::string PlanText(const core::games::LibraryGame &g, const core::games::SetupPlan &plan) const;

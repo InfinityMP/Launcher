@@ -87,6 +87,7 @@ infinity_warnings(infinity_app_logic)
 add_executable(infinity-launcher WIN32
     app/Application.cpp
     app/EmbeddedArt.cpp
+    app/GameComposition.cpp
     app/main.cpp)
 target_compile_definitions(infinity-launcher PRIVATE INFINITY_VERSION="${PROJECT_VERSION}")
 target_link_libraries(infinity-launcher PRIVATE infinity_ui infinity_app_logic)

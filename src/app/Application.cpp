@@ -2,9 +2,6 @@
 
 #include "app/EmbeddedArt.h"
 #include "app/EmbeddedData.h"
-#include "core/system/HttpDownloader.h"
-#include "core/system/NativeProcessLauncher.h"
-#include "core/system/Runners.h"
 #include "core/identity/NplnIdentity.h"
 #include "core/log/Log.h"
 #include "core/platform/Paths.h"
@@ -28,20 +25,8 @@ Application::Application(Options options) : options_(std::move(options)) {
     accounts_ = std::make_unique<core::identity::SharedAccountStore>(core::platform::EnvPath("INFINITY_ACCOUNTS_DIR").string());
     signin_ = std::make_unique<core::identity::SignInService>(*identity_, *accounts_, "Infinity Launcher");
 
-    // INFINITY_DATA_DIR and INFINITY_RECOMPLAUNCHER_DIR point elsewhere (tests, screenshots): never the player's own
-    std::filesystem::path data_dir = core::platform::EnvPath("INFINITY_DATA_DIR");
-    if (data_dir.empty()) data_dir = core::platform::LauncherDataDir();
-    std::filesystem::path rl_dir = core::platform::EnvPath("INFINITY_RECOMPLAUNCHER_DIR");
-    if (rl_dir.empty()) rl_dir = core::games::RecompLauncherDataDir();
-    auto catalog = std::make_unique<core::games::BuiltInCatalog>(EmbeddedGames());
-    for (const std::string &e : catalog->Errors()) log::Error("games: {}", e);
-    catalog_ = std::move(catalog);
-    library_store_ = std::make_unique<core::games::JsonLibraryStore>(data_dir / "library.json");
-    library_ = std::make_unique<core::games::GameLibrary>(*catalog_, *library_store_, rl_dir);
-    probe_ = std::make_unique<core::system::NativeSystemProbe>();
-    downloader_ = std::make_unique<core::system::HttpDownloader>();
-    processes_ = std::make_unique<core::system::NativeProcessLauncher>();
-    games_ = std::make_unique<core::games::GameService>(*library_, *probe_, *downloader_, *processes_, data_dir);
+    composition_ = std::make_unique<GameComposition>();
+    games_ = &composition_->Games();
     RegisterPages();
 }
 

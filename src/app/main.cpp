@@ -7,6 +7,7 @@
 
 #include "app/Application.h"
 #include "app/CommandLine.h"
+#include "app/GameComposition.h"
 #include "core/log/Log.h"
 #include "core/platform/Paths.h"
 
@@ -43,6 +44,13 @@ int main(int argc, char *argv[]) {
     }
     SetUpLogging();
     log::Info("Infinity Launcher {} starting", INFINITY_VERSION);
+    if (!parsed.options.setup.empty()) {
+        infinity::app::GameComposition composition;
+        const auto &o = parsed.options;
+        const int code = infinity::app::RunHeadlessSetup(composition.Games(), o.setup, o.install, o.copy, o.play);
+        log::Info("Infinity Launcher ends ({})", code);
+        return code;
+    }
     infinity::app::Application app(parsed.options);
     const int code = app.Run();
     log::Info("Infinity Launcher ends ({})", code);

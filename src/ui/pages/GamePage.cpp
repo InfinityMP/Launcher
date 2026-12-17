@@ -192,7 +192,7 @@ void GamePage::Actions(kit::Ui &ui, const core::games::LibraryGame &g, const cor
         }
         y += main.height + 20;
         std::string note = ready ? Fill(text_, "game.ready") : PlanText(g, plan);
-        if (!plan.blocker.empty()) note = Fill(text_, "setup.error." + plan.blocker);
+        if (!plan.blocker.empty()) note = Fill(text_, "setup.error." + plan.blocker, {{"size", BytesText(g.facts.game->infinity.disk_bytes)}});
         else if (setting_up && !mine) note = Fill(text_, "setup.error.busy");
         if (!error_code_.empty()) {
             const auto known = text_.Find("setup.error." + error_code_);
@@ -319,14 +319,34 @@ void GamePage::BeginSetup(kit::Ui &ui, const core::games::LibraryGame &g, const 
         return;
     }
     const core::games::ManifestInput *input = g.facts.Manifest().Input("game");
-    const std::string title = Fill(text_, "game.copy.pick", {{"game", g.facts.game->Name()}});
-    if (!input || input->folder || input->extensions.empty()) {
-        app_.PickFolder("game.copy", title);
-    } else {
+    const bool file = input && !input->extensions.empty();
+    const bool folder = !input || input->folder || input->extensions.empty();
+    if (file && folder) { // both: the player says which they have
         std::string exts;
-        for (const std::string &e : input->extensions) exts += (exts.empty() ? "" : ";") + e;
-        app_.PickFile("game.copy", title, exts);
+        for (const std::string &e : input->extensions) exts += (exts.empty() ? "." : ", .") + e;
+        kit::ModalSpec modal;
+        modal.id = "game.copy.kind";
+        modal.title = Fill(text_, "game.copy.kind", {{"game", g.facts.game->Name()}});
+        modal.body = input->label;
+        modal.choices.push_back({Fill(text_, "game.copy.file", {{"extensions", exts}}), {}, false});
+        modal.choices.push_back({Fill(text_, "game.copy.folder"), {}, false});
+        modal.bottom = Fill(text_, "common.cancel");
+        ui.OpenModal(modal);
+        return;
     }
+    PickCopy(g, file);
+}
+
+void GamePage::PickCopy(const core::games::LibraryGame &g, bool file) {
+    const core::games::ManifestInput *input = g.facts.Manifest().Input("game");
+    const std::string title = Fill(text_, "game.copy.pick", {{"game", g.facts.game->Name()}});
+    if (!file || !input) {
+        app_.PickFolder("game.copy", title);
+        return;
+    }
+    std::string exts;
+    for (const std::string &e : input->extensions) exts += (exts.empty() ? "" : ";") + e;
+    app_.PickFile("game.copy", title, exts);
 }
 
 void GamePage::StartSetup(const std::string &copy) {
@@ -340,6 +360,7 @@ void GamePage::Modals(kit::Ui &ui, const core::games::LibraryGame &g) {
         StartSetup(*picked);
         return;
     }
+    if (const auto r = ui.PollModal("game.copy.kind"); r.state == kit::ModalResult::Choice) PickCopy(g, r.index == 0);
     if (const auto r = ui.PollModal("game.swap"); r.state == kit::ModalResult::Action && r.index == 0) {
         swap_agreed_ = true;
         BeginSetup(ui, g, games_.Plan(g.entry.game_id));

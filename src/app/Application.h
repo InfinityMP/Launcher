@@ -6,6 +6,7 @@
 #include <optional>
 
 #include "app/CommandLine.h"
+#include "app/GameComposition.h"
 #include "core/games/GameService.h"
 #include "core/i18n/TextCatalog.h"
 #include "core/identity/AccountStore.h"
@@ -48,13 +49,8 @@ class Application final : public ui::IAppControl {
     std::unique_ptr<core::identity::IAccountStore> accounts_;
     std::unique_ptr<core::identity::SignInService> signin_;
     // the games: the built-in catalog, the player's library, the machine, and what sets up and starts them
-    std::unique_ptr<core::games::IGameCatalog> catalog_;
-    std::unique_ptr<core::games::ILibraryStore> library_store_;
-    std::unique_ptr<core::games::GameLibrary> library_;
-    std::unique_ptr<core::system::ISystemProbe> probe_;
-    std::unique_ptr<core::system::IDownloader> downloader_;
-    std::unique_ptr<core::system::IProcessLauncher> processes_;
-    std::unique_ptr<core::games::IGameService> games_;
+    std::unique_ptr<GameComposition> composition_;
+    core::games::IGameService *games_ = nullptr;
     ui::GameSelection selection_;
     ui::SdlHost host_;
     std::unique_ptr<ui::IGameArt> art_; // textures: made once the window is open, gone before it closes

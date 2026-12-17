@@ -10,6 +10,22 @@ namespace infinity::core::games {
 namespace fs = std::filesystem;
 namespace log = core::log;
 
+namespace {
+
+// The free space where folder is (or would be made): its nearest existing parent's disk. UINT64_MAX when unknown.
+uint64_t FreeBytes(fs::path folder) {
+    std::error_code ec;
+    folder = fs::absolute(folder, ec);
+    while (!folder.empty() && !fs::exists(folder, ec)) {
+        if (folder == folder.parent_path()) break;
+        folder = folder.parent_path();
+    }
+    const auto space = fs::space(folder, ec);
+    return ec ? UINT64_MAX : space.available;
+}
+
+} // namespace
+
 GameService::GameService(GameLibrary &library, system::ISystemProbe &probe, system::IDownloader &downloader,
                          system::IProcessLauncher &processes, fs::path data_dir)
     : library_(library), probe_(probe), system_(probe.Scan()), host_(CurrentHost(system_)), data_dir_(std::move(data_dir)),
@@ -30,7 +46,9 @@ SetupPlan GameService::Plan(std::string_view game_id) const {
     if (!g) return {};
     // no program yet (a new install, or one stopped before its package was unpacked): a fresh one
     const bool fresh = !g->facts.installed;
-    return PlanSetup(g->facts, host_, fresh);
+    SetupPlan plan = PlanSetup(g->facts, host_, fresh);
+    if (plan.blocker.empty() && plan.package && FreeBytes(g->facts.install) < g->facts.game->infinity.disk_bytes) plan.blocker = "disk-space";
+    return plan;
 }
 
 SetupPlan GameService::PlanFresh(std::string_view game_id) const {

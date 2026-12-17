@@ -142,3 +142,7 @@ settings.custom = Custom ({value})
 settings.error = The settings can't be read: {detail}
 settings.not_installed = Install the game first: its settings come with it.
 settings.general = General
+setup.error.disk-space = There isn't room on this disk: the game needs {size} free. Free some space, or pick another folder.
+game.copy.kind = What is your copy of {game}?
+game.copy.file = A file ({extensions})
+game.copy.folder = A folder

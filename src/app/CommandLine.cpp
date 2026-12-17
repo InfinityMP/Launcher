@@ -40,6 +40,16 @@ ParseResult ParseCommandLine(const std::vector<std::string> &args) {
             o.show_version = true;
         } else if (arg == "--fullscreen") {
             o.fullscreen = true;
+        } else if (arg == "--setup") {
+            if (!value(&o.setup)) return result;
+        } else if (arg == "--copy") {
+            if (!value(&v)) return result;
+            o.copy = v;
+        } else if (arg == "--install") {
+            if (!value(&v)) return result;
+            o.install = v;
+        } else if (arg == "--play") {
+            o.play = true;
         } else if (arg == "--page") {
             if (!value(&o.page)) return result;
         } else if (arg == "--shot") {
@@ -68,6 +78,10 @@ ParseResult ParseCommandLine(const std::vector<std::string> &args) {
 std::string Usage() {
     return "Usage: infinity-launcher [options]\n"
            "  --fullscreen          start full screen\n"
+           "  --setup <game>        set up a game (mkw, starfox, mtf) without a window, then quit\n"
+           "  --copy <path>         your copy of the game, for --setup\n"
+           "  --install <folder>    where --setup installs a new game\n"
+           "  --play                start the game once --setup made it ready\n"
            "  --page <id>           open this page first\n"
            "  --shot <file.png>     save a frame as a picture and quit\n"
            "  --shot-frame <n>      the frame to save (default 30)\n"
