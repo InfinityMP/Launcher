@@ -40,4 +40,8 @@ std::string CleanFolderName(std::string_view wanted);
 // archive's top.
 std::string RootName(const std::string &root, const std::filesystem::path &archive);
 
+// A file of a mod's folder (its path in it) is one an update keeps, as the recomps read a mod.json's "keep"
+// ("settings.ini", "*.log"): a pattern with a '/' matches the path, else the file's name; '*' and '?', letter case aside.
+bool KeptByMod(const std::vector<std::string> &patterns, std::string path);
+
 } // namespace infinity::core::mods

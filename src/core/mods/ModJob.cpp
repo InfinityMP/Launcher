@@ -153,11 +153,8 @@ std::optional<ModStoreSpec> StoreSpecOf(const games::InstallFacts &facts) {
     const games::ModLoading &loading = *facts.game->infinity.mods;
     ModStoreSpec spec;
     spec.mods_dir = facts.ModsDir();
-    if (!loading.list_file.empty()) {
-        spec.list_file = facts.Places().Path(loading.list_file);
-        spec.list_section = loading.list_section;
-        spec.list_key = loading.list_key;
-    }
+    spec.list_file = ModListPath(facts);
+    spec.list = loading.list;
     spec.markers = loading.markers;
     if (const auto &ours = facts.game->infinity.mod) spec.ours_id = ours->id, spec.ours_name = ours->name;
     return spec;

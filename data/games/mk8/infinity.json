@@ -33,6 +33,6 @@
     "gamebanana": 6507,
     "dir": "{data}/user-no-mii/mods",
     "markers": ["romfs"],
-    "list": { "file": "{data}/user-no-mii/mods/mods.ini", "section": "", "style": "per-mod" }
+    "list": { "file": "{mods}/mods.ini", "style": "per-mod" }
   }
 }

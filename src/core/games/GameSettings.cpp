@@ -50,6 +50,13 @@ fs::path ConfigFile(const ManifestConfig &c, const Placeholders &places) {
 
 std::string IniKey(const std::string &key) { return SplitKey(key).second; }
 
+// The configs Infinity edits: ini files, and flat TOML ones (json: not used by Infinity's games yet).
+std::optional<IniFile::Syntax> SyntaxOf(const ManifestConfig &c) {
+    if (c.format == "ini") return IniFile::Syntax::Ini;
+    if (c.format == "toml") return IniFile::Syntax::Toml;
+    return std::nullopt;
+}
+
 } // namespace
 
 std::pair<std::string, std::string> SplitKey(const std::string &key) {
@@ -63,13 +70,14 @@ std::optional<GameSettings> GameSettings::Load(const InstallFacts &facts, std::s
     s.manifest_ = &facts.Manifest();
     const Placeholders places = facts.Places();
     for (const ManifestConfig &c : s.manifest_->config) {
-        if (c.format != "ini") continue; // toml and json: not used by Infinity's games yet
+        const auto syntax = SyntaxOf(c);
+        if (!syntax) continue;
         Config cfg;
         cfg.spec = &c;
         cfg.file = ConfigFile(c, places);
         std::error_code ec;
         cfg.existed = fs::exists(cfg.file, ec);
-        auto ini = IniFile::Load(cfg.file);
+        auto ini = IniFile::Load(cfg.file, {}, *syntax);
         if (!ini) {
             if (error) *error = "cannot read " + platform::ToUtf8(cfg.file);
             return std::nullopt;
@@ -229,11 +237,12 @@ bool GameSettings::Save(std::string *error) {
 bool ApplyConfigRules(const InstallFacts &facts, std::string *error) {
     const Placeholders places = facts.Places();
     for (const ManifestConfig &c : facts.Manifest().config) {
-        if (c.format != "ini") continue;
+        const auto syntax = SyntaxOf(c);
+        if (!syntax) continue;
         const fs::path file = ConfigFile(c, places);
         std::error_code ec;
         const bool existed = fs::exists(file, ec);
-        auto ini = IniFile::Load(file);
+        auto ini = IniFile::Load(file, {}, *syntax);
         if (!ini) {
             if (error) *error = "cannot read " + platform::ToUtf8(file);
             return false;

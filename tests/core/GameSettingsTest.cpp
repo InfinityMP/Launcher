@@ -67,6 +67,34 @@ TEST_CASE("settings: values come from the file, then the defaults; only changed 
     CHECK(ReadAll(dir / "recompdata" / "mkw.ini").find("resolution = original") != std::string::npos);
 }
 
+TEST_CASE("settings: a TOML config (GoldenEye's ge.toml) is read and written, the rest of it kept") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const fs::path dir = Fresh("settings-goldeneye");
+    fs::create_directories(dir / "resources" / "userdata");
+    const fs::path file = dir / "resources" / "userdata" / "ge.toml";
+    std::ofstream(file, std::ios::binary) << "# GoldenEye 007 PC settings.\nfullscreen = true\ngpu_plugin = \"xenos\"\nmods = \"spyagentmp\"\n";
+    const InstallFacts facts = InspectInstall(*catalog.Find("goldeneye"), dir);
+
+    std::string error;
+    auto settings = GameSettings::Load(facts, &error);
+    REQUIRE_MESSAGE(settings, error);
+    auto views = settings->Views();
+    const SettingView *full = Find(views, "fullscreen");
+    REQUIRE(full);
+    CHECK(full->setting->choices[static_cast<size_t>(full->choice)].label == "Fullscreen");
+    const SettingView *sens = Find(views, "mouse_sens");
+    REQUIRE(sens);
+    CHECK(sens->number == doctest::Approx(1.0)); // its default
+
+    settings->Choose("fullscreen", 0);
+    settings->Slide("mouse_sens", 2.5);
+    REQUIRE(settings->Save(&error));
+    CHECK(ReadAll(file) == "# GoldenEye 007 PC settings.\nfullscreen = false\ngpu_plugin = \"xenos\"\nmods = \"spyagentmp\"\nge_mouse_sens = 2.50\n");
+    auto again = GameSettings::Load(facts, &error);
+    REQUIRE(again);
+    CHECK(Find(again->Views(), "mouse_sens")->number == doctest::Approx(2.5));
+}
+
 TEST_CASE("settings: a value set in the game's own menu matches no choice and is left alone") {
     const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
     const fs::path dir = Fresh("settings-custom");

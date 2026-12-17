@@ -765,7 +765,7 @@ Rect Ui::BeginDrawer(const DrawerSpec &d) {
     }
     RectFill(0, 0, W(), bottom, p.dim);
     BeginLayer(d.id, body, true);
-    RectFill(body.x0, body.y0, body.x1, body.y1, p.background, theme.m.radius_sheet, 1, popup ? ImDrawFlags_RoundCornersAll : ImDrawFlags_RoundCornersLeft);
+    RectFill(body.x0, body.y0, body.x1, body.y1, p.background, 0); // overlays are square
     const float top = body.y0, icon_x = body.x0 + 52, title_x = icon_x + 48 + 18;
     if (d.art.Set()) DrawArt(d.art, icon_x, top + (header - 48) / 2 + 5, 48);
     else Icon(d.icon, icon_x, top + (header - 48) / 2 + 5, 48, p.text, 1.8f);

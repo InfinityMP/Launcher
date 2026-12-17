@@ -22,6 +22,63 @@ std::string_view Trim(std::string_view s) {
     return s;
 }
 
+// A TOML value, from what follows its '=': a string's content (quotes and escapes undone) or a bare value without its
+// comment. end: where the value ends in that text (a trailing comment starts there).
+struct TomlValue {
+    std::string text;
+    bool quoted = false;
+    size_t end = 0;
+};
+
+TomlValue ReadToml(std::string_view rest) {
+    TomlValue out;
+    size_t i = 0;
+    while (i < rest.size() && (rest[i] == ' ' || rest[i] == '\t')) ++i;
+    if (i < rest.size() && (rest[i] == '"' || rest[i] == '\'')) {
+        const char quote = rest[i++];
+        out.quoted = true;
+        for (; i < rest.size() && rest[i] != quote; ++i) {
+            if (quote == '"' && rest[i] == '\\' && i + 1 < rest.size()) {
+                const char e = rest[++i];
+                if (e == 'n') out.text += '\n';
+                else if (e == 't') out.text += '\t';
+                else if (e == 'r') out.text += '\r';
+                else if (e == '"' || e == '\\') out.text += e;
+                else out.text += std::string{'\\', e};
+                continue;
+            }
+            out.text += rest[i];
+        }
+        out.end = std::min(i + 1, rest.size());
+        return out;
+    }
+    const size_t hash = rest.find('#', i);
+    out.end = hash == std::string_view::npos ? rest.size() : hash;
+    while (out.end > i && (rest[out.end - 1] == ' ' || rest[out.end - 1] == '\t')) --out.end;
+    out.text = std::string(rest.substr(i, out.end - i));
+    return out;
+}
+
+// A TOML integer or float as written bare ("1", "-0.5", "1e3"; no leading zero).
+bool TomlNumber(std::string_view v) {
+    size_t i = 0;
+    if (i < v.size() && (v[i] == '+' || v[i] == '-')) ++i;
+    auto digits = [&] {
+        const size_t from = i;
+        while (i < v.size() && std::isdigit(static_cast<unsigned char>(v[i]))) ++i;
+        return i > from;
+    };
+    const size_t whole = i;
+    if (!digits() || (v[whole] == '0' && i - whole > 1)) return false;
+    if (i < v.size() && v[i] == '.' && (++i, !digits())) return false;
+    if (i < v.size() && (v[i] == 'e' || v[i] == 'E')) {
+        ++i;
+        if (i < v.size() && (v[i] == '+' || v[i] == '-')) ++i;
+        if (!digits()) return false;
+    }
+    return i == v.size();
+}
+
 } // namespace
 
 std::string IniFile::NormalizeKey(std::string_view key) const {
@@ -30,8 +87,29 @@ std::string IniFile::NormalizeKey(std::string_view key) const {
     return k;
 }
 
-IniFile IniFile::Parse(std::string_view text, std::string key_prefix) {
+std::string IniFile::ValueOf(const Line &line) const {
+    const std::string_view rest = std::string_view(line.text).substr(line.text.find('=') + 1);
+    return syntax_ == Syntax::Toml ? ReadToml(rest).text : std::string(Trim(rest));
+}
+
+std::string IniFile::Written(std::string_view value, bool text) const {
+    if (syntax_ == Syntax::Ini || (!text && (value == "true" || value == "false" || TomlNumber(value)))) return std::string(value);
+    std::string out = "\"";
+    for (const char c : value) {
+        if (c == '\n') out += "\\n";
+        else if (c == '\r') out += "\\r";
+        else if (c == '\t') out += "\\t";
+        else {
+            if (c == '"' || c == '\\') out += '\\';
+            out += c;
+        }
+    }
+    return out + "\"";
+}
+
+IniFile IniFile::Parse(std::string_view text, std::string key_prefix, Syntax syntax) {
     IniFile ini;
+    ini.syntax_ = syntax;
     ini.prefix_ = Lower(key_prefix);
     if (text.starts_with("\xEF\xBB\xBF")) ini.bom_ = true, text.remove_prefix(3);
     ini.crlf_ = text.find("\r\n") != std::string_view::npos;
@@ -60,24 +138,21 @@ IniFile IniFile::Parse(std::string_view text, std::string key_prefix) {
     return ini;
 }
 
-std::optional<IniFile> IniFile::Load(const std::filesystem::path &file, std::string key_prefix) {
+std::optional<IniFile> IniFile::Load(const std::filesystem::path &file, std::string key_prefix, Syntax syntax) {
     std::error_code ec;
-    if (!std::filesystem::exists(file, ec)) return Parse({}, std::move(key_prefix));
+    if (!std::filesystem::exists(file, ec)) return Parse({}, std::move(key_prefix), syntax);
     std::ifstream in(file, std::ios::binary);
     if (!in) return std::nullopt;
     std::ostringstream text;
     text << in.rdbuf();
     if (in.bad()) return std::nullopt;
-    return Parse(text.str(), std::move(key_prefix));
+    return Parse(text.str(), std::move(key_prefix), syntax);
 }
 
 std::optional<std::string> IniFile::Get(std::string_view key) const {
     const std::string k = NormalizeKey(key);
-    for (auto it = lines_.rbegin(); it != lines_.rend(); ++it) {
-        if (it->key != k) continue;
-        const auto eq = it->text.find('=');
-        return std::string(Trim(std::string_view(it->text).substr(eq + 1)));
-    }
+    for (auto it = lines_.rbegin(); it != lines_.rend(); ++it)
+        if (it->key == k) return ValueOf(*it);
     return std::nullopt;
 }
 
@@ -88,12 +163,12 @@ std::map<std::string, std::string> IniFile::All() const {
         const auto eq = line.text.find('=');
         std::string name(Trim(std::string_view(line.text).substr(0, eq)));
         if (!prefix_.empty() && Lower(name).starts_with(prefix_)) name.erase(0, prefix_.size());
-        out[name] = std::string(Trim(std::string_view(line.text).substr(eq + 1)));
+        out[name] = ValueOf(line);
     }
     return out;
 }
 
-void IniFile::Set(std::string_view key, std::string_view value, std::string_view section) {
+void IniFile::Set(std::string_view key, std::string_view value, std::string_view section, bool text) {
     const std::string k = NormalizeKey(key);
     // the last line with the key is the one the recomp reads: change it, drop the earlier ones
     int last = -1;
@@ -104,14 +179,21 @@ void IniFile::Set(std::string_view key, std::string_view value, std::string_view
         const auto eq = line.text.find('=');
         // keep the key as written and the spacing before '=': "KEY = old" -> "KEY = new"
         const bool spaced = eq + 1 < line.text.size() && line.text[eq + 1] == ' ';
-        line.text = line.text.substr(0, eq + 1) + (spaced ? " " : "") + std::string(value);
+        std::string tail; // TOML: a trailing comment, kept
+        if (syntax_ == Syntax::Toml) {
+            const std::string_view rest = std::string_view(line.text).substr(eq + 1);
+            const TomlValue old = ReadToml(rest);
+            tail = std::string(rest.substr(old.end));
+            text = text || old.quoted;
+        }
+        line.text = line.text.substr(0, eq + 1) + (spaced ? " " : "") + Written(value, text) + tail;
         for (int i = last - 1; i >= 0; --i)
             if (lines_[static_cast<size_t>(i)].key == k) lines_.erase(lines_.begin() + i), --last;
         return;
     }
 
     Line line;
-    line.text = std::string(Trim(key)) + " = " + std::string(value);
+    line.text = std::string(Trim(key)) + " = " + Written(value, text);
     line.key = k;
     line.section = Lower(section);
     if (section.empty()) {

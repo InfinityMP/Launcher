@@ -13,11 +13,17 @@ namespace infinity::core::config {
 // the recomp itself does: only the lines of keys that change are touched; comments, blank lines, unknown keys,
 // the order, a UTF-8 BOM and CRLF line ends are kept byte for byte. Keys compare without letter case; an optional
 // prefix ("MKW_") may be written before a key and still matches.
+//
+// Toml: a flat TOML file the same way ("key = value", [tables] that only group): values are read without their quotes
+// and a trailing comment, and written as TOML (a string quoted, true, false and numbers bare); a value that was a
+// string stays one, and a line's trailing comment is kept.
 class IniFile {
   public:
-    static IniFile Parse(std::string_view text, std::string key_prefix = {});
+    enum class Syntax { Ini, Toml };
+
+    static IniFile Parse(std::string_view text, std::string key_prefix = {}, Syntax syntax = Syntax::Ini);
     // nullopt when the file cannot be read; an absent file is an empty IniFile.
-    static std::optional<IniFile> Load(const std::filesystem::path &file, std::string key_prefix = {});
+    static std::optional<IniFile> Load(const std::filesystem::path &file, std::string key_prefix = {}, Syntax syntax = Syntax::Ini);
 
     // The value of key ("" is a value: set to nothing); nullopt when the file does not have it. The later of two
     // lines with the same key wins, as the recomps read it.
@@ -25,8 +31,8 @@ class IniFile {
     std::map<std::string, std::string> All() const; // key (as written, without the prefix) -> value
 
     // Changes the key's line, or adds "key = value" at the end of its section (section "" = the end of the file;
-    // a missing section is added). A value is written as is.
-    void Set(std::string_view key, std::string_view value, std::string_view section = {});
+    // a missing section is added). Ini: a value is written as is. text: a string whatever it looks like (Toml).
+    void Set(std::string_view key, std::string_view value, std::string_view section = {}, bool text = false);
     // Removes every line of the key.
     void Remove(std::string_view key);
 
@@ -42,8 +48,11 @@ class IniFile {
         bool is_section = false;
     };
     std::string NormalizeKey(std::string_view key) const;
+    std::string ValueOf(const Line &line) const;
+    std::string Written(std::string_view value, bool text) const;
 
     std::vector<Line> lines_;
+    Syntax syntax_ = Syntax::Ini;
     std::string prefix_;       // lower-case
     bool bom_ = false, crlf_ = false, final_newline_ = true;
 };

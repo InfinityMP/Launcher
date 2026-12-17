@@ -36,6 +36,7 @@
   },
   "mods": {
     "gamebanana": 14275,
-    "markers": ["romfs", "plugin"]
+    "markers": ["romfs", "plugin"],
+    "list": { "file": "{mods}/load_order.txt", "style": "lines" }
   }
 }

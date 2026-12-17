@@ -41,3 +41,30 @@ TEST_CASE("ini: an empty file gets its first key") {
     CHECK(ini.Text() == "MODS = mkwmp\n");
     CHECK(ini.All().at("MODS") == "mkwmp");
 }
+
+TEST_CASE("toml: a flat file's values read without quotes or comments, written as TOML, the rest kept") {
+    IniFile toml = IniFile::Parse("# GoldenEye 007 PC settings.\r\nfullscreen = false\r\ngpu_plugin = \"xenos\" # the renderer\r\n"
+                                  "ge_mouse_sens = 1.0\r\nname = 'Bond'\r\nescaped = \"a \\\"b\\\" \\\\ c\"\r\n\r\n[extra]\r\nx = \"y\"\r\n",
+                                  "", IniFile::Syntax::Toml);
+    CHECK(toml.Get("fullscreen") == "false");
+    CHECK(toml.Get("gpu_plugin") == "xenos");
+    CHECK(toml.Get("ge_mouse_sens") == "1.0");
+    CHECK(toml.Get("name") == "Bond");
+    CHECK(toml.Get("escaped") == "a \"b\" \\ c");
+    CHECK(toml.All().at("gpu_plugin") == "xenos");
+
+    toml.Set("fullscreen", "true");
+    toml.Set("gpu_plugin", "1");        // a string stays one, its comment stays
+    toml.Set("ge_mouse_sens", "1.50");
+    toml.Set("vsync", "false");         // new keys: before the first table
+    toml.Set("player", "Agent \"006\"");
+    toml.Set("code", "007");            // not a TOML number: a string
+    toml.Set("mods", "1", {}, true);    // asked as text
+    CHECK(toml.Text() == "# GoldenEye 007 PC settings.\r\nfullscreen = true\r\ngpu_plugin = \"1\" # the renderer\r\n"
+                         "ge_mouse_sens = 1.50\r\nname = 'Bond'\r\nescaped = \"a \\\"b\\\" \\\\ c\"\r\nvsync = false\r\n"
+                         "player = \"Agent \\\"006\\\"\"\r\ncode = \"007\"\r\nmods = \"1\"\r\n\r\n[extra]\r\nx = \"y\"\r\n");
+    CHECK(IniFile::Parse(toml.Text(), "", IniFile::Syntax::Toml).Get("player") == "Agent \"006\"");
+
+    // the same text read as ini keeps its quotes
+    CHECK(IniFile::Parse("a = \"b\"\n").Get("a") == "\"b\"");
+}

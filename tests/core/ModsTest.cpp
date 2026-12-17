@@ -9,7 +9,11 @@
 
 #include <miniz.h>
 
+#include "app/EmbeddedData.h"
+#include "core/games/GameCatalog.h"
 #include "core/games/GameDescriptor.h"
+#include "core/games/InstallInspector.h"
+#include "core/games/PlayPreparation.h"
 #include "core/mods/GameBanana.h"
 #include "core/mods/ModArchive.h"
 #include "core/mods/ModInstall.h"
@@ -65,8 +69,8 @@ ModStoreSpec Spec(const fs::path &dir) {
     ModStoreSpec spec;
     spec.mods_dir = dir / "mods";
     spec.list_file = dir / "game.ini";
-    spec.list_section = "launcher";
-    spec.list_key = "mods";
+    spec.list.section = "launcher";
+    spec.list.key = "mods";
     spec.markers = kMarkers;
     spec.ours_id = "testmp";
     spec.ours_name = "TestMP";
@@ -264,9 +268,9 @@ TEST_CASE("The installed mods: listed, switched on and off in the recomp's list,
 
     std::string error;
     REQUIRE(store.SetEnabled("Alpha", true, &error));
-    CHECK(Read(dir / "game.ini") == "[graphics]\nfps = 60\n[launcher]\nMODS=beta,gone,Alpha\n");
+    CHECK(Read(dir / "game.ini") == "[graphics]\nfps = 60\n[launcher]\nMODS = beta,gone,Alpha\n");
     REQUIRE(store.SetEnabled("beta", false, &error));
-    CHECK(Read(dir / "game.ini") == "[graphics]\nfps = 60\n[launcher]\nMODS=gone,Alpha\n");
+    CHECK(Read(dir / "game.ini") == "[graphics]\nfps = 60\n[launcher]\nMODS = gone,Alpha\n");
     CHECK_FALSE(store.SetEnabled("testmp", false, &error));
     CHECK(error == "ours");
     CHECK_FALSE(store.SetEnabled("../outside", true, &error));
@@ -278,21 +282,21 @@ TEST_CASE("The installed mods: listed, switched on and off in the recomp's list,
     CHECK_FALSE(store.Remove(".merged", &error));
     REQUIRE(store.Remove("Alpha", &error));
     CHECK_FALSE(fs::exists(dir / "mods" / "Alpha"));
-    CHECK(Read(dir / "game.ini") == "[graphics]\nfps = 60\n[launcher]\nMODS=gone\n");
+    CHECK(Read(dir / "game.ini") == "[graphics]\nfps = 60\n[launcher]\nMODS = gone\n");
 
     SUBCASE("a list made where there was none") {
         fs::remove(dir / "game.ini");
         REQUIRE(store.SetEnabled("beta", true, &error));
-        CHECK(Read(dir / "game.ini") == "[launcher]\nmods=beta\n");
+        CHECK(Read(dir / "game.ini") == "[launcher]\nmods = beta\n");
     }
     SUBCASE("a list at the file's top, before any section (Mario Tennis Fever's mtf.ini)") {
         Write(dir / "game.ini", "MODS = gone\n[graphics]\nfps = 60\n");
         ModStoreSpec spec = Spec(dir);
-        spec.list_section.clear();
-        spec.list_key = "MODS";
+        spec.list.section.clear();
+        spec.list.key = "MODS";
         FolderModStore top(spec);
         REQUIRE(top.SetEnabled("beta", true, &error));
-        CHECK(Read(dir / "game.ini") == "MODS=gone,beta\n[graphics]\nfps = 60\n");
+        CHECK(Read(dir / "game.ini") == "MODS = gone,beta\n[graphics]\nfps = 60\n");
         bool beta = false;
         for (const InstalledMod &m : top.List()) beta |= m.folder == "beta" && m.enabled;
         CHECK(beta);
@@ -385,8 +389,10 @@ TEST_CASE("A game's mods are described in its infinity.json") {
     REQUIRE(p->mods);
     CHECK(p->mods->gamebanana == 22152);
     CHECK(p->mods->markers == std::vector<std::string>{"romfs", "plugin"});
-    CHECK(p->mods->list_file == "{data}/g.ini");
-    CHECK(p->mods->list_key == "mods");
+    CHECK(p->mods->list.file == "{data}/g.ini");
+    CHECK(p->mods->list.key == "mods");
+    CHECK(p->mods->list.style == games::ModListStyle::Value);
+    CHECK_FALSE(p->mods->list.toml);
     REQUIRE(p->mods->importer);
     CHECK(p->mods->importer->formats == std::vector<std::string>{"zip", "7z"});
     REQUIRE(p->mods->importer->values.size() == 1);
@@ -588,4 +594,201 @@ TEST_CASE("A mod from a site is downloaded, checked, installed, switched on and 
         CHECK(WaitFor(job).phase == ModJobSnapshot::Phase::Done);
         CHECK(downloader.calls == 1);
     }
+}
+
+TEST_CASE("load_order.txt: a folder per line, '-' off, its comments and order kept; with no file every folder loads") {
+    const fs::path dir = Fresh("list-lines");
+    games::ModListFile spec;
+    spec.style = games::ModListStyle::Lines;
+    const fs::path file = dir / "mods" / "load_order.txt";
+    const auto list = MakeModList(spec, file);
+    REQUIRE(list);
+    CHECK_FALSE(list->Enabled());
+
+    SUBCASE("made from every folder, as they loaded") {
+        REQUIRE(list->Set("beta", false, {"alpha", "beta", "coop"}));
+        CHECK(Read(file) == "alpha\n-beta\ncoop\n");
+        CHECK(list->Enabled() == std::vector<std::string>{"alpha", "coop"});
+    }
+    SUBCASE("the game's own file") {
+        const std::string head = "# Mod load order: first line = lowest priority. '-' disables a mod.\r\n";
+        Write(file, head + "alpha\r\n - beta\r\n# note\r\ncoop\r\n");
+        CHECK(list->Enabled() == std::vector<std::string>{"alpha", "coop"});
+        REQUIRE(list->Set("beta", true, {}));
+        REQUIRE(list->Set("alpha", false, {}));
+        REQUIRE(list->Set("new", true, {}));
+        CHECK(Read(file) == head + "-alpha\r\nbeta\r\n# note\r\ncoop\r\nnew\r\n");
+        REQUIRE(list->Forget("beta"));
+        CHECK(Read(file) == head + "-alpha\r\n# note\r\ncoop\r\nnew\r\n");
+        CHECK(list->Enabled() == std::vector<std::string>{"coop", "new"});
+    }
+}
+
+TEST_CASE("mods.ini: a line per mod, =1 on and =0 off; a mod not there is off") {
+    const fs::path dir = Fresh("list-per-mod");
+    games::ModListFile spec;
+    spec.style = games::ModListStyle::PerMod;
+    const fs::path file = dir / "mods" / "mods.ini";
+    const auto list = MakeModList(spec, file);
+    REQUIRE(list);
+    CHECK(list->Enabled() == std::vector<std::string>{});
+    REQUIRE(list->Set("Test Livery", true, {"Test Livery"}));
+    CHECK(Read(file) == "Test Livery=1\n"); // as MK8-online's own launcher writes it
+    Write(file, "A=1\n# mine\nB=0\nTest Livery=1\n");
+    CHECK(list->Enabled() == std::vector<std::string>{"A", "Test Livery"});
+    REQUIRE(list->Set("B", true, {}));
+    REQUIRE(list->Set("A", false, {}));
+    CHECK(Read(file) == "A=0\n# mine\nB=1\nTest Livery=1\n");
+    REQUIRE(list->Forget("Test Livery"));
+    CHECK(Read(file) == "A=0\n# mine\nB=1\n");
+}
+
+TEST_CASE("ge.toml: the mods value of a TOML file; naming none loads every mod, \"none\" no mod") {
+    const fs::path dir = Fresh("list-toml");
+    const fs::path file = dir / "ge.toml";
+    const std::string top = "# GoldenEye 007 PC settings.\nfullscreen = false\ngpu_plugin = \"xenos\" # the renderer\n";
+    const std::string table = "\n[net]\nport = 1\n";
+    Write(file, top + table);
+    games::ModListFile spec;
+    spec.key = "mods";
+    spec.toml = true;
+    spec.empty_loads_all = true;
+    spec.none = "none";
+    const auto list = MakeModList(spec, file);
+    REQUIRE(list);
+    CHECK_FALSE(list->Enabled());
+    REQUIRE(list->Set("extra", false, {"extra", "spyagentmp"}));
+    CHECK(Read(file) == top + "mods = \"spyagentmp\"\n" + table);
+    CHECK(list->Enabled() == std::vector<std::string>{"spyagentmp"});
+    REQUIRE(list->Set("spyagentmp", false, {}));
+    CHECK(Read(file) == top + "mods = \"none\"\n" + table);
+    CHECK(list->Enabled() == std::vector<std::string>{});
+    REQUIRE(list->Set("extra", true, {}));
+    REQUIRE(list->Set("spyagentmp", true, {}));
+    CHECK(Read(file) == top + "mods = \"extra,spyagentmp\"\n" + table);
+    REQUIRE(list->Forget("extra"));
+    CHECK(list->Enabled() == std::vector<std::string>{"spyagentmp"});
+    CHECK_FALSE(MakeModList(spec, {}));
+}
+
+TEST_CASE("The new games' mods: their folder and their list, for an install and with the player's own folder") {
+    const games::BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const games::GameDescriptor *mk8 = catalog.Find("mk8");
+    const games::GameDescriptor *dread = catalog.Find("dread");
+    const games::GameDescriptor *ge = catalog.Find("goldeneye");
+    REQUIRE(mk8);
+    REQUIRE(dread);
+    REQUIRE(ge);
+    REQUIRE(mk8->infinity.mods);
+    REQUIRE(dread->infinity.mods);
+    REQUIRE(ge->infinity.mods);
+    CHECK(mk8->infinity.ModsDir() == "{data}/user-no-mii/mods");
+    CHECK(mk8->infinity.mods->list.style == games::ModListStyle::PerMod);
+    CHECK(dread->infinity.ModsDir() == "{install}/Metroid Dread_data/mods");
+    CHECK(dread->infinity.mods->list.style == games::ModListStyle::Lines);
+    CHECK(ge->infinity.ModsDir() == "{install}/resources/mods");
+    CHECK(ge->infinity.mods->list.style == games::ModListStyle::Value);
+    CHECK(ge->infinity.mods->list.toml);
+    CHECK(ge->infinity.mods->list.key == "mods");
+    CHECK(ge->infinity.mods->list.empty_loads_all);
+    CHECK(ge->infinity.mods->list.none == "none");
+
+    const fs::path dir = Fresh("mods-dir");
+    const games::InstallFacts facts = games::InspectInstall(*mk8, dir);
+    CHECK(facts.ModsDir().lexically_normal() == (dir / "recompdata" / "user-no-mii" / "mods").lexically_normal());
+    CHECK(ModListPath(facts).lexically_normal() == (dir / "recompdata" / "user-no-mii" / "mods" / "mods.ini").lexically_normal());
+    games::RecompPaths own;
+    own.mods = dir / "elsewhere";
+    const games::InstallFacts moved = games::InspectInstall(*mk8, dir, own);
+    CHECK(moved.ModsDir().lexically_normal() == own.mods.lexically_normal());
+    CHECK(ModListPath(moved).lexically_normal() == (own.mods / "mods.ini").lexically_normal());
+    const games::InstallFacts dread_facts = games::InspectInstall(*dread, dir);
+    CHECK(ModListPath(dread_facts).lexically_normal() == (dir / "Metroid Dread_data" / "mods" / "load_order.txt").lexically_normal());
+}
+
+TEST_CASE("A file an update of a mod keeps, as a mod.json's \"keep\" says") {
+    CHECK(KeptByMod({"*.log"}, "logs/metroidcoop.LOG"));
+    CHECK(KeptByMod({"settings.ini"}, "settings.ini"));
+    CHECK(KeptByMod({"seen_this_run.txt"}, "sub/seen_this_run.txt")); // a name: anywhere in the folder
+    CHECK_FALSE(KeptByMod({"settings.ini", "*.log"}, "plugin/coop.dll"));
+    CHECK(KeptByMod({"profile/*.ini"}, "profile\\online.ini"));         // a path: from the folder's top
+    CHECK_FALSE(KeptByMod({"profile/*.ini"}, "online.ini"));
+    CHECK(KeptByMod({"beholder.ke?"}, "beholder.key"));
+}
+
+TEST_CASE("The online mod: from a zip of its folder or one holding <id>/; an update keeps what the mod keeps") {
+    const fs::path dir = Fresh("online-mod");
+    const std::atomic<bool> cancel{false};
+    std::string error;
+    SUBCASE("a zip holding <id>/ (SpyAgentMP's)") {
+        MakeZip(dir / "spy.zip", {{"spyagentmp/mod.json", "{}"}, {"spyagentmp/plugin/spy.dll", "dll"}});
+        REQUIRE(InstallModFolder(dir / "spy.zip", dir / "mods", "spyagentmp", {}, cancel, &error));
+        CHECK(Read(dir / "mods" / "spyagentmp" / "plugin" / "spy.dll") == "dll");
+        CHECK_FALSE(fs::exists(dir / "mods" / "spyagentmp" / "spyagentmp"));
+    }
+    SUBCASE("a zip that is the folder (BountyHunterMP's), over an older copy") {
+        const fs::path coop = dir / "mods" / "coop";
+        Write(coop / "mod.json", R"({"version":"0.2.0-rc.5","keep":["settings.ini","*.log","seen_this_run.txt"]})");
+        Write(coop / "settings.ini", "beholder_url=mine\n");
+        Write(coop / "metroidcoop.log", "old log");
+        Write(coop / "seen_this_run.txt", "seen");
+        Write(coop / "plugin" / "coop.dll", "rc5");
+        Write(coop / "plugin" / "gone.dll", "stale");
+        Write(coop / "profile" / "online.ini", "server=mine");
+        MakeZip(dir / "coop.zip", {{"mod.json", R"({"version":"0.2.0-rc.6","keep":["settings.ini","*.log","beholder.key"]})"},
+                                   {"plugin/coop.dll", "rc6"}, {"impl/dread_coop_impl.dll", "impl"}, {"settings.ini", "defaults"}});
+        REQUIRE(InstallModFolder(dir / "coop.zip", dir / "mods", "coop", {"profile/online.ini"}, cancel, &error));
+        CHECK(Read(coop / "plugin" / "coop.dll") == "rc6");
+        CHECK(Read(coop / "impl" / "dread_coop_impl.dll") == "impl");
+        CHECK(Read(coop / "settings.ini") == "beholder_url=mine\n"); // the player's, not the zip's
+        CHECK(Read(coop / "metroidcoop.log") == "old log");
+        CHECK(Read(coop / "seen_this_run.txt") == "seen");         // the old mod.json kept it
+        CHECK(Read(coop / "profile" / "online.ini") == "server=mine");
+        CHECK(Read(coop / "mod.json").find("rc.6") != std::string::npos);
+        CHECK_FALSE(fs::exists(coop / "plugin" / "gone.dll"));
+        for (const auto &e : fs::directory_iterator(dir / "mods")) CHECK(e.path().filename().string().front() != '.');
+    }
+    SUBCASE("not a zip: the old copy stays") {
+        Write(dir / "mods" / "coop" / "mod.json", "{}");
+        Write(dir / "bad.zip", "nope");
+        CHECK_FALSE(InstallModFolder(dir / "bad.zip", dir / "mods", "coop", {}, cancel, &error));
+        CHECK_FALSE(error.empty());
+        CHECK(Read(dir / "mods" / "coop" / "mod.json") == "{}");
+    }
+}
+
+TEST_CASE("play: the online mod is put in the recomp's list of mods when the list leaves it out") {
+    struct NoChoice final : games::IOnlineChoice {
+        games::OnlineEndpoints For(const games::InfinityProfile &) override { return {}; }
+    } choice;
+    games::GameDescriptor game;
+    game.infinity.id = "dread";
+    game.infinity.mod.emplace();
+    game.infinity.mod->id = "coop";
+    game.infinity.mod->name = "BountyHunterMP";
+    game.infinity.mod->mods_dir = "{install}/data/mods";
+    game.infinity.mods.emplace();
+    game.infinity.mods->list.style = games::ModListStyle::Lines;
+    game.infinity.mods->list.file = "{mods}/load_order.txt";
+    const fs::path dir = Fresh("play-list");
+    const fs::path file = dir / "data" / "mods" / "load_order.txt";
+    games::InstallFacts facts;
+    facts.install = dir;
+    facts.game = &game;
+    games::ModSettingsPreparation prepare(choice);
+
+    prepare.BeforePlay(facts, {});
+    CHECK_FALSE(fs::exists(file)); // no list: every mod loads
+    Write(file, "# mine\nalpha\n-coop\n");
+    prepare.BeforePlay(facts, {});
+    CHECK(Read(file) == "# mine\nalpha\ncoop\n");
+
+    Write(file, "alpha\n");
+    games::LaunchContext offline;
+    offline.with_mod = false;
+    prepare.BeforePlay(facts, offline);
+    CHECK(Read(file) == "alpha\n");
+    game.infinity.mod->launch_args = {"--mod", "coop"}; // started by its own arguments: the list is the player's
+    prepare.BeforePlay(facts, {});
+    CHECK(Read(file) == "alpha\n");
 }

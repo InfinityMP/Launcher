@@ -32,6 +32,11 @@ const Package *InfinityProfile::PackageFor(Platform p) const {
     return nullptr;
 }
 
+std::string InfinityProfile::ModsDir() const {
+    if (mods && !mods->dir.empty()) return mods->dir;
+    return mod ? mod->mods_dir : ModSpec().mods_dir;
+}
+
 namespace {
 
 std::optional<ReleaseAsset> ReadAsset(yyjson_val *v, std::string *error) {
@@ -57,11 +62,19 @@ ModLoading ReadModLoading(yyjson_val *v) {
     ModLoading m;
     m.gamebanana = static_cast<int>(Num(v, "gamebanana"));
     m.markers = Strings(v, "markers");
+    m.dir = Str(v, "dir");
     if (yyjson_val *list = Get(v, "list"); yyjson_is_obj(list)) {
-        m.list_file = Str(list, "file");
-        m.list_section = Str(list, "section");
-        m.list_key = Str(list, "key");
-        if (m.list_key.empty()) m.list_file.clear();
+        ModListFile &l = m.list;
+        l.file = Str(list, "file");
+        const std::string style = Str(list, "style");
+        l.style = style == "per-mod" ? ModListStyle::PerMod : style == "lines" ? ModListStyle::Lines : ModListStyle::Value;
+        l.section = Str(list, "section");
+        l.key = Str(list, "key");
+        const std::string format = Str(list, "format");
+        l.toml = format == "toml" || (format.empty() && l.file.ends_with(".toml"));
+        l.empty_loads_all = Str(list, "empty") == "all";
+        l.none = Str(list, "none");
+        if (l.style == ModListStyle::Value && l.key.empty()) l.file.clear(); // no key: not a list
     }
     if (yyjson_val *imp = Get(v, "importer"); yyjson_is_obj(imp)) {
         ModImporter i;

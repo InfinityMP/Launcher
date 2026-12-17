@@ -199,7 +199,7 @@ void Ui::DrawModal(const Modal &modal) {
 
     const int v0 = Mark();
     const float page_alpha = SetAlpha(Alpha() * card_a);
-    RectFill(x0, y0, x1, y0 + total, p.modal, theme.m.radius_card);
+    RectFill(x0, y0, x1, y0 + total, p.modal, 0); // overlays are square
     float y = y0 + 88;
     if (m.busy) Spinner(x1 - 112 - 22, y + 34 * kLine / 2, 44);
     for (const auto &line : title) {
@@ -430,8 +430,8 @@ void Ui::DrawKeyboard() {
     }
     const int vtx = Mark();
     const float page_alpha = SetAlpha(Alpha() * card_a);
-    if (keypad) RectFill(x0, top, x1, bottom, p.background, theme.m.radius_sheet);
-    else RectFill(0, top, W(), H(), p.background, theme.m.radius_sheet, 1, ImDrawFlags_RoundCornersTop);
+    if (keypad) RectFill(x0, top, x1, bottom, p.background, 0); // overlays are square
+    else RectFill(0, top, W(), H(), p.background, 0);
     float y = top + (keypad ? 40 : 28);
     // what is typed: its title (24 SemiBold), the rule in the middle, the count at the right (in the warning colour when full)
     const int count = static_cast<int>(Utf8Length(kb_.text));

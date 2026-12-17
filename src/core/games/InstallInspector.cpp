@@ -144,7 +144,7 @@ bool ModNeedsInstall(const InstallFacts &facts) {
 fs::path InstallFacts::Program() const { return Places().Program(Manifest().start.program); }
 
 fs::path InstallFacts::ModsDir() const {
-    return Places().Mods(game && game->infinity.mod ? game->infinity.mod->mods_dir : ModSpec().mods_dir);
+    return Places().Mods(game ? game->infinity.ModsDir() : ModSpec().mods_dir);
 }
 
 InstallFacts InspectInstall(const GameDescriptor &game, const fs::path &folder, const RecompPaths &paths, const std::string &repo) {

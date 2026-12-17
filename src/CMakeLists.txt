@@ -71,6 +71,7 @@ add_library(infinity_core STATIC
     core/mods/ModArchive.cpp
     core/mods/ModInstall.cpp
     core/mods/ModJob.cpp
+    core/mods/ModList.cpp
     core/mods/ModStore.cpp
     core/system/Runners.cpp
     core/system/Sha256.cpp)

@@ -57,7 +57,8 @@ struct InPlaceSetup {
     uint64_t disk_bytes = 0;                 // free space it needs
 };
 
-// The Infinity multiplayer mod for the game: a zip whose top folder is <id>/, unpacked into mods_dir.
+// The Infinity multiplayer mod for the game: a zip that is its folder, or holds it as <id>/, unpacked as
+// <mods folder>/<id>/ (an update keeps the files its mod.json lists in "keep", and its online settings).
 struct ModSpec {
     std::string id;                          // "mkwmp"
     std::string name;                        // "MKWMP"
@@ -110,13 +111,30 @@ struct ModImporter {
     std::vector<Value> values;
 };
 
+// How a recomp's file names the mods it loads.
+enum class ModListStyle {
+    Value,  // a key's comma-separated value: "mods = a, b" (ini), mods = "a,b" (TOML)
+    PerMod, // a line per mod: "a=1", "b=0"; a mod not there is off
+    Lines,  // a folder per line, '#' comments, "-a" off; a mod not there is off, and with no file every folder loads
+};
+
+// The file of the enabled mods ("list" in the "mods" block).
+struct ModListFile {
+    std::string file;                        // placeholders, {mods} the mods folder ("" every folder loads)
+    ModListStyle style = ModListStyle::Value;
+    std::string section, key;                // Value: where in it
+    bool toml = false;                       // Value: a TOML file, the value quoted ("format": "toml", or a .toml file)
+    bool empty_loads_all = false;            // Value: naming none loads every folder ("empty": "all")
+    std::string none;                        // Value: what it says for no mod at all ("none"); "" the key left out
+};
+
 // How the recomp loads the player's own mods (the Mods page): each one a folder in the game's mods folder
-// (InstallFacts::ModsDir), loaded when its name is in a list in an ini file.
+// (InstallFacts::ModsDir), loaded as its list says.
 struct ModLoading {
     int gamebanana = 0;                      // the game's id on GameBanana (0: none, and no Get mods)
     std::vector<std::string> markers;        // a mod's folder has one of these at its top ("romfs", "plugin", "mod.json")
-    std::string list_file;                   // placeholders: the ini that lists the enabled mods ("" every folder loads)
-    std::string list_section, list_key;      // where in it: "mods = a, b"
+    std::string dir;                         // placeholders: the mods folder ("" the online mod's mods_dir)
+    ModListFile list;
     std::optional<ModImporter> importer;     // null: the archive is unpacked into a folder of its own
 };
 
@@ -152,6 +170,8 @@ struct InfinityProfile {
     bool update_rebuilds = true;             // another release of the recomp needs its setup run again (its code is built from the copy)
 
     const Package *PackageFor(Platform p) const;
+    // Where the game's mods go, placeholders: the "mods" block's dir, else the online mod's mods_dir, else {data}/mods.
+    std::string ModsDir() const;
 };
 
 std::optional<InfinityProfile> ParseInfinityProfile(std::string_view json, std::string *error);

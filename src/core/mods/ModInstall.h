@@ -82,4 +82,10 @@ bool ApplyImporterLine(const std::string &line, InstallOutcome &out);
 // The name a mod's folder gets: the one given, else the archive's mod's own; cleaned (CleanFolderName).
 std::string FolderNameFor(const InstallOptions &options, const std::string &root, const std::filesystem::path &archive);
 
+// Infinity's online mod unpacked as <mods_dir>/<id>/, from a zip that holds <id>/ or is that folder itself. A copy
+// there is replaced whole once the new one is unpacked, but for the files it keeps (KeptByMod): the "keep" of its
+// mod.json, old and new, and `keep`. false with error set: the old copy is left as it was.
+bool InstallModFolder(const std::filesystem::path &archive, const std::filesystem::path &mods_dir, const std::string &id,
+                      std::vector<std::string> keep, const std::atomic<bool> &cancel, std::string *error);
+
 } // namespace infinity::core::mods

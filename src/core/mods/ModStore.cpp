@@ -12,7 +12,6 @@
 #include "core/games/JsonRead.h"
 #include "core/log/Log.h"
 #include "core/platform/Paths.h"
-#include "core/settings/Ini.h"
 
 namespace infinity::core::mods {
 
@@ -39,30 +38,6 @@ bool SameText(std::string_view a, std::string_view b) {
            });
 }
 
-std::string Trim(std::string_view s) {
-    while (!s.empty() && (s.front() == ' ' || s.front() == '\t')) s.remove_prefix(1);
-    while (!s.empty() && (s.back() == ' ' || s.back() == '\t' || s.back() == '\r')) s.remove_suffix(1);
-    return std::string(s);
-}
-
-// The key as the file spells it (the recomps read keys without letter case) and its value; empty key: not there.
-std::pair<std::string, std::string> FindKey(const std::string &text, const std::string &key) {
-    std::istringstream in(text);
-    std::string line;
-    while (std::getline(in, line)) {
-        const std::string t = Trim(line);
-        if (t.empty() || t.front() == '#' || t.front() == ';' || t.front() == '[') continue;
-        const size_t eq = t.find('=');
-        if (eq == std::string::npos) continue;
-        const std::string k = Trim(std::string_view(t).substr(0, eq));
-        if (!SameText(k, key)) continue;
-        std::string v = Trim(std::string_view(t).substr(eq + 1));
-        if (v.size() >= 2 && v.front() == '"' && v.back() == '"') v = v.substr(1, v.size() - 2);
-        return {k, v};
-    }
-    return {};
-}
-
 // What a mod says of itself (mod.json, as the recomps and their mods write it).
 void ReadOwnFile(const fs::path &dir, InstalledMod &mod) {
     const std::string text = ReadText(dir / "mod.json");
@@ -82,19 +57,6 @@ void ReadOwnFile(const fs::path &dir, InstalledMod &mod) {
 }
 
 } // namespace
-
-std::vector<std::string> SplitModList(std::string_view text) {
-    std::vector<std::string> out;
-    size_t start = 0;
-    while (start <= text.size()) {
-        size_t end = text.find(',', start);
-        if (end == std::string_view::npos) end = text.size();
-        const std::string name = Trim(text.substr(start, end - start));
-        if (!name.empty() && std::find(out.begin(), out.end(), name) == out.end()) out.push_back(name);
-        start = end + 1;
-    }
-    return out;
-}
 
 std::string WriteOrigin(const ModOrigin &o) {
     yyjson_mut_doc *doc = yyjson_mut_doc_new(nullptr);
@@ -159,21 +121,18 @@ std::optional<ModOrigin> ReadOrigin(std::string_view text) {
     return o;
 }
 
-std::vector<std::string> FolderModStore::Enabled() const {
-    if (spec_.list_file.empty()) return {};
-    return SplitModList(FindKey(ReadText(spec_.list_file), spec_.list_key).second);
-}
+FolderModStore::FolderModStore(ModStoreSpec spec) : spec_(std::move(spec)), list_(MakeModList(spec_.list, spec_.list_file)) {}
 
-bool FolderModStore::WriteEnabled(const std::vector<std::string> &names) const {
-    std::string joined;
-    for (const std::string &n : names) joined += (joined.empty() ? "" : ",") + n;
-    // the key as the file spells it, else ours; an empty list leaves the key out
-    const auto [spelled, value] = FindKey(ReadText(spec_.list_file), spec_.list_key);
-    settings::IniChange change;
-    change.section = spec_.list_section;
-    change.key = spelled.empty() ? spec_.list_key : spelled;
-    change.value = joined;
-    return settings::EditIniFile(spec_.list_file, {change});
+std::vector<std::string> FolderModStore::Folders() const {
+    std::vector<std::string> out;
+    std::error_code ec;
+    for (const fs::directory_entry &e : fs::directory_iterator(spec_.mods_dir, ec)) {
+        std::error_code dir_ec;
+        const std::string folder = platform::ToUtf8(e.path().filename());
+        if (e.is_directory(dir_ec) && !folder.empty() && folder.front() != '.') out.push_back(folder);
+    }
+    std::sort(out.begin(), out.end());
+    return out;
 }
 
 bool FolderModStore::Known(const std::string &folder) const {
@@ -185,7 +144,7 @@ bool FolderModStore::Known(const std::string &folder) const {
 std::vector<InstalledMod> FolderModStore::List() const {
     std::vector<InstalledMod> mods;
     std::error_code ec;
-    const std::vector<std::string> enabled = Enabled();
+    const std::optional<std::vector<std::string>> enabled = list_ ? list_->Enabled() : std::nullopt; // null: all load
     for (const fs::directory_entry &e : fs::directory_iterator(spec_.mods_dir, ec)) {
         std::error_code dir_ec;
         if (!e.is_directory(dir_ec)) continue;
@@ -205,7 +164,7 @@ std::vector<InstalledMod> FolderModStore::List() const {
                 if (SameText(name, m)) mod.parts.push_back(m);
         }
         std::sort(mod.parts.begin(), mod.parts.end());
-        mod.enabled = mod.ours || !CanSwitch() || std::find(enabled.begin(), enabled.end(), folder) != enabled.end();
+        mod.enabled = mod.ours || !enabled || std::find(enabled->begin(), enabled->end(), folder) != enabled->end();
         mods.push_back(std::move(mod));
     }
     std::sort(mods.begin(), mods.end(), [](const InstalledMod &a, const InstalledMod &b) {
@@ -226,10 +185,7 @@ bool FolderModStore::SetEnabled(const std::string &folder, bool on, std::string 
         if (error) *error = "unknown";
         return false;
     }
-    std::vector<std::string> names = Enabled();
-    names.erase(std::remove(names.begin(), names.end(), folder), names.end());
-    if (on) names.push_back(folder); // the last one wins a file two mods change, as the recomps read the list
-    if (!WriteEnabled(names)) {
+    if (!list_->Set(folder, on, Folders())) {
         if (error) *error = "write";
         return false;
     }
@@ -256,13 +212,7 @@ bool FolderModStore::Remove(const std::string &folder, std::string *error) {
         log::Warning("mods: {} not deleted: {}", platform::ToUtf8(dir), ec.message());
         return false;
     }
-    if (CanSwitch()) {
-        std::vector<std::string> names = Enabled();
-        if (std::find(names.begin(), names.end(), folder) != names.end()) {
-            names.erase(std::remove(names.begin(), names.end(), folder), names.end());
-            WriteEnabled(names);
-        }
-    }
+    if (list_ && !list_->Forget(folder)) log::Warning("mods: {} left in the list of mods", folder);
     log::Info("mods: {} removed", folder);
     return true;
 }

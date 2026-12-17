@@ -31,7 +31,7 @@ struct InstallFacts {
     Placeholders Places() const { return Placeholders(install, paths); }
     // The program that starts the game (Placeholders::Program: it may not be there).
     std::filesystem::path Program() const;
-    // The folder mods go in (the Infinity mod's mods_dir, or Recomp Launcher's {data}/mods for a game without one).
+    // The folder mods go in: the player's own, else the game's (InfinityProfile::ModsDir).
     std::filesystem::path ModsDir() const;
 };
 

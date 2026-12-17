@@ -773,7 +773,7 @@ struct Explorer {
         const Rect body{ui.W() - w, 0, ui.W(), bottom};
         ui.RectFill(0, 0, ui.W(), bottom, p.dim);
         ui.BeginLayer(kLayer, body, true);
-        ui.RectFill(body.x0, body.y0, body.x1, body.y1, p.background, ui.theme.m.radius_sheet, 1, ImDrawFlags_RoundCornersLeft);
+        ui.RectFill(body.x0, body.y0, body.x1, body.y1, p.background, 0); // overlays are square
         Header(body);
         if (!st.open) return ui.EndLayer();
         const float top = PathRow(body) + 8, foot = bottom - kFooter;

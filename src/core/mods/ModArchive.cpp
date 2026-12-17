@@ -92,6 +92,31 @@ std::string CleanFolderName(std::string_view wanted) {
     return out;
 }
 
+namespace {
+
+// '*' any run of characters, '?' one; letter case aside.
+bool Wild(std::string_view pattern, std::string_view s) {
+    if (pattern.empty()) return s.empty();
+    if (pattern.front() == '*') {
+        for (size_t skip = 0; skip <= s.size(); ++skip)
+            if (Wild(pattern.substr(1), s.substr(skip))) return true;
+        return false;
+    }
+    return !s.empty() && (pattern.front() == '?' || std::tolower(static_cast<unsigned char>(pattern.front())) == std::tolower(static_cast<unsigned char>(s.front()))) &&
+           Wild(pattern.substr(1), s.substr(1));
+}
+
+} // namespace
+
+bool KeptByMod(const std::vector<std::string> &patterns, std::string path) {
+    std::replace(path.begin(), path.end(), '\\', '/');
+    const std::string name = path.substr(path.find_last_of('/') + 1);
+    return std::any_of(patterns.begin(), patterns.end(), [&](std::string p) {
+        std::replace(p.begin(), p.end(), '\\', '/');
+        return Wild(p, p.find('/') != std::string::npos ? path : name);
+    });
+}
+
 std::string RootName(const std::string &root, const std::filesystem::path &archive) {
     if (root.empty()) return core::platform::ToUtf8(archive.stem());
     const std::vector<std::string> parts = Parts(root);

@@ -35,6 +35,7 @@
     "online": { "settings": "{install}/resources/userdata/mod-settings/spyagentmp.ini", "server_key": "server" }
   },
   "mods": {
-    "markers": ["plugin"]
+    "markers": ["plugin"],
+    "list": { "file": "{install}/resources/userdata/ge.toml", "format": "toml", "key": "mods", "empty": "all", "none": "none" }
   }
 }

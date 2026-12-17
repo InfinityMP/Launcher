@@ -7,6 +7,7 @@
 #include <sstream>
 #include <system_error>
 
+#include "core/games/JsonRead.h"
 #include "core/log/Log.h"
 #include "core/mods/ModArchive.h"
 #include "core/platform/Paths.h"
@@ -53,6 +54,16 @@ std::string IniValueAnyCase(const fs::path &file, const std::string &key) {
     return {};
 }
 
+// A mod.json's "keep" (none when there is no such file).
+std::vector<std::string> KeepOf(const fs::path &mod_json) {
+    std::ifstream in(mod_json, std::ios::binary);
+    if (!in) return {};
+    std::ostringstream text;
+    text << in.rdbuf();
+    const games::json::Doc doc(text.str());
+    return games::json::Strings(doc.Root(), "keep");
+}
+
 } // namespace
 
 bool HasFormat(const std::string &file_name, const std::vector<std::string> &formats) {
@@ -64,6 +75,60 @@ bool HasFormat(const std::string &file_name, const std::vector<std::string> &for
 
 std::string FolderNameFor(const InstallOptions &options, const std::string &root, const fs::path &archive) {
     return CleanFolderName(options.name.empty() ? RootName(root, archive) : options.name);
+}
+
+bool InstallModFolder(const fs::path &archive, const fs::path &mods_dir, const std::string &id, std::vector<std::string> keep,
+                      const std::atomic<bool> &cancel, std::string *error) {
+    const fs::path target = mods_dir / platform::FromUtf8(id);
+    const fs::path staging = mods_dir / platform::FromUtf8(".infinity-new-" + id);
+    const fs::path aside = mods_dir / platform::FromUtf8(".infinity-old-" + id);
+    auto fail = [&](const std::string &why) {
+        std::error_code ignored;
+        fs::remove_all(staging, ignored);
+        if (error) *error = why;
+        return false;
+    };
+    std::string list_error;
+    const auto entries = system::ListArchive(archive, &list_error);
+    if (!entries) return fail(list_error);
+    // the zip holds <id>/ (every entry is in it), or is the mod's folder itself
+    const std::string top = id + "/";
+    const bool foldered = !entries->empty() && std::all_of(entries->begin(), entries->end(), [&](const system::ArchiveEntry &e) {
+        return e.name.starts_with(top);
+    });
+    std::error_code ec;
+    fs::remove_all(staging, ec);
+    const auto r = system::ExtractArchive(archive, staging, foldered ? top : "", {}, cancel);
+    if (!r.ok) return fail(r.error);
+
+    // the old copy's files the mod keeps (the player's settings, logs) go into the new one
+    for (const fs::path &own : {target / "mod.json", staging / "mod.json"})
+        for (std::string &pattern : KeepOf(own)) keep.push_back(std::move(pattern));
+    for (auto it = fs::recursive_directory_iterator(target, ec); !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
+        std::error_code file_ec;
+        if (!it->is_regular_file(file_ec)) continue;
+        const fs::path rel = it->path().lexically_relative(target);
+        if (!KeptByMod(keep, platform::ToUtf8(rel))) continue;
+        fs::create_directories((staging / rel).parent_path(), file_ec);
+        fs::copy_file(it->path(), staging / rel, fs::copy_options::overwrite_existing, file_ec);
+        if (file_ec) return fail("cannot keep " + platform::ToUtf8(rel) + ": " + file_ec.message());
+    }
+
+    // the old copy waits aside until the new one is in place (a file of it in use: nothing changes)
+    fs::remove_all(aside, ec);
+    const bool had = fs::exists(target, ec);
+    if (had) {
+        fs::rename(target, aside, ec);
+        if (ec) return fail("the old " + id + " cannot be moved (the game running?): " + ec.message());
+    }
+    fs::rename(staging, target, ec);
+    if (ec) {
+        std::error_code back;
+        if (had) fs::rename(aside, target, back);
+        return fail("cannot move it into " + platform::ToUtf8(target) + ": " + ec.message());
+    }
+    fs::remove_all(aside, ec);
+    return true;
 }
 
 InstallOutcome UnzipInstaller::Install(const fs::path &archive, const InstallOptions &options, const Progress &progress,

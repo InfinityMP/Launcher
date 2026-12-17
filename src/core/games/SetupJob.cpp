@@ -12,6 +12,7 @@
 #include "core/games/Placeholders.h"
 #include "core/games/SetupEvents.h"
 #include "core/log/Log.h"
+#include "core/mods/ModInstall.h"
 #include "core/platform/Paths.h"
 #include "core/system/Archive.h"
 
@@ -239,15 +240,20 @@ bool SetupJob::InstallMod(const SetupRequest &request) {
         return false;
     }
     Progress(0.5);
-    // the zip holds <id>/: a fresh copy replaces the old one (its settings live outside it)
-    const fs::path mods_dir = Placeholders(request.install, request.paths).Mods(mod.mods_dir);
-    std::error_code ec;
-    fs::remove_all(mods_dir / mod.id, ec);
-    const auto r = system::ExtractArchive(file, mods_dir, "", {}, cancel_);
-    if (!r.ok) {
-        Fail("unpack", r.error);
+    // a fresh copy replaces the old one, but for the files the mod keeps and its online settings when they are in it
+    const Placeholders places(request.install, request.paths);
+    const fs::path mods_dir = places.Mods(request.game->infinity.ModsDir());
+    std::vector<std::string> keep;
+    if (mod.online && !mod.online->settings.empty()) {
+        const fs::path rel = places.Path(mod.online->settings).lexically_relative(mods_dir / platform::FromUtf8(mod.id));
+        if (!rel.empty() && *rel.begin() != "..") keep.push_back(platform::ToUtf8(rel));
+    }
+    std::string error;
+    if (!mods::InstallModFolder(file, mods_dir, mod.id, std::move(keep), cancel_, &error)) {
+        Fail("unpack", error);
         return false;
     }
+    std::error_code ec;
     fs::remove(file, ec);
     log::Info("setup: {} {} installed in {}", mod.name, mod.version, platform::ToUtf8(mods_dir));
     Progress(1);

@@ -2,10 +2,13 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
+
+#include "core/mods/ModList.h"
 
 namespace infinity::core::mods {
 
@@ -39,8 +42,8 @@ struct InstalledMod {
 // Where a game keeps its mods and how it is told which to load.
 struct ModStoreSpec {
     std::filesystem::path mods_dir;      // a folder per mod
-    std::filesystem::path list_file;     // the ini that lists the enabled mods ("" : every folder loads)
-    std::string list_section, list_key;
+    std::filesystem::path list_file;     // the file that lists the enabled mods ("" : every folder loads)
+    games::ModListFile list;             // how it lists them (where: list_file)
     std::vector<std::string> markers;
     std::string ours_id, ours_name;      // Infinity's online mod's folder and name ("" none)
 };
@@ -60,27 +63,24 @@ class IModStore {
     virtual bool Remove(const std::string &folder, std::string *error) = 0;
 };
 
-// The store over a mods folder and an ini's comma-separated list ("mods = a, b", as mkw-recomp, mtf-recompiled and
-// SpaceAnimalsRecomp read theirs).
+// The store over a mods folder and the recomp's list of the ones it loads (ModList: an ini's "mods = a, b" as
+// mkw-recomp, mtf-recompiled and SpaceAnimalsRecomp read theirs, a TOML value, a line per mod).
 class FolderModStore final : public IModStore {
   public:
-    explicit FolderModStore(ModStoreSpec spec) : spec_(std::move(spec)) {}
+    explicit FolderModStore(ModStoreSpec spec);
 
     const std::filesystem::path &Folder() const override { return spec_.mods_dir; }
     std::vector<InstalledMod> List() const override;
-    bool CanSwitch() const override { return !spec_.list_file.empty(); }
+    bool CanSwitch() const override { return list_ != nullptr; }
     bool SetEnabled(const std::string &folder, bool on, std::string *error) override;
     bool Remove(const std::string &folder, std::string *error) override;
 
   private:
-    std::vector<std::string> Enabled() const;
-    bool WriteEnabled(const std::vector<std::string> &names) const;
+    std::vector<std::string> Folders() const; // the mods' folders, by name: the order a recomp loads them without a list
     bool Known(const std::string &folder) const;
 
     ModStoreSpec spec_;
+    std::shared_ptr<const IModList> list_;
 };
-
-// The names in a list as the recomps read it: comma-separated, spaces around each one dropped, each once.
-std::vector<std::string> SplitModList(std::string_view text);
 
 } // namespace infinity::core::mods
