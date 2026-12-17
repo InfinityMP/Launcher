@@ -125,6 +125,33 @@ class StepsParser final : public ISetupProtocolParser {
     }
 };
 
+// Metroid Dread's dread_setup.py: "@@P <percent> <stage>|<detail>", "@@E <message>", "@@D"; every other line is log.
+class PercentLinesParser final : public ISetupProtocolParser {
+  public:
+    std::optional<SetupEvent> Parse(std::string_view raw) override {
+        const std::string_view line = Trim(raw);
+        if (!line.starts_with("@@")) return std::nullopt;
+        const auto [word, rest] = Split(line.substr(2));
+        if (word == "D") return Make(Kind::Done);
+        if (word == "E") {
+            SetupEvent e = Make(Kind::Error, {}, std::string(rest));
+            e.code = "failed";
+            return e;
+        }
+        if (word == "P") {
+            const auto [value, text] = Split(rest);
+            double percent = 0;
+            if (!ToNumber(value, &percent)) return std::nullopt;
+            const size_t bar = text.find('|');
+            SetupEvent e = Make(Kind::Progress, {}, std::string(text.substr(0, bar)));
+            e.fraction = std::clamp(percent / 100.0, 0.0, 1.0);
+            e.whole = true;
+            return e;
+        }
+        return std::nullopt;
+    }
+};
+
 } // namespace
 
 std::unique_ptr<ISetupProtocolParser> MakeSetupProtocolParser(SetupProtocol protocol) {
@@ -132,6 +159,7 @@ std::unique_ptr<ISetupProtocolParser> MakeSetupProtocolParser(SetupProtocol prot
     case SetupProtocol::RecompLauncher: return std::make_unique<RecompLauncherParser>();
     case SetupProtocol::StarFoxLines: return std::make_unique<StarFoxLinesParser>();
     case SetupProtocol::Steps: return std::make_unique<StepsParser>();
+    case SetupProtocol::PercentLines: return std::make_unique<PercentLinesParser>();
     }
     return nullptr;
 }

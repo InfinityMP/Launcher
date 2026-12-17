@@ -1,5 +1,9 @@
 #include "core/games/PlayPreparation.h"
 
+#include <filesystem>
+#include <fstream>
+#include <system_error>
+
 #include "core/games/Placeholders.h"
 #include "core/log/Log.h"
 #include "core/settings/Ini.h"
@@ -14,6 +18,21 @@ void ModSettingsPreparation::BeforePlay(const InstallFacts &facts, const LaunchC
         const settings::IniChange change{d.section, d.key, d.value, true};
         if (!settings::EditIniFile(places.Path(d.file), {change})) log::Warning("play: {} could not be written", d.file);
     }
+    // a recomp online on its own: the server picked in the launcher, where it keeps its choice
+    if (!game.server_file.empty())
+        if (const OnlineEndpoints to = choice_.For(game); !to.server.empty()) {
+            std::string text = "\"";
+            for (const char c : to.server) {
+                if (c == '"' || c == '\\') text += '\\';
+                text += c;
+            }
+            text += "\"";
+            const auto file = places.Path(game.server_file);
+            std::error_code ec;
+            std::filesystem::create_directories(file.parent_path(), ec);
+            if (std::ofstream(file, std::ios::binary | std::ios::trunc) << text) log::Info("play: {} online on {}", game.id, to.server);
+            else log::Warning("play: the server choice ({}) could not be written", game.server_file);
+        }
     if (!context.with_mod || !game.mod || !game.mod->online) return;
     const ModSpec::Online &online = *game.mod->online;
     const OnlineEndpoints to = choice_.For(game);

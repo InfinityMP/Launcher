@@ -333,7 +333,17 @@ bool SetupJob::Build(const SetupRequest &request) {
     }
     if (!code || *code != 0) {
         const SetupSnapshot now = Snapshot();
-        Fail("build", now.error.empty() ? "the setup ended with code " + std::to_string(code.value_or(-1)) : now.error);
+        // no error said in the protocol: its last words (MK8-online prints "MK8-online: <why>" on stderr)
+        std::string error_text = now.error;
+        if (error_text.empty()) {
+            error_text = "the setup ended with code " + std::to_string(code.value_or(-1));
+            for (auto it = now.tail.rbegin(); it != now.tail.rend(); ++it)
+                if (it->find_first_not_of(" \t\r\n") != std::string::npos) {
+                    error_text += ": " + *it;
+                    break;
+                }
+        }
+        Fail("build", error_text);
         return false;
     }
     if (!InspectInstall(*request.game, request.install, request.paths).set_up) {

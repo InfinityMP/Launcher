@@ -112,17 +112,26 @@ void Fill(InstallFacts &facts) {
 
 } // namespace
 
+// A pre-release ("0.2.0-rc.6") is older than its release ("0.2.0"): the mod's own updater may have put the release.
 bool VersionNewer(const std::string &a, const std::string &b) {
+    auto split = [](const std::string &v) { // the numbers, and the "-rc.6" after them
+        const size_t digit = v.find_first_of("0123456789");
+        const size_t dash = digit == std::string::npos ? std::string::npos : v.find('-', digit);
+        return std::pair{v.substr(0, dash), dash == std::string::npos ? std::string() : v.substr(dash + 1)};
+    };
+    const auto [na, sa] = split(a);
+    const auto [nb, sb] = split(b);
     size_t i = 0, j = 0;
-    while (i < a.size() || j < b.size()) {
-        while (i < a.size() && !std::isdigit(static_cast<unsigned char>(a[i]))) ++i;
-        while (j < b.size() && !std::isdigit(static_cast<unsigned char>(b[j]))) ++j;
+    while (i < na.size() || j < nb.size()) {
+        while (i < na.size() && !std::isdigit(static_cast<unsigned char>(na[i]))) ++i;
+        while (j < nb.size() && !std::isdigit(static_cast<unsigned char>(nb[j]))) ++j;
         unsigned long x = 0, y = 0;
-        while (i < a.size() && std::isdigit(static_cast<unsigned char>(a[i]))) x = x * 10 + static_cast<unsigned long>(a[i++] - '0');
-        while (j < b.size() && std::isdigit(static_cast<unsigned char>(b[j]))) y = y * 10 + static_cast<unsigned long>(b[j++] - '0');
+        while (i < na.size() && std::isdigit(static_cast<unsigned char>(na[i]))) x = x * 10 + static_cast<unsigned long>(na[i++] - '0');
+        while (j < nb.size() && std::isdigit(static_cast<unsigned char>(nb[j]))) y = y * 10 + static_cast<unsigned long>(nb[j++] - '0');
         if (x != y) return x > y;
     }
-    return false;
+    if (sa.empty() != sb.empty()) return sa.empty(); // the release is newer than its pre-release
+    return !sa.empty() && VersionNewer(sa, sb);      // "rc.6" against "rc.5"
 }
 
 bool ModNeedsInstall(const InstallFacts &facts) {

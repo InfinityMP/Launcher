@@ -62,3 +62,21 @@ TEST_CASE("mkw-recomp's own setup lines (the copy read where it is)") {
     CHECK_FALSE(p->Parse("progress 1 0"));
     CHECK_FALSE(p->Parse("generate: 412 chunks"));
 }
+
+TEST_CASE("Metroid Dread setup lines (percent, stage|detail)") {
+    auto p = MakeSetupProtocolParser(SetupProtocol::PercentLines);
+    const auto progress = p->Parse("@@P 42.5 Compiling the game|unit 12 of 40\r\n");
+    REQUIRE(progress);
+    CHECK(progress->kind == SetupEvent::Kind::Progress);
+    CHECK(progress->whole);
+    CHECK(progress->fraction == doctest::Approx(0.425));
+    CHECK(progress->label == "Compiling the game");
+    const auto error = p->Parse("@@E The compiler stopped: out of memory");
+    REQUIRE(error);
+    CHECK(error->kind == SetupEvent::Kind::Error);
+    CHECK(error->label == "The compiler stopped: out of memory");
+    REQUIRE(p->Parse("@@D"));
+    CHECK(p->Parse("@@D")->kind == SetupEvent::Kind::Done);
+    CHECK_FALSE(p->Parse("clang: compiling unit 12"));
+    CHECK_FALSE(p->Parse("@@P many Compiling"));
+}

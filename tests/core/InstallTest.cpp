@@ -173,6 +173,11 @@ TEST_CASE("a newer mod the player has is kept; an older or unknown one is replac
     CHECK(VersionNewer("2.0.15", "2.0.9"));
     CHECK_FALSE(VersionNewer("2.0.9", "2.0.15"));
     CHECK_FALSE(VersionNewer("2.0.15", "2.0.15"));
+    CHECK(VersionNewer("0.2.0", "0.2.0-rc.6")); // a release is newer than its pre-releases
+    CHECK_FALSE(VersionNewer("0.2.0-rc.6", "0.2.0"));
+    CHECK(VersionNewer("0.2.0-rc.6", "0.2.0-rc.5"));
+    CHECK(VersionNewer("0.2.1-rc.1", "0.2.0"));
+    CHECK_FALSE(VersionNewer("", ""));
     const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
     const fs::path dir = Fresh("mod-version");
     InstallFacts facts = InspectInstall(*catalog.Find("mkw"), dir);

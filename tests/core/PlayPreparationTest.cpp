@@ -119,3 +119,23 @@ TEST_CASE("privacy: the policy's Markdown as headings and paragraphs") {
     CHECK(blocks[3].text == "\xE2\x80\xA2 two x");
     CHECK(blocks[4].heading);
 }
+TEST_CASE("play: a recomp online on its own gets the server picked, where it keeps its choice") {
+    FakeDirectory dir;
+    dir.list = online::ParseListings(R"({"items":[{"endpoint":"https://deluxekartmp.example","official":true}]})");
+    FakeEndpoints endpoints;
+    FakeChoice choice;
+    online::PlayerOnlineChoice online(choice, dir, endpoints);
+    games::GameDescriptor game;
+    game.infinity.id = "mk8";
+    game.infinity.server_game = "deluxekartmp";
+    game.infinity.server_file = "{data}/infinity-server.json";
+    const fs::path install = fs::temp_directory_path() / "infinity-play-server-file";
+    fs::remove_all(install);
+    games::InstallFacts facts;
+    facts.install = install;
+    facts.game = &game;
+    games::ModSettingsPreparation prepare(online);
+    prepare.BeforePlay(facts, games::LaunchContext{});
+    CHECK(ReadAll(install / "recompdata/infinity-server.json") == "\"https://deluxekartmp.example\"");
+    fs::remove_all(install);
+}

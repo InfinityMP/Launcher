@@ -43,6 +43,7 @@ enum class SetupProtocol {
     RecompLauncher, // "progress <0..1> <text>", "wrong-input <id> <reason>": Recomp Launcher's prepare protocol
     StarFoxLines,   // SpaceAnimalsRecomp's preparer.py: "@etape", "@progres"...
     Steps,          // "step <name>", "skip <name>", "progress <done> <total>", "done", "error <code> <detail>" (mkw-recomp)
+    PercentLines,   // "@@P <percent> <stage>|<detail>", "@@E <message>", "@@D" (Metroid Dread's dread_setup.py)
 };
 
 // A setup that reads the player's copy where it is (a .nup on another disk or a network share) instead of copying it
@@ -127,6 +128,9 @@ struct InfinityProfile {
     std::string server_game;                 // the network's id for it ("mkwmp")
     std::string tile_seed;                   // the tile's gradient ("#0".."#7")
     std::map<std::string, std::string> group_icons; // the settings' categories' icons, by group id
+    // A recomp whose online is its own (no mod): the file where it keeps the server chosen, its endpoint as a JSON
+    // string ("{data}/infinity-server.json", MK8-online's), written before each start with the launcher's choice.
+    std::string server_file;
     uint32_t accent = 0;                     // its colour, 0xFFRRGGBB, as the portal shows it (0: none)
     std::string repo;                        // the repo Infinity installs from (ours, or upstream when it loads mods)
     std::vector<std::string> accepted_repos; // installs from these run the mod as they are (repo included)

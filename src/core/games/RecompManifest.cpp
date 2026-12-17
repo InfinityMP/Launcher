@@ -30,8 +30,9 @@ ManifestInput ReadInput(yyjson_val *v) {
         yyjson_arr_foreach(formats, i, n, f) {
             const std::string type = Str(f, "type");
             if (type == "folder") in.folder = true;
-            if (type == "file")
-                for (const std::string &ext : Strings(f, "extensions")) in.extensions.push_back(ext);
+            if (type != "file") continue;
+            in.file = true;
+            for (const std::string &ext : Strings(f, "extensions")) in.extensions.push_back(ext);
         }
     }
     in.check_file = Str(Get(v, "check"), "file");

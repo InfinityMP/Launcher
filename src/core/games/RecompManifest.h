@@ -26,6 +26,7 @@ struct ManifestInput {
     bool optional = false;
     std::vector<std::string> extensions; // files accepted ("nup", "nx")
     bool folder = false;              // a folder is accepted
+    bool file = false;                // a file is accepted (of the extensions; none listed: any file, e.g. an Xbox package)
     std::string check_file;           // check.file: a file the copy (a folder) holds ("exefs/main")
     std::string shared;               // the same file for every game that names it ("switch.prod-keys")
 };

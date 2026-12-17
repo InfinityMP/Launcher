@@ -57,6 +57,31 @@ account.signed_in_as = Conectado como {name}
 account.body = Esta conta é usada por todos os jogos da Infinity neste computador. Sair desconecta você de todos eles.
 account.sign_out = Sair da conta
 
+# The player's profile
+profile.title = Perfil
+profile.view = Ver perfil
+profile.refresh = Atualizar
+profile.loading = Carregando o perfil…
+profile.relation.friend = Amigo
+profile.in_menus = Nos menus
+profile.games = Jogos
+profile.games.none = {name} ainda não tem números: nenhuma posição em ranking e nenhum mês ranqueado.
+profile.place = Posição
+profile.place.of = de {count}
+profile.vr = VR
+profile.races = Corridas
+profile.ranked.none = Sem ranking este mês
+profile.ranked.last = {month}: {grade}, {points} pontos
+profile.friends = Amigos
+profile.friends.none = Nenhum amigo ainda.
+profile.friends.hidden = {name} mantém a lista de amigos privada.
+profile.error.offline = O portal não pode ser acessado agora. Verifique sua conexão e tente de novo.
+profile.error.signed_out = Entre com o Discord para ver os perfis dos jogadores.
+profile.error.not_found = Nenhum jogador tem o gamertag {name}.
+profile.error.unavailable = Os perfis não estão respondendo agora. Tente de novo em instantes.
+profile.lobby.title = Jogadores neste lobby
+profile.lobby.body = Escolha um para ver o perfil dele.
+
 home.tile.ready = Pronto para jogar
 home.tile.online = {count} jogando
 home.update.available = Atualização {version}
@@ -260,6 +285,7 @@ setup.error.disk-space = Não há espaço neste disco: o jogo precisa de {size} 
 
 game.copy.kind = O que é a sua cópia de {game}?
 game.copy.file = Um arquivo ({extensions})
+game.copy.anyfile = Um arquivo (o pacote do jogo)
 game.copy.folder = Uma pasta
 game.copy.need.title = {game} é construído a partir da sua cópia
 game.copy.need.body = A Infinity baixa o recomp e o mod online para você. O jogo em si vem da sua própria cópia de {game}, que a Infinity não pode baixar: escolha onde ela está, neste computador ou na sua rede.

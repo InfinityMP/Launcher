@@ -57,6 +57,31 @@ account.signed_in_as = {name} 님으로 로그인함
 account.body = 이 계정은 이 컴퓨터의 모든 Infinity 게임에서 사용됩니다. 로그아웃하면 모든 게임에서 로그아웃됩니다.
 account.sign_out = 로그아웃
 
+# The player's profile
+profile.title = 프로필
+profile.view = 프로필 보기
+profile.refresh = 새로 고침
+profile.loading = 프로필을 불러오는 중…
+profile.relation.friend = 친구
+profile.in_menus = 메뉴에 있음
+profile.games = 게임
+profile.games.none = {name} 님은 아직 기록이 없습니다. 리더보드 순위도, 랭크 매치 기록도 없습니다.
+profile.place = 순위
+profile.place.of = {count}명 중
+profile.vr = VR
+profile.races = 경주
+profile.ranked.none = 이번 달 랭크 없음
+profile.ranked.last = {month}: {grade}, {points}점
+profile.friends = 친구
+profile.friends.none = 아직 친구가 없습니다.
+profile.friends.hidden = {name} 님은 친구 목록을 비공개로 설정했습니다.
+profile.error.offline = 지금은 포털에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.
+profile.error.signed_out = 플레이어 프로필을 보려면 Discord로 로그인하세요.
+profile.error.not_found = 게이머태그가 {name}인 플레이어가 없습니다.
+profile.error.unavailable = 지금은 프로필이 응답하지 않습니다. 잠시 후 다시 시도하세요.
+profile.lobby.title = 이 로비의 플레이어
+profile.lobby.body = 프로필을 볼 플레이어를 고르세요.
+
 home.tile.ready = 플레이 준비 완료
 home.tile.online = {count}명 플레이 중
 home.update.available = 업데이트 {version}
@@ -260,6 +285,7 @@ setup.error.disk-space = 이 디스크에 공간이 부족합니다: 게임에 {
 
 game.copy.kind = {game}의 사본은 무엇인가요?
 game.copy.file = 파일 ({extensions})
+game.copy.anyfile = 파일(게임 패키지)
 game.copy.folder = 폴더
 game.copy.need.title = {game}은(는) 내 사본으로 빌드됩니다
 game.copy.need.body = Infinity가 recomp와 온라인 모드를 대신 내려받습니다. 게임 자체는 내가 가진 {game} 사본에서 만들어지며 Infinity는 이를 내려받을 수 없습니다. 이 컴퓨터나 네트워크에서 사본이 있는 위치를 선택하세요.

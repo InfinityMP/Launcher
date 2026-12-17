@@ -57,6 +57,31 @@ account.signed_in_as = Ingelogd als {name}
 account.body = Dit account wordt door elk Infinity-spel op deze computer gebruikt. Uitloggen logt je uit bij al die spellen.
 account.sign_out = Uitloggen
 
+# The player's profile
+profile.title = Profiel
+profile.view = Profiel bekijken
+profile.refresh = Vernieuwen
+profile.loading = Profiel laden…
+profile.relation.friend = Vriend
+profile.in_menus = In de menu's
+profile.games = Games
+profile.games.none = {name} heeft nog geen cijfers: geen plek op een ranglijst en geen gerangschikte maand.
+profile.place = Plaats
+profile.place.of = van {count}
+profile.vr = VR
+profile.races = Races
+profile.ranked.none = Deze maand niet gerangschikt
+profile.ranked.last = {month}: {grade}, {points} punten
+profile.friends = Vrienden
+profile.friends.none = Nog geen vrienden.
+profile.friends.hidden = {name} houdt de vriendenlijst privé.
+profile.error.offline = Het portaal is nu niet bereikbaar. Controleer je verbinding en probeer het opnieuw.
+profile.error.signed_out = Meld je aan met Discord om profielen van spelers te zien.
+profile.error.not_found = Geen speler heeft de gamertag {name}.
+profile.error.unavailable = Profielen reageren nu niet. Probeer het zo opnieuw.
+profile.lobby.title = Spelers in deze lobby
+profile.lobby.body = Kies er een om zijn profiel te zien.
+
 home.tile.ready = Klaar om te spelen
 home.tile.online = {count} spelen
 home.update.available = Update {version}
@@ -260,6 +285,7 @@ setup.error.disk-space = Er is geen ruimte meer op deze schijf: het spel heeft {
 
 game.copy.kind = Wat is je kopie van {game}?
 game.copy.file = Een bestand ({extensions})
+game.copy.anyfile = Een bestand (het pakket van het spel)
 game.copy.folder = Een map
 game.copy.need.title = {game} wordt gebouwd van jouw kopie
 game.copy.need.body = Infinity downloadt de recomp en de online mod voor je. De game zelf komt van je eigen kopie van {game}, die Infinity niet kan downloaden: kies waar die staat, op deze computer of in je netwerk.
