@@ -36,12 +36,13 @@ add_library(infinity_core STATIC
     core/platform/Paths.cpp
     core/system/Archive.cpp
     core/system/Download.cpp
+    core/system/Runners.cpp
     core/system/Sha256.cpp)
 if(WIN32)
-    target_sources(infinity_core PRIVATE core/system/HttpStream_win.cpp)
+    target_sources(infinity_core PRIVATE core/system/HttpStream_win.cpp core/system/Process_win.cpp)
     target_link_libraries(infinity_core PRIVATE winhttp)
 else()
-    target_sources(infinity_core PRIVATE core/system/HttpStream_posix.cpp)
+    target_sources(infinity_core PRIVATE core/system/HttpStream_posix.cpp core/system/Process_posix.cpp)
     target_link_libraries(infinity_core PRIVATE dl)
 endif()
 target_include_directories(infinity_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
