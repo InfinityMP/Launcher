@@ -39,6 +39,9 @@ class IGameService {
     virtual bool AddFound(const FoundInstall &found, std::string *error) = 0;
     virtual bool AddFolder(const std::filesystem::path &folder, std::string *game_id, std::string *error) = 0;
     virtual bool Remove(std::string_view game_id) = 0;
+    // Where the player keeps the game's program, mods and data, each empty for the recomp's own place: saved and the
+    // folders looked at again. false with error set: "not-a-file" (the program), "not-a-folder", or another failure.
+    virtual bool SetPaths(std::string_view game_id, const RecompPaths &paths, std::string *error) = 0;
 
     // Starts what Plan says (copy: the player's copy when the plan needs one; in_place: read it where it is, when the
     // game can). false when a setup runs already, or
@@ -73,6 +76,7 @@ class GameService final : public IGameService {
     bool AddFound(const FoundInstall &found, std::string *error) override;
     bool AddFolder(const std::filesystem::path &folder, std::string *game_id, std::string *error) override;
     bool Remove(std::string_view game_id) override { return library_.Remove(game_id); }
+    bool SetPaths(std::string_view game_id, const RecompPaths &paths, std::string *error) override;
 
     bool StartSetup(std::string_view game_id, const std::filesystem::path &copy, bool in_place, std::string *error) override;
     SetupSnapshot Setup() const override { return setup_.Snapshot(); }

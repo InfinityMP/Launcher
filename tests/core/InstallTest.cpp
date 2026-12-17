@@ -103,6 +103,72 @@ TEST_CASE("the library file, written and read back") {
     CHECK(store.Load().size() == 2);
 }
 
+TEST_CASE("the library file keeps the player's own places; an older file has none") {
+    LibraryEntry e;
+    e.game_id = "mtf";
+    e.install = fs::path("games") / "mtf";
+    e.paths.program = fs::path("elsewhere") / "mtf-recomp.exe";
+    e.paths.mods = fs::path("mods");
+    e.paths.data = fs::path("saves") / "mtf";
+    const auto back = ReadLibraryJson(WriteLibraryJson({e}));
+    REQUIRE(back.size() == 1);
+    CHECK(back[0].paths == e.paths);
+
+    e.paths.mods.clear();
+    const std::string text = WriteLibraryJson({e});
+    CHECK(text.find("\"mods\"") == std::string::npos); // only those set are written
+    CHECK(ReadLibraryJson(text)[0].paths.mods.empty());
+
+    const auto old = ReadLibraryJson(R"({"format":1,"games":[{"game":"mkw","install":"C:/mkw","origin":"folder"}]})");
+    REQUIRE(old.size() == 1);
+    CHECK(old[0].paths == RecompPaths{});
+}
+
+TEST_CASE("inspect: the player's own program, mods folder and data folder") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const GameDescriptor &mkw = *catalog.Find("mkw");
+    const fs::path dir = Fresh("inspect-own-places");
+    const fs::path install = dir / "install", elsewhere = dir / "elsewhere";
+    Touch(install / "recomplauncher.json", R"({"format":1,"repo":"adriadam10/mkw-recomp","start":{"program":["mkw.exe"]},
+          "prepare":{"program":["x"],"done":["{data}/mkwgame.dll"]}})");
+    const InstallFacts plain = InspectInstall(mkw, install);
+    CHECK_FALSE(plain.installed);
+    CHECK_FALSE(plain.set_up);
+    CHECK_FALSE(plain.mod_installed);
+
+    // the program: the player's, in place of start.program's (missing: not installed)
+    Touch(elsewhere / "bin" / "my-mkw.exe");
+    RecompPaths own;
+    own.program = elsewhere / "bin" / "my-mkw.exe";
+    InstallFacts facts = InspectInstall(mkw, install, own);
+    CHECK(facts.installed);
+    CHECK(facts.Program() == own.program.lexically_normal());
+    const auto start = BuildStartCommand(facts, {}, nullptr);
+    REQUIRE(start);
+    CHECK(fs::path(start->program) == own.program.lexically_normal());
+    CHECK(fs::path(start->cwd) == (elsewhere / "bin").lexically_normal());
+    own.program = elsewhere / "gone.exe";
+    CHECK_FALSE(InspectInstall(mkw, install, own).installed);
+    own.program.clear();
+
+    // the data: {data} is there (the setup's done files, the game's environment)
+    own.data = elsewhere / "data";
+    Touch(own.data / "mkwgame.dll");
+    facts = InspectInstall(mkw, install, own);
+    CHECK(facts.set_up);
+    CHECK(facts.Places().Path("{data}/x") == (own.data / "x").lexically_normal());
+    CHECK(facts.ModsDir() == (own.data / "mods").lexically_normal()); // the mods follow the data unless set apart
+
+    // the mods: the Infinity mod is looked for there, its version read there
+    own.mods = elsewhere / "my-mods";
+    Touch(own.mods / "mkwmp" / "mod.json", R"({"version":"9.9.9"})");
+    facts = InspectInstall(mkw, install, own);
+    CHECK(facts.mod_installed);
+    CHECK(facts.mod_version == "9.9.9");
+    CHECK_FALSE(ModNeedsInstall(facts));
+    CHECK_FALSE(InspectInstall(mkw, install).mod_installed);
+}
+
 TEST_CASE("a newer mod the player has is kept; an older or unknown one is replaced") {
     CHECK(VersionNewer("2.0.15", "2.0.9"));
     CHECK_FALSE(VersionNewer("2.0.9", "2.0.15"));

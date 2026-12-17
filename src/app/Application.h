@@ -9,6 +9,7 @@
 #include "app/CommandLine.h"
 #include "app/EmbeddedArt.h"
 #include "app/GameComposition.h"
+#include "app/Appearance.h"
 #include "app/InterfaceSize.h"
 #include "app/Localization.h"
 #include "core/games/GameService.h"
@@ -66,6 +67,8 @@ class Application final : public ui::IAppControl {
     std::unique_ptr<core::settings::ISettings> settings_; // settings.json
     std::unique_ptr<core::online::IEndpoints> endpoints_; // the Identity Provider and the Beholder
     std::unique_ptr<Localization> localization_;
+    std::unique_ptr<Appearance> appearance_;
+    void ApplyTheme();
     std::unique_ptr<InterfaceSize> size_; // made once the window is open (automatic reads the screen)
     const core::i18n::ITextCatalog &Text() const { return localization_->Text(); }
     void LanguageChanged();

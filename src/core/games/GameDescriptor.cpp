@@ -1,6 +1,7 @@
 #include "core/games/GameDescriptor.h"
 
 #include <algorithm>
+#include <cstdlib>
 
 #include "core/games/JsonRead.h"
 
@@ -74,6 +75,11 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
     p.version = Str(root, "version");
     p.server_game = Str(root, "server_game");
     p.tile_seed = Str(root, "tile_seed");
+    if (const std::string accent = Str(root, "accent"); accent.size() == 7 && accent[0] == '#') {
+        char *end = nullptr;
+        const unsigned long rgb = std::strtoul(accent.c_str() + 1, &end, 16);
+        if (end && !*end) p.accent = 0xFF000000u | static_cast<uint32_t>(rgb);
+    }
     p.repo = Str(root, "repo");
     p.accepted_repos = Strings(root, "accepted_repos");
     p.known_repos = Strings(root, "known_repos");
@@ -137,21 +143,29 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
         if (yyjson_val *online = Get(mod, "online"); yyjson_is_obj(online)) {
             ModSpec::Online o;
             o.settings = Str(online, "settings");
-            auto key = [&](const char *name, std::string &field) {
-                if (yyjson_val *v = Get(online, name); yyjson_is_str(v)) field = Str(v);
+            auto read_key = [&](const char *name, std::string &field) {
+                if (yyjson_val *found = Get(online, name); yyjson_is_str(found)) field = Str(found);
             };
-            key("server_key", o.server_key);
-            key("identity_key", o.identity_key);
-            key("beholder_key", o.beholder_key);
-            key("store_key", o.store_key);
+            read_key("server_key", o.server_key);
+            read_key("identity_key", o.identity_key);
+            read_key("beholder_key", o.beholder_key);
+            read_key("store_key", o.store_key);
             if (!o.settings.empty()) m.online = std::move(o);
         }
         p.mod = std::move(m);
     }
+    if (yyjson_val *layouts = Get(root, "layouts"); yyjson_is_arr(layouts)) {
+        size_t li, ln;
+        yyjson_val *l;
+        yyjson_arr_foreach(layouts, li, ln, l) {
+            InstallLayout layout{Strings(l, "proof"), Strings(l, "done"), Str(l, "version_file")};
+            if (!layout.proof.empty()) p.layouts.push_back(std::move(layout));
+        }
+    }
     if (yyjson_val *defaults = Get(root, "setting_defaults"); yyjson_is_arr(defaults)) {
-        size_t i, n;
+        size_t di, dn;
         yyjson_val *d;
-        yyjson_arr_foreach(defaults, i, n, d) {
+        yyjson_arr_foreach(defaults, di, dn, d) {
             SettingDefault s{Str(d, "file"), Str(d, "section"), Str(d, "key"), Str(d, "value")};
             if (!s.file.empty() && !s.key.empty()) p.setting_defaults.push_back(std::move(s));
         }

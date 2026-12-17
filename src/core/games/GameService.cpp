@@ -112,6 +112,33 @@ bool GameService::AddFolder(const fs::path &folder, std::string *game_id, std::s
     return true;
 }
 
+bool GameService::SetPaths(std::string_view game_id, const RecompPaths &paths, std::string *error) {
+    const LibraryGame *g = library_.Find(game_id);
+    if (!g) {
+        if (error) *error = "unknown game";
+        return false;
+    }
+    std::error_code ec;
+    if (!paths.program.empty() && !fs::is_regular_file(paths.program, ec)) {
+        if (error) *error = "not-a-file";
+        return false;
+    }
+    for (const fs::path &dir : {paths.mods, paths.data}) {
+        if (!dir.empty() && !fs::is_directory(dir, ec)) {
+            if (error) *error = "not-a-folder";
+            return false;
+        }
+    }
+    auto normal = [](const fs::path &p) { return p.empty() ? p : fs::absolute(p).lexically_normal(); };
+    LibraryEntry entry = g->entry;
+    entry.paths = {.program = normal(paths.program), .mods = normal(paths.mods), .data = normal(paths.data)};
+    if (!library_.Update(entry)) { // saved, and every folder looked at again
+        if (error) *error = "the library cannot be saved";
+        return false;
+    }
+    return true;
+}
+
 const system::IRunner *GameService::RunnerFor(const LibraryEntry &entry, Platform package_platform) {
     const bool windows_on_linux = package_platform == Platform::WindowsX64 && host_.platform != Platform::WindowsX64;
     if (!windows_on_linux) return nullptr;
@@ -156,6 +183,7 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, boo
     SetupRequest req;
     req.game = g->facts.game;
     req.install = g->facts.install;
+    req.paths = g->entry.paths;
     req.copy = copy;
     req.in_place = in_place;
     req.package = plan.package;
@@ -189,16 +217,12 @@ bool GameService::Play(std::string_view game_id, const LaunchContext &context, s
         if (error) *error = "unknown game";
         return false;
     }
-    // the folder's program decides the runner: an .exe on Linux runs through Proton/Wine
+    // the program that starts decides the runner: an .exe on Linux runs through Proton/Wine
     Platform platform = host_.platform;
     if (host_.platform != Platform::WindowsX64) {
-        const auto &program = g->facts.Manifest().start.program;
-        bool native = false;
-        for (const std::string &p : program) {
-            std::error_code ec;
-            if (p.ends_with(".exe")) continue;
-            if (fs::is_regular_file(g->facts.install / p, ec)) native = true;
-        }
+        const fs::path program = g->facts.Program();
+        std::error_code ec;
+        const bool native = program.extension() != ".exe" && fs::is_regular_file(program, ec);
         if (!native) platform = Platform::WindowsX64;
     }
     const system::IRunner *runner = RunnerFor(g->entry, platform);

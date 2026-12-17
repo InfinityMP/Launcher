@@ -22,12 +22,20 @@ struct BoardRow {
     std::string grade;                // monthly ranked games
 };
 
+// A ranked game's board ("singles", "doubles-fever"), each its own month.
+struct BoardMode {
+    std::string scope, name, rackets;
+    bool doubles = false;
+    int players = 0;
+};
+
 struct Leaderboard {
     std::string game, title, kind;    // kind: "vr" | "ranked"
     std::string scope, month;
     int page = 1, pages = 1, total = 0;
     std::vector<BoardRow> rows;
     std::optional<BoardRow> me;
+    std::vector<BoardMode> modes;     // a ranked game's boards ("" none)
 };
 
 struct LobbyPlayer {
@@ -36,6 +44,7 @@ struct LobbyPlayer {
 };
 
 struct Lobby {
+    std::string state;                // "racing", "playing", "waiting" ... ("" unknown)
     std::string kind_name, state_name, course;
     int capacity = 0, taken = 0, more_players = 0;
     std::vector<LobbyPlayer> players;
@@ -73,7 +82,7 @@ class IPortalApi {
   public:
     virtual ~IPortalApi() = default;
     // Blocking: a worker's calls.
-    virtual PortalResult<Leaderboard> Board(const std::string &game, int page) = 0;
+    virtual PortalResult<Leaderboard> Board(const std::string &game, const std::string &scope, int page) = 0; // scope "": the game's first
     virtual PortalResult<Lobbies> LiveLobbies(const std::string &game) = 0;
     virtual PortalResult<Profile> PlayerProfile(const std::string &name) = 0; // "" the player's own
 };
@@ -89,7 +98,7 @@ class PortalApi final : public IPortalApi {
   public:
     PortalApi(identity::IIdentityTokens &tokens, std::string origin = "https://infinity.anarqz.dev")
         : tokens_(tokens), origin_(std::move(origin)) {}
-    PortalResult<Leaderboard> Board(const std::string &game, int page) override;
+    PortalResult<Leaderboard> Board(const std::string &game, const std::string &scope, int page) override;
     PortalResult<Lobbies> LiveLobbies(const std::string &game) override;
     PortalResult<Profile> PlayerProfile(const std::string &name) override;
 

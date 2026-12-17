@@ -36,7 +36,14 @@ std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries) {
         yyjson_mut_obj_add_strcpy(doc, g, "package", e.package.c_str());
         yyjson_mut_obj_add_strcpy(doc, g, "runner", e.runner.c_str());
         if (e.in_place) yyjson_mut_obj_add_bool(doc, g, "in_place", true);
-    if (e.hidden) yyjson_mut_obj_add_bool(doc, g, "hidden", true);
+        if (e.hidden) yyjson_mut_obj_add_bool(doc, g, "hidden", true);
+        // the player's own places, only those set
+        auto own = [&](const char *key, const fs::path &path) {
+            if (!path.empty()) yyjson_mut_obj_add_strcpy(doc, g, key, platform::ToUtf8(path).c_str());
+        };
+        own("program", e.paths.program);
+        own("mods", e.paths.mods);
+        own("data", e.paths.data);
         yyjson_mut_arr_append(games, g);
     }
     yyjson_mut_obj_add_val(doc, root, "games", games);
@@ -67,7 +74,10 @@ std::vector<LibraryEntry> ReadLibraryJson(std::string_view text) {
         e.package = Str(g, "package");
         e.runner = Str(g, "runner");
         e.in_place = Bool(g, "in_place");
-    e.hidden = Bool(g, "hidden");
+        e.hidden = Bool(g, "hidden");
+        e.paths.program = platform::FromUtf8(Str(g, "program"));
+        e.paths.mods = platform::FromUtf8(Str(g, "mods"));
+        e.paths.data = platform::FromUtf8(Str(g, "data"));
         if (!e.game_id.empty() && !e.install.empty()) out.push_back(std::move(e));
     }
     return out;

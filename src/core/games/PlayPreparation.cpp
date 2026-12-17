@@ -9,7 +9,7 @@ namespace infinity::core::games {
 void ModSettingsPreparation::BeforePlay(const InstallFacts &facts, const LaunchContext &context) {
     if (!facts.game) return;
     const InfinityProfile &game = facts.game->infinity;
-    const Placeholders places(facts.install);
+    const Placeholders places = facts.Places();
     for (const SettingDefault &d : game.setting_defaults) {
         const settings::IniChange change{d.section, d.key, d.value, true};
         if (!settings::EditIniFile(places.Path(d.file), {change})) log::Warning("play: {} could not be written", d.file);

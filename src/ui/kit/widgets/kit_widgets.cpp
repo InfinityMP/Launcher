@@ -137,7 +137,10 @@ Reply Ui::Row(const RowSpec &r, float x0, float y, float x1) {
         RectLine(x, top, x + s, top + s, p.outline, rad, 1.5f);
         x += s + 24;
     } else if (!r.icon.empty()) {
-        Icon(r.icon, x, y + (h0 - 44) / 2, 44, fg);
+        if (r.icon.starts_with("fill.") || r.icon.starts_with("brand.")) // a solid one: its holes in what is under the row
+            IconFill(r.icon, x, y + (h0 - 44) / 2, 44, fg, focused ? p.focus_fill : p.background);
+        else
+            Icon(r.icon, x, y + (h0 - 44) / 2, 44, fg);
         if (r.state) {
             Disc(x + 44 - 4, y + (h0 - 44) / 2 + 44 - 4, 10, p.background);
             Disc(x + 44 - 4, y + (h0 - 44) / 2 + 44 - 4, 7, r.state);

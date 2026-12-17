@@ -216,7 +216,7 @@ bool SetupJob::InstallMod(const SetupRequest &request) {
     }
     Progress(0.5);
     // the zip holds <id>/: a fresh copy replaces the old one (its settings live outside it)
-    const fs::path mods_dir = Placeholders(request.install).Path(mod.mods_dir);
+    const fs::path mods_dir = Placeholders(request.install, request.paths).Mods(mod.mods_dir);
     std::error_code ec;
     fs::remove_all(mods_dir / mod.id, ec);
     const auto r = system::ExtractArchive(file, mods_dir, "", {}, cancel_);
@@ -233,7 +233,7 @@ bool SetupJob::InstallMod(const SetupRequest &request) {
 bool SetupJob::Build(const SetupRequest &request) {
     Update([](SetupSnapshot &s) { s.stage = Stage::Build; });
     Progress(0);
-    const InstallFacts facts = InspectInstall(*request.game, request.install);
+    const InstallFacts facts = InspectInstall(*request.game, request.install, request.paths);
     std::string error;
     const bool in_place = request.in_place && request.game->infinity.in_place;
     auto spec = BuildPrepareCommand(facts, request.copy, request.jobs, in_place, &error);
@@ -312,7 +312,7 @@ bool SetupJob::Build(const SetupRequest &request) {
         Fail("build", now.error.empty() ? "the setup ended with code " + std::to_string(code.value_or(-1)) : now.error);
         return false;
     }
-    if (!InspectInstall(*request.game, request.install).set_up) {
+    if (!InspectInstall(*request.game, request.install, request.paths).set_up) {
         Fail("build", "the setup ended but the game is not there");
         return false;
     }

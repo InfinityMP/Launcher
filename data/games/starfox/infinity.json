@@ -5,6 +5,7 @@
   "version": "1.2.4",
   "server_game": "starfoxmp",
   "tile_seed": "#1",
+  "accent": "#ff7a1a",
   "repo": "InfinityMP/SpaceAnimalsRecomp",
   "accepted_repos": ["InfinityMP/SpaceAnimalsRecomp", "anarqz/SpaceAnimalsRecomp"],
   "known_repos": ["SerenityG4K/SpaceAnimalsRecomp"],

@@ -5,6 +5,7 @@
   "version": "0.1.26",
   "server_game": "mkwmp",
   "tile_seed": "#3",
+  "accent": "#ffb21e",
   "repo": "adriadam10/mkw-recomp",
   "accepted_repos": ["adriadam10/mkw-recomp", "anarqz/mkw-recomp"],
   "known_repos": [],

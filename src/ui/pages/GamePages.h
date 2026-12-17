@@ -33,6 +33,7 @@ class IBrandArt {
 // The game the game pages show (Home picks it, the game page and its settings read it).
 struct GameSelection {
     std::string game_id;
+    std::string tab; // the game page's tab to open with ("lobbies", "board", "servers"; "" its first), taken once
 };
 
 } // namespace infinity::ui

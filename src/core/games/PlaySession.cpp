@@ -22,7 +22,7 @@ namespace {
 std::string FatalLine(const InstallFacts &facts) {
     const auto it = facts.Manifest().folders.find("logs");
     if (it == facts.Manifest().folders.end()) return {};
-    const Placeholders places(facts.install);
+    const Placeholders places = facts.Places();
     std::error_code ec;
     fs::path newest;
     fs::file_time_type newest_time{};

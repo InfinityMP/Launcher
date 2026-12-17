@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "core/online/Links.h"
 #include "ui/kit/widgets/kit.h"
 #include "ui/pages/PageText.h"
 
@@ -75,10 +76,11 @@ void HomePage::TopBar(kit::Ui &ui) {
     for (char &c : name)
         if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
     ui.Text(kit::Weight::ExtraBold, type.display, x, cy - type.display * kit::kLine / 2, pal.text, name);
+    const float links = Links(ui, ui.W() - m, cy) - 36;
     const std::string clock = ClockText();
     const float w = ui.TextWidth(kit::Weight::SemiBold, type.heading, clock);
-    ui.Text(kit::Weight::SemiBold, type.heading, ui.W() - m - w, cy - type.heading * kit::kLine / 2, pal.text, clock);
-    float left = Device(ui, ui.W() - m - w - 36, cy) - 28;
+    ui.Text(kit::Weight::SemiBold, type.heading, links - w, cy - type.heading * kit::kLine / 2, pal.text, clock);
+    float left = Device(ui, links - w - 36, cy) - 28;
     // a community service in the place of an official one: marked, its tip saying which
     std::string community;
     for (const std::string &url : {shell_.endpoints.Identity(), shell_.endpoints.Beholder()})
@@ -88,6 +90,34 @@ void HomePage::TopBar(kit::Ui &ui) {
                               left, cy).w + 24;
     left = Update(ui, left, cy);
     Account(ui, left - 8, cy);
+}
+
+// Where the community is, in the top right corner: Discord and GitHub, each in its own colour while in focus.
+float HomePage::Links(kit::Ui &ui, float x1, float cy) {
+    const auto &pal = ui.theme.pal;
+    struct Link {
+        const char *id, *icon, *tip;
+        std::string_view url;
+        uint32_t brand;
+    };
+    const Link links[] = {{"home.github", "brand.github", "launcher.settings.about.github", core::online::kGitHub, 0xFF24292F},
+                          {"home.discord", "brand.discord", "launcher.settings.about.discord", core::online::kDiscordInvite, 0xFF5865F2}};
+    const float d = 66;
+    float x = x1;
+    for (const Link &l : links) {
+        x -= d;
+        const kit::Rect r{x, cy - d / 2, x + d, cy + d / 2};
+        const kit::Reply reply = ui.Stop(l.id, r);
+        const bool lit = reply.focused || reply.hovered;
+        if (reply.focused) ui.FocusRing(r.x0 - 7, r.y0 - 7, r.x1 + 7, r.y1 + 7, d / 2 + 7, 0, ui.theme.m.ring);
+        const uint32_t fill = lit ? l.brand : pal.surface_alt;
+        ui.Disc(x + d / 2, cy, d / 2, fill);
+        ui.IconFill(l.icon, x + (d - 34) / 2, cy - 17, 34, lit ? 0xFFFFFFFF : pal.text, fill);
+        if (lit) ui.ShowTip(Fill(text_, l.tip), r);
+        if (reply.activated) app_.OpenUrl(std::string(l.url));
+        x -= 14;
+    }
+    return x + 14;
 }
 
 float HomePage::Device(kit::Ui &ui, float x1, float cy) {

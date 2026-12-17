@@ -1,23 +1,55 @@
 #include "ui/pages/LauncherSettingsPage.h"
 
+#include <algorithm>
+
+#include "core/online/Links.h"
 #include "ui/kit/widgets/kit.h"
 #include "ui/pages/PageText.h"
 
+#ifndef INFINITY_VERSION
+#define INFINITY_VERSION "0.0.0"
+#endif
+
 namespace infinity::ui {
 
-LauncherSettingsPage::LauncherSettingsPage(ILanguages &languages, IInterfaceSize &size, core::online::IEndpoints &endpoints, IAppControl &app,
-                                           const core::i18n::ITextCatalog &text)
-    : languages_(languages), size_(size), endpoints_(endpoints), app_(app), identity_(endpoints.Identity()), beholder_(endpoints.Beholder()),
-      text_(text) {}
+LauncherSettingsPage::LauncherSettingsPage(ILanguages &languages, IInterfaceSize &size, IAppearance &appearance, core::online::IEndpoints &endpoints,
+                                           core::update::IUpdates &updates, IAppControl &app, const core::i18n::ITextCatalog &text)
+    : languages_(languages), size_(size), appearance_(appearance), endpoints_(endpoints), updates_(updates), app_(app), text_(text),
+      identity_(endpoints.Identity()), beholder_(endpoints.Beholder()) {}
 
 void LauncherSettingsPage::Frame(kit::Ui &ui) {
     const auto &m = ui.theme.m;
     ui.PageHeader("settings", Fill(text_, "launcher.settings.title"));
-    const float x0 = 160, x1 = ui.W() - 160, top = m.header, bottom = ui.H() - m.hint_bar;
-    const float off = ui.BeginScroll("settings.list", kit::Rect{x0 - 40, top, x1 + 40, bottom});
-    float y = top + 10 - off;
+    const float top = m.header, bottom = ui.H() - m.hint_bar;
+    auto item = [&](const char *key, const char *title, const char *icon) {
+        kit::SidebarItem i;
+        i.key = key, i.title = Fill(text_, title), i.icon = icon;
+        return i;
+    };
+    const std::vector<kit::SidebarItem> items = {item("general", "launcher.settings.cat.general", "globe"), item("looks", "launcher.settings.cat.appearance", "sun"),
+                                                 item("services", "launcher.settings.cat.online", "server"), item("about", "launcher.settings.cat.about", "info")};
+    const int picked = ui.Sidebar("settings.side", items, category_, kit::Rect{m.margin, top, m.margin + m.sidebar, bottom});
+    if (picked >= 0) category_ = picked;
+    category_ = std::clamp(category_, 0, static_cast<int>(items.size()) - 1);
 
-    // the computer's language first, then each one in its own script
+    const float x0 = m.margin + m.sidebar + 1.5f + 62, x1 = ui.W() - m.margin - 60;
+    ui.BeginGroup("settings.pane");
+    const float off = ui.BeginScroll("settings.pane." + items[static_cast<size_t>(category_)].key, kit::Rect{x0 - 40, top, x1 + 40, bottom});
+    float y = top - off;
+    y += ui.Section(items[static_cast<size_t>(category_)].title, x0, y, x1, 30) + 8;
+    switch (category_) {
+    case 0: y += General(ui, x0, y, x1); break;
+    case 1: y += Looks(ui, x0, y, x1); break;
+    case 2: y += Services(ui, x0, y, x1); break;
+    default: y += About(ui, x0, y, x1); break;
+    }
+    ui.EndScroll(y + off - top + 20);
+    ui.EndGroup();
+    ui.HintBar({{kit::Pad::Back, Fill(text_, "hint.back")}, {kit::Pad::Accept, Fill(text_, "hint.select")}});
+}
+
+// The computer's language first, then each one in its own script.
+float LauncherSettingsPage::General(kit::Ui &ui, float x0, float y, float x1) {
     const std::vector<LanguageOption> languages = languages_.Options();
     std::vector<std::string> options{Fill(text_, "launcher.settings.language.system", {{"language", languages_.SystemName()}})};
     int index = 0;
@@ -32,10 +64,29 @@ void LauncherSettingsPage::Frame(kit::Ui &ui) {
     row.captions.push_back({Fill(text_, "launcher.settings.language.caption"), 0});
     const int before = index;
     const kit::Reply r = ui.ChoiceRow(row, options, &index, x0, y, x1);
-    y += r.h;
     if (r.changed && index != before) languages_.Choose(index == 0 ? "" : languages[static_cast<size_t>(index - 1)].code);
+    return r.h;
+}
 
-    // the size: automatic first (what it is here), then each percent
+// Light or dark (the system's first, saying which it is now), then the size: automatic first (what it is here), then each percent.
+float LauncherSettingsPage::Looks(kit::Ui &ui, float x0, float y, float x1) {
+    const float top = y;
+    using Mode = IAppearance::Mode;
+    const Mode modes[] = {Mode::System, Mode::Dark, Mode::Light};
+    const std::string now = Fill(text_, appearance_.SystemMode() == Mode::Light ? "launcher.settings.appearance.light" : "launcher.settings.appearance.dark");
+    std::vector<std::string> names{Fill(text_, "launcher.settings.appearance.system", {{"mode", now}}), Fill(text_, "launcher.settings.appearance.dark"),
+                                   Fill(text_, "launcher.settings.appearance.light")};
+    int mode = static_cast<int>(std::find(std::begin(modes), std::end(modes), appearance_.Chosen()) - std::begin(modes));
+    kit::RowSpec theme;
+    theme.id = "settings.appearance";
+    theme.icon = "moon";
+    theme.label = Fill(text_, "launcher.settings.appearance");
+    theme.captions.push_back({Fill(text_, "launcher.settings.appearance.caption"), 0});
+    const int mode_before = mode;
+    const kit::Reply tr = ui.ChoiceRow(theme, names, &mode, x0, y, x1);
+    y += tr.h;
+    if (tr.changed && mode != mode_before && mode >= 0 && mode < 3) appearance_.Choose(modes[mode]);
+
     const std::vector<int> sizes = size_.Options();
     std::vector<std::string> size_names{Fill(text_, "launcher.settings.size.auto", {{"percent", std::to_string(size_.Automatic())}})};
     int size_index = 0;
@@ -52,12 +103,56 @@ void LauncherSettingsPage::Frame(kit::Ui &ui) {
     const kit::Reply sr = ui.ChoiceRow(size, size_names, &size_index, x0, y, x1);
     y += sr.h;
     if (sr.changed && size_index != size_before) size_.Choose(size_index == 0 ? 0 : sizes[static_cast<size_t>(size_index - 1)]);
-    y += Advanced(ui, x0, y, x1);
-    ui.EndScroll(y + off - top + 20);
-
-    ui.HintBar({{kit::Pad::Back, Fill(text_, "hint.back")}, {kit::Pad::Accept, Fill(text_, "hint.select")}});
+    return y - top;
 }
 
+// The version and its updates, then where the community is.
+float LauncherSettingsPage::About(kit::Ui &ui, float x0, float y, float x1) {
+    const float top = y;
+    const core::update::UpdateSnapshot u = updates_.Snapshot();
+    using Phase = core::update::UpdateSnapshot::Phase;
+    kit::RowSpec version;
+    version.id = "settings.version";
+    version.icon = "info";
+    version.label = Fill(text_, "launcher.settings.about.version");
+    version.kind = kit::RowKind::Value;
+    version.value = INFINITY_VERSION;
+    std::string state;
+    switch (u.phase) {
+    case Phase::UpToDate: state = Fill(text_, "launcher.settings.about.latest"); break;
+    case Phase::Available: state = Fill(text_, "home.update.available", {{"version", u.version}}); break;
+    case Phase::Downloading: state = Fill(text_, "home.update.downloading", {{"percent", std::to_string(static_cast<int>(u.progress * 100))}}); break;
+    case Phase::Ready: state = Fill(text_, "home.update.ready"); break;
+    case Phase::Failed: state = Fill(text_, "home.update.failed"); break;
+    case Phase::Unsupported:
+    case Phase::Idle: break;
+    }
+    if (!state.empty()) version.captions.push_back({state, u.phase == Phase::Failed ? ui.theme.pal.warn : 0});
+    version.stop = false;
+    y += ui.Row(version, x0, y, x1).h;
+    if (u.phase == Phase::Available) {
+        kit::RowSpec install;
+        install.id = "settings.update";
+        install.icon = "download";
+        install.label = Fill(text_, "home.update.install");
+        if (ui.ActionRow(install, x0, y, x1).activated) updates_.Install();
+        y += ui.theme.m.row;
+    }
+    auto link = [&](const char *id, const char *icon, const char *key, std::string_view url) {
+        kit::RowSpec row;
+        row.id = id;
+        row.icon = icon;
+        row.label = Fill(text_, key);
+        row.subtitle = std::string(url);
+        row.kind = kit::RowKind::Chevron;
+        if (ui.ActionRow(row, x0, y, x1).activated) app_.OpenUrl(std::string(url));
+        y += ui.theme.m.row;
+    };
+    link("settings.discord", "brand.discord", "launcher.settings.about.discord", core::online::kDiscordInvite);
+    link("settings.github", "brand.github", "launcher.settings.about.github", core::online::kGitHub);
+    link("settings.releases", "package", "launcher.settings.about.releases", core::online::kLauncherReleases);
+    return y - top;
+}
 // The services: each an address the keyboard edits; a community one marked, its tip saying so. A new Identity
 // Provider is asked about first: the launcher starts again with it, and the player signs in there.
 void LauncherSettingsPage::Invalid(kit::Ui &ui) const {
@@ -68,11 +163,10 @@ void LauncherSettingsPage::Invalid(kit::Ui &ui) const {
     ui.Toast(toast);
 }
 
-float LauncherSettingsPage::Advanced(kit::Ui &ui, float x0, float y, float x1) {
+float LauncherSettingsPage::Services(kit::Ui &ui, float x0, float y, float x1) {
     const float top = y;
     const bool community_identity = !core::online::IsOfficialIdentity(endpoints_.Identity());
     const bool community_beholder = !core::online::IsOfficialBeholder(endpoints_.Beholder());
-    y += ui.Section(Fill(text_, "launcher.settings.advanced"), x0, y, x1);
 
     auto service = [&](const char *id, const char *key, std::string &value, bool community) {
         kit::TextSpec field;

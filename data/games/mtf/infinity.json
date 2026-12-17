@@ -5,11 +5,16 @@
   "version": "1.1.0",
   "server_game": "mtfrecompmp",
   "tile_seed": "#5",
+  "accent": "#c8e63c",
   "repo": "InfinityMP/mtf-recompiled",
   "accepted_repos": ["InfinityMP/mtf-recompiled"],
   "known_repos": ["rafael-fj/mtf-recompiled"],
   "protocol": "recomplauncher",
   "proof": ["installer/__init__.py"],
+  "layouts": [
+    { "proof": ["mtf-runtime-manifest.json", "mtf-recomp.exe"],
+      "done": ["{install}/mtf-game.dll", "{install}/mtf-install.json"], "version_file": "VERSION" }
+  ],
   "disk_bytes": 10737418240,
   "memory_bytes": 17179869184,
   "setup_minutes": 25,

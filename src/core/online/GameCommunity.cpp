@@ -23,18 +23,20 @@ PortalCommunity::~PortalCommunity() {
     worker_.join();
 }
 
-CommunitySnapshot PortalCommunity::Snapshot(const std::string &game) {
+CommunitySnapshot PortalCommunity::Snapshot(const std::string &game, const std::string &scope) {
     std::lock_guard lock(mutex_);
     Entry &e = games_[game];
-    const bool first = e.asked == Clock::time_point{};
+    bool now = e.asked == Clock::time_point{};
+    if (scope != e.scope) e.scope = scope, e.board_done = false, now = true;
     e.asked = Clock::now();
-    if (first) wake_.notify_all();
+    if (now) wake_.notify_all();
     return e.snap;
 }
 
 void PortalCommunity::Work() {
     for (;;) {
         std::vector<std::pair<std::string, bool>> due; // (game, the board too)
+        std::vector<std::string> scopes;
         std::vector<std::string> lobbies_due;
         {
             std::unique_lock lock(mutex_);
@@ -45,21 +47,21 @@ void PortalCommunity::Work() {
                 if (now - e.asked > kAskedLately) continue;
                 const bool board = !e.board_done || now - e.board_at > kBoardEvery;
                 const bool lobbies = !e.lobbies_done || now - e.lobbies_at > kLobbiesEvery;
-                if (board || lobbies) due.emplace_back(game, board), lobbies_due.push_back(lobbies ? game : "");
+                if (board || lobbies) due.emplace_back(game, board), lobbies_due.push_back(lobbies ? game : ""), scopes.push_back(e.scope);
             }
         }
         for (size_t i = 0; i < due.size(); ++i) {
             const std::string &game = due[i].first;
             std::optional<PortalResult<Leaderboard>> board;
             std::optional<PortalResult<Lobbies>> lobbies;
-            if (due[i].second) board = api_.Board(game, 1);
+            if (due[i].second) board = api_.Board(game, scopes[i], 1);
             if (!lobbies_due[i].empty()) lobbies = api_.LiveLobbies(game);
             std::lock_guard lock(mutex_);
             if (stop_) return;
             Entry &e = games_[game];
             const auto now = Clock::now();
             std::string error;
-            if (board) {
+            if (board && scopes[i] == e.scope) { // else another one was asked for meanwhile: that one comes next
                 e.board_done = true, e.board_at = now;
                 if (board->value) e.snap.board = std::move(board->value);
                 else if (board->status != 404) {

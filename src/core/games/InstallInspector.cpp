@@ -42,8 +42,19 @@ fs::path InstallRoot(const fs::path &folder) {
     return folder;
 }
 
+// The other layout this install has (none: the manifest's own).
+const InstallLayout *LayoutOf(const GameDescriptor &game, const fs::path &install) {
+    for (const InstallLayout &l : game.infinity.layouts)
+        if (HasAll(install, l.proof)) return &l;
+    return nullptr;
+}
+
+// It is this game: its proof files, or another layout's.
+bool IsGame(const GameDescriptor &game, const fs::path &install) { return HasAll(install, game.infinity.proof) || LayoutOf(game, install); }
+
 void Fill(InstallFacts &facts) {
     const GameDescriptor &game = *facts.game;
+    const InstallLayout *layout = facts.manifest ? nullptr : LayoutOf(game, facts.install);
     if (facts.manifest) facts.repo = facts.manifest->repo;
     auto in = [&](const std::vector<std::string> &repos) {
         return std::any_of(repos.begin(), repos.end(), [&](const std::string &r) { return SameRepo(r, facts.repo); });
@@ -55,19 +66,23 @@ void Fill(InstallFacts &facts) {
         facts.accepted = in(game.infinity.accepted_repos);
         facts.needs_swap = !facts.accepted && in(game.infinity.known_repos);
     }
-    if (!game.infinity.version_file.empty()) {
-        std::string v = ReadText(facts.install / game.infinity.version_file);
+    if (const std::string &file = layout && !layout->version_file.empty() ? layout->version_file : game.infinity.version_file; !file.empty()) {
+        std::string v = ReadText(facts.install / file);
         while (!v.empty() && std::isspace(static_cast<unsigned char>(v.back()))) v.pop_back();
         facts.version = v;
     }
-    const Placeholders places(facts.install);
+    const Placeholders places = facts.Places();
     const RecompManifest &manifest = facts.Manifest();
     {
         std::error_code ec;
-        facts.installed = std::any_of(manifest.start.program.begin(), manifest.start.program.end(),
-                                      [&](const std::string &p) { return fs::is_regular_file(places.Path(p), ec); });
+        facts.installed = fs::is_regular_file(facts.Program(), ec);
     }
-    if (manifest.prepare && !manifest.prepare->done.empty()) {
+    if (layout && !layout->done.empty()) {
+        facts.set_up = std::all_of(layout->done.begin(), layout->done.end(), [&](const std::string &f) {
+            std::error_code ec;
+            return fs::exists(places.Path(f), ec);
+        });
+    } else if (manifest.prepare && !manifest.prepare->done.empty()) {
         // done as the manifest says, or as the game's in-place setup leaves it (the copy read where it is: no romfs)
         const auto &done = manifest.prepare->done;
         const InPlaceSetup *in_place = game.infinity.in_place ? &*game.infinity.in_place : nullptr;
@@ -82,7 +97,7 @@ void Fill(InstallFacts &facts) {
     }
     if (game.infinity.mod) {
         std::error_code ec;
-        const fs::path dir = places.Path(game.infinity.mod->mods_dir) / game.infinity.mod->id;
+        const fs::path dir = facts.ModsDir() / game.infinity.mod->id;
         facts.mod_installed = fs::is_directory(dir, ec);
         if (facts.mod_installed) {
             if (const std::string text = ReadText(dir / "mod.json"); !text.empty()) {
@@ -115,10 +130,17 @@ bool ModNeedsInstall(const InstallFacts &facts) {
     return facts.mod_version.empty() || VersionNewer(pinned, facts.mod_version);
 }
 
-InstallFacts InspectInstall(const GameDescriptor &game, const fs::path &folder) {
+fs::path InstallFacts::Program() const { return Places().Program(Manifest().start.program); }
+
+fs::path InstallFacts::ModsDir() const {
+    return Places().Mods(game && game->infinity.mod ? game->infinity.mod->mods_dir : ModSpec().mods_dir);
+}
+
+InstallFacts InspectInstall(const GameDescriptor &game, const fs::path &folder, const RecompPaths &paths) {
     InstallFacts facts;
     facts.game = &game;
     facts.install = InstallRoot(folder);
+    facts.paths = paths;
     std::string error;
     if (const std::string text = ReadText(facts.install / "recomplauncher.json"); !text.empty())
         facts.manifest = ParseRecompManifest(text, &error);
@@ -135,7 +157,7 @@ InstallFacts InspectInstall(const IGameCatalog &catalog, const fs::path &folder)
             if (const GameDescriptor *game = catalog.FindByRepo(manifest->repo)) return InspectInstall(*game, install);
     }
     for (const GameDescriptor &game : catalog.All())
-        if (HasAll(install, game.infinity.proof)) return InspectInstall(game, install);
+        if (IsGame(game, install)) return InspectInstall(game, install);
     InstallFacts none;
     none.install = install;
     return none;

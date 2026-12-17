@@ -7,11 +7,20 @@
 
 namespace infinity::core::games {
 
-// Recomp Launcher's placeholders, for one install: {install}, {data} = {install}/recompdata, {input:<id>}, and the
-// read-only {documents} {local} {config} {appdata} {home}.
+// The parts of a recomp the player keeps elsewhere (Recomp Launcher can spread one over several folders). An empty
+// path: the recomp's own place.
+struct RecompPaths {
+    std::filesystem::path program; // the program that starts the game, in place of the manifest's start.program
+    std::filesystem::path mods;    // the mods folder, in place of the mod's mods_dir
+    std::filesystem::path data;    // {data}, in place of {install}/recompdata
+    bool operator==(const RecompPaths &) const = default;
+};
+
+// Recomp Launcher's placeholders, for one install: {install}, {data} = {install}/recompdata (or the player's own),
+// {input:<id>}, and the read-only {documents} {local} {config} {appdata} {home}.
 class Placeholders {
   public:
-    explicit Placeholders(const std::filesystem::path &install);
+    explicit Placeholders(const std::filesystem::path &install, const RecompPaths &own = {});
 
     Placeholders &Input(const std::string &id, const std::filesystem::path &path);
     Placeholders &Set(const std::string &name, const std::string &value); // any other {name}
@@ -23,10 +32,16 @@ class Placeholders {
     std::filesystem::path Path(const std::string &text) const;
 
     const std::filesystem::path &Install() const { return install_; }
-    std::filesystem::path Data() const { return install_ / "recompdata"; }
+    const std::filesystem::path &Data() const { return data_; }
+    // The mods folder: the player's own, else mods_dir (a manifest path).
+    std::filesystem::path Mods(const std::string &mods_dir) const;
+    // The program that starts the game: the player's own, else the first candidate there is (the first candidate when
+    // none is; "" without candidates).
+    std::filesystem::path Program(const std::vector<std::string> &candidates) const;
 
   private:
-    std::filesystem::path install_;
+    std::filesystem::path install_, data_;
+    RecompPaths own_;
     std::map<std::string, std::string> values_;
 };
 

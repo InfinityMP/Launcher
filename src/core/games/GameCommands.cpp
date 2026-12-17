@@ -44,7 +44,7 @@ std::optional<ProcessSpec> BuildPrepareCommand(const InstallFacts &facts, const 
         if (error) *error = "this recomp has no setup";
         return std::nullopt;
     }
-    Placeholders places(facts.install);
+    Placeholders places = facts.Places();
     places.Set("jobs", std::to_string(jobs));
     if (!copy.empty()) places.Input("game", copy);
     const auto program = FindProgram(places, manifest.prepare->program);
@@ -82,20 +82,21 @@ std::optional<ProcessSpec> BuildPrepareCommand(const InstallFacts &facts, const 
 
 std::optional<ProcessSpec> BuildStartCommand(const InstallFacts &facts, const LaunchContext &context, std::string *error) {
     const RecompManifest &manifest = facts.Manifest();
-    const Placeholders places(facts.install);
-    const auto program = FindProgram(places, manifest.start.program);
-    if (!program) {
-        if (error) *error = "the game's program is missing from " + platform::ToUtf8(facts.install);
+    const Placeholders places = facts.Places();
+    const fs::path program = facts.Program(); // the player's own, or the manifest's
+    std::error_code ec;
+    if (!fs::is_regular_file(program, ec)) {
+        if (error) *error = "the game's program is missing: " + platform::ToUtf8(program.empty() ? facts.install : program);
         return std::nullopt;
     }
     ProcessSpec spec;
-    spec.program = platform::ToUtf8(*program);
+    spec.program = platform::ToUtf8(program);
     spec.args = places.Expand(manifest.start.args);
     if (context.with_mod && facts.game->infinity.mod)
         for (const std::string &arg : facts.game->infinity.mod->launch_args) spec.args.push_back(places.Expand(arg));
     for (const auto &[k, v] : manifest.start.env) spec.env[k] = places.Expand(v);
     RecompLauncherEnvironment(spec, places, context);
-    spec.cwd = platform::ToUtf8(program->parent_path()); // a recomp reads its files beside its program
+    spec.cwd = platform::ToUtf8(program.parent_path()); // a recomp reads its files beside its program
     return spec;
 }
 

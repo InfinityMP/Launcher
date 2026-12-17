@@ -77,6 +77,14 @@ struct ModSpec {
     std::optional<Online> online;
 };
 
+// Another way an install of the game can look (the recomp's own release and setup, not Recomp Launcher's): the files
+// that say it is this game, the ones its setup leaves when done, and where its version is.
+struct InstallLayout {
+    std::vector<std::string> proof;  // relative to {install}, all there
+    std::vector<std::string> done;   // placeholders; in place of the manifest's prepare.done
+    std::string version_file;        // relative to {install}
+};
+
 // A setting the recomp gets when the player has none (the redesigned interface): written before each start, only
 // while the key is absent.
 struct SettingDefault {
@@ -92,6 +100,7 @@ struct InfinityProfile {
     std::string version;                     // the recomp's pinned version ("0.1.26")
     std::string server_game;                 // the network's id for it ("mkwmp")
     std::string tile_seed;                   // the tile's gradient ("#0".."#7")
+    uint32_t accent = 0;                     // its colour, 0xFFRRGGBB, as the portal shows it (0: none)
     std::string repo;                        // the repo Infinity installs from (ours, or upstream when it loads mods)
     std::vector<std::string> accepted_repos; // installs from these run the mod as they are (repo included)
     std::vector<std::string> known_repos;    // installs from these are the game, but need the package swapped
@@ -103,6 +112,7 @@ struct InfinityProfile {
     std::string version_file;                // relative to {install}: holds the recomp's version ("" unknown)
     std::optional<ModSpec> mod;
     std::vector<SettingDefault> setting_defaults;
+    std::vector<InstallLayout> layouts;      // besides the manifest's own (proof, prepare.done, version_file)
     std::optional<InPlaceSetup> in_place;    // the copy may stay where it is (null: always copied, or never needed)
     uint64_t disk_bytes = 0;                 // free space the setup needs
     uint64_t memory_bytes = 0;               // RAM the game needs to run well

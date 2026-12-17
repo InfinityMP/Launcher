@@ -5,6 +5,8 @@
 #include <string>
 #include <vector>
 
+#include "core/games/Placeholders.h"
+
 namespace infinity::core::games {
 
 // A game on Home: where it is and how it got there. The folder's files are the truth (InspectInstall reads them
@@ -19,6 +21,7 @@ struct LibraryEntry {
     std::string runner;                   // RunnerInfo::id chosen for it ("" the best there is)
     bool in_place = false;                // the setup reads the copy where it is (it must stay there)
     bool hidden = false;                  // a Recomp Launcher install the player took off Home: not listed again
+    RecompPaths paths;                    // the parts the player keeps elsewhere (empty: the recomp's own places)
 };
 
 std::string_view OriginName(LibraryEntry::Origin o); // "infinity", "recomplauncher", "folder"

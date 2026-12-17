@@ -9,30 +9,31 @@
 
 namespace kit {
 
+// Infinity's colours, as its portal draws them: a night-blue page, indigo cards and the violet of its brand; the
+// light one the same hues by day.
 Palette BasePalette(Scheme scheme) {
     Palette p{};
     if (scheme == Scheme::Dark) {
-        p.background = 0xFF2A2A2D, p.surface = 0xFF434349, p.surface_alt = 0xFF3A3A3F, p.modal = 0xFF3E3E44;
-        p.text = 0xFFF3F3F3, p.text_muted = 0xFFB1B1B6, p.text_faint = 0xFF737378;
-        p.accent = 0xFF5CB8FF, p.accent_soft = 0x2E5CB8FF, p.on_accent = 0xFF0F1A26;
-        p.rule = 0xFF5E5E64, p.bar = 0xFFF3F3F3;
-        p.good = 0xFF3DD27A, p.warn = 0xFFFFB933, p.bad = 0xFFFF6B61;
-        p.dim = 0x99000000, p.focus_fill = 0xFF4E4E55, p.track = 0xFF646469, p.knob = 0xFFFFFFFF;
-        p.hover = 0x12FFFFFF, p.pressed = 0x24FFFFFF;
-        p.glyph = 0xFFF3F3F3, p.on_glyph = 0xFF2A2A2D, p.toast = 0xFF4E4E55, p.outline = 0xFF8E8E94;
+        p.background = 0xFF070922, p.surface = 0xFF161A49, p.surface_alt = 0xFF0F1239, p.modal = 0xFF121540;
+        p.text = 0xFFEEF0FF, p.text_muted = 0xFFB4B9E2, p.text_faint = 0xFF7D83B4;
+        p.accent = 0xFFA08BFF, p.accent_soft = 0x33A08BFF, p.on_accent = 0xFF0B0B2A;
+        p.rule = 0xFF23275A, p.bar = 0xFFEEF0FF;
+        p.good = 0xFF3EE08F, p.warn = 0xFFFFC53D, p.bad = 0xFFFF5D6C;
+        p.dim = 0xB3020310, p.focus_fill = 0xFF1F2360, p.track = 0xFF2B3070, p.knob = 0xFFFFFFFF;
+        p.hover = 0x14A0AAFF, p.pressed = 0x26A0AAFF;
+        p.glyph = 0xFFEEF0FF, p.on_glyph = 0xFF070922, p.toast = 0xFF1C2056, p.outline = 0xFF5C62A6;
     } else {
-        p.background = 0xFFEBEBEB, p.surface = 0xFFFFFFFF, p.surface_alt = 0xFFF6F6F6, p.modal = 0xFFF0F0F0;
-        p.text = 0xFF2B2B2B, p.text_muted = 0xFF6C6C6C, p.text_faint = 0xFFAEAEAE;
-        p.accent = 0xFF1E64E6, p.accent_soft = 0x1F1E64E6, p.on_accent = 0xFFFFFFFF;
-        p.rule = 0xFFC6C6C6, p.bar = 0xFF2B2B2B;
-        p.good = 0xFF16A34A, p.warn = 0xFFD98200, p.bad = 0xFFE0352B;
-        p.dim = 0x73000000, p.focus_fill = 0xFFFFFFFF, p.track = 0xFFCFCFCF, p.knob = 0xFFFFFFFF;
-        p.hover = 0x0D000000, p.pressed = 0x1A000000;
-        p.glyph = 0xFF2B2B2B, p.on_glyph = 0xFFEBEBEB, p.toast = 0xFFFFFFFF, p.outline = 0xFF8A8A8A;
+        p.background = 0xFFF1F2FA, p.surface = 0xFFFFFFFF, p.surface_alt = 0xFFE8EAF7, p.modal = 0xFFF7F8FD;
+        p.text = 0xFF14183A, p.text_muted = 0xFF4E5480, p.text_faint = 0xFF9AA0C4;
+        p.accent = 0xFF5B3FE0, p.accent_soft = 0x1F5B3FE0, p.on_accent = 0xFFFFFFFF;
+        p.rule = 0xFFD6D9EE, p.bar = 0xFF14183A;
+        p.good = 0xFF12A150, p.warn = 0xFFB86E00, p.bad = 0xFFD92D3F;
+        p.dim = 0x7314183A, p.focus_fill = 0xFFFFFFFF, p.track = 0xFFD3D6EC, p.knob = 0xFFFFFFFF;
+        p.hover = 0x0D14183A, p.pressed = 0x1A14183A;
+        p.glyph = 0xFF14183A, p.on_glyph = 0xFFF1F2FA, p.toast = 0xFFFFFFFF, p.outline = 0xFF8D92B8;
     }
     return p;
 }
-
 float ContrastFactor(Contrast contrast) {
     switch (contrast) {
     case Contrast::Low: return 0.6f;

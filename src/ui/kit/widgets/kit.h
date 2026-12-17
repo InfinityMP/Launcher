@@ -424,6 +424,8 @@ class Ui {
         bool busy = false;    // the spinner in the icon's place
     };
     Reply Badge(const BadgeSpec &b, float x1, float cy);
+    // A tip under (or over) anchor, drawn over everything at the frame's end: a widget the pointer or the focus is on.
+    void ShowTip(const std::string &text, const Rect &anchor) { tip_ = {text, anchor, true}; }
     float DockHeight() const { return theme.m.dock_pad_y + theme.m.dock_button + kDockLabelDrop; }
     static constexpr float kDockLabelDrop = 66; // a button's label ends this far under the button
     // The navigation list of a [sidebar | content] page. Moving the focus onto an entry selects it: the index of the

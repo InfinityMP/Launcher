@@ -18,7 +18,7 @@ void GameLibrary::Refresh() {
     for (const LibraryEntry &e : entries_) {
         const GameDescriptor *game = catalog_.Find(e.game_id);
         if (!game || e.hidden) continue; // a game an older launcher supported, or one taken off Home: kept, not shown
-        games_.push_back({e, InspectInstall(*game, e.install)});
+        games_.push_back({e, InspectInstall(*game, e.install, e.paths)});
     }
     // the catalog's order on Home, as Add a game lists them
     std::stable_sort(games_.begin(), games_.end(), [this](const LibraryGame &a, const LibraryGame &b) {

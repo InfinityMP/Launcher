@@ -6,6 +6,7 @@
 
 #include "core/games/GameCatalog.h"
 #include "core/games/GameDescriptor.h"
+#include "core/games/Placeholders.h"
 
 namespace infinity::core::games {
 
@@ -22,9 +23,16 @@ struct InstallFacts {
     bool mod_installed = false;            // the Infinity mod's folder is there
     std::string mod_version;               // what its mod.json says ("" unknown)
     std::optional<RecompManifest> manifest; // the install's own recomplauncher.json, when it has one
+    RecompPaths paths;                     // the parts the player keeps elsewhere (empty: the recomp's own places)
 
     // The manifest to use: the install's own, else the built-in one.
     const RecompManifest &Manifest() const { return manifest ? *manifest : game->manifest; }
+    // Its placeholders, with the player's own places: what every path of the game is read through.
+    Placeholders Places() const { return Placeholders(install, paths); }
+    // The program that starts the game (Placeholders::Program: it may not be there).
+    std::filesystem::path Program() const;
+    // The folder mods go in (the Infinity mod's mods_dir, or Recomp Launcher's {data}/mods for a game without one).
+    std::filesystem::path ModsDir() const;
 };
 
 // Whether the pinned mod must be installed: missing, or older than the pin. A newer one (the mod updates itself, and
@@ -38,7 +46,8 @@ bool VersionNewer(const std::string &a, const std::string &b);
 // The folder may be {install} itself, or its recompdata/ (a player who picks the inner folder).
 InstallFacts InspectInstall(const IGameCatalog &catalog, const std::filesystem::path &folder);
 
-// The same, for a folder known to hold one game (a record of ours, a Recomp Launcher entry matched by repo).
-InstallFacts InspectInstall(const GameDescriptor &game, const std::filesystem::path &folder);
+// The same, for a folder known to hold one game (a record of ours, a Recomp Launcher entry matched by repo), with the
+// parts the player keeps elsewhere.
+InstallFacts InspectInstall(const GameDescriptor &game, const std::filesystem::path &folder, const RecompPaths &paths = {});
 
 } // namespace infinity::core::games

@@ -17,9 +17,9 @@ std::string Replace(std::string text, std::string_view token, std::string_view v
 
 } // namespace
 
-SignInPage::SignInPage(core::identity::ISignIn &signin, INavigator &navigator, IAppControl &app, IBrandArt &brand,
+SignInPage::SignInPage(core::identity::ISignIn &signin, INavigator &navigator, IAppControl &app, IBrandArt &brand, core::online::IEndpoints &endpoints,
                        const core::i18n::ITextCatalog &text)
-    : signin_(signin), navigator_(navigator), app_(app), brand_(brand), text_(text) {}
+    : signin_(signin), navigator_(navigator), app_(app), brand_(brand), endpoints_(endpoints), text_(text) {}
 
 bool SignInPage::OnBack() {
     const auto s = signin_.Snapshot();
@@ -47,6 +47,7 @@ void SignInPage::Frame(kit::Ui &ui) {
     const float mid = ui.W() * 0.46f;
     Welcome(ui, m.margin + 40, mid - 40);
     Card(ui, s, mid + 20, 150, ui.W() - m.margin - 20, ui.H() - m.hint_bar - 70);
+    if (s.phase == Phase::SignedOut) Provider(ui, m.margin + 40, ui.H() - m.hint_bar - 70 - 56);
 
     std::vector<kit::Hint> hints = {{kit::Pad::Accept, T("hint.select")}};
     if (s.phase != Phase::SignedOut) hints.insert(hints.begin(), {kit::Pad::Back, T("hint.cancel")});
@@ -73,6 +74,62 @@ void SignInPage::Welcome(kit::Ui &ui, float x0, float x1) {
     for (const char *key : kPoints) {
         ui.Icon("check", x0, y + 4, 34, pal.good, 2.6f);
         y += ui.TextWrap(kit::Weight::SemiBold, type.body, x0 + 54, y, pal.text, T(key), x1 - x0 - 54, type.body_line) + 18;
+    }
+}
+
+void SignInPage::Provider(kit::Ui &ui, float x0, float y) {
+    const auto &pal = ui.theme.pal;
+    const std::string identity = endpoints_.Identity();
+    std::string host = identity;
+    if (const size_t at = host.find("://"); at != std::string::npos) host = host.substr(at + 3);
+    const bool community = !core::online::IsOfficialIdentity(identity);
+    const std::string using_text = Replace(T("signin.provider"), "{service}", host);
+    ui.Icon(community ? "warning" : "shield", x0, y + 4, 30, community ? pal.warn : pal.text_faint, 2.2f);
+    ui.Text(kit::Weight::Regular, 24, x0 + 44, y + 2, community ? pal.warn : pal.text_muted, using_text);
+    // "Change", a link
+    const std::string change = T("signin.provider.change");
+    const float cx = x0 + 44 + ui.TextWidth(kit::Weight::Regular, 24, using_text) + 18, cw = ui.TextWidth(kit::Weight::Bold, 24, change);
+    const kit::Rect r{cx - 12, y - 6, cx + cw + 12, y + 24 * kit::kLine + 6};
+    const kit::Reply reply = ui.Stop("signin.provider", r);
+    if (reply.focused) ui.FocusRing(r.x0, r.y0, r.x1, r.y1, 12, 0, ui.theme.m.ring);
+    ui.HoverFill("signin.provider", r.x0, r.y0, r.x1, r.y1, 12);
+    ui.Text(kit::Weight::Bold, 24, cx, y + 2, pal.accent, change);
+    ui.RectFill(cx, y + 24 * kit::kLine, cx + cw, y + 24 * kit::kLine + 2, pal.accent);
+    if (community) ui.ShowTip(Replace(T("launcher.settings.community.tip"), "{service}", identity), kit::Rect{x0, y, cx - 18, y + 34});
+    if (reply.activated) {
+        kit::KeyboardSpec k;
+        k.owner = "signin.provider";
+        k.title = T("launcher.settings.identity");
+        k.rule = T("launcher.settings.identity.caption");
+        k.text = identity;
+        k.max_length = 200;
+        ui.OpenKeyboard(k);
+    }
+    if (const kit::KeyboardResult typed = ui.PollKeyboard("signin.provider"); typed.state == kit::KeyboardResult::Accepted) {
+        const std::string url = core::online::NormalizeServiceUrl(typed.text.empty() ? std::string(core::online::kOfficialIdentity) : typed.text);
+        if (url.empty()) {
+            kit::ToastSpec toast;
+            toast.title = T("launcher.settings.invalid");
+            toast.icon = "warning";
+            toast.kind = kit::ToastKind::Warning;
+            ui.Toast(toast);
+        } else if (url != identity) {
+            pending_identity_ = url;
+            kit::ModalSpec modal;
+            modal.id = "signin.restart";
+            modal.title = T("launcher.settings.restart.title");
+            modal.body = Replace(T("launcher.settings.restart.body"), "{service}", url);
+            kit::ModalAction restart;
+            restart.label = T("launcher.settings.restart.confirm");
+            restart.kind = kit::ButtonKind::Primary;
+            modal.actions = {restart};
+            modal.bottom = T("common.cancel");
+            ui.OpenModal(modal);
+        }
+    }
+    if (const auto r2 = ui.PollModal("signin.restart"); r2.state == kit::ModalResult::Action && r2.index == 0) {
+        endpoints_.SetIdentity(pending_identity_);
+        app_.RequestRestart();
     }
 }
 

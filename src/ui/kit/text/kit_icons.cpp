@@ -16,56 +16,113 @@ namespace {
 
 using SubPath = IconFigure;
 
+// SVG path data: M L H V C S Q A Z, absolute or relative (lower case), numbers as SVG packs them (".5.5", "-1-2", the
+// arc's flags with no space after them: "a1 1 0 00.5.5").
 std::vector<SubPath> ParsePath(const char *d) {
     std::vector<SubPath> paths;
-    ImVec2 at(0, 0), start(0, 0);
-    char command = 0;
-    auto number = [&d]() {
-        while (*d == ' ' || *d == ',') ++d;
+    ImVec2 at(0, 0), start(0, 0), control(0, 0); // control: the last curve's second point (S and Q reflect it)
+    char command = 0, last = 0;
+    bool rel = false;
+    auto skip = [&d]() {
+        while (*d == ' ' || *d == ',' || *d == '\n' || *d == '\t') ++d;
+    };
+    auto number = [&]() {
+        skip();
         char *stop = nullptr;
         const float v = strtof(d, &stop);
-        d = stop;
+        if (stop == d) ++d; // not a number: never stuck
+        else d = stop;
         return v;
+    };
+    auto flag = [&]() { // one digit
+        skip();
+        return *d ? *d++ == '1' : false;
+    };
+    auto point = [&]() {
+        const float x = number(), y = number();
+        return rel ? ImVec2(at.x + x, at.y + y) : ImVec2(x, y);
     };
     auto add = [&paths](ImVec2 p, bool corner) {
         if (paths.empty()) paths.push_back({});
         paths.back().points.push_back(p);
         paths.back().corner.push_back(corner);
     };
+    auto cubic = [&](ImVec2 c1, ImVec2 c2, ImVec2 to) {
+        const ImVec2 p0 = at;
+        for (int i = 1; i <= 16; ++i) {
+            const float t = static_cast<float>(i) / 16.0f, u = 1 - t;
+            add(ImVec2(u * u * u * p0.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * to.x,
+                       u * u * u * p0.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * to.y), i == 16);
+        }
+        control = c2;
+        at = to;
+    };
+    auto quad = [&](ImVec2 c, ImVec2 to) {
+        const ImVec2 p0 = at;
+        for (int i = 1; i <= 12; ++i) {
+            const float t = static_cast<float>(i) / 12.0f, u = 1 - t;
+            add(ImVec2(u * u * p0.x + 2 * u * t * c.x + t * t * to.x, u * u * p0.y + 2 * u * t * c.y + t * t * to.y), i == 12);
+        }
+        control = c;
+        at = to;
+    };
+    auto reflected = [&](char a, char b) { // the control point S / T start with: the last one mirrored, after a curve of their kind
+        return last == a || last == b ? ImVec2(2 * at.x - control.x, 2 * at.y - control.y) : at;
+    };
     while (*d) {
-        while (*d == ' ' || *d == ',') ++d;
+        skip();
         if (!*d) break;
-        if (*d >= 'A' && *d <= 'Z') command = *d++;
+        if ((*d >= 'A' && *d <= 'Z') || (*d >= 'a' && *d <= 'z')) {
+            command = static_cast<char>(*d >= 'a' ? *d - 32 : *d);
+            rel = *d >= 'a';
+            ++d;
+        } else if (!command) {
+            ++d;
+            continue;
+        }
         switch (command) {
         case 'M': {
-            const float x = number(), y = number();
-            at = start = ImVec2(x, y);
+            at = start = point();
             paths.push_back({});
             add(at, true);
-            command = 'L';
+            command = 'L'; // more pairs after it are lines
             break;
         }
-        case 'L': { const float x = number(), y = number(); at = ImVec2(x, y); add(at, true); break; }
-        case 'H': at.x = number(); add(at, true); break;
-        case 'V': at.y = number(); add(at, true); break;
+        case 'L': at = point(); add(at, true); break;
+        case 'H': { const float x = number(); at.x = rel ? at.x + x : x; add(at, true); break; }
+        case 'V': { const float y = number(); at.y = rel ? at.y + y : y; add(at, true); break; }
         case 'C': {
-            const float x1 = number(), y1 = number(), x2 = number(), y2 = number(), x = number(), y = number();
-            const ImVec2 p0 = at;
-            for (int i = 1; i <= 16; ++i) {
-                const float t = static_cast<float>(i) / 16.0f, u = 1 - t;
-                add(ImVec2(u * u * u * p0.x + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x,
-                           u * u * u * p0.y + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y), i == 16);
-            }
-            at = ImVec2(x, y);
+            const ImVec2 c1 = point(), c2 = point(), to = point();
+            cubic(c1, c2, to);
             break;
         }
-        case 'A': { // SVG's endpoint arc (circular here: rx == ry, no rotation)
+        case 'S': {
+            const ImVec2 c1 = reflected('C', 'S'), c2 = point(), to = point();
+            cubic(c1, c2, to);
+            break;
+        }
+        case 'Q': {
+            const ImVec2 c = point(), to = point();
+            quad(c, to);
+            break;
+        }
+        case 'T': {
+            const ImVec2 c = reflected('Q', 'T'), to = point();
+            quad(c, to);
+            break;
+        }
+        case 'A': { // the endpoint arc (circular here: rx == ry, no rotation)
             float r = number();
             number(); // ry (== rx in these icons)
             number(); // the rotation (0)
-            const bool large = number() != 0, sweep = number() != 0;
-            const float x2 = number(), y2 = number();
-            const float x1 = at.x, y1 = at.y;
+            const bool large = flag(), sweep = flag();
+            const ImVec2 to = point();
+            const float x1 = at.x, y1 = at.y, x2 = to.x, y2 = to.y;
+            if (r <= 0 || (x1 == x2 && y1 == y2)) { // no arc: a line, as SVG draws it
+                at = to;
+                add(at, true);
+                break;
+            }
             const float hx = (x1 - x2) / 2, hy = (y1 - y2) / 2;
             const float lambda = (hx * hx + hy * hy) / (r * r);
             if (lambda > 1) r *= std::sqrt(lambda);
@@ -83,7 +140,7 @@ std::vector<SubPath> ParsePath(const char *d) {
                 const float a = a1 + da * static_cast<float>(i) / static_cast<float>(steps);
                 add(ImVec2(cx + r * std::cos(a), cy + r * std::sin(a)), i == steps);
             }
-            at = ImVec2(x2, y2);
+            at = to;
             break;
         }
         case 'Z':
@@ -98,8 +155,9 @@ std::vector<SubPath> ParsePath(const char *d) {
             at = start;
             command = 0;
             break;
-        default: ++d; break; // not in these icons
+        default: ++d; break;
         }
+        last = command;
     }
     return paths;
 }
@@ -203,11 +261,89 @@ const Source kSources[] = {
     {"fill.play", "M8,4.5 L20,12 L8,19.5 Z"},
     {"fill.star", "M12,2.5 L14.47,8.6 L21.04,9.06 L15.99,13.3 L17.58,19.69 L12,16.2 L6.42,19.69 L8.01,13.3 L2.96,9.06 L9.53,8.6 Z"},
     {"fill.user", "M8,8 A4,4 0 1 0 16,8 A4,4 0 1 0 8,8 Z M4,21 C4,16.5 7.5,14.5 12,14.5 C16.5,14.5 20,16.5 20,21 Z"},
+    // the GitHub and Discord marks, from Simple Icons 13.21.0 (github.com/simple-icons/simple-icons, CC0-1.0)
+    {"brand.github", "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61"
+                     "-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 "
+                     "1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 "
+                     "1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 "
+                     ".405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 "
+                     "5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 "
+                     "17.592 24 12.297c0-6.627-5.373-12-12-12Z"},
+    {"brand.discord", "M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762"
+                      "-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699"
+                      ".0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 "
+                      "2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057"
+                      "c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 "
+                      "0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077"
+                      ".077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 "
+                      "1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-"
+                      ".8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332"
+                      ".9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c"
+                      "-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 "
+                      "1.3332-.946 2.4189-2.1568 2.4189Z"},};
+
+// A figure of a solid icon, cut into triangles once (ImGui's own concave fill gives up on some, as GitHub's mark).
+struct Solid {
+    std::vector<ImVec2> points;
+    std::vector<int> triangles; // three indices each
+    ImVec2 lo, hi;              // its box
 };
+
+float Cross(ImVec2 a, ImVec2 b, ImVec2 c) { return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x); }
+
+// Ear clipping of a simple polygon (either winding): points on top of each other or in a line are left out first.
+Solid Triangulate(const SubPath &figure) {
+    Solid s;
+    for (const ImVec2 &q : figure.points)
+        if (s.points.empty() || std::fabs(q.x - s.points.back().x) + std::fabs(q.y - s.points.back().y) > 1e-3f) s.points.push_back(q);
+    if (s.points.size() > 1 && std::fabs(s.points.front().x - s.points.back().x) + std::fabs(s.points.front().y - s.points.back().y) <= 1e-3f)
+        s.points.pop_back();
+    if (s.points.size() < 3) return s;
+    s.lo = s.hi = s.points[0];
+    for (const ImVec2 &q : s.points) s.lo = ImVec2(std::min(s.lo.x, q.x), std::min(s.lo.y, q.y)), s.hi = ImVec2(std::max(s.hi.x, q.x), std::max(s.hi.y, q.y));
+    float area = 0;
+    for (size_t i = 0, j = s.points.size() - 1; i < s.points.size(); j = i++) area += s.points[j].x * s.points[i].y - s.points[i].x * s.points[j].y;
+    std::vector<int> left(s.points.size());
+    for (size_t i = 0; i < left.size(); ++i) left[i] = static_cast<int>(area > 0 ? i : left.size() - 1 - i); // turning one way: convex is a positive cross
+    const auto &p = s.points;
+    auto inside = [&](int a, int b, int c, int v) {
+        const ImVec2 &q = p[static_cast<size_t>(v)];
+        return Cross(p[static_cast<size_t>(a)], p[static_cast<size_t>(b)], q) >= 0 && Cross(p[static_cast<size_t>(b)], p[static_cast<size_t>(c)], q) >= 0 &&
+               Cross(p[static_cast<size_t>(c)], p[static_cast<size_t>(a)], q) >= 0;
+    };
+    while (left.size() > 3) {
+        bool cut = false;
+        const size_t n = left.size();
+        for (size_t i = 0; i < n && !cut; ++i) {
+            const int a = left[(i + n - 1) % n], b = left[i], c = left[(i + 1) % n];
+            const float turn = Cross(p[static_cast<size_t>(a)], p[static_cast<size_t>(b)], p[static_cast<size_t>(c)]);
+            if (std::fabs(turn) < 1e-7f) { // in a line: not a corner at all
+                left.erase(left.begin() + static_cast<std::ptrdiff_t>(i));
+                cut = true;
+                break;
+            }
+            if (turn < 0) continue;
+            bool ear = true;
+            for (const int v : left)
+                if (v != a && v != b && v != c && inside(a, b, c, v)) {
+                    ear = false;
+                    break;
+                }
+            if (!ear) continue;
+            s.triangles.insert(s.triangles.end(), {a, b, c});
+            left.erase(left.begin() + static_cast<std::ptrdiff_t>(i));
+            cut = true;
+        }
+        if (!cut) break; // not a simple polygon: what is left stays empty
+    }
+    if (left.size() == 3) s.triangles.insert(s.triangles.end(), {left[0], left[1], left[2]});
+    return s;
+}
 
 struct Icon {
     const char *name;
     std::vector<SubPath> parsed;
+    std::vector<Solid> solids; // the "fill." and "brand." ones
 };
 
 // Flattened once, on first use (a function-local static: safe from two threads), never changed afterwards.
@@ -215,7 +351,12 @@ const std::vector<Icon> &Icons() {
     static const std::vector<Icon> icons = [] {
         std::vector<Icon> all;
         all.reserve(sizeof kSources / sizeof kSources[0]);
-        for (const Source &s : kSources) all.push_back({s.name, ParsePath(s.path)});
+        for (const Source &s : kSources) {
+            Icon icon{s.name, ParsePath(s.path), {}};
+            if (!strncmp(s.name, "fill.", 5) || !strncmp(s.name, "brand.", 6))
+                for (const SubPath &figure : icon.parsed) icon.solids.push_back(Triangulate(figure));
+            all.push_back(std::move(icon));
+        }
         return all;
     }();
     return icons;
@@ -259,20 +400,22 @@ void FillIcon(ImDrawList *dl, const char *name, ImVec2 origin, float size, ImU32
     bool first = true;
     ImVec2 lo(0, 0), hi(0, 0); // the first figure's box: a later figure inside it is a hole, one beside it is solid too
     std::vector<ImVec2> points;
-    for (const SubPath &p : icon->parsed) {
-        if (p.points.size() < 3) continue;
-        points.clear();
-        points.reserve(p.points.size());
-        ImVec2 plo = p.points[0], phi = p.points[0];
-        for (const ImVec2 &q : p.points) {
-            points.emplace_back(origin.x + q.x * k, origin.y + q.y * k);
-            plo.x = std::min(plo.x, q.x), plo.y = std::min(plo.y, q.y);
-            phi.x = std::max(phi.x, q.x), phi.y = std::max(phi.y, q.y);
-        }
-        if (first) lo = plo, hi = phi;
-        const bool inside = !first && plo.x >= lo.x && plo.y >= lo.y && phi.x <= hi.x && phi.y <= hi.y;
-        dl->AddConcavePolyFilled(points.data(), static_cast<int>(points.size()), inside ? hole : color);
+    for (const Solid &s : icon->solids) {
+        if (s.triangles.empty()) continue;
+        if (first) lo = s.lo, hi = s.hi;
+        const bool inside = !first && s.lo.x >= lo.x && s.lo.y >= lo.y && s.hi.x <= hi.x && s.hi.y <= hi.y;
         first = false;
+        const ImU32 c = inside ? hole : color;
+        if (!(c & IM_COL32_A_MASK)) continue;
+        points.clear();
+        for (const ImVec2 &q : s.points) points.emplace_back(origin.x + q.x * k, origin.y + q.y * k);
+        const ImDrawListFlags flags = dl->Flags;
+        dl->Flags &= ~ImDrawListFlags_AntiAliasedFill;
+        for (size_t t = 0; t + 2 < s.triangles.size(); t += 3)
+            dl->AddTriangleFilled(points[static_cast<size_t>(s.triangles[t])], points[static_cast<size_t>(s.triangles[t + 1])],
+                                  points[static_cast<size_t>(s.triangles[t + 2])], c);
+        dl->Flags = flags;
+        dl->AddPolyline(points.data(), static_cast<int>(points.size()), c, ImDrawFlags_Closed, 1.0f); // the edge, smooth
     }
 }
 

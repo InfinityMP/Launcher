@@ -1,0 +1,51 @@
+#pragma once
+
+#include <cstdint>
+#include <string>
+
+#include "core/games/GameDescriptor.h"
+#include "core/i18n/TextCatalog.h"
+#include "core/online/GameCommunity.h"
+#include "core/online/ServerChoice.h"
+#include "core/online/ServerDirectory.h"
+#include "ui/nav/Pictures.h"
+
+namespace kit {
+class Ui;
+struct Art;
+}
+
+namespace infinity::ui {
+
+// The game page's community tabs, drawn from the portal and the Beholder: the live lobbies (cards with their seats,
+// course and players), the leaderboard (a ranked game's boards, the podium, the places after it and the player's
+// own) and the servers (automatic or one the player picks). Each draws at x0..x1 from y and answers its height.
+class GameCommunityView {
+  public:
+    GameCommunityView(IRemotePictures &pictures, core::online::IServerDirectory &servers, core::online::IServerChoice &choice,
+                      const core::i18n::ITextCatalog &text);
+
+    float Lobbies(kit::Ui &ui, const core::online::CommunitySnapshot &c, uint32_t accent, float x0, float y, float x1);
+    // scope: the board shown (a ranked game's mode), changed when the player picks another
+    float Board(kit::Ui &ui, const core::online::CommunitySnapshot &c, uint32_t accent, std::string *scope, float x0, float y, float x1);
+    float Servers(kit::Ui &ui, const core::games::InfinityProfile &game, bool enabled, uint32_t accent, float x0, float y, float x1);
+    // the name of the server the game plays on now ("" none known)
+    std::string ServerInUse(const core::games::InfinityProfile &game) const;
+
+  private:
+    float LobbyCard(kit::Ui &ui, const core::online::Lobby &lobby, int n, uint32_t accent, float x0, float y, float x1, bool draw);
+    float Podium(kit::Ui &ui, const core::online::Leaderboard &b, float x0, float y, float x1);
+    float Place(kit::Ui &ui, const core::online::Leaderboard &b, const core::online::BoardRow &r, bool mine, uint32_t accent, float x0, float y,
+                float x1);
+    float Modes(kit::Ui &ui, const core::online::Leaderboard &b, uint32_t accent, std::string *scope, float x0, float y, float x1);
+    float Empty(kit::Ui &ui, const std::string &text, float x0, float y, float x1);
+    std::string Score(const core::online::Leaderboard &b, const core::online::BoardRow &r) const;
+    kit::Art Face(const std::string &name, const std::string &avatar);
+
+    IRemotePictures &pictures_;
+    core::online::IServerDirectory &servers_;
+    core::online::IServerChoice &choice_;
+    const core::i18n::ITextCatalog &text_;
+};
+
+} // namespace infinity::ui

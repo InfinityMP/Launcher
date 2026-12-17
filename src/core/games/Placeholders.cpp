@@ -1,14 +1,24 @@
 #include "core/games/Placeholders.h"
 
+#include <system_error>
+
 #include "core/platform/Paths.h"
 
 namespace infinity::core::games {
 
 namespace fs = std::filesystem;
 
-Placeholders::Placeholders(const fs::path &install) : install_(fs::absolute(install).lexically_normal()) {
+namespace {
+
+fs::path Normal(const fs::path &p) { return p.empty() ? p : fs::absolute(p).lexically_normal(); }
+
+} // namespace
+
+Placeholders::Placeholders(const fs::path &install, const RecompPaths &own)
+    : install_(fs::absolute(install).lexically_normal()), own_{.program = Normal(own.program), .mods = Normal(own.mods), .data = Normal(own.data)} {
+    data_ = own_.data.empty() ? install_ / "recompdata" : own_.data;
     values_["install"] = platform::ToUtf8(install_);
-    values_["data"] = platform::ToUtf8(Data());
+    values_["data"] = platform::ToUtf8(data_);
     const fs::path home = platform::EnvPath(
 #if defined(_WIN32)
         "USERPROFILE"
@@ -70,6 +80,16 @@ std::vector<std::string> Placeholders::Expand(const std::vector<std::string> &te
 fs::path Placeholders::Path(const std::string &text) const {
     fs::path p = platform::FromUtf8(Expand(text));
     return p.is_absolute() ? p.lexically_normal() : (install_ / p).lexically_normal();
+}
+
+fs::path Placeholders::Mods(const std::string &mods_dir) const { return own_.mods.empty() ? Path(mods_dir) : own_.mods; }
+
+fs::path Placeholders::Program(const std::vector<std::string> &candidates) const {
+    if (!own_.program.empty()) return own_.program;
+    std::error_code ec;
+    for (const std::string &c : candidates)
+        if (const fs::path p = Path(c); fs::is_regular_file(p, ec)) return p;
+    return candidates.empty() ? fs::path() : Path(candidates.front());
 }
 
 } // namespace infinity::core::games

@@ -120,6 +120,19 @@ std::optional<Leaderboard> ParseLeaderboard(std::string_view text) {
     yyjson_val *v;
     yyjson_arr_foreach(json::Get(root, "rows"), i, n, v) b.rows.push_back(Row(v));
     if (yyjson_val *me = json::Get(root, "me"); yyjson_is_obj(me)) b.me = Row(me);
+    if (yyjson_val *modes = json::Get(root, "modes"); yyjson_is_arr(modes)) {
+        size_t mi, mn;
+        yyjson_val *mv;
+        yyjson_arr_foreach(modes, mi, mn, mv) {
+            BoardMode mode;
+            mode.scope = json::Str(mv, "scope");
+            mode.name = json::Str(mv, "name");
+            mode.rackets = json::Str(mv, "rackets");
+            mode.doubles = yyjson_get_bool(json::Get(mv, "doubles"));
+            mode.players = Int(mv, "players");
+            if (!mode.scope.empty()) b.modes.push_back(std::move(mode));
+        }
+    }
     return b;
 }
 
@@ -139,6 +152,7 @@ std::optional<Lobbies> ParseLobbies(std::string_view text) {
         yyjson_val *v;
         yyjson_arr_foreach(arr, i, n, v) {
             Lobby lobby;
+            lobby.state = json::Str(v, "state");
             lobby.kind_name = json::Str(v, "kindName");
             lobby.state_name = json::Str(v, "stateName");
             lobby.course = json::Str(json::Get(v, "course"), "name");
@@ -253,8 +267,8 @@ PortalResult<std::string> PortalApi::Get(const std::string &path) {
     return out;
 }
 
-PortalResult<Leaderboard> PortalApi::Board(const std::string &game, int page) {
-    auto r = Get("/api/v1/games/" + Escape(game) + "/leaderboard?page=" + std::to_string(page));
+PortalResult<Leaderboard> PortalApi::Board(const std::string &game, const std::string &scope, int page) {
+    auto r = Get("/api/v1/games/" + Escape(game) + "/leaderboard?" + (scope.empty() ? "" : "scope=" + Escape(scope) + "&") + "page=" + std::to_string(page));
     PortalResult<Leaderboard> out{r.status, r.error, std::nullopt};
     if (r.value) out.value = ParseLeaderboard(*r.value);
     return out;

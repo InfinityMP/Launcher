@@ -8,6 +8,7 @@
 #include "core/identity/SignIn.h"
 #include "ui/nav/Navigator.h"
 #include "ui/nav/Page.h"
+#include "core/online/Endpoints.h"
 #include "ui/pages/GamePages.h"
 
 namespace infinity::ui {
@@ -19,7 +20,8 @@ class SignInPage final : public IPage {
   public:
     static constexpr std::string_view kId = "signin";
 
-    SignInPage(core::identity::ISignIn &signin, INavigator &navigator, IAppControl &app, IBrandArt &brand, const core::i18n::ITextCatalog &text);
+    SignInPage(core::identity::ISignIn &signin, INavigator &navigator, IAppControl &app, IBrandArt &brand, core::online::IEndpoints &endpoints,
+               const core::i18n::ITextCatalog &text);
 
     std::string_view Id() const override { return kId; }
     void Frame(kit::Ui &ui) override;
@@ -29,6 +31,8 @@ class SignInPage final : public IPage {
     using Snapshot = core::identity::SignInSnapshot;
 
     void Welcome(kit::Ui &ui, float x0, float x1);
+    // Where the player signs in ("Using id.anarqz.dev · Change"): another Identity Provider restarts the launcher there.
+    void Provider(kit::Ui &ui, float x0, float y);
     void Card(kit::Ui &ui, const Snapshot &s, float x0, float y0, float x1, float y1);
     void Start(kit::Ui &ui, const Snapshot &s, float x0, float y, float x1);
     void Busy(kit::Ui &ui, std::string_view label, float x0, float y, float x1);
@@ -43,6 +47,8 @@ class SignInPage final : public IPage {
     INavigator &navigator_;
     IAppControl &app_;
     IBrandArt &brand_;
+    core::online::IEndpoints &endpoints_;
+    std::string pending_identity_; // the one the restart's question is about
     const core::i18n::ITextCatalog &text_;
 
     std::string opened_url_;          // the page opened in the browser for this code (once)

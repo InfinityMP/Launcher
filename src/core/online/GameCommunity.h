@@ -26,7 +26,9 @@ class IGameCommunity {
     virtual ~IGameCommunity() = default;
     // The game's last data by its network id ("mkwmp"); asking keeps it fresh (lobbies every 20 s, the board every
     // 5 minutes) while it is asked for, and lets it rest after.
-    virtual CommunitySnapshot Snapshot(const std::string &game) = 0;
+    // scope: the board asked for (a ranked game's mode; "" the game's first). Another one is fetched at once; until it
+    // comes the board is the one before (its scope says which).
+    virtual CommunitySnapshot Snapshot(const std::string &game, const std::string &scope = "") = 0;
 };
 
 class PortalCommunity final : public IGameCommunity {
@@ -36,12 +38,13 @@ class PortalCommunity final : public IGameCommunity {
     PortalCommunity(const PortalCommunity &) = delete;
     PortalCommunity &operator=(const PortalCommunity &) = delete;
 
-    CommunitySnapshot Snapshot(const std::string &game) override;
+    CommunitySnapshot Snapshot(const std::string &game, const std::string &scope = "") override;
 
   private:
     using Clock = std::chrono::steady_clock;
     struct Entry {
         CommunitySnapshot snap;
+        std::string scope; // the board asked for
         Clock::time_point asked{}, board_at{}, lobbies_at{};
         bool board_done = false, lobbies_done = false;
     };

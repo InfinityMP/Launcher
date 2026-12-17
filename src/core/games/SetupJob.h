@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "core/games/GameDescriptor.h"
+#include "core/games/Placeholders.h"
 #include "core/system/Download.h"
 #include "core/system/Process.h"
 #include "core/system/Runner.h"
@@ -21,7 +22,8 @@ namespace infinity::core::games {
 struct SetupRequest {
     const GameDescriptor *game = nullptr;
     std::filesystem::path install;        // {install}
-    std::filesystem::path copy;           // the player's copy ("" when not needed)
+    RecompPaths paths;                    // the parts the player keeps elsewhere (empty: the recomp's own places)
+    std::filesystem::path copy;         // the player's copy ("" when not needed)
     bool in_place = false;                // the copy is read where it is (the game's InPlaceSetup)
     const ReleaseAsset *package = nullptr; // unpack this package into install first (null: keep what is there)
     bool install_mod = true;

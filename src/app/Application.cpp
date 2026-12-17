@@ -15,6 +15,7 @@
 #include "ui/pages/AddGamePage.h"
 #include "ui/pages/GalleryPage.h"
 #include "ui/pages/GamePage.h"
+#include "ui/pages/GameFoldersPage.h"
 #include "ui/pages/GameSettingsPage.h"
 #include "ui/pages/HomePage.h"
 #include "ui/pages/LauncherSettingsPage.h"
@@ -58,7 +59,7 @@ Application::Application(Options options) : options_(std::move(options)) {
 
 void Application::RegisterPages() {
     pages_.Register(std::string(ui::PrivacyPage::kId), [this] { return std::make_unique<ui::PrivacyPage>(stack_, *friends_, Text()); });
-    pages_.Register(std::string(ui::SignInPage::kId), [this] { return std::make_unique<ui::SignInPage>(*signin_, stack_, *this, *art_, Text()); });
+    pages_.Register(std::string(ui::SignInPage::kId), [this] { return std::make_unique<ui::SignInPage>(*signin_, stack_, *this, *art_, *endpoints_, Text()); });
     pages_.Register(std::string(ui::HomePage::kId),
                     [this] { return std::make_unique<ui::HomePage>(stack_, *this, *signin_, *games_, *art_, ui::ShellServices{*art_, *pictures_, *device_, *online_, *endpoints_, *updates_, *friends_}, selection_, *friends_, Text()); });
     pages_.Register(std::string(ui::AddGamePage::kId),
@@ -67,8 +68,10 @@ void Application::RegisterPages() {
                     [this] { return std::make_unique<ui::GamePage>(stack_, *this, *games_, *art_, selection_, *servers_, *server_choice_, *community_, *pictures_, Text()); });
     pages_.Register(std::string(ui::GameSettingsPage::kId),
                     [this] { return std::make_unique<ui::GameSettingsPage>(*games_, selection_, Text()); });
+    pages_.Register(std::string(ui::GameFoldersPage::kId),
+                    [this] { return std::make_unique<ui::GameFoldersPage>(*this, *games_, selection_, Text()); });
     pages_.Register(std::string(ui::LauncherSettingsPage::kId),
-                    [this] { return std::make_unique<ui::LauncherSettingsPage>(*localization_, *size_, *endpoints_, *this, Text()); });
+                    [this] { return std::make_unique<ui::LauncherSettingsPage>(*localization_, *size_, *appearance_, *endpoints_, *updates_, *this, Text()); });
     pages_.Register(std::string(ui::GalleryPage::kId), [] { return std::make_unique<ui::GalleryPage>(); });
 }
 
@@ -79,6 +82,13 @@ std::string_view Application::FirstPage() const {
 }
 
 // The words drawn outside the pages (the kit's, the explorer's) and the script fonts follow the language.
+// The palette for the player's light or dark, at the launcher's size.
+void Application::ApplyTheme() {
+    const float scale = size_ ? size_->Scale() : 1.0f;
+    ui_.theme = kit::Theme(appearance_ && !appearance_->Dark() ? kit::Scheme::Light : kit::Scheme::Dark, kit::Contrast::Normal);
+    ui_.theme.m.ui_scale = scale;
+}
+
 void Application::LanguageChanged() {
     const auto &text = Text();
     explorer_text_ = ui::MakeExplorerText(text);
@@ -151,6 +161,7 @@ void Application::HandleEvents() {
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
         if (e.type == SDL_EVENT_QUIT) quit_ = true;
+        if (e.type == SDL_EVENT_SYSTEM_THEME_CHANGED && appearance_ && appearance_->SystemChanged()) ApplyTheme();
         if (e.type == SDL_EVENT_GAMEPAD_ADDED || e.type == SDL_EVENT_GAMEPAD_REMOVED) input_->RefreshPads();
         if (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_F11 && !e.key.repeat) ToggleFullscreen();
         if (shooting) continue; // a screenshot run ignores the player's input
@@ -187,11 +198,13 @@ int Application::Run() {
     files_ = std::make_unique<ui::MachineFiles>(games_->System().steam_roots, data_dir_ / "shares.txt");
     explorer_text_ = ui::MakeExplorerText(Text());
     if (const char *game = SDL_getenv("INFINITY_SELECT_GAME")) selection_.game_id = game; // --page game in a screenshot
-    ui_.theme = kit::Theme(kit::Scheme::Dark, kit::Contrast::Normal);
+    if (const char *tab = SDL_getenv("INFINITY_GAME_TAB")) selection_.tab = tab;
+    appearance_ = std::make_unique<Appearance>(*settings_);
+    appearance_->on_change = [this] { ApplyTheme(); };
     // the launcher's size: the player's, else a handheld's on a handheld and a desktop's elsewhere (the screen is known now)
     size_ = std::make_unique<InterfaceSize>(*settings_);
     size_->on_change = [this] { ui_.theme.m.ui_scale = size_->Scale(); };
-    ui_.theme.m.ui_scale = size_->Scale();
+    ApplyTheme();
     LanguageChanged();
 
     stack_.Reset(FirstPage());

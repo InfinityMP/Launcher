@@ -90,7 +90,10 @@ add_library(infinity_ui STATIC
     ui/pages/PrivacyPage.cpp
     ui/pages/FriendsPanel.cpp
     ui/pages/GalleryPage.cpp
+    ui/pages/Cards.cpp
+    ui/pages/GameCommunityView.cpp
     ui/pages/GamePage.cpp
+    ui/pages/GameFoldersPage.cpp
     ui/pages/GameSettingsPage.cpp
     ui/pages/HomePage.cpp
     ui/pages/SignInPage.cpp)
@@ -114,6 +117,7 @@ add_executable(infinity-launcher WIN32
     app/Application.cpp
     app/EmbeddedArt.cpp
     app/RemotePictures.cpp
+    app/Appearance.cpp
     app/InterfaceSize.cpp
     app/DeviceStatusPoller.cpp
     app/GameComposition.cpp

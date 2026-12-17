@@ -1,7 +1,11 @@
 #include <doctest/doctest.h>
 
+#include <filesystem>
+#include <fstream>
+
 #include "app/EmbeddedData.h"
 #include "core/games/GameCatalog.h"
+#include "core/games/InstallInspector.h"
 #include "core/games/RecompLauncherLibrary.h"
 
 using namespace infinity::core::games;
@@ -70,4 +74,32 @@ TEST_CASE("Recomp Launcher's library.json") {
     CHECK(entries[0].auto_update);
     CHECK(entries[0].path.filename() == "mkw-recomp");
     CHECK(ParseRecompLauncherLibrary("not json").empty());
+}
+
+TEST_CASE("an install the recomp's own setup made (no Recomp Launcher files) is still the game, set up, with its version") {
+    namespace fs = std::filesystem;
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const fs::path dir = fs::temp_directory_path() / "infinity-mtf-layout";
+    fs::remove_all(dir);
+    fs::create_directories(dir / "mods/mtfmp");
+    for (const char *f : {"mtf-runtime-manifest.json", "mtf-recomp.exe", "mtf-game.dll"}) std::ofstream(dir / f) << "x";
+    std::ofstream(dir / "VERSION") << "1.1.0\n";
+    std::ofstream(dir / "mods/mtfmp/mod.json") << R"({"id":"mtfmp","version":"0.2.0"})";
+    auto facts = infinity::core::games::InspectInstall(catalog, dir);
+    REQUIRE(facts.game);
+    CHECK(facts.game->Id() == "mtf");
+    CHECK(facts.installed);
+    CHECK(facts.version == "1.1.0");
+    CHECK_FALSE(facts.set_up); // its setup has not finished: no mtf-install.json yet
+    std::ofstream(dir / "mtf-install.json") << "{}";
+    facts = infinity::core::games::InspectInstall(catalog, dir);
+    CHECK(facts.set_up);
+    CHECK(facts.mod_installed);
+    CHECK(facts.mod_version == "0.2.0");
+    fs::remove_all(dir);
+}
+TEST_CASE("each Infinity game has its colour") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    CHECK(catalog.Find("mkw")->infinity.accent == 0xFFFFB21Eu);
+    CHECK(catalog.Find("mtf")->infinity.accent == 0xFFC8E63Cu);
 }

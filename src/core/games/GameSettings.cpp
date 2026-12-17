@@ -61,7 +61,7 @@ std::pair<std::string, std::string> SplitKey(const std::string &key) {
 std::optional<GameSettings> GameSettings::Load(const InstallFacts &facts, std::string *error) {
     GameSettings s;
     s.manifest_ = &facts.Manifest();
-    const Placeholders places(facts.install);
+    const Placeholders places = facts.Places();
     for (const ManifestConfig &c : s.manifest_->config) {
         if (c.format != "ini") continue; // toml and json: not used by Infinity's games yet
         Config cfg;
@@ -211,7 +211,7 @@ bool GameSettings::Save(std::string *error) {
 }
 
 bool ApplyConfigRules(const InstallFacts &facts, std::string *error) {
-    const Placeholders places(facts.install);
+    const Placeholders places = facts.Places();
     for (const ManifestConfig &c : facts.Manifest().config) {
         if (c.format != "ini") continue;
         const fs::path file = ConfigFile(c, places);

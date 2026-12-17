@@ -6,11 +6,14 @@
 
 #include "core/platform/Paths.h"
 #include "ui/kit/widgets/kit.h"
+#include "ui/pages/Cards.h"
 #include "ui/pages/PageText.h"
 
 namespace infinity::ui {
 
 namespace fs = std::filesystem;
+using cards::Mix;
+using cards::WithAlpha;
 using core::games::PlaySnapshot;
 using core::games::SetupSnapshot;
 
@@ -33,54 +36,29 @@ std::string FileUrl(const fs::path &folder) {
     return p.starts_with('/') ? "file://" + p : "file:///" + p;
 }
 
+using TabDef = GamePage::TabDef;
+
+constexpr TabDef kTabs[] = {
+    {GamePage::Tab::Overview, "overview", "home", "game.tab.overview"},
+    {GamePage::Tab::Lobbies, "lobbies", "friends", "game.tab.lobbies"},
+    {GamePage::Tab::Board, "board", "trophy", "game.tab.board"},
+    {GamePage::Tab::Servers, "servers", "server", "game.tab.servers"},
+};
+
 } // namespace
 
 GamePage::GamePage(INavigator &navigator, IAppControl &app, core::games::IGameService &games, IGameArt &art, GameSelection &selection,
                    core::online::IServerDirectory &servers, core::online::IServerChoice &server_choice, core::online::IGameCommunity &community,
                    IRemotePictures &pictures, const core::i18n::ITextCatalog &text)
-    : navigator_(navigator), app_(app), games_(games), art_(art), selection_(selection), servers_(servers), server_choice_(server_choice),
-      community_(community), pictures_(pictures), text_(text) {}
+    : navigator_(navigator), app_(app), games_(games), art_(art), selection_(selection), community_(community), pictures_(pictures), text_(text),
+      view_(pictures, servers, server_choice, text) {}
 
-float GamePage::Server(kit::Ui &ui, const core::games::LibraryGame &g, bool enabled, float x0, float y, float x1) {
-    const auto &game = g.facts.game->infinity;
-    if (game.server_game.empty() || !game.mod || !game.mod->online) return 0;
-    const std::vector<core::online::ServerListing> servers = servers_.Servers(game.server_game);
-    const std::string chosen = server_choice_.Chosen(game.id);
-    auto host = [](const std::string &address) {
-        const size_t at = address.find("://");
-        return at == std::string::npos ? address : address.substr(at + 3);
-    };
-    auto describe = [&](const core::online::ServerListing &s) {
-        std::string text = s.name.empty() ? host(s.address) : s.name;
-        if (!s.official && !s.name.empty()) text += " \xC2\xB7 " + host(s.address); // community ones share a name
-        if (!s.region.empty()) text += " \xC2\xB7 " + s.region;
-        return text + " \xC2\xB7 " + Fill(text_, "game.server.players", {{"count", std::to_string(s.players)}, {"capacity", std::to_string(s.capacity)}});
-    };
-    const core::online::ServerListing *automatic = core::online::AutomaticServer(servers);
-    std::vector<std::string> options{automatic ? Fill(text_, "game.server.auto", {{"server", automatic->name}}) : Fill(text_, "game.server.auto.none")};
-    int index = 0;
-    for (size_t i = 0; i < servers.size(); ++i) {
-        options.push_back(describe(servers[i]));
-        if (servers[i].address == chosen) index = static_cast<int>(i) + 1;
-    }
-    if (!chosen.empty() && index == 0) { // picked before, not listed now: kept, shown as its address
-        options.push_back(host(chosen));
-        index = static_cast<int>(options.size()) - 1;
-    }
-    const core::online::ServerListing *in_use = index == 0 ? automatic : index <= static_cast<int>(servers.size()) ? &servers[static_cast<size_t>(index - 1)] : nullptr;
-    kit::RowSpec row;
-    row.id = "game.server";
-    row.icon = "server";
-    row.label = Fill(text_, "game.server");
-    row.enabled = enabled;
-    row.captions.push_back({Fill(text_, "game.server.caption"), 0});
-    if (in_use && !in_use->official)
-        row.captions.push_back({Fill(text_, "game.server.community", {{"server", host(in_use->address)}}), ui.theme.pal.warn});
-    const int before = index;
-    const kit::Reply r = ui.ChoiceRow(row, options, &index, x0, y, x1);
-    if (r.changed && index != before && index <= static_cast<int>(servers.size()))
-        server_choice_.Choose(game.id, index == 0 ? "" : servers[static_cast<size_t>(index - 1)].address);
-    return r.h;
+void GamePage::OnEnter() {
+    games_.Refresh();
+    if (shown_game_ != selection_.game_id) shown_game_ = selection_.game_id, tab_ = Tab::Overview, scope_.clear();
+    for (const TabDef &t : kTabs)
+        if (!selection_.tab.empty() && selection_.tab == t.key) tab_ = t.tab;
+    selection_.tab.clear();
 }
 
 void GamePage::Frame(kit::Ui &ui) {
@@ -99,133 +77,378 @@ void GamePage::Frame(kit::Ui &ui) {
     }
     // a copy: setting up or removing it refreshes the library under this frame
     const core::games::LibraryGame game = *found;
-    const core::games::LibraryGame *g = &game;
-    const core::games::SetupPlan plan = games_.Plan(g->entry.game_id);
+    const core::games::LibraryGame &g = game;
+    const core::games::SetupPlan plan = games_.Plan(g.entry.game_id);
     const auto &m = ui.theme.m;
-    // one page that scrolls, as a store's: the banner, what it takes to play and Play, then the game's community
-    const float banner = 380, bottom = ui.H() - m.hint_bar - 12;
+    const auto &profile = g.facts.game->infinity;
+    const uint32_t accent = profile.accent ? profile.accent : ui.theme.pal.accent;
+    core::online::CommunitySnapshot community;
+    if (!profile.server_game.empty()) community = community_.Snapshot(profile.server_game, scope_);
+
+    // the tabs this game has: its community's only when it is on the network
+    std::vector<TabDef> tabs{kTabs[0]};
+    if (!profile.server_game.empty()) {
+        tabs.push_back(kTabs[1]);
+        tabs.push_back(kTabs[2]);
+        if (profile.mod && profile.mod->online) tabs.push_back(kTabs[3]);
+    }
+    int at = static_cast<int>(std::find_if(tabs.begin(), tabs.end(), [&](const TabDef &t) { return t.tab == tab_; }) - tabs.begin());
+    if (at >= static_cast<int>(tabs.size())) at = 0, tab_ = Tab::Overview;
+    if (tabs.size() > 1 && !ui.AnyModal() && (ui.Pressed(kit::Pad::LB) || ui.Pressed(kit::Pad::RB))) { // the shoulders: the tab before / after
+        const int n = static_cast<int>(tabs.size());
+        at = (at + (ui.Pressed(kit::Pad::RB) ? 1 : n - 1)) % n;
+        tab_ = tabs[static_cast<size_t>(at)].tab;
+        ui.SetFocus(std::string("game.tab.") + tabs[static_cast<size_t>(at)].key);
+    }
+
+    // one page that scrolls, as a store's: the hero, the bar with Play, the tabs and what they show
+    const float bottom = ui.H() - m.hint_bar;
     const float off = ui.BeginScroll("game.page", kit::Rect{0, 0, ui.W(), bottom});
-    const float y0 = -off;
-    Banner(ui, *g, y0, y0 + banner);
-    const float mid = ui.W() * 0.55f, x0 = m.margin + 40, x1 = ui.W() - m.margin - 40;
-    const float left = Checklist(ui, *g, plan, x0, y0 + banner + 40, mid - 40);
-    const float right = Actions(ui, *g, plan, mid + 20, y0 + banner + 40, x1 + 20);
-    float y = y0 + banner + 40 + std::max(left, right) + 50;
-    y += Community(ui, *g, x0, y, x1);
-    ui.EndScroll(y + off + 40);
-    Modals(ui, *g);
+    const float y0 = -off, hero = std::clamp(ui.H() * 0.46f, 420.0f, 640.0f);
+    const float inset = std::max(m.margin + 8, (ui.W() - 2000) / 2), x0 = inset, x1 = ui.W() - inset;
+    Hero(ui, g, community, accent, y0, y0 + hero);
+    float y = y0 + hero - 76; // the bar sits on the hero's fade
+    y += ActionBar(ui, g, plan, community, accent, x0, y, x1);
+    y += Notes(ui, g, plan, x0 + 8, y + 18, x1);
+    y += 36;
+    if (tabs.size() > 1) y += Tabs(ui, tabs, accent, x0, y, x1);
+    switch (tab_) {
+    case Tab::Lobbies: y += view_.Lobbies(ui, community, accent, x0, y, x1); break;
+    case Tab::Board: y += view_.Board(ui, community, accent, &scope_, x0, y, x1); break;
+    case Tab::Servers: {
+        const bool playing = play.game_id == g.entry.game_id &&
+                             (play.phase == PlaySnapshot::Phase::Running || play.phase == PlaySnapshot::Phase::Preparing);
+        y += view_.Servers(ui, profile, !playing, accent, x0, y, x1);
+        break;
+    }
+    case Tab::Overview: y += Overview(ui, g, plan, community, accent, x0, y, x1); break;
+    }
+    ui.EndScroll(y + off + 60);
+    Modals(ui, g);
 
     std::vector<kit::Hint> hints = {{kit::Pad::Back, Fill(text_, "hint.back")}, {kit::Pad::Accept, Fill(text_, "hint.select")}};
+    if (tabs.size() > 1) hints.insert(hints.begin(), {{kit::Pad::LB, ""}, {kit::Pad::RB, Fill(text_, "game.tabs")}});
     ui.HintBar(hints);
 }
 
-float GamePage::Community(kit::Ui &ui, const core::games::LibraryGame &g, float x0, float y, float x1) {
-    const std::string &network = g.facts.game->infinity.server_game;
-    if (network.empty()) return 0;
-    const core::online::CommunitySnapshot c = community_.Snapshot(network);
-    const float gap = 60, mid = (x0 + x1) / 2;
-    const float left = Board(ui, c, x0, y, mid - gap / 2);
-    const float right = LobbyList(ui, c, mid + gap / 2, y, x1);
-    return std::max(left, right);
-}
-
-float GamePage::Board(kit::Ui &ui, const core::online::CommunitySnapshot &c, float x0, float y, float x1) {
-    const auto &pal = ui.theme.pal;
-    const float top = y;
-    y += ui.Section(Fill(text_, "game.board"), x0, y, x1, 0);
-    if (!c.board) {
-        y += ui.Note(Fill(text_, c.loading ? "game.community.loading" : c.error.empty() ? "game.board.none" : "game.community.offline"), x0, y, x1);
-        return y - top;
-    }
-    const core::online::Leaderboard &b = *c.board;
-    const bool ranked = b.kind == "ranked";
-    auto row = [&](const core::online::BoardRow &r, bool mine) {
-        kit::RowSpec s;
-        s.id = "game.board." + std::to_string(r.rank) + "." + r.name;
-        s.label = "#" + std::to_string(r.rank) + "  " + r.name;
-        s.kind = kit::RowKind::Value;
-        s.value = ranked ? r.grade + " \xC2\xB7 " + std::to_string(r.points) : Fill(text_, "game.board.vr", {{"vr", std::to_string(r.vr)}});
-        if (ranked) s.subtitle = Fill(text_, "game.board.record", {{"wins", std::to_string(r.wins)}, {"losses", std::to_string(r.losses)}});
-        else if (r.races >= 0) s.subtitle = Fill(text_, "game.board.races", {{"races", std::to_string(r.races)}});
-        s.art.avatar = true;
-        s.art.round = true;
-        s.art.name = r.name;
-        s.art.image = pictures_.Avatar(r.avatar).id;
-        if (mine) s.value_colour = pal.accent;
-        y += ui.Row(s, x0 - 20, y, x1 + 20).h;
-    };
-    const bool me_shown = b.me && b.me->rank <= 10;
-    for (size_t i = 0; i < b.rows.size() && i < 10; ++i) row(b.rows[i], b.me && b.rows[i].name == b.me->name);
-    if (b.me && !me_shown) {
-        y += ui.Note(Fill(text_, "game.board.you"), x0, y + 8, x1) + 12;
-        row(*b.me, true);
-    }
-    y += ui.Note(Fill(text_, "game.board.total", {{"count", std::to_string(b.total)}}), x0, y + 10, x1) + 10;
-    return y - top;
-}
-
-float GamePage::LobbyList(kit::Ui &ui, const core::online::CommunitySnapshot &c, float x0, float y, float x1) {
-    const float top = y;
-    y += ui.Section(Fill(text_, "game.lobbies"), x0, y, x1, 0);
-    if (!c.lobbies) {
-        y += ui.Note(Fill(text_, c.loading ? "game.community.loading" : "game.community.offline"), x0, y, x1);
-        return y - top;
-    }
-    const core::online::Lobbies &l = *c.lobbies;
-    y += ui.Note(Fill(text_, "game.lobbies.summary", {{"online", std::to_string(l.online)}, {"in", std::to_string(l.in_lobbies)},
-                                                     {"searching", std::to_string(l.searching)}}),
-                 x0, y, x1) + 10;
-    if (l.lobbies.empty()) {
-        y += ui.Note(Fill(text_, l.supported ? "game.lobbies.none" : "game.lobbies.unsupported"), x0, y, x1);
-        return y - top;
-    }
-    int n = 0;
-    for (const core::online::Lobby &lobby : l.lobbies) {
-        if (++n > 12) break;
-        kit::RowSpec s;
-        s.id = "game.lobby." + std::to_string(n);
-        s.label = lobby.kind_name + (lobby.state_name.empty() ? "" : " \xC2\xB7 " + lobby.state_name);
-        std::string who;
-        for (size_t i = 0; i < lobby.players.size() && i < 4; ++i) who += (i ? ", " : "") + lobby.players[i].name;
-        const int more = static_cast<int>(lobby.players.size()) - 4 + lobby.more_players;
-        if (more > 0) who += " +" + std::to_string(more);
-        s.subtitle = lobby.course.empty() ? who : lobby.course + " \xC2\xB7 " + who;
-        s.kind = kit::RowKind::Value;
-        s.value = std::to_string(lobby.taken) + "/" + std::to_string(lobby.capacity);
-        if (!lobby.players.empty()) {
-            s.art.avatar = true;
-            s.art.round = true;
-            s.art.name = lobby.players.front().name;
-            s.art.image = pictures_.Avatar(lobby.players.front().avatar).id;
-        } else {
-            s.icon = "flag";
-        }
-        y += ui.Row(s, x0 - 20, y, x1 + 20).h;
-    }
-    return y - top;
-}
-
-void GamePage::Banner(kit::Ui &ui, const core::games::LibraryGame &g, float top, float bottom) {
+// The game's picture across the page, fading into it, its logo at the bottom left and who plays it now at the right.
+void GamePage::Hero(kit::Ui &ui, const core::games::LibraryGame &g, const core::online::CommunitySnapshot &c, uint32_t accent, float top,
+                    float bottom) {
     const auto &pal = ui.theme.pal;
     const std::string &id = g.entry.game_id;
     const float height = bottom - top;
+    const uint32_t bg = pal.background & 0x00FFFFFFu;
     if (const Picture hero = art_.Get(id, ArtKind::Hero)) {
         ui.Image(hero.id, hero.w, hero.h, 0, top, ui.W(), bottom);
-        // the banner fades into the page, top to bottom
-        ui.RectFade(0, top + height * 0.3f, ui.W(), top + height * 0.75f, pal.background & 0x00FFFFFF, (pal.background & 0x00FFFFFF) | 0xC0000000);
-        ui.RectFade(0, top + height * 0.75f, ui.W(), bottom + 1, (pal.background & 0x00FFFFFF) | 0xC0000000, pal.background);
+        ui.RectGradient(0, top, ui.W() * 0.7f, bottom, bg | 0x99000000u, bg, 0); // the logo's side, darker
+        ui.RectFade(0, top, ui.W(), top + height * 0.18f, bg | 0x66000000u, bg);
+        ui.RectFade(0, top + height * 0.45f, ui.W(), bottom + 1, bg, pal.background);
     } else {
-        ui.RectFill(0, top, ui.W(), bottom, pal.surface);
+        ui.RectGradient(0, top, ui.W(), bottom, Mix(pal.background, accent, 0.35f), pal.background, 0);
     }
-    const float m = ui.theme.m.margin + 40;
+    const float x = std::max(ui.theme.m.margin + 8, (ui.W() - 2000) / 2) + 8;
+    const float logo_bottom = bottom - 110;
     if (const Picture logo = art_.Get(id, ArtKind::Logo)) {
-        const float h = 150, w = std::min(h * logo.w / logo.h, ui.W() * 0.4f);
-        ui.Image(logo.id, logo.w, logo.h, m, bottom - h - 30, m + w, bottom - 30);
+        const float w = std::min(std::min(200.0f, height * 0.38f) * logo.w / logo.h, ui.W() * 0.38f), h = w * logo.h / logo.w;
+        ui.Image(logo.id, logo.w, logo.h, x, logo_bottom - h, x + w, logo_bottom);
     } else {
-        ui.Text(kit::Weight::ExtraBold, 72, m, bottom - 140, pal.text, g.facts.game->Name());
+        ui.Text(kit::Weight::ExtraBold, 80, x, logo_bottom - 80 * kit::kLine, 0xFFFFFFFF, g.facts.game->Name());
     }
+    if (c.lobbies && c.lobbies->online > 0) {
+        cards::Chip live;
+        live.text = Fill(text_, "game.hero.playing", {{"count", std::to_string(c.lobbies->online)}});
+        live.fill = 0x99000000u;
+        live.fg = 0xFFFFFFFF;
+        live.dot = pal.good;
+        live.height = 50;
+        live.em = 24;
+        live.weight = kit::Weight::Bold;
+        const float x1 = ui.W() - x;
+        cards::DrawChip(ui, live, x1 - cards::ChipWidth(ui, live), logo_bottom - 50);
+    }
+    (void)accent;
 }
 
+// Play (or Set up, Update, Stop, Cancel) in the game's colour, what is known of it beside it (or the setup's progress)
+// and its other actions as buttons at the right; their name under the one in focus.
+float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, const core::online::CommunitySnapshot &c,
+                          uint32_t accent, float x0, float y, float x1) {
+    const auto &pal = ui.theme.pal;
+    const std::string &id = g.entry.game_id;
+    const SetupSnapshot setup = games_.Setup();
+    const PlaySnapshot play = games_.Playing();
+    const bool mine = games_.SetupGame() == id;
+    const bool setting_up = setup.phase == SetupSnapshot::Phase::Running;
+    const bool playing = (play.phase == PlaySnapshot::Phase::Running || play.phase == PlaySnapshot::Phase::Preparing) && play.game_id == id;
+    const bool ready = g.ReadyToPlay() && plan.Empty();
+    const float h = 140, cy = y + h / 2;
+    const kit::Rect band{x0, y, x1, y + h};
+    ui.RectFill(band.x0, band.y0, band.x1, band.y1, WithAlpha(pal.surface_alt, 0.9f), 26);
+    ui.RectLine(band.x0, band.y0, band.x1, band.y1, WithAlpha(pal.rule, 0.9f), 26, 1.5f);
+
+    // the main button
+    enum class Main { Play, Setup, Stop, Cancel } main = playing ? Main::Stop : setting_up && mine ? Main::Cancel : ready ? Main::Play : Main::Setup;
+    const bool enabled = main != Main::Setup || (!setting_up && plan.blocker.empty());
+    std::string icon = "fill.play", label = Fill(text_, "game.play");
+    uint32_t fill = accent;
+    if (main == Main::Setup) icon = "download", label = Fill(text_, g.facts.installed && !plan.swap ? "game.setup.update" : "game.setup");
+    if (main == Main::Stop) icon = "stop", label = Fill(text_, "game.stop"), fill = pal.bad;
+    if (main == Main::Cancel) icon = "close", label = Fill(text_, "setup.cancel"), fill = Mix(pal.surface_alt, pal.text, 0.12f);
+    const uint32_t fg = cards::OnColour(fill);
+    const float bw = std::max(340.0f, ui.TextWidth(kit::Weight::ExtraBold, 36, label) + 150), bh = 100;
+    const kit::Rect b{x0 + 20, cy - bh / 2, x0 + 20 + bw, cy + bh / 2};
+    const kit::Reply r = ui.Stop("game.main", b, kit::kStopDefault | (enabled ? 0u : kit::kStopInert));
+    if (r.focused) {
+        ui.RectFill(b.x0 - 14, b.y0 - 14, b.x1 + 14, b.y1 + 14, WithAlpha(fill, 0.22f), 30);
+        ui.FocusRing(b.x0 - 8, b.y0 - 8, b.x1 + 8, b.y1 + 8, 24, 0, ui.theme.m.ring);
+    }
+    {
+        const float keep = ui.SetAlpha(ui.Alpha() * (enabled ? 1.0f : 0.45f));
+        ui.RectGradient(b.x0, b.y0, b.x1, b.y1, Mix(fill, 0xFFFFFFFF, 0.12f), fill, 18);
+        ui.HoverFill("game.main", b.x0, b.y0, b.x1, b.y1, 18);
+        const float tw = ui.TextWidth(kit::Weight::ExtraBold, 36, label), total = 44 + 18 + tw, ix = (b.x0 + b.x1 - total) / 2;
+        if (icon.starts_with("fill.")) ui.IconFill(icon, ix, cy - 22, 44, fg, fill);
+        else ui.Icon(icon, ix, cy - 22, 44, fg, 2.6f);
+        ui.Text(kit::Weight::ExtraBold, 36, ix + 44 + 18, cy - 36 * kit::kLine / 2, fg, label);
+        ui.SetAlpha(keep);
+    }
+    if (r.activated && enabled) {
+        error_code_.clear();
+        if (main == Main::Play) {
+            core::games::LaunchContext context;
+            context.big_picture = app_.IsFullscreen() || games_.System().steam_deck;
+            std::string error;
+            if (!games_.Play(id, context, &error)) error_code_ = error;
+        } else if (main == Main::Stop) {
+            games_.StopPlaying();
+        } else if (main == Main::Cancel) {
+            games_.CancelSetup();
+        } else {
+            BeginSetup(ui, g, plan);
+        }
+    }
+
+    // the other actions, at the right
+    struct Action {
+        const char *id, *icon, *label;
+        bool enabled, destructive;
+    };
+    const Action actions[] = {
+        {"game.settings", "settings", "game.settings", g.facts.installed && !playing, false},
+        {"game.folders", "folder", "game.folders", !playing && !(setting_up && mine), false},
+        {"game.open", "file", "game.open_folder", true, false},
+        {"game.remove", "trash", "game.remove", !(setting_up && mine) && !playing, true},
+    };
+    const float ib = 78, gap = 14;
+    float ix = x1 - 24 - ib;
+    const float icons_x0 = x1 - 24 - 4 * ib - 3 * gap;
+    std::string named;
+    float named_x = 0;
+    for (int i = 3; i >= 0; --i, ix -= ib + gap) {
+        const Action &a = actions[i];
+        const kit::Rect ir{ix, cy - ib / 2, ix + ib, cy + ib / 2};
+        const kit::Reply ar = cards::Card(ui, a.id, ir, Mix(pal.surface_alt, pal.text, 0.07f), 0, 18, a.enabled ? 0u : kit::kStopInert);
+        const float keep = ui.SetAlpha(ui.Alpha() * (a.enabled ? 1.0f : 0.4f));
+        ui.Icon(a.icon, ix + (ib - 40) / 2, cy - 20, 40, a.destructive ? pal.bad : pal.text, 2.2f);
+        ui.SetAlpha(keep);
+        if (ar.focused || ar.hovered) named = Fill(text_, a.label), named_x = ix + ib / 2;
+        if (!ar.activated || !a.enabled) continue;
+        if (std::string(a.id) == "game.settings") navigator_.Push("gamesettings");
+        else if (std::string(a.id) == "game.folders") navigator_.Push("gamefolders");
+        else if (std::string(a.id) == "game.open") {
+            std::error_code ec;
+            fs::create_directories(g.facts.install, ec);
+            app_.OpenUrl(FileUrl(g.facts.install));
+        } else {
+            kit::ModalSpec modal;
+            modal.id = "game.remove.modal";
+            modal.title = Fill(text_, "game.remove.title", {{"game", g.facts.game->Name()}});
+            modal.body = Fill(text_, "game.remove.body");
+            kit::ModalAction yes;
+            yes.label = Fill(text_, "game.remove.confirm");
+            yes.kind = kit::ButtonKind::Danger;
+            modal.actions = {yes};
+            modal.bottom = Fill(text_, "common.cancel");
+            ui.OpenModal(modal);
+        }
+    }
+    if (!named.empty()) { // the focused button's name, in a pill under it
+        cards::Chip chip;
+        chip.text = named;
+        chip.fill = pal.toast;
+        chip.fg = pal.text;
+        chip.height = 42;
+        chip.em = 21;
+        const float w = cards::ChipWidth(ui, chip), cx = std::min(named_x - w / 2, x1 - w);
+        cards::DrawChip(ui, chip, cx, band.y1 + 12);
+    }
+
+    // between them: the setup's progress, or what is known of the game
+    const float sx0 = b.x1 + 56, sx1 = icons_x0 - 48;
+    if (main == Main::Cancel) {
+        Progress(ui, setup, sx0, cy, sx1, accent);
+        return h;
+    }
+    const auto &facts = g.facts;
+    struct Stat {
+        std::string label, value;
+        uint32_t dot;
+        bool busy;
+    };
+    std::vector<Stat> stats;
+    if (playing) stats.push_back({Fill(text_, "game.stat.state"), Fill(text_, "game.playing"), 0, true});
+    if (facts.installed && !facts.version.empty()) stats.push_back({Fill(text_, "game.stat.version"), facts.version, 0, false});
+    if (const auto &mod = facts.game->infinity.mod)
+        stats.push_back({Fill(text_, "game.stat.mod"), mod->name + (facts.mod_version.empty() ? "" : " " + facts.mod_version), 0, false});
+    if (const std::string server = view_.ServerInUse(facts.game->infinity); !server.empty())
+        stats.push_back({Fill(text_, "game.stat.server"), server, 0, false});
+    if (c.lobbies) stats.push_back({Fill(text_, "game.stat.online"), std::to_string(c.lobbies->online), pal.good, false});
+    float sx = sx0;
+    for (const Stat &s : stats) {
+        const float lw = ui.TextWidth(kit::Weight::Bold, 19, s.label), vw = ui.TextWidth(kit::Weight::Bold, 28, s.value) + (s.dot || s.busy ? 24 : 0);
+        const float w = std::max(lw, vw);
+        if (sx + std::min(w, 160.0f) > sx1) break;
+        ui.Text(kit::Weight::Bold, 19, sx, cy - 38, pal.text_faint, s.label);
+        float vx = sx;
+        if (s.busy) ui.Spinner(vx + 9, cy + 20, 18), vx += 26;
+        else if (s.dot) ui.Disc(vx + 6, cy + 20, 6, s.dot), vx += 22;
+        ui.TextFit(kit::Weight::Bold, 28, vx, cy - 2, pal.text, s.value, sx1 - vx);
+        sx += w + 64;
+    }
+    return h;
+}
+
+// The setup at work, in the bar: what it does, how far, and its detail (bytes and speed while it downloads).
+void GamePage::Progress(kit::Ui &ui, const SetupSnapshot &s, float x0, float cy, float x1, uint32_t accent) {
+    const auto &pal = ui.theme.pal;
+    const std::string percent = std::format("{}%", static_cast<int>(s.overall * 100));
+    const float pw = ui.TextWidth(kit::Weight::ExtraBold, 28, percent);
+    ui.TextFit(kit::Weight::Bold, 26, x0, cy - 46, pal.text, Fill(text_, StageKey(s.stage)), x1 - x0 - pw - 20);
+    ui.Text(kit::Weight::ExtraBold, 28, x1 - pw, cy - 48, Mix(accent, pal.text, 0.2f), percent);
+    ui.RectFill(x0, cy - 6, x1, cy + 6, Mix(pal.surface_alt, pal.text, 0.12f), 6);
+    const float fill = (x1 - x0) * static_cast<float>(std::clamp(s.overall, 0.0, 1.0));
+    if (fill > 0) ui.RectFill(x0, cy - 6, std::max(x0 + 12, x0 + fill), cy + 6, accent, 6);
+    std::string detail = s.label;
+    // a setup's own step ("romfs"): its words in the player's language, when the catalog has them
+    if (const auto step = text_.Find("setup.step." + s.label); step && !s.label.empty()) detail = std::string(*step);
+    if (s.stage == SetupSnapshot::Stage::Download && s.total)
+        detail = std::format("{} / {}", BytesText(s.received), BytesText(s.total)) +
+                 (s.bytes_per_second > 0 ? std::format(" · {}/s", BytesText(static_cast<uint64_t>(s.bytes_per_second))) : "");
+    if (!detail.empty()) ui.TextFit(kit::Weight::Regular, 22, x0, cy + 18, pal.text_muted, detail, x1 - x0);
+}
+
+// Under the bar: what Play needs first, why it could not start, how the game ended, or how the setup failed.
+float GamePage::Notes(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1) {
+    const auto &pal = ui.theme.pal;
+    const auto &type = ui.theme.type;
+    const std::string &id = g.entry.game_id;
+    const SetupSnapshot setup = games_.Setup();
+    const PlaySnapshot play = games_.Playing();
+    const bool mine = games_.SetupGame() == id;
+    const bool setting_up = setup.phase == SetupSnapshot::Phase::Running;
+    const float top = y, w = (x1 - x0) * 0.6f;
+    if (setting_up && mine) return 0;
+    if (mine && (setup.phase == SetupSnapshot::Phase::Failed || setup.phase == SetupSnapshot::Phase::Cancelled))
+        y += Failure(ui, setup, x0, y, x0 + w);
+    const bool ready = g.ReadyToPlay() && plan.Empty();
+    std::string note = ready ? "" : PlanText(g, plan);
+    if (!plan.blocker.empty()) note = Fill(text_, "setup.error." + plan.blocker, {{"size", BytesText(g.facts.game->infinity.disk_bytes)}});
+    else if (setting_up && !mine) note = Fill(text_, "setup.error.busy");
+    if (!error_code_.empty()) {
+        const auto known = text_.Find("setup.error." + error_code_);
+        note = known ? Fill(text_, "setup.error." + error_code_, {{"detail", error_detail_}}) : error_code_;
+    }
+    const bool bad = !plan.blocker.empty() || !error_code_.empty();
+    if (!note.empty()) y += ui.TextWrap(kit::Weight::Regular, type.caption, x0, y, bad ? pal.bad : pal.text_muted, note, w, type.caption_line) + 8;
+    if (play.phase == PlaySnapshot::Phase::Ended && play.game_id == id && play.crashed) {
+        std::string crash = play.message.empty() ? Fill(text_, "game.crashed", {{"code", std::to_string(play.exit_code)}}) : play.message;
+        if (!play.fatal_line.empty()) crash += "\n" + Fill(text_, "game.ended.fatal", {{"line", play.fatal_line}});
+        y += ui.TextWrap(kit::Weight::SemiBold, type.caption, x0, y, pal.warn, crash, w, type.caption_line) + 8;
+    }
+    return y - top;
+}
+
+// The tabs, as pills: the one shown filled in the game's colour; moving the focus onto one shows it.
+float GamePage::Tabs(kit::Ui &ui, const std::vector<TabDef> &tabs, uint32_t accent, float x0, float y, float x1) {
+    const auto &pal = ui.theme.pal;
+    const float h = 66;
+    float x = x0;
+    ui.BeginGroup("game.tabs");
+    for (const TabDef &t : tabs) {
+        const std::string label = Fill(text_, t.label);
+        const float w = 30 + 34 + 14 + ui.TextWidth(kit::Weight::Bold, 28, label) + 34;
+        const bool on = t.tab == tab_;
+        const kit::Rect r{x, y, x + w, y + h};
+        const kit::Reply reply = cards::Card(ui, std::string("game.tab.") + t.key, r, on ? Mix(pal.surface, accent, 0.18f) : 0, on ? WithAlpha(accent, 0.5f) : 0,
+                                             h / 2);
+        if ((reply.activated || reply.focused) && !on) tab_ = t.tab;
+        ui.Icon(t.icon, x + 30, y + (h - 34) / 2, 34, on ? Mix(accent, pal.text, 0.25f) : pal.text_muted, 2.2f);
+        ui.Text(kit::Weight::Bold, 28, x + 30 + 34 + 14, y + (h - 28 * kit::kLine) / 2, on ? pal.text : pal.text_muted, label);
+        x += w + 12;
+    }
+    ui.EndGroup();
+    ui.RectFill(x0, y + h + 20, x1, y + h + 21.5f, pal.rule);
+    return h + 21.5f + 40;
+}
+
+// What it takes to play at the left; at the right, the player's place and who is online, each opening its tab.
+float GamePage::Overview(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, const core::online::CommunitySnapshot &c,
+                         uint32_t accent, float x0, float y, float x1) {
+    const auto &pal = ui.theme.pal;
+    const float mid = x0 + (x1 - x0) * 0.56f, top = y;
+    float left = y;
+    left += ui.Section(Fill(text_, "game.overview.ready"), x0, left, mid - 30, 0);
+    left += Checklist(ui, g, plan, x0, left, mid - 30);
+    float right = y;
+    const float rx0 = mid + 30, rx1 = x1;
+    if (c.board && c.board->me) {
+        const auto &me = *c.board->me;
+        const float h = 170;
+        const kit::Reply r = cards::Card(ui, "game.overview.place", kit::Rect{rx0, right, rx1, right + h}, pal.surface, WithAlpha(pal.rule, 1), 24);
+        if (r.activated) tab_ = Tab::Board;
+        ui.Text(kit::Weight::Bold, 20, rx0 + 30, right + 24, pal.text_faint, Fill(text_, "game.overview.place"));
+        kit::Art face;
+        face.avatar = true, face.round = true, face.name = me.name, face.image = pictures_.Avatar(me.avatar).id;
+        ui.DrawArt(face, rx0 + 30, right + 62, 80);
+        const std::string rank = "#" + cards::Thousands(me.rank);
+        ui.Text(kit::Weight::ExtraBold, 46, rx0 + 136, right + 58, pal.text, rank);
+        const float rw = ui.TextWidth(kit::Weight::ExtraBold, 46, rank);
+        const std::string score = c.board->kind == "ranked" ? cards::Thousands(me.points) : cards::Thousands(me.vr) + " VR";
+        ui.Text(kit::Weight::Bold, 28, rx0 + 136 + rw + 20, right + 72, Mix(accent, pal.text, 0.25f), score);
+        ui.Text(kit::Weight::Regular, 22, rx0 + 136, right + 118, pal.text_muted,
+                Fill(text_, "game.overview.place.of", {{"count", cards::Thousands(c.board->total)}}));
+        ui.Icon("chevronRight", rx1 - 30 - 32, right + (h - 32) / 2, 32, pal.text_faint, 2.4f);
+        right += h + 20;
+    }
+    if (c.lobbies) {
+        const auto &l = *c.lobbies;
+        const float h = 170;
+        const kit::Reply r = cards::Card(ui, "game.overview.online", kit::Rect{rx0, right, rx1, right + h}, pal.surface, WithAlpha(pal.rule, 1), 24);
+        if (r.activated) tab_ = Tab::Lobbies;
+        ui.Text(kit::Weight::Bold, 20, rx0 + 30, right + 24, pal.text_faint, Fill(text_, "game.overview.online"));
+        ui.Disc(rx0 + 40, right + 88, 9, pal.good);
+        const std::string online = std::to_string(l.online);
+        ui.Text(kit::Weight::ExtraBold, 46, rx0 + 62, right + 58, pal.text, online);
+        ui.Text(kit::Weight::Regular, 22, rx0 + 30, right + 118, pal.text_muted,
+                Fill(text_, "game.overview.online.value", {{"lobbies", std::to_string(l.lobbies.size())}, {"searching", std::to_string(l.searching)}}));
+        // some of their faces, overlapping
+        float fx = rx1 - 30 - 32 - 30;
+        int shown = 0;
+        for (auto it = l.lobbies.begin(); it != l.lobbies.end() && shown < 6; ++it)
+            for (const auto &p : it->players) {
+                if (shown >= 6) break;
+                kit::Art face;
+                face.avatar = true, face.round = true, face.name = p.name, face.image = pictures_.Avatar(p.avatar).id;
+                fx -= 44;
+                ui.Disc(fx + 30, right + 85, 33, pal.surface);
+                ui.DrawArt(face, fx, right + 55, 60);
+                ++shown;
+            }
+        ui.Icon("chevronRight", rx1 - 30 - 32, right + (h - 32) / 2, 32, pal.text_faint, 2.4f);
+        right += h + 20;
+    }
+    return std::max(left, right) - top;
+}
 float GamePage::Checklist(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y,
                           float x1) {
     const auto &pal = ui.theme.pal;
@@ -252,7 +475,8 @@ float GamePage::Checklist(kit::Ui &ui, const core::games::LibraryGame &g, const 
           Fill(text_, rebuild ? "game.check.build.mod" : facts.set_up ? "game.check.build.ok" : "game.check.build.missing"));
     // the copy read where it is: the player must keep it there (never looked at here: a share answers late)
     if (g.entry.in_place && !g.entry.copy.empty())
-        check("copy", Fill(text_, "game.check.copy"), true, core::platform::ToUtf8(g.entry.copy));
+        check("copy", Fill(text_, "game.check.copy"), true,
+              core::platform::ToUtf8(g.entry.copy.has_filename() ? g.entry.copy.filename() : g.entry.copy.parent_path().filename()));
     if (const auto &mod = facts.game->infinity.mod) {
         std::string value = facts.mod_version.empty() ? Fill(text_, "game.check.mod.missing") : facts.mod_version;
         if (facts.mod_installed && plan.install_mod)
@@ -276,148 +500,6 @@ std::string GamePage::PlanText(const core::games::LibraryGame &g, const core::ga
     if (plan.install_mod) out += Fill(text_, "game.plan.mod");
     if (plan.build) out += (out.empty() ? "" : " ") + Fill(text_, "game.plan.build");
     return out;
-}
-
-float GamePage::Actions(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1) {
-    const float top = y;
-    const auto &pal = ui.theme.pal;
-    const auto &type = ui.theme.type;
-    const std::string &id = g.entry.game_id;
-    const SetupSnapshot setup = games_.Setup();
-    const PlaySnapshot play = games_.Playing();
-    const bool mine = games_.SetupGame() == id;
-    const bool setting_up = setup.phase == SetupSnapshot::Phase::Running;
-    const bool playing = (play.phase == PlaySnapshot::Phase::Running || play.phase == PlaySnapshot::Phase::Preparing) && play.game_id == id;
-
-    if (setting_up && mine) {
-        y += Progress(ui, setup, x0, y, x1) + 28;
-    } else if (playing) {
-        ui.Spinner(x0 + 22, y + 44, 40);
-        ui.Text(kit::Weight::SemiBold, type.heading, x0 + 70, y + 44 - type.heading * kit::kLine / 2, pal.text, Fill(text_, "game.playing"));
-        y += 110;
-        kit::ButtonSpec stop;
-        stop.id = "game.stop";
-        stop.label = Fill(text_, "game.stop");
-        stop.width = x1 - x0;
-        if (ui.Button(stop, x0, y).activated) games_.StopPlaying();
-        y += stop.height + 28;
-    } else {
-        if (mine && (setup.phase == SetupSnapshot::Phase::Failed || setup.phase == SetupSnapshot::Phase::Cancelled))
-            y += Failure(ui, setup, x0, y, x1);
-        const bool ready = g.ReadyToPlay() && plan.Empty();
-        kit::ButtonSpec main;
-        main.id = "game.main";
-        main.kind = kit::ButtonKind::Primary;
-        main.is_default = true;
-        main.width = x1 - x0;
-        main.height = 104;
-        main.em = 36;
-        if (ready) {
-            main.icon = "play";
-            main.label = Fill(text_, "game.play");
-        } else {
-            main.icon = "download";
-            main.label = Fill(text_, g.facts.installed && !plan.swap ? "game.setup.update" : "game.setup");
-            main.enabled = !setting_up && plan.blocker.empty();
-        }
-        if (ui.Button(main, x0, y).activated) {
-            error_code_.clear();
-            if (ready) {
-                core::games::LaunchContext context;
-                context.big_picture = app_.IsFullscreen() || games_.System().steam_deck;
-                std::string error;
-                if (!games_.Play(id, context, &error)) error_code_ = error;
-            } else {
-                BeginSetup(ui, g, plan);
-            }
-        }
-        y += main.height + 20;
-        std::string note = ready ? Fill(text_, "game.ready") : PlanText(g, plan);
-        if (!plan.blocker.empty()) note = Fill(text_, "setup.error." + plan.blocker, {{"size", BytesText(g.facts.game->infinity.disk_bytes)}});
-        else if (setting_up && !mine) note = Fill(text_, "setup.error.busy");
-        if (!error_code_.empty()) {
-            const auto known = text_.Find("setup.error." + error_code_);
-            note = known ? Fill(text_, "setup.error." + error_code_, {{"detail", error_detail_}}) : error_code_;
-        }
-        const bool bad = !plan.blocker.empty() || !error_code_.empty();
-        y += ui.TextWrap(kit::Weight::Regular, type.caption, x0, y, bad ? pal.bad : pal.text_muted, note, x1 - x0, type.caption_line) + 20;
-        if (play.phase == PlaySnapshot::Phase::Ended && play.game_id == id && play.crashed) {
-            std::string crash = play.message.empty() ? Fill(text_, "game.crashed", {{"code", std::to_string(play.exit_code)}}) : play.message;
-            if (!play.fatal_line.empty()) crash += "\n" + Fill(text_, "game.ended.fatal", {{"line", play.fatal_line}});
-            y += ui.TextWrap(kit::Weight::SemiBold, type.caption, x0, y, pal.warn, crash, x1 - x0, type.caption_line) + 20;
-        }
-    }
-
-    // where it plays online, then what else there is to do with it
-    y += Server(ui, g, !playing, x0 - 20, y, x1 + 20);
-    kit::RowSpec settings;
-    settings.id = "game.settings";
-    settings.icon = "settings";
-    settings.label = Fill(text_, "game.settings");
-    settings.kind = kit::RowKind::Chevron;
-    settings.enabled = g.facts.installed && !playing;
-    if (ui.ActionRow(settings, x0 - 20, y, x1 + 20).activated && settings.enabled) navigator_.Push("gamesettings");
-    y += ui.theme.m.row;
-    kit::RowSpec folder;
-    folder.id = "game.folder";
-    folder.icon = "folder";
-    folder.label = Fill(text_, "game.open_folder");
-    folder.subtitle = core::platform::ToUtf8(g.facts.install);
-    if (ui.ActionRow(folder, x0 - 20, y, x1 + 20).activated) {
-        std::error_code ec;
-        fs::create_directories(g.facts.install, ec);
-        app_.OpenUrl(FileUrl(g.facts.install));
-    }
-    y += ui.theme.m.row;
-    kit::RowSpec remove;
-    remove.id = "game.remove";
-    remove.icon = "trash";
-    remove.label = Fill(text_, "game.remove");
-    remove.destructive = true;
-    remove.enabled = !(setting_up && mine) && !playing;
-    if (ui.ActionRow(remove, x0 - 20, y, x1 + 20).activated && remove.enabled) {
-        kit::ModalSpec modal;
-        modal.id = "game.remove.modal";
-        modal.title = Fill(text_, "game.remove.title", {{"game", g.facts.game->Name()}});
-        modal.body = Fill(text_, "game.remove.body");
-        kit::ModalAction yes;
-        yes.label = Fill(text_, "game.remove.confirm");
-        yes.kind = kit::ButtonKind::Danger;
-        modal.actions = {yes};
-        modal.bottom = Fill(text_, "common.cancel");
-        ui.OpenModal(modal);
-    }
-    y += ui.theme.m.row;
-    return y - top;
-}
-
-float GamePage::Progress(kit::Ui &ui, const SetupSnapshot &s, float x0, float y, float x1) {
-    const auto &pal = ui.theme.pal;
-    const auto &type = ui.theme.type;
-    const float top = y;
-    ui.Text(kit::Weight::SemiBold, type.heading, x0, y, pal.text, Fill(text_, StageKey(s.stage)));
-    const std::string percent = std::format("{}%", static_cast<int>(s.overall * 100));
-    const float pw = ui.TextWidth(kit::Weight::SemiBold, type.heading, percent);
-    ui.Text(kit::Weight::SemiBold, type.heading, x1 - pw, y, pal.accent, percent);
-    y += type.heading * kit::kLine + 16;
-    ui.RectFill(x0, y, x1, y + 14, pal.track, 7);
-    ui.RectFill(x0, y, x0 + (x1 - x0) * static_cast<float>(std::clamp(s.overall, 0.0, 1.0)), y + 14, pal.accent, 7);
-    y += 14 + 18;
-    std::string detail = s.label;
-    // a setup's own step ("romfs"): its words in the player's language, when the catalog has them
-    if (const auto step = text_.Find("setup.step." + s.label); step && !s.label.empty()) detail = std::string(*step);
-    if (s.stage == SetupSnapshot::Stage::Download && s.total)
-        detail = std::format("{} / {}", BytesText(s.received), BytesText(s.total)) +
-                 (s.bytes_per_second > 0 ? std::format(" · {}/s", BytesText(static_cast<uint64_t>(s.bytes_per_second))) : "");
-    if (!detail.empty()) ui.TextFit(kit::Weight::Regular, type.caption, x0, y, pal.text_muted, detail, x1 - x0);
-    y += type.caption_line + 24;
-    kit::ButtonSpec cancel;
-    cancel.id = "game.setup.cancel";
-    cancel.label = Fill(text_, "setup.cancel");
-    cancel.is_default = true;
-    if (ui.Button(cancel, x0, y).activated) games_.CancelSetup();
-    y += cancel.height;
-    return y - top;
 }
 
 float GamePage::Failure(kit::Ui &ui, const SetupSnapshot &s, float x0, float y, float x1) {
