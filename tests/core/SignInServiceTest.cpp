@@ -42,6 +42,23 @@ class FakeApi final : public IIdentityApi {
         return finish;
     }
     ApiResult<Presence> StartPresence(const std::string &, const std::string &) override { return {}; }
+    ApiResult<PrivacyPolicy> Privacy() override {
+        ApiResult<PrivacyPolicy> r;
+        r.status.status = 200;
+        r.value.text = "policy", r.value.version = "v1";
+        return r;
+    }
+    ApiStatus AcceptPrivacy(const std::string &, const std::string &) override {
+        ApiStatus s;
+        s.status = 204;
+        return s;
+    }
+    ApiResult<std::string> IdentityToken(const std::string &, const std::string &) override {
+        ApiResult<std::string> r;
+        r.status.status = 200;
+        r.value = "nplnid1.x.y";
+        return r;
+    }
     ApiStatus EndPresence(const std::string &) override { return {}; }
     ApiResult<FriendList> Friends(const std::string &, const std::string &) override { return {}; }
     ApiStatus ActOnFriend(const std::string &, FriendAction, const std::string &) override { return {}; }

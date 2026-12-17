@@ -91,6 +91,34 @@ ApiResult<Presence> NplnIdentityApi::StartPresence(const std::string &name, cons
     result.status = ToStatus(seatapi_sign_in(accounts_.c_str(), name.c_str(), secret.c_str(), &out));
     result.value.token = out.token;
     result.value.name = out.name[0] ? out.name : name;
+    result.value.privacy_known = out.privacy_known != 0;
+    result.value.privacy_accepted = out.privacy_accepted != 0;
+    result.value.privacy_enforced = out.privacy_enforced != 0;
+    result.value.privacy_version = out.privacy_version;
+    return result;
+}
+
+ApiResult<PrivacyPolicy> NplnIdentityApi::Privacy() {
+    std::string text(64 * 1024, '\0');
+    SeatApiPrivacy out{};
+    ApiResult<PrivacyPolicy> result;
+    result.status = ToStatus(seatapi_privacy_get(accounts_.c_str(), text.data(), text.size(), &out));
+    text.resize(std::char_traits<char>::length(text.c_str()));
+    result.value.text = std::move(text);
+    result.value.version = out.version;
+    result.value.enforced = out.enforced != 0;
+    return result;
+}
+
+ApiStatus NplnIdentityApi::AcceptPrivacy(const std::string &presence_token, const std::string &version) {
+    return ToStatus(seatapi_privacy_put(accounts_.c_str(), presence_token.c_str(), 1, version.c_str()));
+}
+
+ApiResult<std::string> NplnIdentityApi::IdentityToken(const std::string &presence_token, const std::string &aud) {
+    char token[1100] = {};
+    ApiResult<std::string> result;
+    result.status = ToStatus(seatapi_identity_token(accounts_.c_str(), presence_token.c_str(), aud.c_str(), token, sizeof token));
+    if (result.status.Ok()) result.value = token;
     return result;
 }
 

@@ -28,7 +28,24 @@ class FakeApi final : public IIdentityApi {
         ++sign_ins;
         ApiResult<Presence> r;
         r.status.status = 200;
-        r.value = {"token-" + std::to_string(sign_ins), name};
+        r.value.token = "token-" + std::to_string(sign_ins), r.value.name = name;
+        return r;
+    }
+    ApiResult<PrivacyPolicy> Privacy() override {
+        ApiResult<PrivacyPolicy> r;
+        r.status.status = 200;
+        r.value.text = "policy", r.value.version = "v1";
+        return r;
+    }
+    ApiStatus AcceptPrivacy(const std::string &, const std::string &) override {
+        ApiStatus s;
+        s.status = 204;
+        return s;
+    }
+    ApiResult<std::string> IdentityToken(const std::string &, const std::string &) override {
+        ApiResult<std::string> r;
+        r.status.status = 200;
+        r.value = "nplnid1.x.y";
         return r;
     }
     ApiStatus EndPresence(const std::string &) override {

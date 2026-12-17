@@ -18,6 +18,7 @@
 #include "ui/pages/GameSettingsPage.h"
 #include "ui/pages/HomePage.h"
 #include "ui/pages/LauncherSettingsPage.h"
+#include "ui/pages/PrivacyPage.h"
 #include "ui/pages/SignInPage.h"
 
 namespace infinity::app {
@@ -43,17 +44,25 @@ Application::Application(Options options) : options_(std::move(options)) {
 
     composition_ = std::make_unique<GameComposition>();
     games_ = &composition_->Games();
+    servers_ = std::make_unique<core::online::BeholderDirectory>(*endpoints_);
+    server_choice_ = std::make_unique<core::online::SettingsServerChoice>(*settings_);
+    online_choice_ = std::make_unique<core::online::PlayerOnlineChoice>(*server_choice_, *servers_, *endpoints_);
+    preparation_ = std::make_unique<core::games::ModSettingsPreparation>(*online_choice_);
+    composition_->UsePreparation(*preparation_);
+    for (const auto &g : games_->Catalog().All()) // each game's servers asked for now, ready when it starts
+        if (!g.infinity.server_game.empty()) servers_->Servers(g.infinity.server_game);
     RegisterPages();
 }
 
 void Application::RegisterPages() {
+    pages_.Register(std::string(ui::PrivacyPage::kId), [this] { return std::make_unique<ui::PrivacyPage>(stack_, *friends_, Text()); });
     pages_.Register(std::string(ui::SignInPage::kId), [this] { return std::make_unique<ui::SignInPage>(*signin_, stack_, *this, Text()); });
     pages_.Register(std::string(ui::HomePage::kId),
-                    [this] { return std::make_unique<ui::HomePage>(stack_, *this, *signin_, *games_, *art_, ui::ShellServices{*art_, *pictures_, *device_, *online_, *endpoints_, *updates_}, selection_, *friends_, Text()); });
+                    [this] { return std::make_unique<ui::HomePage>(stack_, *this, *signin_, *games_, *art_, ui::ShellServices{*art_, *pictures_, *device_, *online_, *endpoints_, *updates_, *friends_}, selection_, *friends_, Text()); });
     pages_.Register(std::string(ui::AddGamePage::kId),
                     [this] { return std::make_unique<ui::AddGamePage>(stack_, *this, *games_, *art_, selection_, Text()); });
     pages_.Register(std::string(ui::GamePage::kId),
-                    [this] { return std::make_unique<ui::GamePage>(stack_, *this, *games_, *art_, selection_, Text()); });
+                    [this] { return std::make_unique<ui::GamePage>(stack_, *this, *games_, *art_, selection_, *servers_, *server_choice_, Text()); });
     pages_.Register(std::string(ui::GameSettingsPage::kId),
                     [this] { return std::make_unique<ui::GameSettingsPage>(*games_, selection_, Text()); });
     pages_.Register(std::string(ui::LauncherSettingsPage::kId),

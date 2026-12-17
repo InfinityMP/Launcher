@@ -11,7 +11,7 @@ namespace {
 // libcurl's stable ABI numbers (curl/curl.h: CURLOPT_* = type base + number), as the npln core uses them, so the
 // launcher needs no libcurl to build and starts where it is missing.
 enum : int {
-    OPT_WRITEDATA = 10001, OPT_URL = 10002, OPT_USERAGENT = 10018, OPT_RANGE = 10007, OPT_WRITEFUNCTION = 20011,
+    OPT_WRITEDATA = 10001, OPT_URL = 10002, OPT_HTTPHEADER = 10023, OPT_USERAGENT = 10018, OPT_RANGE = 10007, OPT_WRITEFUNCTION = 20011,
     OPT_NOSIGNAL = 99, OPT_CONNECTTIMEOUT_MS = 156, OPT_FOLLOWLOCATION = 52, OPT_MAXREDIRS = 68,
     OPT_REDIR_PROTOCOLS = 182, OPT_PROTOCOLS = 181, OPT_LOW_SPEED_LIMIT = 19, OPT_LOW_SPEED_TIME = 20,
     PROTO_HTTPS = 2,
@@ -27,6 +27,8 @@ struct Curl {
     int (*easy_getinfo)(void *, int, ...) = nullptr;
     void (*easy_cleanup)(void *) = nullptr;
     const char *(*easy_strerror)(int) = nullptr;
+    void *(*slist_append)(void *, const char *) = nullptr;
+    void (*slist_free_all)(void *) = nullptr;
     int (*global_init)(long) = nullptr;
 };
 
@@ -47,6 +49,8 @@ Curl &Lib() {
         sym(c.easy_cleanup, "curl_easy_cleanup");
         sym(c.easy_strerror, "curl_easy_strerror");
         sym(c.global_init, "curl_global_init");
+        sym(c.slist_append, "curl_slist_append");
+        sym(c.slist_free_all, "curl_slist_free_all");
         if (!c.easy_init || !c.easy_setopt || !c.easy_perform || !c.easy_getinfo || !c.easy_cleanup || !c.global_init) return;
         c.global_init(GLOBAL_DEFAULT);
         c.loaded = true;
@@ -115,6 +119,10 @@ HttpStreamResult HttpGetStream(const std::string &url, uint64_t offset, const Ht
     c.easy_setopt(h, OPT_LOW_SPEED_LIMIT, 1L); // under a byte a second for a minute: stalled
     c.easy_setopt(h, OPT_LOW_SPEED_TIME, 60L);
     if (offset) c.easy_setopt(h, OPT_RANGE, range.c_str());
+    void *header_list = nullptr;
+    if (c.slist_append)
+        for (const std::string &line : handlers.headers) header_list = c.slist_append(header_list, line.c_str());
+    if (header_list) c.easy_setopt(h, OPT_HTTPHEADER, header_list);
     c.easy_setopt(h, OPT_WRITEFUNCTION, &OnBody);
     c.easy_setopt(h, OPT_WRITEDATA, &transfer);
     const int code = c.easy_perform(h);
@@ -129,6 +137,7 @@ HttpStreamResult HttpGetStream(const std::string &url, uint64_t offset, const Ht
         result.status = 0;
     }
     c.easy_cleanup(h);
+    if (header_list && c.slist_free_all) c.slist_free_all(header_list);
     return result;
 }
 

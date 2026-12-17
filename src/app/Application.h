@@ -25,6 +25,7 @@
 #include "ui/nav/PageStack.h"
 #include "ui/explorer/Explorer.h"
 #include "core/online/Endpoints.h"
+#include "core/online/ServerChoice.h"
 #include "core/online/OnlineStatus.h"
 #include "core/system/Download.h"
 #include "core/update/SelfUpdate.h"
@@ -72,6 +73,10 @@ class Application final : public ui::IAppControl {
     std::unique_ptr<core::identity::FriendsService> friends_;
     // the games: the built-in catalog, the player's library, the machine, and what sets up and starts them
     std::unique_ptr<GameComposition> composition_;
+    std::unique_ptr<core::online::IServerDirectory> servers_;      // each game's servers, from the Beholder
+    std::unique_ptr<core::online::IServerChoice> server_choice_;   // the one the player picked for each
+    std::unique_ptr<core::games::IOnlineChoice> online_choice_;
+    std::unique_ptr<core::games::IPlayPreparation> preparation_;   // the mod's settings before each start
     core::games::IGameService *games_ = nullptr;
     ui::GameSelection selection_;
     ui::SdlHost host_;

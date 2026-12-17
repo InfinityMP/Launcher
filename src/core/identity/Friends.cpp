@@ -31,7 +31,41 @@ struct FriendsService::Shared {
     std::condition_variable cv;
     FriendsSnapshot snap;
     std::string token;
-    std::deque<std::pair<Action, std::string>> actions;
+    // what the action thread runs with the presence token (a friend's request, the consent)
+    std::deque<std::function<void(const std::string &token)>> actions;
+    ConsentSnapshot consent;
+
+    void SetConsent(const std::function<void(ConsentSnapshot &)> &change) {
+        const std::lock_guard lock(m);
+        change(consent);
+        ++consent.revision;
+    }
+    // the account kept with its consent, for every game that reads the shared store
+    void KeepConsent(const std::string &version) {
+        const std::lock_guard lock(life);
+        if (stopped) return;
+        Account account;
+        if (store->Load(api->Origin(), &account) != IAccountStore::Read::Found) return;
+        if (account.consent && account.privacy_version == version) return;
+        account.consent = true;
+        account.privacy_version = version;
+        store->Save(api->Origin(), account);
+    }
+    // after a sign-in: what the provider says of the consent; the policy fetched when it is asked for
+    void CheckConsent(const Presence &p) {
+        if (!p.privacy_known) return SetConsent([](ConsentSnapshot &c) { c.phase = ConsentSnapshot::Phase::NotNeeded; });
+        if (p.privacy_accepted) {
+            KeepConsent(p.privacy_version);
+            return SetConsent([](ConsentSnapshot &c) { c.phase = ConsentSnapshot::Phase::NotNeeded; });
+        }
+        SetConsent([](ConsentSnapshot &c) { c.phase = ConsentSnapshot::Phase::Loading; });
+        auto policy = api->Privacy();
+        SetConsent([&](ConsentSnapshot &c) {
+            c.phase = policy.status.Ok() ? ConsentSnapshot::Phase::Needed : ConsentSnapshot::Phase::Failed;
+            c.policy = std::move(policy.value);
+            c.error = policy.status.code;
+        });
+    }
 
     void Set(const std::function<void(FriendsSnapshot &)> &change) {
         const std::lock_guard lock(m);
@@ -64,6 +98,11 @@ struct FriendsService::Shared {
                         off.revision = s.revision;
                         s = off;
                     });
+                    SetConsent([](ConsentSnapshot &c) {
+                        ConsentSnapshot off;
+                        off.revision = c.revision;
+                        c = off;
+                    });
                     const std::lock_guard lock(m);
                     token.clear();
                 }
@@ -87,8 +126,11 @@ struct FriendsService::Shared {
                     backoff = std::min(backoff * 2, 60000);
                     continue;
                 }
-                const std::lock_guard lock(m);
-                token = current = presence.value.token;
+                {
+                    const std::lock_guard lock(m);
+                    token = current = presence.value.token;
+                }
+                CheckConsent(presence.value);
             }
             auto list = api->Friends(current, cursor);
             if (stop) return;
@@ -120,7 +162,7 @@ struct FriendsService::Shared {
 
     void Act() {
         while (!stop) {
-            std::pair<Action, std::string> next;
+            std::function<void(const std::string &)> next;
             std::string current;
             {
                 std::unique_lock lock(m);
@@ -130,16 +172,27 @@ struct FriendsService::Shared {
                 actions.pop_front();
                 current = token;
             }
-            if (current.empty()) {
-                Set([](FriendsSnapshot &s) { s.error_code = "OFFLINE"; });
-                continue;
-            }
-            const ApiStatus r = api->ActOnFriend(current, next.first, next.second);
-            if (stop) return;
-            Set([&](FriendsSnapshot &s) { s.error_code = r.Ok() ? std::string() : (r.code.empty() ? "OFFLINE" : r.code); });
+            next(current);
         }
     }
 };
+
+namespace {
+
+// A friend's action on the action thread: its refusal (or OFFLINE) kept for the sidebar.
+void Queue(const std::shared_ptr<FriendsService::Shared> &s, Action action, const std::string &name) {
+    {
+        const std::lock_guard lock(s->m);
+        s->actions.emplace_back([s = s.get(), action, name](const std::string &token) {
+            if (token.empty()) return s->Set([](FriendsSnapshot &f) { f.error_code = "OFFLINE"; });
+            const ApiStatus r = s->api->ActOnFriend(token, action, name);
+            s->Set([&](FriendsSnapshot &f) { f.error_code = r.Ok() ? std::string() : (r.code.empty() ? "OFFLINE" : r.code); });
+        });
+    }
+    s->cv.notify_all();
+}
+
+} // namespace
 
 FriendsService::FriendsService(std::shared_ptr<IIdentityApi> api, IAccountStore &store, ISignIn &signin)
     : shared_(std::make_shared<Shared>()) {
@@ -168,28 +221,59 @@ FriendsSnapshot FriendsService::Snapshot() const {
     return shared_->snap;
 }
 
-void FriendsService::Request(const std::string &name) {
-    {
-        const std::lock_guard lock(shared_->m);
-        shared_->actions.emplace_back(Action::Request, name);
-    }
+void FriendsService::Request(const std::string &name) { Queue(shared_, Action::Request, name); }
+
+void FriendsService::Accept(const std::string &name) { Queue(shared_, Action::Accept, name); }
+
+void FriendsService::Remove(const std::string &name) { Queue(shared_, Action::Remove, name); }
+
+ConsentSnapshot FriendsService::Consent() const {
+    const std::lock_guard lock(shared_->m);
+    return shared_->consent;
+}
+
+void FriendsService::AcceptPrivacy() {
+    const std::lock_guard lock(shared_->m);
+    if (shared_->consent.phase != ConsentSnapshot::Phase::Needed && shared_->consent.phase != ConsentSnapshot::Phase::Failed) return;
+    const std::string version = shared_->consent.policy.version;
+    shared_->consent.phase = ConsentSnapshot::Phase::Accepting;
+    ++shared_->consent.revision;
+    shared_->actions.emplace_back([s = shared_.get(), version](const std::string &token) {
+        const ApiStatus r = token.empty() ? ApiStatus{} : s->api->AcceptPrivacy(token, version);
+        if (r.Ok()) {
+            s->KeepConsent(version);
+            log::Info("privacy: the policy {} accepted", version.substr(0, 12));
+            return s->SetConsent([](ConsentSnapshot &c) { c.phase = ConsentSnapshot::Phase::NotNeeded; });
+        }
+        log::Warning("privacy: the consent was refused ({} {})", r.status, r.code);
+        if (r.code == "PRIVACY_VERSION") { // the policy changed while it was read: the new one
+            auto policy = s->api->Privacy();
+            if (policy.status.Ok())
+                return s->SetConsent([&](ConsentSnapshot &c) { c.phase = ConsentSnapshot::Phase::Needed, c.policy = std::move(policy.value); });
+        }
+        s->SetConsent([&](ConsentSnapshot &c) { c.phase = ConsentSnapshot::Phase::Failed, c.error = r.code.empty() ? "OFFLINE" : r.code; });
+    });
     shared_->cv.notify_all();
 }
 
-void FriendsService::Accept(const std::string &name) {
+ApiResult<std::string> FriendsService::IdentityToken(const std::string &aud) {
+    std::string token;
     {
         const std::lock_guard lock(shared_->m);
-        shared_->actions.emplace_back(Action::Accept, name);
+        token = shared_->token;
     }
-    shared_->cv.notify_all();
-}
-
-void FriendsService::Remove(const std::string &name) {
-    {
+    if (token.empty()) {
+        ApiResult<std::string> none;
+        none.status.code = "NOT_SIGNED_IN";
+        return none;
+    }
+    auto r = shared_->api->IdentityToken(token, aud);
+    if (r.status.status == 401) { // the presence ended: the poll signs in again
         const std::lock_guard lock(shared_->m);
-        shared_->actions.emplace_back(Action::Remove, name);
+        if (shared_->token == token) shared_->token.clear();
+        shared_->cv.notify_all();
     }
-    shared_->cv.notify_all();
+    return r;
 }
 
 void FriendsService::Sort(std::vector<FriendEntry> &friends) {

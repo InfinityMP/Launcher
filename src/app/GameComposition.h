@@ -17,6 +17,7 @@ class GameComposition {
     // INFINITY_DATA_DIR and INFINITY_RECOMPLAUNCHER_DIR point elsewhere (tests, screenshots): never the player's own.
     GameComposition();
     core::games::IGameService &Games() { return *games_; }
+    void UsePreparation(core::games::IPlayPreparation &preparation) { service_->SetPreparation(&preparation); }
 
   private:
     std::unique_ptr<core::games::IGameCatalog> catalog_;
@@ -26,6 +27,7 @@ class GameComposition {
     std::unique_ptr<core::system::IDownloader> downloader_;
     std::unique_ptr<core::system::IProcessLauncher> processes_;
     std::unique_ptr<core::games::IGameService> games_;
+    core::games::GameService *service_ = nullptr; // games_, for what only the composition sets
 };
 
 // --setup <game>: sets the game up without a window, printing its progress; the process's exit code.

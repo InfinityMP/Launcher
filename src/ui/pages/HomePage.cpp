@@ -41,6 +41,11 @@ void HomePage::Frame(kit::Ui &ui) {
         navigator_.Reset("signin");
         return;
     }
+    // the privacy policy, once a session, when the provider asks for the consent (the games' online needs it)
+    if (shell_.consent.Consent().phase == core::identity::ConsentSnapshot::Phase::Needed && !privacy_offered_) {
+        privacy_offered_ = true;
+        navigator_.Push("privacy");
+    }
     TopBar(ui);
     Library(ui, ui.theme.m.top_bar + 60);
     Dock(ui, ui.H() - ui.theme.m.hint_bar - ui.DockHeight() - 24); // the focused button's label clear of the hint bar

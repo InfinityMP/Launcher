@@ -36,6 +36,7 @@ class HomePage final : public IPage {
 
     INavigator &navigator_;
     IAppControl &app_;
+    bool privacy_offered_ = false;
     core::identity::ISignIn &signin_;
     core::games::IGameService &games_;
     IGameArt &art_;

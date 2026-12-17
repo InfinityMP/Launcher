@@ -15,6 +15,7 @@ namespace infinity::core::online {
 // A game server as the Beholder lists it (through the portal's status).
 struct ServerListing {
     std::string name, address, region, version;
+    std::string identity;  // the Identity Provider its accounts come from ("" its own accounts)
     bool official = false; // the Beholder holds its key among the official ones
     bool up = false;
     int players = 0, capacity = 0, queued = 0;

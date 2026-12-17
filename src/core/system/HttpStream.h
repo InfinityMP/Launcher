@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <functional>
 #include <string>
+#include <vector>
 
 namespace infinity::core::system {
 
@@ -19,6 +20,8 @@ struct HttpStreamHandlers {
     std::function<bool(int status, uint64_t length)> on_response;
     // A piece of the body; false stops.
     std::function<bool(const char *data, size_t size)> on_data;
+    // Sent with the request, each "Name: value" (an Authorization); never logged.
+    std::vector<std::string> headers;
 };
 
 // offset > 0: asks for the body from that byte on (Range), for a download that resumes; a 206 answer says it was.

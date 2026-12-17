@@ -28,6 +28,7 @@
                "size": 546606, "sha256": "b2e6159be715d2bae331b90fd73c29cd2075d682e61b8123df11306745216668" },
     "mods_dir": "{install}/mods",
     "launch_args": ["--mod", "mtfmp"],
-    "needs_rebuild": false
+    "needs_rebuild": false,
+    "online": { "settings": "{install}/profile/mod-settings/mtfmp.ini", "server_key": "seat" }
   }
 }

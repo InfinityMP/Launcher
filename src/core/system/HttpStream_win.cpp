@@ -72,6 +72,7 @@ HttpStreamResult HttpGetStream(const std::string &url, uint64_t offset, const Ht
     }
     std::wstring headers;
     if (offset) headers = L"Range: bytes=" + std::to_wstring(offset) + L"-\r\n";
+    for (const std::string &h : handlers.headers) headers += Wide(h) + L"\r\n";
     if (!WinHttpSendRequest(request.h, headers.empty() ? WINHTTP_NO_ADDITIONAL_HEADERS : headers.c_str(),
                             headers.empty() ? 0 : static_cast<DWORD>(-1L), WINHTTP_NO_REQUEST_DATA, 0, 0, 0) ||
         !WinHttpReceiveResponse(request.h, nullptr)) {

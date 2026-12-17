@@ -1,0 +1,108 @@
+#pragma once
+
+#include <cstdint>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "core/identity/Session.h"
+
+namespace infinity::core::online {
+
+// The portal's launcher API (infinity.anarqz.dev/api/v1, portal/docs/launcher-api.md in infinity-infra): what the site
+// shows of each game and player, for the signed-in player.
+
+struct BoardRow {
+    int rank = 0;
+    std::string name, avatar;
+    int vr = 0, races = -1;           // VR games (races -1: not counted)
+    int points = 0, wins = 0, losses = 0, win_rate = 0;
+    std::string grade;                // monthly ranked games
+};
+
+struct Leaderboard {
+    std::string game, title, kind;    // kind: "vr" | "ranked"
+    std::string scope, month;
+    int page = 1, pages = 1, total = 0;
+    std::vector<BoardRow> rows;
+    std::optional<BoardRow> me;
+};
+
+struct LobbyPlayer {
+    std::string name, avatar;
+    int count = 1;
+};
+
+struct Lobby {
+    std::string kind_name, state_name, course;
+    int capacity = 0, taken = 0, more_players = 0;
+    std::vector<LobbyPlayer> players;
+};
+
+struct Lobbies {
+    bool supported = false, known = false; // known: the lobby server reported lately
+    int online = 0, in_lobbies = 0, searching = 0;
+    std::vector<Lobby> lobbies;
+    std::vector<LobbyPlayer> idle;
+};
+
+struct GameStats {
+    std::string game, title;
+    int rank = 0, of = 0, vr = 0, races = -1;
+};
+
+struct Profile {
+    std::string name, avatar, relation; // relation: owner | friend | member
+    bool online = false;
+    std::string playing_title, playing_state, playing_course;
+    std::vector<GameStats> stats;
+    std::vector<std::pair<std::string, std::string>> ranked; // (game title + mode, grade and points) for this month
+    bool friends_visible = false;
+    std::vector<LobbyPlayer> friends;
+};
+
+template <typename T> struct PortalResult {
+    int status = 0;    // 0: no answer
+    std::string error; // the portal's words
+    std::optional<T> value;
+};
+
+class IPortalApi {
+  public:
+    virtual ~IPortalApi() = default;
+    // Blocking: a worker's calls.
+    virtual PortalResult<Leaderboard> Board(const std::string &game, int page) = 0;
+    virtual PortalResult<Lobbies> LiveLobbies(const std::string &game) = 0;
+    virtual PortalResult<Profile> PlayerProfile(const std::string &name) = 0; // "" the player's own
+};
+
+// The answers' JSON. Pure.
+std::optional<Leaderboard> ParseLeaderboard(std::string_view json);
+std::optional<Lobbies> ParseLobbies(std::string_view json);
+std::optional<Profile> ParseProfile(std::string_view json);
+// A token's expiry (its payload's exp, Unix seconds); 0 when it cannot be read.
+int64_t TokenExpiry(std::string_view token);
+
+class PortalApi final : public IPortalApi {
+  public:
+    PortalApi(identity::IIdentityTokens &tokens, std::string origin = "https://infinity.anarqz.dev")
+        : tokens_(tokens), origin_(std::move(origin)) {}
+    PortalResult<Leaderboard> Board(const std::string &game, int page) override;
+    PortalResult<Lobbies> LiveLobbies(const std::string &game) override;
+    PortalResult<Profile> PlayerProfile(const std::string &name) override;
+
+  private:
+    // GET origin + path with the token; the body of a 200 (status and the error's words otherwise)
+    PortalResult<std::string> Get(const std::string &path);
+    std::string Token(bool fresh);
+
+    identity::IIdentityTokens &tokens_;
+    std::string origin_;
+    std::mutex mutex_;
+    std::string token_;
+    int64_t expires_ = 0;
+};
+
+} // namespace infinity::core::online

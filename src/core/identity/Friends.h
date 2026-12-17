@@ -7,6 +7,7 @@
 
 #include "core/identity/AccountStore.h"
 #include "core/identity/IdentityApi.h"
+#include "core/identity/Session.h"
 #include "core/identity/SignIn.h"
 
 namespace infinity::core::identity {
@@ -31,8 +32,9 @@ class IFriends {
 };
 
 // Signs the account in for presence (it shows online to friends) and long-polls the list; actions run on a second
-// thread so they never wait for a poll. A refused token signs in again; no answer retries with a growing pause.
-class FriendsService final : public IFriends {
+// thread so they never wait for a poll. A refused token signs in again; no answer retries with a growing pause. The
+// session it holds also answers for the privacy consent and for identity tokens.
+class FriendsService final : public IFriends, public IPrivacyConsent, public IIdentityTokens {
   public:
     FriendsService(std::shared_ptr<IIdentityApi> api, IAccountStore &store, ISignIn &signin);
     ~FriendsService() override; // returns at once: a poll in flight ends on its own
@@ -42,12 +44,16 @@ class FriendsService final : public IFriends {
     void Request(const std::string &name) override;
     void Accept(const std::string &name) override;
     void Remove(const std::string &name) override;
+    ConsentSnapshot Consent() const override;
+    void AcceptPrivacy() override;
+    ApiResult<std::string> IdentityToken(const std::string &aud) override;
 
     // The order the sidebar lists friends in. Pure.
     static void Sort(std::vector<FriendEntry> &friends);
 
+    struct Shared; // public for the action thread's jobs (Friends.cpp)
+
   private:
-    struct Shared;
     std::shared_ptr<Shared> shared_;
 };
 

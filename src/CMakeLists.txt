@@ -26,6 +26,11 @@ add_library(infinity_core STATIC
     core/settings/Settings.cpp
     core/online/OnlineStatus.cpp
     core/online/Endpoints.cpp
+    core/online/ServerDirectory.cpp
+    core/online/ServerChoice.cpp
+    core/online/PortalApi.cpp
+    core/settings/Ini.cpp
+    core/games/PlayPreparation.cpp
     core/platform/Restart.cpp
     core/update/Releases.cpp
     core/update/SelfUpdate.cpp
@@ -81,6 +86,7 @@ add_library(infinity_ui STATIC
     ui/explorer/NetworkShares.cpp
     ui/pages/AddGamePage.cpp
     ui/pages/LauncherSettingsPage.cpp
+    ui/pages/PrivacyPage.cpp
     ui/pages/FriendsPanel.cpp
     ui/pages/GalleryPage.cpp
     ui/pages/GamePage.cpp

@@ -12,6 +12,7 @@ add_executable(infinity_tests
     core/SettingsTest.cpp
     core/OnlineStatusTest.cpp
     core/UpdateTest.cpp
+    core/PlayPreparationTest.cpp
     core/SignInServiceTest.cpp
     core/SystemTest.cpp
     core/TextCatalogTest.cpp

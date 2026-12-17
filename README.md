@@ -19,7 +19,10 @@ Mario Kart World comes first; the others follow.
 ## What it does
 
 - **One sign-in for every game.** The launcher opens on Sign in with Discord, which the Infinity network needs for
-  online play. Every Infinity mod then finds the same account.
+  online play. Every Infinity mod then finds the same account: pick Online in a game and it takes a seat as you, with
+  no sign-in of its own.
+- **Your server, per game.** Each game plays on Infinity's official server unless you pick another from the list the
+  Beholder keeps. A community server, Identity Provider or Beholder is always marked as one.
 - **Friends, built in.** One friends list across every game: who's online, what they're playing, requests and
   invitations. Join a friend's game from the sidebar.
 - **Install, or use what you have.** Let the launcher install a game into a folder you choose, or point it at an
@@ -32,10 +35,13 @@ Mario Kart World comes first; the others follow.
 - **Ready to play, or says why not.** A checklist shows what's missing and fixes each item with one button.
 - **Controller first.** Made for the Steam Deck and the couch, and just as usable with a mouse and keyboard.
 - **Windows and Linux**, both native.
+- **Keeps itself up to date.** A new launcher version shows beside your name; it downloads, checks itself and starts
+  again on its own.
 
 You always supply your own copy of each game. The launcher never downloads games or asks for keys.
 
-Every download is checked against a SHA-256 pinned in the launcher, and launcher releases are signed. A supported
+Every download is checked against a SHA-256 pinned in the launcher; the launcher's own updates against the SHA-256
+GitHub records for each release file. A supported
 recomp or mod version changes only with a new launcher release.
 
 ## Status

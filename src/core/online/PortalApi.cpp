@@ -1,0 +1,277 @@
+#include "core/online/PortalApi.h"
+
+#include <cctype>
+#include <chrono>
+
+#include "core/games/JsonRead.h"
+#include "core/log/Log.h"
+#include "core/system/HttpStream.h"
+
+namespace infinity::core::online {
+
+namespace json = core::games::json;
+
+namespace {
+
+constexpr size_t kMaxBytes = 2 * 1024 * 1024;
+
+int Int(yyjson_val *obj, const char *key, int fallback = 0) {
+    yyjson_val *v = json::Get(obj, key);
+    return yyjson_is_num(v) ? static_cast<int>(yyjson_get_num(v)) : fallback;
+}
+
+BoardRow Row(yyjson_val *v) {
+    BoardRow r;
+    r.rank = Int(v, "rank");
+    r.name = json::Str(v, "name");
+    r.avatar = json::Str(v, "avatar");
+    r.vr = Int(v, "vr");
+    r.races = Int(v, "races", -1);
+    r.points = Int(v, "points");
+    r.grade = json::Str(v, "grade");
+    r.wins = Int(v, "wins");
+    r.losses = Int(v, "losses");
+    r.win_rate = Int(v, "winRate");
+    return r;
+}
+
+std::vector<LobbyPlayer> Players(yyjson_val *arr) {
+    std::vector<LobbyPlayer> out;
+    if (!yyjson_is_arr(arr)) return out;
+    size_t i, n;
+    yyjson_val *v;
+    yyjson_arr_foreach(arr, i, n, v) {
+        LobbyPlayer p;
+        p.name = json::Str(v, "name");
+        p.avatar = json::Str(v, "avatar");
+        if (p.avatar.empty()) p.avatar = json::Str(v, "avatarUrl");
+        p.count = Int(v, "count", 1);
+        if (!p.name.empty()) out.push_back(std::move(p));
+    }
+    return out;
+}
+
+int64_t Now() {
+    return std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+}
+
+std::string Base64UrlDecode(std::string_view in) {
+    std::string out;
+    int bits = 0;
+    uint32_t acc = 0;
+    for (const char c : in) {
+        int v;
+        if (c >= 'A' && c <= 'Z') v = c - 'A';
+        else if (c >= 'a' && c <= 'z') v = c - 'a' + 26;
+        else if (c >= '0' && c <= '9') v = c - '0' + 52;
+        else if (c == '-' || c == '+') v = 62;
+        else if (c == '_' || c == '/') v = 63;
+        else break;
+        acc = (acc << 6) | static_cast<uint32_t>(v);
+        bits += 6;
+        if (bits >= 8) {
+            bits -= 8;
+            out += static_cast<char>((acc >> bits) & 0xFF);
+        }
+    }
+    return out;
+}
+
+std::string Escape(const std::string &s) {
+    std::string out;
+    for (const char ch : s) {
+        const auto c = static_cast<unsigned char>(ch);
+        if (std::isalnum(c) || c == '-' || c == '_' || c == '.') out += static_cast<char>(c);
+        else {
+            static const char *hex = "0123456789ABCDEF";
+            out += '%';
+            out += hex[c >> 4];
+            out += hex[c & 15];
+        }
+    }
+    return out;
+}
+
+} // namespace
+
+int64_t TokenExpiry(std::string_view token) {
+    const size_t a = token.find('.');
+    const size_t b = a == std::string_view::npos ? a : token.find('.', a + 1);
+    if (b == std::string_view::npos) return 0;
+    const std::string payload = Base64UrlDecode(token.substr(a + 1, b - a - 1));
+    const json::Doc doc(payload);
+    return static_cast<int64_t>(json::Num(doc.Root(), "exp"));
+}
+
+std::optional<Leaderboard> ParseLeaderboard(std::string_view text) {
+    const json::Doc doc(text);
+    yyjson_val *root = doc.Root();
+    if (!yyjson_is_obj(root) || !yyjson_is_arr(json::Get(root, "rows"))) return std::nullopt;
+    Leaderboard b;
+    b.game = json::Str(root, "game");
+    b.title = json::Str(root, "title");
+    b.kind = json::Str(root, "kind");
+    b.scope = json::Str(root, "scope");
+    b.month = json::Str(root, "month");
+    b.page = Int(root, "page", 1);
+    b.pages = Int(root, "pages", 1);
+    b.total = Int(root, "total");
+    size_t i, n;
+    yyjson_val *v;
+    yyjson_arr_foreach(json::Get(root, "rows"), i, n, v) b.rows.push_back(Row(v));
+    if (yyjson_val *me = json::Get(root, "me"); yyjson_is_obj(me)) b.me = Row(me);
+    return b;
+}
+
+std::optional<Lobbies> ParseLobbies(std::string_view text) {
+    const json::Doc doc(text);
+    yyjson_val *root = doc.Root();
+    if (!yyjson_is_obj(root)) return std::nullopt;
+    Lobbies l;
+    l.supported = json::Bool(root, "supported");
+    l.known = yyjson_is_num(json::Get(root, "at"));
+    yyjson_val *players = json::Get(root, "players");
+    l.online = Int(players, "online");
+    l.in_lobbies = Int(players, "inLobbies");
+    l.searching = Int(players, "searching");
+    if (yyjson_val *arr = json::Get(root, "lobbies"); yyjson_is_arr(arr)) {
+        size_t i, n;
+        yyjson_val *v;
+        yyjson_arr_foreach(arr, i, n, v) {
+            Lobby lobby;
+            lobby.kind_name = json::Str(v, "kindName");
+            lobby.state_name = json::Str(v, "stateName");
+            lobby.course = json::Str(json::Get(v, "course"), "name");
+            lobby.capacity = Int(v, "capacity");
+            lobby.taken = Int(v, "taken");
+            lobby.more_players = Int(v, "morePlayers");
+            lobby.players = Players(json::Get(v, "players"));
+            l.lobbies.push_back(std::move(lobby));
+        }
+    }
+    l.idle = Players(json::Get(root, "idle"));
+    return l;
+}
+
+std::optional<Profile> ParseProfile(std::string_view text) {
+    const json::Doc doc(text);
+    yyjson_val *root = doc.Root();
+    if (!yyjson_is_obj(root) || json::Str(root, "name").empty()) return std::nullopt;
+    Profile p;
+    p.name = json::Str(root, "name");
+    p.avatar = json::Str(root, "avatarUrl");
+    p.relation = json::Str(root, "relation");
+    p.online = json::Bool(root, "online");
+    if (yyjson_val *playing = json::Get(root, "playing"); yyjson_is_obj(playing)) {
+        p.playing_title = json::Str(playing, "title");
+        p.playing_state = json::Str(playing, "stateName");
+        if (p.playing_state.empty()) p.playing_state = json::Str(playing, "kindName");
+        p.playing_course = json::Str(json::Get(playing, "course"), "name");
+    }
+    size_t i, n;
+    yyjson_val *v;
+    if (yyjson_val *stats = json::Get(root, "stats"); yyjson_is_arr(stats)) {
+        yyjson_arr_foreach(stats, i, n, v) {
+            GameStats s;
+            s.game = json::Str(v, "game");
+            s.title = json::Str(v, "title");
+            s.rank = Int(v, "rank");
+            s.of = Int(v, "of");
+            s.vr = Int(v, "vr");
+            s.races = Int(v, "races", -1);
+            p.stats.push_back(std::move(s));
+        }
+    }
+    if (yyjson_val *ranked = json::Get(root, "ranked"); yyjson_is_arr(ranked)) {
+        yyjson_arr_foreach(ranked, i, n, v) {
+            const std::string title = json::Str(v, "title");
+            size_t j, m;
+            yyjson_val *mode;
+            if (yyjson_val *modes = json::Get(v, "modes"); yyjson_is_arr(modes)) {
+                yyjson_arr_foreach(modes, j, m, mode) {
+                    yyjson_val *current = json::Get(mode, "current");
+                    if (!yyjson_is_obj(current)) continue;
+                    p.ranked.emplace_back(title + " \xC2\xB7 " + json::Str(mode, "name"),
+                                          json::Str(current, "grade") + " \xC2\xB7 " + std::to_string(Int(current, "points")));
+                }
+            }
+        }
+    }
+    if (yyjson_val *friends = json::Get(root, "friends"); yyjson_is_arr(friends)) {
+        p.friends_visible = true;
+        p.friends = Players(friends);
+    }
+    return p;
+}
+
+std::string PortalApi::Token(bool fresh) {
+    std::lock_guard lock(mutex_);
+    if (!fresh && !token_.empty() && Now() < expires_ - 60) return token_;
+    auto r = tokens_.IdentityToken(origin_);
+    if (!r.status.Ok()) {
+        token_.clear();
+        if (r.status.code != "NOT_SIGNED_IN") log::Info("portal: no token ({} {})", r.status.status, r.status.code);
+        return "";
+    }
+    token_ = r.value;
+    expires_ = TokenExpiry(token_);
+    if (expires_ == 0) expires_ = Now() + 300;
+    return token_;
+}
+
+PortalResult<std::string> PortalApi::Get(const std::string &path) {
+    PortalResult<std::string> out;
+    for (int attempt = 0; attempt < 2; ++attempt) {
+        const std::string token = Token(attempt > 0);
+        if (token.empty()) {
+            out.error = "NOT_SIGNED_IN";
+            return out;
+        }
+        std::string body;
+        int status = 0;
+        system::HttpStreamHandlers h;
+        h.headers = {"Authorization: Bearer " + token, "Accept: application/json"};
+        h.on_response = [&](int s, uint64_t length) {
+            status = s;
+            return length <= kMaxBytes;
+        };
+        h.on_data = [&](const char *data, size_t size) {
+            if (body.size() + size > kMaxBytes) return false;
+            body.append(data, size);
+            return true;
+        };
+        system::HttpGetStream(origin_ + path, 0, h);
+        out.status = status;
+        if (status == 401 && attempt == 0) continue; // the token ended early: a new one, once
+        if (status == 200) out.value = std::move(body);
+        else {
+            const json::Doc doc(body);
+            out.error = json::Str(doc.Root(), "error");
+        }
+        return out;
+    }
+    return out;
+}
+
+PortalResult<Leaderboard> PortalApi::Board(const std::string &game, int page) {
+    auto r = Get("/api/v1/games/" + Escape(game) + "/leaderboard?page=" + std::to_string(page));
+    PortalResult<Leaderboard> out{r.status, r.error, std::nullopt};
+    if (r.value) out.value = ParseLeaderboard(*r.value);
+    return out;
+}
+
+PortalResult<Lobbies> PortalApi::LiveLobbies(const std::string &game) {
+    auto r = Get("/api/v1/games/" + Escape(game) + "/lobbies");
+    PortalResult<Lobbies> out{r.status, r.error, std::nullopt};
+    if (r.value) out.value = ParseLobbies(*r.value);
+    return out;
+}
+
+PortalResult<Profile> PortalApi::PlayerProfile(const std::string &name) {
+    auto r = Get(name.empty() ? std::string("/api/v1/me") : "/api/v1/profile/" + Escape(name));
+    PortalResult<Profile> out{r.status, r.error, std::nullopt};
+    if (r.value) out.value = ParseProfile(*r.value);
+    return out;
+}
+
+} // namespace infinity::core::online

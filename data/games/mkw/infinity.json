@@ -52,6 +52,10 @@
                "size": 12359383, "sha256": "b59c46b8581d95909fcb88f9dc98bd05b356ffe9bf2568baaee54d7da8acad60" },
     "mods_dir": "{data}/mods",
     "launch_args": ["--mod", "mkwmp"],
-    "needs_rebuild": false
-  }
+    "needs_rebuild": false,
+    "online": { "settings": "{data}/profile/mod-settings/mkwmp.ini", "server_key": "server" }
+  },
+  "setting_defaults": [
+    { "file": "{data}/mkw.ini", "section": "ui", "key": "shell", "value": "native" }
+  ]
 }

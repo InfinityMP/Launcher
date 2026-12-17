@@ -3,6 +3,7 @@
 
 #include "core/online/Endpoints.h"
 #include "core/online/OnlineStatus.h"
+#include "core/online/PortalApi.h"
 
 using namespace infinity::core::online;
 
@@ -41,4 +42,42 @@ TEST_CASE("online: a service's address made an origin; official only on Infinity
     CHECK_FALSE(IsOfficialIdentity("https://id.anarqz.dev:8443"));
     CHECK(IsOfficialBeholder("beholder.anarqz.dev"));
     CHECK_FALSE(IsOfficialBeholder("https://id.anarqz.dev"));
+}
+TEST_CASE("portal: the launcher API's answers read") {
+    const auto board = ParseLeaderboard(R"({"game":"mkwmp","title":"Mario Kart World","kind":"vr","page":1,"pages":9,"total":431,
+        "rows":[{"rank":1,"name":"Zed","vr":12000,"races":340,"avatar":"https://cdn.discordapp.com/a.png"},{"rank":1,"name":"Yo","vr":12000,"races":null,"avatar":null}],
+        "me":{"rank":12,"name":"Ana","vr":8450,"races":210,"avatar":null}})");
+    REQUIRE(board);
+    CHECK(board->rows.size() == 2);
+    CHECK(board->rows[1].races == -1);
+    REQUIRE(board->me);
+    CHECK(board->me->rank == 12);
+    CHECK_FALSE(ParseLeaderboard(R"({"error":"No such game."})"));
+
+    const auto lobbies = ParseLobbies(R"({"supported":true,"at":1796083200000,"players":{"online":9,"inLobbies":7,"searching":1},
+        "lobbies":[{"kindName":"Race","stateName":"Racing","capacity":24,"taken":3,"course":{"id":1,"name":"Peach Beach"},
+                    "players":[{"name":"Ana","avatar":null,"count":2}],"morePlayers":0}],"idle":[{"name":"Di","avatar":null,"count":1}]})");
+    REQUIRE(lobbies);
+    CHECK(lobbies->known);
+    CHECK(lobbies->online == 9);
+    REQUIRE(lobbies->lobbies.size() == 1);
+    CHECK(lobbies->lobbies[0].course == "Peach Beach");
+    CHECK(lobbies->lobbies[0].players[0].count == 2);
+    CHECK(lobbies->idle.size() == 1);
+
+    const auto profile = ParseProfile(R"({"name":"Ana","avatarUrl":null,"relation":"owner","online":true,
+        "playing":{"title":"Mario Kart World","inLobby":true,"stateName":"Racing","course":{"name":"Peach Beach"}},
+        "stats":[{"game":"mkwmp","title":"Mario Kart World","rank":12,"of":431,"vr":8450,"races":210}],
+        "ranked":[{"title":"Mario Tennis Fever","modes":[{"name":"Singles","current":{"grade":"B+","points":2100}},{"name":"Doubles","current":null}]}],
+        "friends":[{"name":"Bo","avatarUrl":"https://cdn.discordapp.com/b.png"}]})");
+    REQUIRE(profile);
+    CHECK(profile->playing_course == "Peach Beach");
+    CHECK(profile->stats[0].of == 431);
+    REQUIRE(profile->ranked.size() == 1);
+    CHECK(profile->friends_visible);
+    CHECK(profile->friends[0].avatar == "https://cdn.discordapp.com/b.png");
+
+    // {"exp":1796083800} as base64url
+    CHECK(TokenExpiry("nplnid1.eyJleHAiOjE3OTYwODM4MDB9.sig") == 1796083800);
+    CHECK(TokenExpiry("garbage") == 0);
 }

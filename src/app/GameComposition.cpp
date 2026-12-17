@@ -33,7 +33,9 @@ GameComposition::GameComposition() {
     probe_ = std::make_unique<core::system::NativeSystemProbe>();
     downloader_ = std::make_unique<core::system::HttpDownloader>();
     processes_ = std::make_unique<core::system::NativeProcessLauncher>();
-    games_ = std::make_unique<core::games::GameService>(*library_, *probe_, *downloader_, *processes_, data_dir);
+    auto service = std::make_unique<core::games::GameService>(*library_, *probe_, *downloader_, *processes_, data_dir);
+    service_ = service.get();
+    games_ = std::move(service);
 }
 
 namespace {

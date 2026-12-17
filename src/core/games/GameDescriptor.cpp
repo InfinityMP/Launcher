@@ -134,7 +134,27 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
         if (const std::string dir = Str(mod, "mods_dir"); !dir.empty()) m.mods_dir = dir;
         m.launch_args = Strings(mod, "launch_args");
         m.needs_rebuild = Bool(mod, "needs_rebuild");
+        if (yyjson_val *online = Get(mod, "online"); yyjson_is_obj(online)) {
+            ModSpec::Online o;
+            o.settings = Str(online, "settings");
+            auto key = [&](const char *name, std::string &field) {
+                if (yyjson_val *v = Get(online, name); yyjson_is_str(v)) field = Str(v);
+            };
+            key("server_key", o.server_key);
+            key("identity_key", o.identity_key);
+            key("beholder_key", o.beholder_key);
+            key("store_key", o.store_key);
+            if (!o.settings.empty()) m.online = std::move(o);
+        }
         p.mod = std::move(m);
+    }
+    if (yyjson_val *defaults = Get(root, "setting_defaults"); yyjson_is_arr(defaults)) {
+        size_t i, n;
+        yyjson_val *d;
+        yyjson_arr_foreach(defaults, i, n, d) {
+            SettingDefault s{Str(d, "file"), Str(d, "section"), Str(d, "key"), Str(d, "value")};
+            if (!s.file.empty() && !s.key.empty()) p.setting_defaults.push_back(std::move(s));
+        }
     }
     if (std::find(p.accepted_repos.begin(), p.accepted_repos.end(), p.repo) == p.accepted_repos.end()) p.accepted_repos.push_back(p.repo);
     return p;

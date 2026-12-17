@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/identity/Session.h"
 #include "core/online/Endpoints.h"
 #include "core/online/OnlineStatus.h"
 #include "core/update/SelfUpdate.h"
@@ -18,6 +19,7 @@ struct ShellServices {
     core::online::IOnlineStatus &online;
     core::online::IEndpoints &endpoints;
     core::update::IUpdates &updates; // the launcher's own
+    core::identity::IPrivacyConsent &consent;
 };
 
 } // namespace infinity::ui

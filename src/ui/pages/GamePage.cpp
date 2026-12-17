@@ -36,8 +36,51 @@ std::string FileUrl(const fs::path &folder) {
 } // namespace
 
 GamePage::GamePage(INavigator &navigator, IAppControl &app, core::games::IGameService &games, IGameArt &art, GameSelection &selection,
-                   const core::i18n::ITextCatalog &text)
-    : navigator_(navigator), app_(app), games_(games), art_(art), selection_(selection), text_(text) {}
+                   core::online::IServerDirectory &servers, core::online::IServerChoice &server_choice, const core::i18n::ITextCatalog &text)
+    : navigator_(navigator), app_(app), games_(games), art_(art), selection_(selection), servers_(servers), server_choice_(server_choice),
+      text_(text) {}
+
+float GamePage::Server(kit::Ui &ui, const core::games::LibraryGame &g, bool enabled, float x0, float y, float x1) {
+    const auto &game = g.facts.game->infinity;
+    if (game.server_game.empty() || !game.mod || !game.mod->online) return 0;
+    const std::vector<core::online::ServerListing> servers = servers_.Servers(game.server_game);
+    const std::string chosen = server_choice_.Chosen(game.id);
+    auto host = [](const std::string &address) {
+        const size_t at = address.find("://");
+        return at == std::string::npos ? address : address.substr(at + 3);
+    };
+    auto describe = [&](const core::online::ServerListing &s) {
+        std::string text = s.name.empty() ? host(s.address) : s.name;
+        if (!s.official && !s.name.empty()) text += " \xC2\xB7 " + host(s.address); // community ones share a name
+        if (!s.region.empty()) text += " \xC2\xB7 " + s.region;
+        return text + " \xC2\xB7 " + Fill(text_, "game.server.players", {{"count", std::to_string(s.players)}, {"capacity", std::to_string(s.capacity)}});
+    };
+    const core::online::ServerListing *automatic = core::online::AutomaticServer(servers);
+    std::vector<std::string> options{automatic ? Fill(text_, "game.server.auto", {{"server", automatic->name}}) : Fill(text_, "game.server.auto.none")};
+    int index = 0;
+    for (size_t i = 0; i < servers.size(); ++i) {
+        options.push_back(describe(servers[i]));
+        if (servers[i].address == chosen) index = static_cast<int>(i) + 1;
+    }
+    if (!chosen.empty() && index == 0) { // picked before, not listed now: kept, shown as its address
+        options.push_back(host(chosen));
+        index = static_cast<int>(options.size()) - 1;
+    }
+    const core::online::ServerListing *in_use = index == 0 ? automatic : index <= static_cast<int>(servers.size()) ? &servers[static_cast<size_t>(index - 1)] : nullptr;
+    kit::RowSpec row;
+    row.id = "game.server";
+    row.icon = "server";
+    row.label = Fill(text_, "game.server");
+    row.enabled = enabled;
+    row.captions.push_back({Fill(text_, "game.server.caption"), 0});
+    if (in_use && !in_use->official)
+        row.captions.push_back({Fill(text_, "game.server.community", {{"server", host(in_use->address)}}), ui.theme.pal.warn});
+    const int before = index;
+    const kit::Reply r = ui.ChoiceRow(row, options, &index, x0, y, x1);
+    if (r.changed && index != before && index <= static_cast<int>(servers.size()))
+        server_choice_.Choose(game.id, index == 0 ? "" : servers[static_cast<size_t>(index - 1)].address);
+    return r.h;
+}
 
 void GamePage::Frame(kit::Ui &ui) {
     // a setup or a game that ended changes the folder: look at it again
@@ -215,7 +258,8 @@ float GamePage::Actions(kit::Ui &ui, const core::games::LibraryGame &g, const co
         }
     }
 
-    // what else there is to do with it
+    // where it plays online, then what else there is to do with it
+    y += Server(ui, g, !playing, x0 - 20, y, x1 + 20);
     kit::RowSpec settings;
     settings.id = "game.settings";
     settings.icon = "settings";

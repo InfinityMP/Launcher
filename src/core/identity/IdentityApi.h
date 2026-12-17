@@ -44,6 +44,15 @@ struct SignInProgress {
 struct Presence {
     std::string token;
     std::string name;        // as the server spells it
+    // what the Identity Provider holds of the consent to its privacy policy (known false: a provider that keeps none)
+    bool privacy_known = false, privacy_accepted = false, privacy_enforced = false;
+    std::string privacy_version;
+};
+
+// The Identity Provider's privacy policy: its text (Markdown) and the version a consent names (the text's SHA-256).
+struct PrivacyPolicy {
+    std::string text, version;
+    bool enforced = false; // seats, friends and reports refused without the consent
 };
 
 // A player on the friends list (or a request), as the Identity Provider says.
@@ -80,6 +89,11 @@ class IIdentityApi {
     // Signs the account in (marks it online for friends) and returns its presence token.
     virtual ApiResult<Presence> StartPresence(const std::string &name, const std::string &secret) = 0;
     virtual ApiStatus EndPresence(const std::string &token) = 0;
+    virtual ApiResult<PrivacyPolicy> Privacy() = 0;
+    // The consent to the policy of that version (409 PRIVACY_VERSION: it changed since; read it again).
+    virtual ApiStatus AcceptPrivacy(const std::string &presence_token, const std::string &version) = 0;
+    // A short-lived (about 10 minutes) signed token saying who the player is, for the service at aud (its origin).
+    virtual ApiResult<std::string> IdentityToken(const std::string &presence_token, const std::string &aud) = 0;
 
     // The friends and requests. since "": at once; a cursor: when they change, or after about 25 s (up to 35 s).
     virtual ApiResult<FriendList> Friends(const std::string &token, const std::string &since) = 0;

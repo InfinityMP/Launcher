@@ -30,6 +30,7 @@
                "size": 1103126, "sha256": "1f0d32c7851fd069d14a2764d29080647f5210b48229af176e8d1b9e014bfa01" },
     "mods_dir": "{install}/mods",
     "launch_args": ["--mod", "starfoxmp"],
-    "needs_rebuild": true
+    "needs_rebuild": true,
+    "online": { "settings": "{appdata}/SpaceAnimalsRecomp/mod-settings/starfoxmp.ini", "server_key": "seat" }
   }
 }

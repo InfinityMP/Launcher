@@ -65,6 +65,24 @@ struct ModSpec {
     std::string mods_dir = "{data}/mods";
     std::vector<std::string> launch_args;    // added to start.args ("--mod", "mkwmp")
     bool needs_rebuild = false;              // it changes the game's code (a hooks.txt): set up again after
+    // Where the mod keeps its online settings, which the launcher fills before each start so the game goes online as
+    // the launcher's player, on the server picked for it: the file (placeholders) and its keys ("" a key not written).
+    struct Online {
+        std::string settings;                // "{data}/profile/mod-settings/mkwmp.ini"
+        std::string server_key = "server";   // the seat server ("seat" where "server" is a lobby's host)
+        std::string identity_key = "identity";
+        std::string beholder_key = "beholder";
+        std::string store_key = "infinity.store"; // "1": the account from the shared store (the launcher's sign-in)
+    };
+    std::optional<Online> online;
+};
+
+// A setting the recomp gets when the player has none (the redesigned interface): written before each start, only
+// while the key is absent.
+struct SettingDefault {
+    std::string file;    // placeholders: "{data}/mkw.ini"
+    std::string section; // where a new key goes
+    std::string key, value;
 };
 
 struct InfinityProfile {
@@ -84,6 +102,7 @@ struct InfinityProfile {
     std::vector<std::string> proof;          // files every install of it has, relative to {install}
     std::string version_file;                // relative to {install}: holds the recomp's version ("" unknown)
     std::optional<ModSpec> mod;
+    std::vector<SettingDefault> setting_defaults;
     std::optional<InPlaceSetup> in_place;    // the copy may stay where it is (null: always copied, or never needed)
     uint64_t disk_bytes = 0;                 // free space the setup needs
     uint64_t memory_bytes = 0;               // RAM the game needs to run well

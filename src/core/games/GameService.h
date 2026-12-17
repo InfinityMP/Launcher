@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "core/games/GameLibrary.h"
+#include "core/games/PlayPreparation.h"
 #include "core/games/PlaySession.h"
 #include "core/games/SetupJob.h"
 #include "core/games/SetupPlanner.h"
@@ -82,6 +83,9 @@ class GameService final : public IGameService {
     PlaySnapshot Playing() const override { return play_.Snapshot(); }
     void StopPlaying() override { play_.Stop(); }
 
+    // What runs right before each start (the mod's settings); none by default.
+    void SetPreparation(IPlayPreparation *preparation) { preparation_ = preparation; }
+
   private:
     // The runner for a game's package (null: natively), made once per runner id.
     const system::IRunner *RunnerFor(const LibraryEntry &entry, Platform package_platform);
@@ -94,6 +98,7 @@ class GameService final : public IGameService {
     std::filesystem::path data_dir_;
     SetupJob setup_;
     PlaySession play_;
+    IPlayPreparation *preparation_ = nullptr;
     std::string setup_game_;
     std::vector<std::unique_ptr<system::IRunner>> runners_;
 };

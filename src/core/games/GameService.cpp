@@ -206,6 +206,11 @@ bool GameService::Play(std::string_view game_id, const LaunchContext &context, s
         if (error) *error = "no-runner";
         return false;
     }
+    if (play_.Snapshot().phase == PlaySnapshot::Phase::Preparing || play_.Snapshot().phase == PlaySnapshot::Phase::Running) {
+        if (error) *error = "busy";
+        return false;
+    }
+    if (preparation_) preparation_->BeforePlay(g->facts, context);
     if (!play_.Play(g->facts, context, runner, PrefixDir(game_id))) {
         if (error) *error = "busy";
         return false;
