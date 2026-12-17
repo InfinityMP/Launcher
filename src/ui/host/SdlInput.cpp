@@ -1,0 +1,211 @@
+#include "ui/host/SdlInput.h"
+
+#include <algorithm>
+
+namespace infinity::ui {
+
+namespace {
+
+using kit::Bit;
+using kit::Pad;
+
+// A key as a button, 0 for none. The names the hint bar shows for them are kit::Strings.key_names.
+uint32_t KeyButton(SDL_Scancode sc, bool typing) {
+    switch (sc) {
+    case SDL_SCANCODE_UP: return Bit(Pad::Up);
+    case SDL_SCANCODE_DOWN: return Bit(Pad::Down);
+    case SDL_SCANCODE_LEFT: return Bit(Pad::Left);
+    case SDL_SCANCODE_RIGHT: return Bit(Pad::Right);
+    default: break;
+    }
+    if (typing) return 0;
+    switch (sc) {
+    case SDL_SCANCODE_RETURN:
+    case SDL_SCANCODE_KP_ENTER:
+    case SDL_SCANCODE_SPACE: return Bit(Pad::Accept);
+    case SDL_SCANCODE_ESCAPE:
+    case SDL_SCANCODE_BACKSPACE: return Bit(Pad::Back);
+    case SDL_SCANCODE_X: return Bit(Pad::X);
+    case SDL_SCANCODE_F: return Bit(Pad::Y);
+    case SDL_SCANCODE_Q: return Bit(Pad::LB);
+    case SDL_SCANCODE_E: return Bit(Pad::RB);
+    case SDL_SCANCODE_F1: return Bit(Pad::Start);
+    case SDL_SCANCODE_F2: return Bit(Pad::Select);
+    default: return 0;
+    }
+}
+
+float Axis(SDL_Gamepad *pad, SDL_GamepadAxis axis) {
+    return std::clamp(static_cast<float>(SDL_GetGamepadAxis(pad, axis)) / 32767.0f, -1.0f, 1.0f);
+}
+
+bool HidKeyForField(uint32_t hid) { return (hid >= 4 && hid <= 42) || hid == 44 || hid == 45 || (hid >= 88 && hid <= 98); }
+
+} // namespace
+
+SdlInput::SdlInput() {
+    // a finger is the pointer through its own events: SDL's mouse copies of them would press twice
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+    RefreshPads();
+}
+
+SdlInput::~SdlInput() {
+    for (SDL_Gamepad *&pad : pads_) {
+        if (pad) SDL_CloseGamepad(pad);
+        pad = nullptr;
+    }
+}
+
+void SdlInput::RefreshPads() {
+    for (SDL_Gamepad *&pad : pads_) {
+        if (pad) SDL_CloseGamepad(pad);
+        pad = nullptr;
+    }
+    int count = 0;
+    SDL_JoystickID *ids = SDL_GetGamepads(&count);
+    for (int i = 0; ids && i < count && i < kPads; ++i) {
+        const auto slot = static_cast<std::size_t>(i);
+        pads_[slot] = SDL_OpenGamepad(ids[i]);
+        east_accepts_[slot] = pads_[slot] && SDL_GetGamepadButtonLabel(pads_[slot], SDL_GAMEPAD_BUTTON_EAST) == SDL_GAMEPAD_BUTTON_LABEL_A;
+    }
+    SDL_free(ids);
+}
+
+void SdlInput::Event(const SDL_Event &e) {
+    switch (e.type) {
+    case SDL_EVENT_KEY_DOWN: {
+        const auto hid = static_cast<uint32_t>(e.key.scancode);
+        if (typing_ && !e.key.repeat && HidKeyForField(hid)) keys_.push_back({hid, (e.key.mod & SDL_KMOD_SHIFT) != 0});
+        else if (typing_ && e.key.scancode == SDL_SCANCODE_BACKSPACE) keys_.push_back({42, false}); // held: it repeats
+        const uint32_t button = KeyButton(e.key.scancode, typing_);
+        if (button && !e.key.repeat) key_pressed_ |= button; // the kit repeats a held direction itself
+        key_held_ |= button;
+        break;
+    }
+    case SDL_EVENT_KEY_UP: key_held_ &= ~KeyButton(e.key.scancode, false); break;
+    case SDL_EVENT_WINDOW_FOCUS_LOST: key_held_ = 0; break; // the key ups went to another window
+    case SDL_EVENT_MOUSE_MOTION:
+        if (finger_down_) break;
+        x_ = e.motion.x, y_ = e.motion.y;
+        pointer_valid_ = true, touch_ = false;
+        break;
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    case SDL_EVENT_MOUSE_BUTTON_UP: {
+        if (finger_down_) break;
+        const bool down = e.type == SDL_EVENT_MOUSE_BUTTON_DOWN;
+        x_ = e.button.x, y_ = e.button.y;
+        pointer_valid_ = true, touch_ = false;
+        if (e.button.button == SDL_BUTTON_LEFT) {
+            if (down && !pointer_down_) pressed_ = true;
+            if (!down && pointer_down_) released_ = true;
+            pointer_down_ = down;
+        } else if (e.button.button == SDL_BUTTON_X1 && down) {
+            back_ = true;
+        }
+        break;
+    }
+    case SDL_EVENT_MOUSE_WHEEL: wheel_ += e.wheel.y; break;
+    case SDL_EVENT_WINDOW_MOUSE_LEAVE:
+        if (!pointer_down_ && !touch_) pointer_valid_ = false;
+        break;
+    case SDL_EVENT_FINGER_DOWN:
+        if (finger_down_) break; // one finger is the pointer; the others are not
+        finger_ = e.tfinger.fingerID, finger_down_ = true;
+        x_ = e.tfinger.x, y_ = e.tfinger.y;
+        pointer_valid_ = true, touch_ = true, finger_gone_ = false;
+        if (!pointer_down_) pressed_ = true;
+        pointer_down_ = true;
+        break;
+    case SDL_EVENT_FINGER_MOTION:
+        if (finger_down_ && e.tfinger.fingerID == finger_) x_ = e.tfinger.x, y_ = e.tfinger.y;
+        break;
+    case SDL_EVENT_FINGER_UP:
+    case SDL_EVENT_FINGER_CANCELED:
+        if (!finger_down_ || e.tfinger.fingerID != finger_) break;
+        x_ = e.tfinger.x, y_ = e.tfinger.y;
+        finger_down_ = false;
+        if (pointer_down_) released_ = true;
+        pointer_down_ = false;
+        finger_gone_ = true;
+        break;
+    default: break;
+    }
+}
+
+kit::Input SdlInput::Take(bool typing) {
+    kit::Input in;
+    in.now_ms = SDL_GetTicks();
+    if (last_ms_ && in.now_ms > last_ms_) in.dt = std::min(0.1f, static_cast<float>(in.now_ms - last_ms_) / 1000.0f);
+    last_ms_ = in.now_ms;
+
+    uint32_t held = 0;
+    float stick_x = 0, stick_y = 0, scroll = 0;
+    for (int i = 0; i < kPads; ++i) {
+        SDL_Gamepad *pad = pads_[static_cast<std::size_t>(i)];
+        if (!pad) continue;
+        in.pad_present = true;
+        const bool east = east_accepts_[static_cast<std::size_t>(i)];
+        const uint32_t before = held;
+        const auto on = [pad](SDL_GamepadButton b) { return SDL_GetGamepadButton(pad, b); };
+        if (on(SDL_GAMEPAD_BUTTON_DPAD_UP)) held |= Bit(Pad::Up);
+        if (on(SDL_GAMEPAD_BUTTON_DPAD_DOWN)) held |= Bit(Pad::Down);
+        if (on(SDL_GAMEPAD_BUTTON_DPAD_LEFT)) held |= Bit(Pad::Left);
+        if (on(SDL_GAMEPAD_BUTTON_DPAD_RIGHT)) held |= Bit(Pad::Right);
+        if (on(east ? SDL_GAMEPAD_BUTTON_EAST : SDL_GAMEPAD_BUTTON_SOUTH)) held |= Bit(Pad::Accept);
+        if (on(east ? SDL_GAMEPAD_BUTTON_SOUTH : SDL_GAMEPAD_BUTTON_EAST)) held |= Bit(Pad::Back);
+        if (on(east ? SDL_GAMEPAD_BUTTON_NORTH : SDL_GAMEPAD_BUTTON_WEST)) held |= Bit(Pad::X);
+        if (on(east ? SDL_GAMEPAD_BUTTON_WEST : SDL_GAMEPAD_BUTTON_NORTH)) held |= Bit(Pad::Y);
+        if (on(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)) held |= Bit(Pad::LB);
+        if (on(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) held |= Bit(Pad::RB);
+        if (on(SDL_GAMEPAD_BUTTON_START)) held |= Bit(Pad::Start);
+        if (on(SDL_GAMEPAD_BUTTON_BACK)) held |= Bit(Pad::Select);
+        if ((held & ~before) & ~pad_held_) last_pad_ = i; // a new press on this pad: the glyphs follow it
+        const float lx = Axis(pad, SDL_GAMEPAD_AXIS_LEFTX), ly = -Axis(pad, SDL_GAMEPAD_AXIS_LEFTY), ry = -Axis(pad, SDL_GAMEPAD_AXIS_RIGHTY);
+        if (lx * lx + ly * ly > stick_x * stick_x + stick_y * stick_y) stick_x = lx, stick_y = ly;
+        if (ry * ry > scroll * scroll) scroll = ry;
+    }
+    const uint32_t pad_pressed = held & ~pad_held_;
+    pad_held_ = held;
+    in.pressed = pad_pressed | key_pressed_;
+    in.held = held | key_held_;
+    in.from_keyboard = key_pressed_ != 0 && pad_pressed == 0;
+    in.stick_x = stick_x, in.stick_y = stick_y;
+    in.scroll_y = scroll * scroll > 0.04f ? scroll : 0; // a stick at rest is not exactly 0
+    in.keys.swap(keys_);
+
+    in.pointer_valid = pointer_valid_;
+    in.pointer_x = x_, in.pointer_y = y_;
+    in.pointer_down = pointer_down_;
+    in.pointer_pressed = pressed_, in.pointer_released = released_;
+    in.pointer_touch = touch_;
+    in.pointer_back = back_;
+    in.wheel = wheel_;
+
+    key_pressed_ = 0;
+    keys_.clear();
+    pressed_ = released_ = back_ = false;
+    wheel_ = 0;
+    if (finger_gone_) pointer_valid_ = false, finger_gone_ = false; // this frame had its release; the finger is gone
+    if (typing != typing_) key_held_ = 0;                            // a key held across the change is not a button
+    typing_ = typing;
+    return in;
+}
+
+int SdlInput::PadInUse() const {
+    if (last_pad_ >= 0 && last_pad_ < kPads && pads_[static_cast<std::size_t>(last_pad_)]) return last_pad_;
+    for (int i = 0; i < kPads; ++i)
+        if (pads_[static_cast<std::size_t>(i)]) return i;
+    return -1;
+}
+
+kit::PadFamily SdlInput::Family() const {
+    const int i = PadInUse();
+    return i < 0 ? kit::PadFamily::Generic : kit::PadFamilyFromSdlType(static_cast<int>(SDL_GetGamepadType(pads_[static_cast<std::size_t>(i)])));
+}
+
+kit::FaceLayout SdlInput::Layout() const {
+    const int i = PadInUse();
+    return i >= 0 && east_accepts_[static_cast<std::size_t>(i)] ? kit::FaceLayout::EastAccepts : kit::FaceLayout::SouthAccepts;
+}
+
+} // namespace infinity::ui

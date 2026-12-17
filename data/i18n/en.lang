@@ -1,0 +1,19 @@
+# English: the launcher's own words, and the fallback for every other language.
+# key = value; "\n" is a line break.
+language.name = English
+
+app.name = Infinity
+
+common.coming_soon = Coming soon.
+
+hint.select = Select
+hint.back = Back
+
+home.your_games = Your games
+home.add_game = Add a game
+home.add_game.subtitle = Install one, or use one you already have
+home.friends = Friends
+home.settings = Settings
+home.fullscreen = Full Screen
+home.window = Window
+home.quit = Quit

@@ -1,0 +1,79 @@
+#include "app/CommandLine.h"
+
+#include <charconv>
+
+namespace infinity::app {
+
+namespace {
+
+bool ParseInt(const std::string &text, int *out) {
+    const char *end = text.data() + text.size();
+    const auto [ptr, ec] = std::from_chars(text.data(), end, *out);
+    return ec == std::errc() && ptr == end;
+}
+
+bool ParseSize(const std::string &text, int *w, int *h) {
+    const auto x = text.find('x');
+    if (x == std::string::npos) return false;
+    return ParseInt(text.substr(0, x), w) && ParseInt(text.substr(x + 1), h) && *w > 0 && *h > 0;
+}
+
+} // namespace
+
+ParseResult ParseCommandLine(const std::vector<std::string> &args) {
+    ParseResult result;
+    Options &o = result.options;
+    for (std::size_t i = 0; i < args.size(); ++i) {
+        const std::string &arg = args[i];
+        const auto value = [&](std::string *out) {
+            if (i + 1 >= args.size()) {
+                result.error = arg + " needs a value";
+                return false;
+            }
+            *out = args[++i];
+            return true;
+        };
+        std::string v;
+        if (arg == "--help" || arg == "-h") {
+            o.show_help = true;
+        } else if (arg == "--version") {
+            o.show_version = true;
+        } else if (arg == "--fullscreen") {
+            o.fullscreen = true;
+        } else if (arg == "--page") {
+            if (!value(&o.page)) return result;
+        } else if (arg == "--shot") {
+            if (!value(&v)) return result;
+            o.screenshot = v;
+        } else if (arg == "--shot-frame") {
+            if (!value(&v)) return result;
+            if (!ParseInt(v, &o.screenshot_frame) || o.screenshot_frame < 1) {
+                result.error = "--shot-frame needs a frame number from 1";
+                return result;
+            }
+        } else if (arg == "--size") {
+            if (!value(&v)) return result;
+            if (!ParseSize(v, &o.width, &o.height)) {
+                result.error = "--size needs <width>x<height>, as 1920x1080";
+                return result;
+            }
+        } else {
+            result.error = "unknown option " + arg;
+            return result;
+        }
+    }
+    return result;
+}
+
+std::string Usage() {
+    return "Usage: infinity-launcher [options]\n"
+           "  --fullscreen          start full screen\n"
+           "  --page <id>           open this page first\n"
+           "  --shot <file.png>     save a frame as a picture and quit\n"
+           "  --shot-frame <n>      the frame to save (default 30)\n"
+           "  --size <w>x<h>        the window's size in pixels\n"
+           "  --version             print the version\n"
+           "  --help                print this\n";
+}
+
+} // namespace infinity::app

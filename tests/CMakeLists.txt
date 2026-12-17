@@ -1,0 +1,9 @@
+add_executable(infinity_tests
+    main.cpp
+    core/TextCatalogTest.cpp
+    app/CommandLineTest.cpp
+    ui/PageStackTest.cpp)
+target_link_libraries(infinity_tests PRIVATE infinity_core infinity_ui infinity_app_logic doctest::doctest)
+infinity_warnings(infinity_tests)
+infinity_static_runtime(infinity_tests)
+add_test(NAME infinity_tests COMMAND infinity_tests)

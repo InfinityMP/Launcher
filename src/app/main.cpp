@@ -1,0 +1,50 @@
+#include <SDL3/SDL_main.h>
+
+#include <cstdio>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "app/Application.h"
+#include "app/CommandLine.h"
+#include "core/log/Log.h"
+#include "core/platform/Paths.h"
+
+namespace {
+
+namespace log = infinity::core::log;
+
+void SetUpLogging() {
+    auto sinks = std::make_shared<log::FanOutSink>();
+    sinks->Add(std::make_shared<log::ConsoleSink>());
+    if (const auto data = infinity::core::platform::LauncherDataDir(); !data.empty()) {
+        auto file = std::make_shared<log::FileSink>(data / "logs" / "launcher.log");
+        if (file->IsOpen()) sinks->Add(std::move(file));
+    }
+    log::SetSink(std::move(sinks));
+}
+
+} // namespace
+
+int main(int argc, char *argv[]) {
+    std::vector<std::string> args(argv + 1, argv + argc);
+    const auto parsed = infinity::app::ParseCommandLine(args);
+    if (!parsed.Ok()) {
+        std::fprintf(stderr, "infinity-launcher: %s\n\n%s", parsed.error.c_str(), infinity::app::Usage().c_str());
+        return 2;
+    }
+    if (parsed.options.show_help) {
+        std::fputs(infinity::app::Usage().c_str(), stdout);
+        return 0;
+    }
+    if (parsed.options.show_version) {
+        std::printf("Infinity Launcher %s\n", INFINITY_VERSION);
+        return 0;
+    }
+    SetUpLogging();
+    log::Info("Infinity Launcher {} starting", INFINITY_VERSION);
+    infinity::app::Application app(parsed.options);
+    const int code = app.Run();
+    log::Info("Infinity Launcher ends ({})", code);
+    return code;
+}

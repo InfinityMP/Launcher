@@ -1,0 +1,62 @@
+#pragma once
+
+#include <SDL3/SDL.h>
+
+#include <filesystem>
+#include <string>
+
+#include "ui/kit/widgets/kit.h"
+
+namespace infinity::ui {
+
+struct HostOptions {
+    std::string title = "Infinity Launcher";
+    int width = 0, height = 0; // 0: 1280 x 720 at the display's scale, at most 90 % of its usable area
+    bool fullscreen = false;   // also the default under Steam's Game Mode / Big Picture
+    bool hidden = false;       // never shown (screenshots on a desktop session)
+};
+
+// The window: SDL3 with SDL's renderer, Dear ImGui as the drawing layer only (no ImGui windows, widgets or input),
+// and the kit's fonts baked for the window's size. A frame is BeginFrame, the kit's drawing, EndFrame.
+class SdlHost {
+  public:
+    SdlHost() = default;
+    ~SdlHost();
+    SdlHost(const SdlHost &) = delete;
+    SdlHost &operator=(const SdlHost &) = delete;
+
+    // Opens the window. false with Error() saying why.
+    bool Open(const HostOptions &options);
+    const std::string &Error() const { return error_; }
+
+    // Starts a frame: the fonts follow the window's size, ImGui gets a new frame. The draw list to give the kit, and
+    // the target's size in pixels.
+    ImDrawList *BeginFrame(kit::Ui &ui, uint64_t now_ms, float *pixel_w, float *pixel_h);
+    // Renders what the kit drew over the theme's background (not shown yet: Present).
+    void EndFrame(const kit::Ui &ui);
+    // What the last EndFrame rendered, as a PNG. Before Present.
+    bool SaveScreenshot(const std::filesystem::path &file);
+    void Present();
+
+    // Pointer events from window units to the renderer's pixels (on a scaled display they differ).
+    void ToRenderCoordinates(SDL_Event *event) const;
+
+    bool IsFullscreen() const;
+    void SetFullscreen(bool on);
+    SDL_Window *Window() const { return window_; }
+
+  private:
+    void SteamKeyboardHint();
+    bool BuildFonts(kit::Ui &ui, float scale);
+    void FollowScale(kit::Ui &ui, float scale, uint64_t now_ms);
+
+    SDL_Window *window_ = nullptr;
+    SDL_Renderer *renderer_ = nullptr;
+    bool imgui_ = false, shown_ = false, never_show_ = false;
+    kit::FontSet *fonts_ = nullptr;
+    float font_scale_ = 0, want_scale_ = 0;
+    uint64_t want_since_ = 0;
+    std::string error_;
+};
+
+} // namespace infinity::ui

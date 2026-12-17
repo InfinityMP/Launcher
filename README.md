@@ -41,7 +41,30 @@ Early development. Nothing to download yet.
 
 ## Building
 
-C++17, CMake and Ninja; SDL3 and Dear ImGui. Build instructions will come with the first code.
+C++20 with Clang, CMake 3.25+ and Ninja. SDL3 is fetched and checked against its pinned SHA-256 when you configure.
+
+**Windows:** [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) (20261020, UCRT). Set `LLVM_MINGW` to its folder.
+
+```powershell
+$env:LLVM_MINGW = "C:/llvm-mingw-20261020-ucrt-x86_64"
+cmake --preset windows
+cmake --build --preset windows
+ctest --preset windows
+```
+
+**Linux:** clang 19 or newer, plus SDL's build dependencies (X11, Wayland, libdecor, udev, PulseAudio/ALSA headers;
+`.github/workflows/ci.yml` lists them for Ubuntu).
+
+```sh
+cmake --preset linux
+cmake --build --preset linux
+ctest --preset linux
+```
+
+The launcher is `build/<preset>/bin/infinity-launcher`. `--help` lists its options; `--page <id> --shot out.png`
+saves a picture of a page, which is how CI checks the UI.
+
+Third-party code and its licenses: [third_party/README.md](third_party/README.md).
 
 ## License
 

@@ -1,0 +1,28 @@
+#pragma once
+
+#include <string_view>
+
+namespace infinity::ui {
+
+// What a page may ask of navigation. Requests take effect at the end of the frame, never while a page draws.
+class INavigator {
+  public:
+    virtual ~INavigator() = default;
+    // Opens the page registered under this id on top of the current one.
+    virtual void Push(std::string_view page_id) = 0;
+    // Goes back to the page under the current one (nothing when it is the only one).
+    virtual void Pop() = 0;
+    // Replaces the whole stack with this page (after sign-in: Home, with nothing to go back to).
+    virtual void Reset(std::string_view page_id) = 0;
+};
+
+// What a page may ask of the application itself.
+class IAppControl {
+  public:
+    virtual ~IAppControl() = default;
+    virtual void RequestQuit() = 0;
+    virtual void ToggleFullscreen() = 0;
+    virtual bool IsFullscreen() const = 0;
+};
+
+} // namespace infinity::ui
