@@ -28,6 +28,7 @@ add_library(infinity_core STATIC
     core/games/GameCommands.cpp
     core/games/GameDescriptor.cpp
     core/games/GameLibrary.cpp
+    core/games/GameSettings.cpp
     core/games/InstallInspector.cpp
     core/games/Library.cpp
     core/games/Placeholders.cpp

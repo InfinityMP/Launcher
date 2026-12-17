@@ -1,0 +1,242 @@
+#include "core/games/GameSettings.h"
+
+#include <algorithm>
+#include <cctype>
+#include <charconv>
+#include <cstdio>
+#include <system_error>
+
+#include "core/games/Placeholders.h"
+#include "core/platform/Paths.h"
+
+namespace infinity::core::games {
+
+namespace fs = std::filesystem;
+using config::IniFile;
+
+namespace {
+
+bool SameValue(std::string_view a, std::string_view b) {
+    return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](char x, char y) {
+               return std::tolower(static_cast<unsigned char>(x)) == std::tolower(static_cast<unsigned char>(y));
+           });
+}
+
+std::optional<double> Number(const std::string &text) {
+    double v = 0;
+    const char *b = text.data(), *e = b + text.size();
+    while (b < e && *b == ' ') ++b;
+    const auto r = std::from_chars(b, e, v);
+    if (r.ec != std::errc()) return std::nullopt;
+    return v;
+}
+
+// printf style, as the manifest says ("%g", "%.2f", "%d")
+std::string FormatNumber(const std::string &format, double v) {
+    char out[64];
+    const bool integer = format.find('d') != std::string::npos || format.find('i') != std::string::npos;
+    if (integer) std::snprintf(out, sizeof out, format.c_str(), static_cast<int>(v < 0 ? v - 0.5 : v + 0.5));
+    else std::snprintf(out, sizeof out, format.c_str(), v);
+    return out;
+}
+
+// The config's file: the first candidate that exists, else the first.
+fs::path ConfigFile(const ManifestConfig &c, const Placeholders &places) {
+    std::error_code ec;
+    for (const std::string &f : c.files)
+        if (fs::exists(places.Path(f), ec)) return places.Path(f);
+    return c.files.empty() ? fs::path() : places.Path(c.files.front());
+}
+
+std::string IniKey(const std::string &key) { return SplitKey(key).second; }
+
+} // namespace
+
+std::pair<std::string, std::string> SplitKey(const std::string &key) {
+    const auto slash = key.rfind('/');
+    if (slash == std::string::npos) return {{}, key};
+    return {key.substr(0, slash), key.substr(slash + 1)};
+}
+
+std::optional<GameSettings> GameSettings::Load(const InstallFacts &facts, std::string *error) {
+    GameSettings s;
+    s.manifest_ = &facts.Manifest();
+    const Placeholders places(facts.install);
+    for (const ManifestConfig &c : s.manifest_->config) {
+        if (c.format != "ini") continue; // toml and json: not used by Infinity's games yet
+        Config cfg;
+        cfg.spec = &c;
+        cfg.file = ConfigFile(c, places);
+        std::error_code ec;
+        cfg.existed = fs::exists(cfg.file, ec);
+        auto ini = IniFile::Load(cfg.file);
+        if (!ini) {
+            if (error) *error = "cannot read " + platform::ToUtf8(cfg.file);
+            return std::nullopt;
+        }
+        cfg.ini = std::move(*ini);
+        if (!cfg.existed)
+            for (const auto &[k, v] : c.created) cfg.ini.Set(IniKey(k), v, SplitKey(k).first);
+        s.configs_.push_back(std::move(cfg));
+    }
+    if (!s.configs_.empty()) s.file_ = s.configs_.front().file;
+    return s;
+}
+
+const GameSettings::Config *GameSettings::ConfigFor(const ManifestSetting &s) const {
+    for (const Config &c : configs_)
+        if (c.spec->id == s.in) return &c;
+    return nullptr;
+}
+
+GameSettings::Config *GameSettings::ConfigFor(const ManifestSetting &s) {
+    return const_cast<Config *>(static_cast<const GameSettings *>(this)->ConfigFor(s));
+}
+
+const ManifestSetting *GameSettings::Find(const std::string &id) const {
+    for (const ManifestSetting &s : manifest_->settings)
+        if (s.id == id) return &s;
+    return nullptr;
+}
+
+std::optional<std::string> GameSettings::Value(const ManifestSetting &s, const std::string &key) const {
+    if (const Config *c = ConfigFor(s))
+        if (auto v = c->ini.Get(IniKey(key))) return v;
+    if (const auto it = s.defaults.find(key); it != s.defaults.end()) return it->second;
+    return std::nullopt;
+}
+
+std::optional<std::string> GameSettings::Value(const std::string &key) const {
+    for (const ManifestSetting &s : manifest_->settings) {
+        const bool names = s.defaults.contains(key) || std::any_of(s.choices.begin(), s.choices.end(), [&](const ManifestChoice &c) {
+                               return c.set.contains(key);
+                           }) || (s.slider && s.slider->key == key);
+        if (names) return Value(s, key);
+    }
+    for (const Config &c : configs_)
+        if (auto v = c.ini.Get(IniKey(key))) return v;
+    return std::nullopt;
+}
+
+std::vector<SettingView> GameSettings::Views() const {
+    std::vector<SettingView> out;
+    for (const ManifestSetting &s : manifest_->settings) {
+        if (s.in == "args" || !ConfigFor(s)) continue; // arguments: not used by Infinity's games yet
+        SettingView v;
+        v.setting = &s;
+        for (const auto &[key, want] : s.when) {
+            const auto have = Value(key);
+            if (!have || !SameValue(*have, want)) v.enabled = false;
+        }
+        if (s.slider) {
+            const auto raw = Value(s, s.slider->key);
+            v.raw = raw.value_or("");
+            v.number = raw ? Number(*raw) : std::nullopt;
+            const auto def = s.defaults.find(s.slider->key);
+            v.changed = raw && def != s.defaults.end() && !SameValue(*raw, def->second);
+        } else {
+            for (size_t i = 0; i < s.choices.size(); ++i) {
+                const Values &set = s.choices[i].set;
+                const bool match = !set.empty() && std::all_of(set.begin(), set.end(), [&](const auto &kv) {
+                    const auto have = Value(s, kv.first);
+                    return have && SameValue(*have, kv.second);
+                });
+                if (match) {
+                    v.choice = static_cast<int>(i);
+                    break;
+                }
+            }
+            if (v.choice >= 0)
+                for (const auto &[k, val] : s.choices[static_cast<size_t>(v.choice)].set)
+                    if (const auto d = s.defaults.find(k); d != s.defaults.end() && !SameValue(d->second, val)) v.changed = true;
+        }
+        out.push_back(std::move(v));
+    }
+    return out;
+}
+
+void GameSettings::Write(const ManifestSetting &s, const std::string &key, const std::string &value) {
+    Config *c = ConfigFor(s);
+    if (!c) return;
+    const auto [section, name] = SplitKey(key);
+    if (const auto have = c->ini.Get(name); have && *have == value) return;
+    c->ini.Set(name, value, section);
+    c->dirty = dirty_ = true;
+}
+
+void GameSettings::Choose(const std::string &setting_id, int choice) {
+    const ManifestSetting *s = Find(setting_id);
+    if (!s || choice < 0 || static_cast<size_t>(choice) >= s->choices.size()) return;
+    for (const auto &[k, v] : s->choices[static_cast<size_t>(choice)].set) Write(*s, k, v);
+}
+
+void GameSettings::Slide(const std::string &setting_id, double value) {
+    const ManifestSetting *s = Find(setting_id);
+    if (!s || !s->slider) return;
+    value = std::clamp(value, s->slider->min, s->slider->max);
+    Write(*s, s->slider->key, FormatNumber(s->slider->format, value));
+}
+
+void GameSettings::Reset(const std::string &setting_id) {
+    const ManifestSetting *s = Find(setting_id);
+    Config *c = s ? ConfigFor(*s) : nullptr;
+    if (!c) return;
+    std::vector<std::string> keys;
+    if (s->slider) keys.push_back(s->slider->key);
+    for (const ManifestChoice &ch : s->choices)
+        for (const auto &kv : ch.set) keys.push_back(kv.first);
+    for (const std::string &k : keys) {
+        if (const auto d = s->defaults.find(k); d != s->defaults.end()) Write(*s, k, d->second);
+        else if (c->ini.Get(IniKey(k))) {
+            c->ini.Remove(IniKey(k));
+            c->dirty = dirty_ = true;
+        }
+    }
+}
+
+bool GameSettings::Save(std::string *error) {
+    for (Config &c : configs_) {
+        if (!c.dirty) continue;
+        std::error_code ec;
+        fs::create_directories(c.file.parent_path(), ec);
+        if (!c.ini.Save(c.file)) {
+            if (error) *error = "cannot write " + platform::ToUtf8(c.file);
+            return false;
+        }
+        c.dirty = false;
+        c.existed = true;
+    }
+    dirty_ = false;
+    return true;
+}
+
+bool ApplyConfigRules(const InstallFacts &facts, std::string *error) {
+    const Placeholders places(facts.install);
+    for (const ManifestConfig &c : facts.Manifest().config) {
+        if (c.format != "ini") continue;
+        const fs::path file = ConfigFile(c, places);
+        std::error_code ec;
+        const bool existed = fs::exists(file, ec);
+        auto ini = IniFile::Load(file);
+        if (!ini) {
+            if (error) *error = "cannot read " + platform::ToUtf8(file);
+            return false;
+        }
+        const std::string before = ini->Text();
+        if (!existed)
+            for (const auto &[k, v] : c.created) ini->Set(IniKey(k), v, SplitKey(k).first);
+        for (const auto &[k, v] : c.ensure)
+            if (!ini->Get(IniKey(k))) ini->Set(IniKey(k), v, SplitKey(k).first);
+        for (const auto &[k, v] : c.always) ini->Set(IniKey(k), v, SplitKey(k).first);
+        if (existed && ini->Text() == before) continue;
+        if (!existed && c.created.empty() && c.ensure.empty() && c.always.empty()) continue; // nothing to write: the recomp makes it
+        fs::create_directories(file.parent_path(), ec);
+        if (!ini->Save(file)) {
+            if (error) *error = "cannot write " + platform::ToUtf8(file);
+            return false;
+        }
+    }
+    return true;
+}
+
+} // namespace infinity::core::games

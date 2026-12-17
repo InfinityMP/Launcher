@@ -1,0 +1,72 @@
+#pragma once
+
+#include <filesystem>
+#include <map>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "core/config/IniFile.h"
+#include "core/games/InstallInspector.h"
+
+namespace infinity::core::games {
+
+// A recomp's options as its manifest lists them, read from and written to its own settings file: the standard
+// settings page of every game. Only the keys the player changes are written; the rest of the file is kept.
+//
+// A key is "Key", or "Section/Key" for an ini section. A setting's value is the choice whose "set" values the file
+// has (with the setting's "defaults" for keys the file does not have yet); none matching: a value set elsewhere
+// (in the game's own menu), shown as it is.
+struct SettingView {
+    const ManifestSetting *setting = nullptr;
+    int choice = -1;              // choices: the one in the file; -1 none matches
+    std::optional<double> number; // slider: the value in the file (or its default)
+    std::string raw;              // slider: the text in the file
+    bool enabled = true;          // its "when" holds
+    bool changed = false;         // differs from what the recomp would use on its own (its defaults)
+};
+
+class GameSettings {
+  public:
+    // nullopt with error set when the settings file cannot be read.
+    static std::optional<GameSettings> Load(const InstallFacts &facts, std::string *error);
+
+    std::vector<SettingView> Views() const;
+    void Choose(const std::string &setting_id, int choice);
+    void Slide(const std::string &setting_id, double value);
+    // Back to the recomp's own values (the setting's defaults; keys without one are removed from the file).
+    void Reset(const std::string &setting_id);
+    bool Dirty() const { return dirty_; }
+    bool Save(std::string *error);
+
+    const std::filesystem::path &File() const { return file_; }
+
+  private:
+    struct Config {
+        const ManifestConfig *spec = nullptr;
+        std::filesystem::path file;
+        config::IniFile ini;
+        bool existed = false;
+        bool dirty = false;
+    };
+    Config *ConfigFor(const ManifestSetting &s);
+    const Config *ConfigFor(const ManifestSetting &s) const;
+    std::optional<std::string> Value(const ManifestSetting &s, const std::string &key) const;
+    std::optional<std::string> Value(const std::string &key) const; // in any setting's config (for "when")
+    void Write(const ManifestSetting &s, const std::string &key, const std::string &value);
+    const ManifestSetting *Find(const std::string &id) const;
+
+    const RecompManifest *manifest_ = nullptr;
+    std::vector<Config> configs_;
+    std::filesystem::path file_;
+    bool dirty_ = false;
+};
+
+// What Recomp Launcher writes before each start: a missing file gets the manifest's "new" values, "ensure" values the
+// file lacks are added, and "always" values are written. false with error set on a disk error.
+bool ApplyConfigRules(const InstallFacts &facts, std::string *error);
+
+// "Section/Key" -> {"Section", "Key"}; "Key" -> {"", "Key"}.
+std::pair<std::string, std::string> SplitKey(const std::string &key);
+
+} // namespace infinity::core::games

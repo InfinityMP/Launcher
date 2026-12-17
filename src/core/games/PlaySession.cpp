@@ -4,6 +4,7 @@
 #include <functional>
 #include <system_error>
 
+#include "core/games/GameSettings.h"
 #include "core/games/Placeholders.h"
 #include "core/log/Log.h"
 #include "core/platform/Paths.h"
@@ -85,6 +86,8 @@ void PlaySession::Stop() {
 void PlaySession::Run(InstallFacts facts, LaunchContext context, const system::IRunner *runner, std::string prefix) {
     auto wrap = [&](system::ProcessSpec spec) { return runner ? runner->Wrap(spec, prefix) : spec; };
     std::string error;
+    if (!ApplyConfigRules(facts, &error)) log::Warning("play: {}", error); // as Recomp Launcher does; the game still starts
+    error.clear();
     if (auto before = BuildBeforeStartCommand(facts, context)) {
         log::Info("play: before {}: {}", facts.game->Id(), before->program);
         auto p = processes_.Start(wrap(*before), [](const std::string &line) { log::Debug("before: {}", line); }, &error);
