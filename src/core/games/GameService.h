@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -47,6 +48,10 @@ class IGameService {
     // game can). false when a setup runs already, or
     // the plan is blocked.
     virtual bool StartSetup(std::string_view game_id, const std::filesystem::path &copy, bool in_place, std::string *error) = 0;
+    // A release of the recomp to install over the game's (its update, or any other the player picked): Plan has it as
+    // its package until a setup starts with it. Forget drops it.
+    virtual void ChooseRelease(std::string_view game_id, const ReleaseAsset &asset) = 0;
+    virtual void ForgetRelease(std::string_view game_id) = 0;
     virtual SetupSnapshot Setup() const = 0;
     virtual std::string SetupGame() const = 0; // the game the setup is (or was last) for
     virtual void CancelSetup() = 0;
@@ -79,6 +84,8 @@ class GameService final : public IGameService {
     bool SetPaths(std::string_view game_id, const RecompPaths &paths, std::string *error) override;
 
     bool StartSetup(std::string_view game_id, const std::filesystem::path &copy, bool in_place, std::string *error) override;
+    void ChooseRelease(std::string_view game_id, const ReleaseAsset &asset) override;
+    void ForgetRelease(std::string_view game_id) override;
     SetupSnapshot Setup() const override { return setup_.Snapshot(); }
     std::string SetupGame() const override { return setup_game_; }
     void CancelSetup() override { setup_.Cancel(); }
@@ -104,6 +111,8 @@ class GameService final : public IGameService {
     PlaySession play_;
     IPlayPreparation *preparation_ = nullptr;
     std::string setup_game_;
+    std::map<std::string, ReleaseAsset, std::less<>> chosen_; // ChooseRelease's, until a setup starts with it
+    std::optional<ReleaseAsset> installing_;                   // the chosen release the setup runs with (it points here)
     std::vector<std::unique_ptr<system::IRunner>> runners_;
 };
 

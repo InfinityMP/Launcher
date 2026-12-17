@@ -27,7 +27,7 @@ const ReleaseAsset *ChoosePackage(const InfinityProfile &profile, const HostFact
     return nullptr;
 }
 
-SetupPlan PlanSetup(const InstallFacts &facts, const HostFacts &host, bool fresh) {
+SetupPlan PlanSetup(const InstallFacts &facts, const HostFacts &host, bool fresh, const ReleaseAsset *chosen) {
     SetupPlan plan;
     if (!facts.game) return plan;
     const InfinityProfile &profile = facts.game->infinity;
@@ -37,18 +37,19 @@ SetupPlan PlanSetup(const InstallFacts &facts, const HostFacts &host, bool fresh
 
     plan.swap = facts.needs_swap;
     if (fresh || facts.needs_swap) {
-        if (!package) {
+        if (!package && !chosen) {
             plan.blocker = "no-package";
             return plan;
         }
         plan.package = package;
     }
+    if (chosen) plan.package = chosen, plan.update = true;
     if (plan.needs_compat_runner && !host.has_compat_runner) plan.blocker = "no-runner";
 
     plan.install_mod = fresh || ModNeedsInstall(facts);
     const bool mod_changes_code = plan.install_mod && profile.mod && profile.mod->needs_rebuild;
     // a swapped recomp builds again: the game it built belongs to the other recomp
-    plan.build = fresh || facts.needs_swap || !facts.set_up || mod_changes_code;
+    plan.build = fresh || facts.needs_swap || !facts.set_up || mod_changes_code || (chosen && profile.update_rebuilds);
     const bool keeps_copy = facts.Manifest().prepare && facts.Manifest().prepare->keeps_copy;
     plan.needs_copy = plan.build && (fresh || !facts.set_up || !keeps_copy);
     return plan;

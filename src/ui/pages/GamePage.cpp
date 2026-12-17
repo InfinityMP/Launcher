@@ -1,5 +1,7 @@
 #include "ui/pages/GamePage.h"
 
+#include "core/games/RecompSupport.h"
+
 #include <algorithm>
 #include <format>
 #include <system_error>
@@ -60,8 +62,8 @@ constexpr TabDef kTabs[] = {
 
 GamePage::GamePage(INavigator &navigator, IAppControl &app, core::games::IGameService &games, IGameArt &art, GameSelection &selection,
                    core::online::IServerDirectory &servers, core::online::IServerChoice &server_choice, core::online::IGameCommunity &community,
-                   IRemotePictures &pictures, const core::i18n::ITextCatalog &text)
-    : navigator_(navigator), app_(app), games_(games), art_(art), selection_(selection), community_(community), text_(text),
+                   core::update::ILatestReleases &releases, IRemotePictures &pictures, const core::i18n::ITextCatalog &text)
+    : navigator_(navigator), app_(app), games_(games), art_(art), selection_(selection), community_(community), releases_(releases), text_(text),
       view_(pictures, servers, server_choice, text) {}
 
 void GamePage::OnEnter() {
@@ -70,6 +72,10 @@ void GamePage::OnEnter() {
     for (const TabDef &t : kTabs)
         if (!selection_.tab.empty() && selection_.tab == t.key) tab_ = t.tab, pick_tab_ = false;
     selection_.tab.clear();
+    // a release chosen and left (the copy's picker closed): forgotten; the recomp's latest, once per launch
+    if (games_.Setup().phase != SetupSnapshot::Phase::Running) games_.ForgetRelease(selection_.game_id);
+    if (const core::games::GameDescriptor *game = games_.Catalog().Find(selection_.game_id))
+        releases_.Ask(core::games::RecompRepo(game->infinity));
 }
 
 void GamePage::Frame(kit::Ui &ui) {
@@ -310,10 +316,22 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         std::string label, value;
         uint32_t dot;
         bool busy;
+        cards::Chip chip = {}; // beside the value (text "": none)
     };
     std::vector<Stat> stats;
     if (playing) stats.push_back({Fill(text_, "game.stat.state"), Fill(text_, "game.playing"), 0, true});
-    if (facts.installed && !facts.version.empty()) stats.push_back({Fill(text_, "game.stat.version"), facts.version, 0, false});
+    if (facts.installed && !facts.version.empty()) {
+        Stat version{Fill(text_, "game.stat.version"), facts.version, 0, false};
+        if (core::games::SupportOf(facts, g.entry) == core::games::RecompSupport::Unknown) {
+            version.chip.text = Fill(text_, "game.support.unknown");
+            version.chip.fill = WithAlpha(pal.warn, 0.18f), version.chip.fg = pal.warn;
+        } else if (const auto latest = releases_.Snapshot(core::games::RecompRepo(facts.game->infinity)).release; latest && core::games::IsNewer(*latest, facts)) {
+            version.chip.text = Fill(text_, "game.update.chip", {{"version", latest->version}});
+            version.chip.fill = WithAlpha(accent, 0.2f), version.chip.fg = Mix(accent, pal.text, 0.3f);
+        }
+        version.chip.height = 34, version.chip.em = 17, version.chip.weight = kit::Weight::Bold;
+        stats.push_back(std::move(version));
+    }
     if (const auto &mod = facts.game->infinity.mod)
         stats.push_back({Fill(text_, "game.stat.mod"), mod->name + (facts.mod_version.empty() ? "" : " " + facts.mod_version), 0, false});
     if (const std::string server = view_.ServerInUse(facts.game->infinity); !server.empty())
@@ -321,7 +339,8 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
     if (c.lobbies) stats.push_back({Fill(text_, "game.stat.online"), std::to_string(c.lobbies->online), pal.good, false});
     float sx = sx0;
     for (const Stat &s : stats) {
-        const float lw = ui.TextWidth(kit::Weight::Bold, 19, s.label), vw = ui.TextWidth(kit::Weight::Bold, 28, s.value) + (s.dot || s.busy ? 24 : 0);
+        const float cw = s.chip.text.empty() ? 0 : cards::ChipWidth(ui, s.chip) + 14;
+        const float lw = ui.TextWidth(kit::Weight::Bold, 19, s.label), vw = ui.TextWidth(kit::Weight::Bold, 28, s.value) + (s.dot || s.busy ? 24 : 0) + cw;
         const float w = std::max(lw, vw);
         if (sx + std::min(w, 160.0f) > sx1) break;
         ui.Text(kit::Weight::Bold, 19, sx, cy - 38, pal.text_faint, s.label);
@@ -329,6 +348,7 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         if (s.busy) ui.Spinner(vx + 9, cy + 20, 18), vx += 26;
         else if (s.dot) ui.Disc(vx + 6, cy + 20, 6, s.dot), vx += 22;
         ui.TextFit(kit::Weight::Bold, 28, vx, cy - 2, pal.text, s.value, sx1 - vx);
+        if (cw > 0) cards::DrawChip(ui, s.chip, vx + ui.TextWidth(kit::Weight::Bold, 28, s.value) + 14, cy + 3);
         sx += w + 64;
     }
     return h;
@@ -415,6 +435,11 @@ float GamePage::Install(kit::Ui &ui, const core::games::LibraryGame &g, const co
     float left = y;
     left += ui.Section(Fill(text_, "game.overview.ready"), x0, left, mid - 30, 0);
     left += Checklist(ui, g, plan, x0, left, mid - 30);
+    if (g.facts.installed) {
+        left += 30;
+        left += ui.Section(Fill(text_, "game.recomp"), x0, left, mid - 30, 0);
+        left += Recomp(ui, g, x0, left, mid - 30);
+    }
 
     const float rx0 = mid + 30, rx1 = x1, h = 190;
     float right = y;
@@ -428,6 +453,98 @@ float GamePage::Install(kit::Ui &ui, const core::games::LibraryGame &g, const co
     ui.Icon("chevronRight", rx1 - 30 - 32, right + (h - 32) / 2, 32, pal.text_faint, 2.4f);
     right += h + 20;
     return std::max(left, right) - top;
+}
+// Which build of the recomp the folder holds, whether Infinity vouches for it with its online mod, and its updates: the
+// latest release of its repository, installed (checked against GitHub's SHA-256) when the player says so. Any build
+// plays; one Infinity has not pinned is marked, not refused.
+float GamePage::Recomp(kit::Ui &ui, const core::games::LibraryGame &g, float x0, float y, float x1) {
+    using core::games::RecompSupport;
+    using Phase = core::update::LatestSnapshot::Phase;
+    const auto &pal = ui.theme.pal;
+    const float top = y;
+    const auto &facts = g.facts;
+    const auto &profile = facts.game->infinity;
+    const std::string repo = core::games::RecompRepo(profile);
+    const core::games::HostFacts host = core::games::CurrentHost(games_.System());
+    const bool busy = games_.Setup().phase == SetupSnapshot::Phase::Running ||
+                      (games_.Playing().phase == PlaySnapshot::Phase::Running && games_.Playing().game_id == g.entry.game_id);
+
+    kit::RowSpec version;
+    version.id = "game.recomp.version";
+    version.label = Fill(text_, "game.recomp.version");
+    version.kind = kit::RowKind::Value;
+    version.stop = false;
+    version.icon = "program";
+    const RecompSupport support = core::games::SupportOf(facts, g.entry);
+    const std::string shown = facts.version.empty() ? Fill(text_, "game.recomp.untold") : facts.version;
+    version.value = shown;
+    version.value_colour = pal.text_muted;
+    if (support == RecompSupport::Supported) version.value += " · " + Fill(text_, "game.support.ok"), version.value_colour = pal.good;
+    if (support == RecompSupport::Unknown) {
+        version.value += " · " + Fill(text_, "game.support.unknown"), version.value_colour = pal.warn;
+        version.captions.push_back({Fill(text_, "game.support.unknown.tip", {{"version", profile.version}}), 0});
+    }
+    y += ui.Row(version, x0, y, x1).h;
+
+    const core::update::LatestSnapshot latest = releases_.Snapshot(repo);
+    const bool newer = latest.phase == Phase::Known && latest.release && core::games::IsNewer(*latest.release, facts);
+    std::optional<core::games::ReleaseAsset> asset;
+    if (newer) asset = core::games::UpdateAsset(profile, host, *latest.release);
+    kit::RowSpec update;
+    update.id = "game.recomp.update";
+    update.label = Fill(text_, "game.update.title");
+    update.subtitle = repo;
+    update.icon = "refresh";
+    update.kind = kit::RowKind::Value;
+    update.enabled = !busy;
+    if (latest.phase == Phase::Checking) update.value = Fill(text_, "game.update.checking"), update.busy = true, update.value_colour = pal.text_muted;
+    else if (latest.phase == Phase::Failed) update.value = Fill(text_, "game.update.failed"), update.value_colour = pal.warn;
+    else if (newer) update.value = Fill(text_, asset ? "game.update.install" : "game.update.nofile", {{"version", latest.release->version}});
+    else if (latest.phase == Phase::Known) update.value = Fill(text_, "game.update.latest"), update.value_colour = pal.good;
+    else update.value = Fill(text_, "game.update.check");
+    if (const kit::Reply r = ui.Row(update, x0, y, x1); y += r.h, r.activated && !busy) {
+        if (newer) Offer(ui, g, latest.release->version, latest.release->tag, asset);
+        else if (latest.phase != Phase::Checking) releases_.Ask(repo, true); // the player asks: GitHub again
+    }
+
+    // another build: the one Infinity supports, back
+    if (support == RecompSupport::Unknown)
+        if (const core::games::ReleaseAsset *pinned = core::games::ChoosePackage(profile, host, nullptr)) {
+            kit::RowSpec back;
+            back.id = "game.recomp.pinned";
+            back.label = Fill(text_, "game.update.pinned", {{"version", profile.version}});
+            back.icon = "shield";
+            back.kind = kit::RowKind::Chevron;
+            back.enabled = !busy;
+            if (const kit::Reply r = ui.Row(back, x0, y, x1); y += r.h, r.activated && !busy) Offer(ui, g, profile.version, pinned->tag, *pinned);
+        }
+    return y - top;
+}
+
+// Asks before a release of the recomp goes over the game's: one Infinity does not pin says so, a rebuild is said too.
+void GamePage::Offer(kit::Ui &ui, const core::games::LibraryGame &g, const std::string &version, const std::string &tag,
+                     const std::optional<core::games::ReleaseAsset> &asset) {
+    const auto &profile = g.facts.game->infinity;
+    offered_ = asset;
+    offered_page_ = "https://github.com/" + core::games::RecompRepo(profile) + "/releases/tag/" + tag;
+    kit::ModalSpec modal;
+    modal.id = "game.update";
+    modal.title = Fill(text_, "game.update.modal.title", {{"game", g.facts.game->Name()}, {"version", version}});
+    if (version != profile.version)
+        modal.paras.push_back({Fill(text_, "game.update.modal.unknown", {{"supported", profile.version}}), kit::ModalPara::Warning});
+    if (!asset) modal.paras.push_back({Fill(text_, "game.update.modal.nofile"), kit::ModalPara::Plain});
+    else if (profile.update_rebuilds) modal.paras.push_back({Fill(text_, "game.update.modal.rebuild"), kit::ModalPara::Plain});
+    if (asset) {
+        kit::ModalAction install;
+        install.label = Fill(text_, "game.update.modal.install");
+        install.kind = kit::ButtonKind::Primary;
+        modal.actions.push_back(install);
+    }
+    kit::ModalAction page;
+    page.label = Fill(text_, "game.update.modal.page");
+    modal.actions.push_back(page);
+    modal.bottom = Fill(text_, "common.cancel");
+    ui.OpenModal(modal);
 }
 float GamePage::Checklist(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y,
                           float x1) {
@@ -593,6 +710,14 @@ void GamePage::Modals(kit::Ui &ui, const core::games::LibraryGame &g) {
     if (const auto r = ui.PollModal("game.swap"); r.state == kit::ModalResult::Action && r.index == 0) {
         swap_agreed_ = true;
         BeginSetup(ui, g, games_.Plan(g.entry.game_id));
+    }
+    if (const auto r = ui.PollModal("game.update"); r.state == kit::ModalResult::Action) {
+        if (offered_ && r.index == 0) {
+            games_.ChooseRelease(g.entry.game_id, *offered_);
+            BeginSetup(ui, g, games_.Plan(g.entry.game_id));
+        } else {
+            app_.OpenUrl(offered_page_);
+        }
     }
     if (const auto r = ui.PollModal("game.remove.modal"); r.state == kit::ModalResult::Action && r.index == 0) {
         games_.Remove(g.entry.game_id);

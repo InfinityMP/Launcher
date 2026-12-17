@@ -31,6 +31,7 @@
 #include "core/online/ServerChoice.h"
 #include "core/online/OnlineStatus.h"
 #include "core/system/Download.h"
+#include "core/update/LatestReleases.h"
 #include "core/update/SelfUpdate.h"
 #include "ui/nav/DeviceStatus.h"
 #include "ui/nav/Pictures.h"
@@ -92,6 +93,7 @@ class Application final : public ui::IAppControl {
     std::unique_ptr<ui::IDeviceStatus> device_;     // the battery and the network, read every few seconds
     std::unique_ptr<core::online::IOnlineStatus> online_; // the network's games: who plays, on which servers
     std::unique_ptr<core::update::IReleaseSource> releases_; // the launcher's own, on GitHub
+    std::unique_ptr<core::update::LatestReleases> recomp_releases_; // the recomps', asked when a game's page opens
     std::unique_ptr<core::system::IDownloader> update_downloader_;
     std::unique_ptr<core::update::IUpdates> updates_;
     std::unique_ptr<ui::SdlInput> input_;

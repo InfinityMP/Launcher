@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -8,6 +9,7 @@
 #include "core/i18n/TextCatalog.h"
 #include "core/online/GameCommunity.h"
 #include "core/online/ServerChoice.h"
+#include "core/update/LatestReleases.h"
 #include "ui/nav/Navigator.h"
 #include "ui/nav/Page.h"
 #include "ui/nav/Pictures.h"
@@ -31,7 +33,7 @@ class GamePage final : public IPage {
 
     GamePage(INavigator &navigator, IAppControl &app, core::games::IGameService &games, IGameArt &art, GameSelection &selection,
              core::online::IServerDirectory &servers, core::online::IServerChoice &server_choice, core::online::IGameCommunity &community,
-             IRemotePictures &pictures, const core::i18n::ITextCatalog &text);
+             core::update::ILatestReleases &releases, IRemotePictures &pictures, const core::i18n::ITextCatalog &text);
 
     std::string_view Id() const override { return kId; }
     void OnEnter() override;
@@ -45,6 +47,9 @@ class GamePage final : public IPage {
     float Notes(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1);
     float Tabs(kit::Ui &ui, const std::vector<TabDef> &tabs, uint32_t accent, float x0, float y, float x1);
     float Install(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1);
+    float Recomp(kit::Ui &ui, const core::games::LibraryGame &g, float x0, float y, float x1);
+    void Offer(kit::Ui &ui, const core::games::LibraryGame &g, const std::string &version, const std::string &tag,
+               const std::optional<core::games::ReleaseAsset> &asset);
     float Checklist(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1);
     float Failure(kit::Ui &ui, const core::games::SetupSnapshot &s, float x0, float y, float x1);
     void BeginSetup(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan);
@@ -60,7 +65,10 @@ class GamePage final : public IPage {
     IGameArt &art_;
     GameSelection &selection_;
     core::online::IGameCommunity &community_;
+    core::update::ILatestReleases &releases_;
     const core::i18n::ITextCatalog &text_;
+    std::optional<core::games::ReleaseAsset> offered_; // the release the update's question is about (none: no file for this computer)
+    std::string offered_page_;                         // its page on GitHub
     GameCommunityView view_;
     Tab tab_ = Tab::Install;
     bool pick_tab_ = true; // a game was opened: its first tab, or its installation while it is not ready

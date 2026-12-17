@@ -35,6 +35,7 @@ add_library(infinity_core STATIC
     core/platform/Restart.cpp
     core/update/Releases.cpp
     core/update/SelfUpdate.cpp
+    core/update/LatestReleases.cpp
     core/system/SystemStatus.cpp
     core/i18n/TextCatalog.cpp
     core/i18n/Languages.cpp
@@ -54,6 +55,7 @@ add_library(infinity_core STATIC
     core/games/RecompManifest.cpp
     core/games/SetupJob.cpp
     core/games/SetupPlanner.cpp
+    core/games/RecompSupport.cpp
     core/games/SetupProtocols.cpp
     core/identity/Friends.cpp
     core/identity/NplnIdentity.cpp

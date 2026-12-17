@@ -33,6 +33,8 @@ Mario Kart World comes first; the others follow.
   their own; when one needs the Infinity build of its recomp to play online, the launcher says so and swaps it for you.
 - **Each game's own page, as a game client's.** Its art, Play in the game's colour, then tabs for the live lobbies,
   the leaderboard (a ranked game's monthly boards too) and its servers, kept fresh while you look.
+- **Recomp updates, your call.** Each game's page checks its recomp's releases and installs a newer one when you say so,
+  checked against GitHub's SHA-256. Infinity vouches for the build it pins; any other plays too, marked *support unknown*.
 - **Your files where you keep them.** A recomp spread over several folders (its program, its mods, its data) is told
   apart, per game.
 - **The same settings page for every game.** Each recomp's own options, laid out the same way and translated.

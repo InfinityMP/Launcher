@@ -52,7 +52,8 @@ SetupPlan GameService::Plan(std::string_view game_id) const {
     if (!g) return {};
     // no program yet (a new install, or one stopped before its package was unpacked): a fresh one
     const bool fresh = !g->facts.installed;
-    SetupPlan plan = PlanSetup(g->facts, host_, fresh);
+    const auto chosen = chosen_.find(game_id);
+    SetupPlan plan = PlanSetup(g->facts, host_, fresh, chosen == chosen_.end() ? nullptr : &chosen->second);
     if (plan.blocker.empty() && plan.package && FreeBytes(g->facts.install) < DiskNeed(*g->facts.game, true)) plan.blocker = "disk-space";
     return plan;
 }
@@ -170,7 +171,11 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, boo
         if (error) *error = "unknown game";
         return false;
     }
-    const SetupPlan plan = Plan(game_id);
+    if (setup_.Snapshot().phase == SetupSnapshot::Phase::Running) {
+        if (error) *error = "busy";
+        return false;
+    }
+    SetupPlan plan = Plan(game_id);
     if (!plan.blocker.empty()) {
         if (error) *error = plan.blocker;
         return false;
@@ -186,6 +191,10 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, boo
     req.paths = g->entry.paths;
     req.copy = copy;
     req.in_place = in_place;
+    if (plan.update) { // the chosen release: kept here while the job unpacks it
+        installing_ = *plan.package;
+        plan.package = &*installing_;
+    }
     req.package = plan.package;
     req.install_mod = plan.install_mod;
     req.build = plan.build;
@@ -204,10 +213,17 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, boo
     // remember the copy and the package: a later rebuild uses the same copy
     LibraryEntry entry = g->entry;
     if (!copy.empty()) entry.copy = copy;
-    if (plan.package) entry.package = plan.package->name;
+    if (plan.package) entry.package = plan.package->name, entry.package_sha256 = plan.package->sha256;
     entry.in_place = in_place;
     library_.Update(entry);
+    if (plan.update) chosen_.erase(chosen_.find(game_id));
     return true;
+}
+
+void GameService::ChooseRelease(std::string_view game_id, const ReleaseAsset &asset) { chosen_.insert_or_assign(std::string(game_id), asset); }
+
+void GameService::ForgetRelease(std::string_view game_id) {
+    if (const auto it = chosen_.find(game_id); it != chosen_.end()) chosen_.erase(it);
 }
 
 bool GameService::Play(std::string_view game_id, const LaunchContext &context, std::string *error) {

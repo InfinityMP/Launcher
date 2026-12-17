@@ -34,6 +34,7 @@ std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries) {
         yyjson_mut_obj_add_strcpy(doc, g, "origin", std::string(OriginName(e.origin)).c_str());
         yyjson_mut_obj_add_strcpy(doc, g, "copy", platform::ToUtf8(e.copy).c_str());
         yyjson_mut_obj_add_strcpy(doc, g, "package", e.package.c_str());
+    if (!e.package_sha256.empty()) yyjson_mut_obj_add_strcpy(doc, g, "package_sha256", e.package_sha256.c_str());
         yyjson_mut_obj_add_strcpy(doc, g, "runner", e.runner.c_str());
         if (e.in_place) yyjson_mut_obj_add_bool(doc, g, "in_place", true);
         if (e.hidden) yyjson_mut_obj_add_bool(doc, g, "hidden", true);
@@ -72,6 +73,7 @@ std::vector<LibraryEntry> ReadLibraryJson(std::string_view text) {
                                                 : LibraryEntry::Origin::Folder;
         e.copy = platform::FromUtf8(Str(g, "copy"));
         e.package = Str(g, "package");
+    e.package_sha256 = Str(g, "package_sha256");
         e.runner = Str(g, "runner");
         e.in_place = Bool(g, "in_place");
         e.hidden = Bool(g, "hidden");

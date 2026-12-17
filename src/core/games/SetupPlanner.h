@@ -13,6 +13,7 @@ namespace infinity::core::games {
 struct SetupPlan {
     const ReleaseAsset *package = nullptr; // to download and unpack (a new install, or a recomp swapped for ours)
     bool swap = false;                     // the folder holds another build of the recomp: ours replaces its program
+    bool update = false;                   // the package is a release the player chose (an update of the recomp)
     bool install_mod = false;
     bool build = false;                    // the recomp's setup must run (not set up, or the mod changes its code)
     bool needs_copy = false;               // the build needs the player's copy of the game
@@ -35,7 +36,8 @@ HostFacts CurrentHost(const system::SystemReport &report);
 // when the CPU runs it, else the one without.
 const ReleaseAsset *ChoosePackage(const InfinityProfile &profile, const HostFacts &host, Platform *platform);
 
-// fresh: the folder is new (Install it for me).
-SetupPlan PlanSetup(const InstallFacts &facts, const HostFacts &host, bool fresh);
+// fresh: the folder is new (Install it for me). chosen: a release of the recomp the player chose to install over it
+// (null: the pinned package, when one is needed).
+SetupPlan PlanSetup(const InstallFacts &facts, const HostFacts &host, bool fresh, const ReleaseAsset *chosen = nullptr);
 
 } // namespace infinity::core::games

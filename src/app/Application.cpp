@@ -27,6 +27,22 @@ namespace infinity::app {
 namespace log = core::log;
 namespace fs = std::filesystem;
 
+namespace {
+
+// A screenshot run's releases: none, or INFINITY_SHOT_RELEASE's version (no files).
+class ShotReleases final : public core::update::IReleaseSource {
+  public:
+    std::optional<core::update::Release> Latest() override {
+        const char *version = SDL_getenv("INFINITY_SHOT_RELEASE");
+        if (!version || !*version) return std::nullopt;
+        core::update::Release r;
+        r.version = version, r.tag = std::string("v") + version;
+        return r;
+    }
+};
+
+} // namespace
+
 Application::Application(Options options) : options_(std::move(options)) {
     // the language: the player's choice (settings.json beside the library), else the computer's
     data_dir_ = core::platform::EnvPath("INFINITY_DATA_DIR");
@@ -65,7 +81,7 @@ void Application::RegisterPages() {
     pages_.Register(std::string(ui::AddGamePage::kId),
                     [this] { return std::make_unique<ui::AddGamePage>(stack_, *this, *games_, *art_, selection_, Text()); });
     pages_.Register(std::string(ui::GamePage::kId),
-                    [this] { return std::make_unique<ui::GamePage>(stack_, *this, *games_, *art_, selection_, *servers_, *server_choice_, *community_, *pictures_, Text()); });
+                    [this] { return std::make_unique<ui::GamePage>(stack_, *this, *games_, *art_, selection_, *servers_, *server_choice_, *community_, *recomp_releases_, *pictures_, Text()); });
     pages_.Register(std::string(ui::GameSettingsPage::kId),
                     [this] { return std::make_unique<ui::GameSettingsPage>(*games_, selection_, Text()); });
     pages_.Register(std::string(ui::GameFoldersPage::kId),
@@ -191,7 +207,13 @@ int Application::Run() {
     art_ = std::make_unique<EmbeddedGameArt>(host_.Renderer());
     device_ = std::make_unique<DeviceStatusPoller>();
     online_ = std::make_unique<core::online::PortalStatusPoller>();
-    releases_ = std::make_unique<core::update::GitHubReleases>("InfinityMP/Launcher");
+    // a screenshot run asks GitHub nothing (INFINITY_SHOT_RELEASE: a made-up latest release of every repository)
+    const bool shooting = !options_.screenshot.empty();
+    if (shooting) releases_ = std::make_unique<ShotReleases>();
+    else releases_ = std::make_unique<core::update::GitHubReleases>("InfinityMP/Launcher");
+    recomp_releases_ = std::make_unique<core::update::LatestReleases>(
+        shooting ? core::update::LatestReleases::SourceFor([](const std::string &) { return std::make_unique<ShotReleases>(); })
+                 : core::update::LatestReleases::SourceFor());
     update_downloader_ = std::make_unique<core::system::HttpDownloader>();
     updates_ = std::make_unique<core::update::SelfUpdater>(*releases_, *update_downloader_, INFINITY_VERSION);
     pictures_ = std::make_unique<RemotePictures>(host_.Renderer(), data_dir_ / "cache" / "avatars");

@@ -1,0 +1,69 @@
+#include "core/games/RecompSupport.h"
+
+namespace infinity::core::games {
+namespace {
+
+std::string Replace(std::string text, const std::string &from, const std::string &to) {
+    if (from.empty()) return text;
+    for (size_t at = text.find(from); at != std::string::npos; at = text.find(from, at + to.size())) text.replace(at, from.size(), to);
+    return text;
+}
+
+bool Pinned(const InfinityProfile &profile, auto &&same) {
+    for (const Package &p : profile.packages)
+        for (const ReleaseAsset &a : p.assets)
+            if (same(a)) return true;
+    return false;
+}
+
+} // namespace
+
+RecompSupport SupportOf(const InstallFacts &facts, const LibraryEntry &entry) {
+    if (!facts.game) return RecompSupport::Untold;
+    const InfinityProfile &profile = facts.game->infinity;
+    // installed by the launcher: what it unpacked, by its SHA-256 (or, from before that was kept, its name)
+    if (!entry.package_sha256.empty())
+        return Pinned(profile, [&](const ReleaseAsset &a) { return a.sha256 == entry.package_sha256; }) ? RecompSupport::Supported
+                                                                                                        : RecompSupport::Unknown;
+    if (!entry.package.empty())
+        return Pinned(profile, [&](const ReleaseAsset &a) { return a.name == entry.package; }) ? RecompSupport::Supported
+                                                                                              : RecompSupport::Unknown;
+    // a folder of the player's: its version file
+    if (facts.version.empty() || profile.version.empty()) return RecompSupport::Untold;
+    return update::CompareVersions(facts.version, profile.version) == 0 ? RecompSupport::Supported : RecompSupport::Unknown;
+}
+
+std::string RecompRepo(const InfinityProfile &profile) {
+    for (const Package &p : profile.packages)
+        for (const ReleaseAsset &a : p.assets)
+            if (!a.repo.empty()) return a.repo;
+    return profile.repo;
+}
+
+std::optional<ReleaseAsset> UpdateAsset(const InfinityProfile &profile, const HostFacts &host, const update::Release &release) {
+    Platform platform = host.platform;
+    const ReleaseAsset *pinned = ChoosePackage(profile, host, &platform);
+    if (!pinned || profile.version.empty() || release.version.empty()) return std::nullopt;
+    if (pinned->name.find(profile.version) == std::string::npos) return std::nullopt; // its name does not carry the version
+    const std::string name = Replace(pinned->name, profile.version, release.version);
+    for (const update::ReleaseAsset &a : release.assets) {
+        if (a.name != name) continue;
+        if (a.sha256.empty()) return std::nullopt;
+        ReleaseAsset out = *pinned;
+        out.tag = release.tag;
+        out.name = a.name;
+        out.size = a.size;
+        out.sha256 = a.sha256;
+        out.strip = Replace(pinned->strip, profile.version, release.version);
+        return out;
+    }
+    return std::nullopt;
+}
+
+bool IsNewer(const update::Release &latest, const InstallFacts &facts) {
+    if (!facts.game || latest.version.empty()) return false;
+    const std::string &have = facts.version.empty() ? facts.game->infinity.version : facts.version;
+    return !have.empty() && update::CompareVersions(latest.version, have) > 0;
+}
+
+} // namespace infinity::core::games
