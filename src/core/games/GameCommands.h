@@ -1,0 +1,37 @@
+#pragma once
+
+#include <filesystem>
+#include <optional>
+#include <string>
+
+#include "core/games/InstallInspector.h"
+#include "core/system/Process.h"
+
+namespace infinity::core::games {
+
+// How the launcher starts a recomp's programs, as Recomp Launcher does: the manifest's command, Recomp Launcher's
+// environment (RECOMPLAUNCHER=1, RECOMPLAUNCHER_DATA), and what Infinity adds (the mod, INFINITY_LAUNCHER=1).
+// Pure: building a command reads which program candidate exists, and runs nothing.
+
+struct LaunchContext {
+    bool big_picture = false;           // the Steam Deck, gamescope or the launcher in full screen
+    std::string pad;                    // "xbox" | "playstation" | "" unknown
+    bool with_mod = true;               // online: the Infinity mod on
+};
+
+// The setup (prepare) of an install. copy: the player's copy ("" when the manifest keeps one: arguments naming it
+// are left out). nullopt with error set when the manifest has no prepare or its program is missing.
+std::optional<system::ProcessSpec> BuildPrepareCommand(const InstallFacts &facts, const std::filesystem::path &copy, int jobs,
+                                                       std::string *error);
+
+// The game itself.
+std::optional<system::ProcessSpec> BuildStartCommand(const InstallFacts &facts, const LaunchContext &context, std::string *error);
+
+// What runs before the game each time (Star Fox's shader precompile); nullopt when nothing does.
+std::optional<system::ProcessSpec> BuildBeforeStartCommand(const InstallFacts &facts, const LaunchContext &context);
+
+// The message an exit code of the game has in its manifest; "" when it is a normal end or not listed.
+std::string ExitMessage(const InstallFacts &facts, int code);
+bool IsNormalExit(const InstallFacts &facts, int code);
+
+} // namespace infinity::core::games

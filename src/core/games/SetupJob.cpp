@@ -1,0 +1,320 @@
+#include "core/games/SetupJob.h"
+
+#include <algorithm>
+#include <functional>
+#include <system_error>
+
+#include "core/games/GameCommands.h"
+#include "core/games/InstallInspector.h"
+#include "core/games/Placeholders.h"
+#include "core/games/SetupEvents.h"
+#include "core/log/Log.h"
+#include "core/platform/Paths.h"
+#include "core/system/Archive.h"
+
+namespace infinity::core::games {
+
+namespace fs = std::filesystem;
+namespace log = core::log;
+using Phase = SetupSnapshot::Phase;
+using Stage = SetupSnapshot::Stage;
+
+namespace {
+
+// How much of the whole job each stage is, roughly by time (a build is most of it).
+double Weight(Stage s) {
+    switch (s) {
+    case Stage::Download: return 0.15;
+    case Stage::Unpack: return 0.05;
+    case Stage::Mod: return 0.02;
+    case Stage::Build: return 0.78;
+    case Stage::None: return 0;
+    }
+    return 0;
+}
+
+} // namespace
+
+SetupJob::SetupJob(system::IDownloader &downloader, system::IProcessLauncher &processes)
+    : downloader_(downloader), processes_(processes) {}
+
+SetupJob::~SetupJob() {
+    Cancel();
+    if (worker_.joinable()) worker_.join();
+}
+
+bool SetupJob::Start(SetupRequest request) {
+    {
+        const std::lock_guard lock(mutex_);
+        if (state_.phase == Phase::Running) return false;
+        state_ = SetupSnapshot{};
+        state_.phase = Phase::Running;
+        stages_.clear();
+        if (request.package) stages_.push_back(Stage::Download), stages_.push_back(Stage::Unpack);
+        if (request.install_mod && request.game->infinity.mod) stages_.push_back(Stage::Mod);
+        if (request.build) stages_.push_back(Stage::Build);
+    }
+    if (worker_.joinable()) worker_.join();
+    cancel_ = false;
+    worker_ = std::thread([this, request = std::move(request)] { Run(request); });
+    return true;
+}
+
+SetupSnapshot SetupJob::Snapshot() const {
+    const std::lock_guard lock(mutex_);
+    return state_;
+}
+
+void SetupJob::Cancel() {
+    cancel_ = true;
+    const std::lock_guard lock(mutex_);
+    if (process_) process_->Stop(true);
+}
+
+void SetupJob::Update(const std::function<void(SetupSnapshot &)> &change) {
+    const std::lock_guard lock(mutex_);
+    change(state_);
+    ++state_.revision;
+}
+
+void SetupJob::Fail(const std::string &code, const std::string &detail) {
+    log::Warning("setup: {} {}", code, detail);
+    Update([&](SetupSnapshot &s) {
+        s.phase = cancel_ ? Phase::Cancelled : Phase::Failed;
+        s.error_code = code;
+        s.error = detail;
+    });
+}
+
+void SetupJob::Progress(double fraction) {
+    Update([&](SetupSnapshot &s) {
+        s.stage_fraction = std::clamp(fraction, 0.0, 1.0);
+        double total = 0, done = 0;
+        for (const Stage st : stages_) {
+            total += Weight(st);
+            if (st == s.stage) done += Weight(st) * s.stage_fraction;
+            else if (std::find(stages_.begin(), stages_.end(), s.stage) > std::find(stages_.begin(), stages_.end(), st)) done += Weight(st);
+        }
+        s.overall = total > 0 ? done / total : 0;
+    });
+}
+
+void SetupJob::Run(SetupRequest request) {
+    log::Info("setup: {} in {}", request.game->Id(), platform::ToUtf8(request.install));
+    std::error_code ec;
+    fs::create_directories(request.install, ec);
+    if (request.package) {
+        fs::path file;
+        if (!Fetch(*request.package, request.downloads, &file)) return;
+        if (!UnpackPackage(request, file)) return;
+        fs::remove(file, ec); // unpacked: no need to keep hundreds of MB
+    }
+    if (request.install_mod && request.game->infinity.mod && !InstallMod(request)) return;
+    if (request.build && !Build(request)) return;
+    Update([](SetupSnapshot &s) {
+        s.phase = Phase::Done;
+        s.overall = 1;
+        s.stage_fraction = 1;
+    });
+    log::Info("setup: {} ready", request.game->Id());
+}
+
+bool SetupJob::Fetch(const ReleaseAsset &asset, const fs::path &dir, fs::path *file) {
+    Update([](SetupSnapshot &s) { s.stage = Stage::Download; });
+    Progress(0);
+    *file = dir / asset.name;
+    system::DownloadRequest req;
+    req.url = asset.Url();
+    req.destination = *file;
+    req.expected_size = asset.size;
+    req.expected_sha256 = asset.sha256;
+    const auto result = downloader_.Download(
+        req,
+        [this](const system::DownloadProgress &p) {
+            Update([&](SetupSnapshot &s) {
+                s.received = p.received;
+                s.total = p.total;
+                s.bytes_per_second = p.bytes_per_second;
+            });
+            if (p.total) Progress(static_cast<double>(p.received) / static_cast<double>(p.total));
+        },
+        cancel_);
+    if (result.Ok()) return true;
+    using S = system::DownloadResult::Status;
+    const std::string code = result.status == S::HashMismatch || result.status == S::SizeMismatch ? "hash"
+                             : result.status == S::Disk                                          ? "disk"
+                                                                                                  : "download";
+    Fail(code, asset.name + ": " + result.error);
+    return false;
+}
+
+bool SetupJob::UnpackPackage(const SetupRequest &request, const fs::path &file) {
+    Update([](SetupSnapshot &s) { s.stage = Stage::Unpack; });
+    Progress(0);
+    const ReleaseAsset &asset = *request.package;
+    if (asset.kind == AssetKind::Zip) {
+        const auto r = system::ExtractArchive(
+            file, request.install, asset.strip,
+            [this, &asset](uint64_t bytes) { Progress(static_cast<double>(bytes) / static_cast<double>(std::max<uint64_t>(asset.size * 2, 1))); },
+            cancel_);
+        if (!r.ok) Fail("unpack", r.error);
+        return r.ok;
+    }
+#if defined(_WIN32)
+    Fail("unpack", "an AppImage on Windows");
+    return false;
+#else
+    // an AppImage unpacks itself (no FUSE needed); its folder then works like the Windows zip
+    std::error_code ec;
+    fs::permissions(file, fs::perms::owner_exec | fs::perms::group_exec, fs::perm_options::add, ec);
+    const fs::path work = request.install / ".infinity-unpack";
+    fs::remove_all(work, ec);
+    fs::create_directories(work, ec);
+    system::ProcessSpec spec;
+    spec.program = platform::ToUtf8(file);
+    spec.args = {"--appimage-extract"};
+    spec.cwd = platform::ToUtf8(work);
+    spec.capture_output = true;
+    std::string error;
+    auto p = processes_.Start(spec, {}, &error);
+    const auto code = p ? p->Wait(-1) : std::nullopt;
+    const fs::path root = work / "squashfs-root";
+    if (!code || *code != 0 || !fs::is_directory(root, ec)) {
+        Fail("unpack", error.empty() ? "the AppImage did not unpack" : error);
+        return false;
+    }
+    for (const auto &entry : fs::directory_iterator(root, ec)) {
+        const fs::path target = request.install / entry.path().filename();
+        if (entry.path().filename() == "recompdata") continue;
+        fs::remove_all(target, ec);
+        fs::rename(entry.path(), target, ec);
+        if (ec) {
+            Fail("unpack", ec.message());
+            return false;
+        }
+    }
+    fs::remove_all(work, ec);
+    Progress(1);
+    return true;
+#endif
+}
+
+bool SetupJob::InstallMod(const SetupRequest &request) {
+    const ModSpec &mod = *request.game->infinity.mod;
+    Update([](SetupSnapshot &s) { s.stage = Stage::Mod; });
+    Progress(0);
+    const fs::path file = request.downloads / mod.asset.name;
+    system::DownloadRequest req;
+    req.url = mod.asset.Url();
+    req.destination = file;
+    req.expected_size = mod.asset.size;
+    req.expected_sha256 = mod.asset.sha256;
+    const auto got = downloader_.Download(req, {}, cancel_);
+    if (!got.Ok()) {
+        Fail(got.status == system::DownloadResult::Status::HashMismatch ? "hash" : "download", mod.asset.name + ": " + got.error);
+        return false;
+    }
+    Progress(0.5);
+    // the zip holds <id>/: a fresh copy replaces the old one (its settings live outside it)
+    const fs::path mods_dir = Placeholders(request.install).Path(mod.mods_dir);
+    std::error_code ec;
+    fs::remove_all(mods_dir / mod.id, ec);
+    const auto r = system::ExtractArchive(file, mods_dir, "", {}, cancel_);
+    if (!r.ok) {
+        Fail("unpack", r.error);
+        return false;
+    }
+    fs::remove(file, ec);
+    log::Info("setup: {} {} installed in {}", mod.name, mod.version, platform::ToUtf8(mods_dir));
+    Progress(1);
+    return true;
+}
+
+bool SetupJob::Build(const SetupRequest &request) {
+    Update([](SetupSnapshot &s) { s.stage = Stage::Build; });
+    Progress(0);
+    const InstallFacts facts = InspectInstall(*request.game, request.install);
+    std::string error;
+    auto spec = BuildPrepareCommand(facts, request.copy, request.jobs, &error);
+    if (!spec) {
+        Fail("missing", error);
+        return false;
+    }
+    if (request.runner) *spec = request.runner->Wrap(*spec, request.prefix);
+
+    auto parser = MakeSetupProtocolParser(request.game->infinity.protocol);
+    std::mutex parse_mutex; // lines come on the reader thread
+    int steps = 0, step = 0;
+    std::string wrong_input;
+    auto on_line = [&](const std::string &line) {
+        const std::lock_guard lock(parse_mutex);
+        Update([&](SetupSnapshot &s) {
+            s.tail.push_back(line);
+            if (s.tail.size() > 10) s.tail.erase(s.tail.begin());
+        });
+        const auto event = parser->Parse(line);
+        if (!event) return;
+        using Kind = SetupEvent::Kind;
+        switch (event->kind) {
+        case Kind::Steps: steps = event->count; break;
+        case Kind::Step:
+        case Kind::Skip:
+            ++step;
+            Update([&](SetupSnapshot &s) { s.label = event->step; });
+            if (steps) Progress(static_cast<double>(step - (event->kind == Kind::Step ? 1 : 0)) / steps);
+            break;
+        case Kind::Progress:
+            if (!event->label.empty()) Update([&](SetupSnapshot &s) { s.label = event->label; });
+            if (event->whole) Progress(event->fraction);
+            else if (steps) Progress((std::max(step - 1, 0) + event->fraction) / steps);
+            break;
+        case Kind::Info:
+            break;
+        case Kind::Done: Progress(1); break;
+        case Kind::Error:
+            if (event->code == "wrong-input") wrong_input = event->label.empty() ? event->step : event->label;
+            Update([&](SetupSnapshot &s) {
+                if (s.error.empty()) s.error = event->label;
+            });
+            break;
+        }
+    };
+    log::Info("setup: running {}", spec->program);
+    auto process = processes_.Start(*spec, on_line, &error);
+    if (!process) {
+        Fail("missing", error);
+        return false;
+    }
+    system::IProcess *running = process.get();
+    {
+        const std::lock_guard lock(mutex_);
+        process_ = std::move(process);
+    }
+    if (cancel_) running->Stop(true);
+    const auto code = running->Wait(-1);
+    std::unique_ptr<system::IProcess> finished;
+    {
+        const std::lock_guard lock(mutex_);
+        finished = std::move(process_);
+    }
+    finished.reset(); // joins the reader: every line has been parsed
+    if (cancel_) {
+        Fail("cancelled", "");
+        return false;
+    }
+    if (!wrong_input.empty()) {
+        Fail("wrong-input", wrong_input);
+        return false;
+    }
+    if (!code || *code != 0) {
+        const SetupSnapshot now = Snapshot();
+        Fail("build", now.error.empty() ? "the setup ended with code " + std::to_string(code.value_or(-1)) : now.error);
+        return false;
+    }
+    if (!InspectInstall(*request.game, request.install).set_up) {
+        Fail("build", "the setup ended but the game is not there");
+        return false;
+    }
+    return true;
+}
+} // namespace infinity::core::games

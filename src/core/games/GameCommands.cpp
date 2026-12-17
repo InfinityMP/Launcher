@@ -1,0 +1,119 @@
+#include "core/games/GameCommands.h"
+
+#include <system_error>
+
+#include "core/games/Placeholders.h"
+#include "core/platform/Paths.h"
+
+namespace infinity::core::games {
+
+namespace fs = std::filesystem;
+using system::ProcessSpec;
+
+namespace {
+
+// The first candidate that exists, relative to {install}.
+std::optional<fs::path> FindProgram(const Placeholders &places, const std::vector<std::string> &candidates) {
+    std::error_code ec;
+    for (const std::string &c : candidates) {
+        const fs::path p = places.Path(c);
+        if (fs::is_regular_file(p, ec)) return p;
+    }
+    return std::nullopt;
+}
+
+void RecompLauncherEnvironment(ProcessSpec &spec, const Placeholders &places, const LaunchContext &context) {
+    std::error_code ec;
+    fs::create_directories(places.Data(), ec);
+    spec.env["RECOMPLAUNCHER"] = "1";
+    spec.env["RECOMPLAUNCHER_DATA"] = platform::ToUtf8(places.Data());
+    spec.env["RECOMPLAUNCHER_MODE"] = context.big_picture ? "bigpicture" : "desktop";
+    if (!context.pad.empty()) spec.env["RECOMPLAUNCHER_PAD"] = context.pad;
+    spec.env["INFINITY_LAUNCHER"] = "1";
+}
+
+} // namespace
+
+std::optional<ProcessSpec> BuildPrepareCommand(const InstallFacts &facts, const fs::path &copy, int jobs, std::string *error) {
+    const RecompManifest &manifest = facts.Manifest();
+    if (!manifest.prepare) {
+        if (error) *error = "this recomp has no setup";
+        return std::nullopt;
+    }
+    Placeholders places(facts.install);
+    places.Set("jobs", std::to_string(jobs));
+    if (!copy.empty()) places.Input("game", copy);
+    const auto program = FindProgram(places, manifest.prepare->program);
+    if (!program) {
+        if (error) *error = "the setup program is missing from " + platform::ToUtf8(facts.install);
+        return std::nullopt;
+    }
+    ProcessSpec spec;
+    spec.program = platform::ToUtf8(*program);
+    for (const std::string &arg : manifest.prepare->args) {
+        // a rebuild with the copy kept: Recomp Launcher leaves out what names the copy
+        if (copy.empty() && arg.find("{input:") != std::string::npos) {
+            if (!manifest.prepare->keeps_copy && error) *error = "the setup needs your copy of the game";
+            if (!manifest.prepare->keeps_copy) return std::nullopt;
+            continue;
+        }
+        spec.args.push_back(places.Expand(arg));
+    }
+    for (const std::string &arg : facts.game->infinity.prepare_args) spec.args.push_back(places.Expand(arg));
+    for (const auto &[k, v] : manifest.prepare->env) spec.env[k] = places.Expand(v);
+    RecompLauncherEnvironment(spec, places, {});
+    // the setup's own temporary folder, as Recomp Launcher gives it
+    const fs::path temp = facts.install / ".recomplauncher-tmp";
+    std::error_code ec;
+    fs::create_directories(temp, ec);
+    for (const char *name : {"TMP", "TEMP", "TMPDIR"}) spec.env[name] = platform::ToUtf8(temp);
+    spec.cwd = platform::ToUtf8(facts.install);
+    spec.capture_output = true;
+    spec.new_console = true;
+    return spec;
+}
+
+std::optional<ProcessSpec> BuildStartCommand(const InstallFacts &facts, const LaunchContext &context, std::string *error) {
+    const RecompManifest &manifest = facts.Manifest();
+    const Placeholders places(facts.install);
+    const auto program = FindProgram(places, manifest.start.program);
+    if (!program) {
+        if (error) *error = "the game's program is missing from " + platform::ToUtf8(facts.install);
+        return std::nullopt;
+    }
+    ProcessSpec spec;
+    spec.program = platform::ToUtf8(*program);
+    spec.args = places.Expand(manifest.start.args);
+    if (context.with_mod && facts.game->infinity.mod)
+        for (const std::string &arg : facts.game->infinity.mod->launch_args) spec.args.push_back(places.Expand(arg));
+    for (const auto &[k, v] : manifest.start.env) spec.env[k] = places.Expand(v);
+    RecompLauncherEnvironment(spec, places, context);
+    spec.cwd = platform::ToUtf8(program->parent_path()); // a recomp reads its files beside its program
+    return spec;
+}
+
+std::optional<ProcessSpec> BuildBeforeStartCommand(const InstallFacts &facts, const LaunchContext &context) {
+    if (facts.game->infinity.before_start_args.empty()) return std::nullopt;
+    auto spec = BuildStartCommand(facts, context, nullptr);
+    if (!spec) return std::nullopt;
+    spec->args = facts.game->infinity.before_start_args;
+    spec->capture_output = true;
+    spec->new_console = true;
+    return spec;
+}
+
+std::string ExitMessage(const InstallFacts &facts, int code) {
+    const auto &codes = facts.Manifest().exit_codes;
+    const auto it = codes.find(std::to_string(code));
+    if (it == codes.end() || it->second == "ok") return {};
+    return it->second;
+}
+
+bool IsNormalExit(const InstallFacts &facts, int code) {
+    if (code == 0) return true;
+    const auto &codes = facts.Manifest().exit_codes;
+    const auto it = codes.find(std::to_string(code));
+    return it != codes.end() && it->second == "ok";
+}
+
+} // namespace infinity::core::games

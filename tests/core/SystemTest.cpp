@@ -65,3 +65,27 @@ TEST_CASE("zip: unpacks under strip, and refuses entries that leave the folder")
     CHECK_FALSE(evil.ok);
     CHECK_FALSE(fs::exists(dir / "evil.txt"));
 }
+
+#include "core/system/HttpDownloader.h"
+
+// Fetches a real pinned release over the network: run by hand (infinity_tests -tc="*network*" --no-skip).
+TEST_CASE("network: the pinned MKWMP mod downloads and matches its SHA-256" * doctest::skip()) {
+    const fs::path dir = TempDir("network");
+    HttpDownloader downloader;
+    std::atomic<bool> cancel{false};
+    DownloadRequest req;
+    req.url = "https://github.com/InfinityMP/MKWRecompMP/releases/download/v2.0.15/mkwmp-mod-2.0.15.zip";
+    req.destination = dir / "mkwmp-mod-2.0.15.zip";
+    req.expected_size = 12359383;
+    req.expected_sha256 = "b59c46b8581d95909fcb88f9dc98bd05b356ffe9bf2568baaee54d7da8acad60";
+    const DownloadResult ok = downloader.Download(req, {}, cancel);
+    CHECK_MESSAGE(ok.Ok(), ok.error);
+    CHECK(fs::file_size(req.destination) == 12359383);
+
+    // a wrong pin: refused, and nothing is kept
+    fs::remove(req.destination);
+    req.expected_sha256 = std::string(64, '0');
+    const DownloadResult bad = downloader.Download(req, {}, cancel);
+    CHECK(bad.status == DownloadResult::Status::HashMismatch);
+    CHECK_FALSE(fs::exists(req.destination));
+}

@@ -6,6 +6,7 @@
 #include <sstream>
 #include <system_error>
 
+#include "core/games/JsonRead.h"
 #include "core/games/Placeholders.h"
 
 namespace infinity::core::games {
@@ -69,11 +70,38 @@ void Fill(InstallFacts &facts) {
     }
     if (game.infinity.mod) {
         std::error_code ec;
-        facts.mod_installed = fs::is_directory(places.Path(game.infinity.mod->mods_dir) / game.infinity.mod->id, ec);
+        const fs::path dir = places.Path(game.infinity.mod->mods_dir) / game.infinity.mod->id;
+        facts.mod_installed = fs::is_directory(dir, ec);
+        if (facts.mod_installed) {
+            if (const std::string text = ReadText(dir / "mod.json"); !text.empty()) {
+                const json::Doc doc(text);
+                facts.mod_version = json::Str(doc.Root(), "version");
+            }
+        }
     }
 }
 
 } // namespace
+
+bool VersionNewer(const std::string &a, const std::string &b) {
+    size_t i = 0, j = 0;
+    while (i < a.size() || j < b.size()) {
+        while (i < a.size() && !std::isdigit(static_cast<unsigned char>(a[i]))) ++i;
+        while (j < b.size() && !std::isdigit(static_cast<unsigned char>(b[j]))) ++j;
+        unsigned long x = 0, y = 0;
+        while (i < a.size() && std::isdigit(static_cast<unsigned char>(a[i]))) x = x * 10 + static_cast<unsigned long>(a[i++] - '0');
+        while (j < b.size() && std::isdigit(static_cast<unsigned char>(b[j]))) y = y * 10 + static_cast<unsigned long>(b[j++] - '0');
+        if (x != y) return x > y;
+    }
+    return false;
+}
+
+bool ModNeedsInstall(const InstallFacts &facts) {
+    if (!facts.game || !facts.game->infinity.mod) return false;
+    if (!facts.mod_installed) return true;
+    const std::string &pinned = facts.game->infinity.mod->version;
+    return facts.mod_version.empty() || VersionNewer(pinned, facts.mod_version);
+}
 
 InstallFacts InspectInstall(const GameDescriptor &game, const fs::path &folder) {
     InstallFacts facts;

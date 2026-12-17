@@ -101,3 +101,19 @@ TEST_CASE("the library file, written and read back") {
     CHECK(store.Save({e, e}));
     CHECK(store.Load().size() == 2);
 }
+
+TEST_CASE("a newer mod the player has is kept; an older or unknown one is replaced") {
+    CHECK(VersionNewer("2.0.15", "2.0.9"));
+    CHECK_FALSE(VersionNewer("2.0.9", "2.0.15"));
+    CHECK_FALSE(VersionNewer("2.0.15", "2.0.15"));
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const fs::path dir = Fresh("mod-version");
+    InstallFacts facts = InspectInstall(*catalog.Find("mkw"), dir);
+    CHECK(ModNeedsInstall(facts)); // none
+    Touch(dir / "recompdata" / "mods" / "mkwmp" / "mod.json", R"({"version":"2.0.9"})");
+    CHECK(ModNeedsInstall(InspectInstall(*catalog.Find("mkw"), dir)));
+    Touch(dir / "recompdata" / "mods" / "mkwmp" / "mod.json", R"({"version":"2.1.0"})");
+    facts = InspectInstall(*catalog.Find("mkw"), dir);
+    CHECK(facts.mod_version == "2.1.0");
+    CHECK_FALSE(ModNeedsInstall(facts));
+}

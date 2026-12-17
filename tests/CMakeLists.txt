@@ -4,6 +4,7 @@ add_executable(infinity_tests
     core/IniFileTest.cpp
     core/InstallTest.cpp
     core/RunnersTest.cpp
+    core/SetupJobTest.cpp
     core/SetupProtocolsTest.cpp
     core/SignInServiceTest.cpp
     core/SystemTest.cpp

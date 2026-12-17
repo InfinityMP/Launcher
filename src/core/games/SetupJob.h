@@ -1,0 +1,83 @@
+#pragma once
+
+#include <atomic>
+#include <cstdint>
+#include <filesystem>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <vector>
+
+#include "core/games/GameDescriptor.h"
+#include "core/system/Download.h"
+#include "core/system/Process.h"
+#include "core/system/Runner.h"
+
+namespace infinity::core::games {
+
+// What to do to make a folder ready to play online. The wizard decides which parts (a fresh install: all; a Recomp
+// Launcher install of a recomp that runs our mod: only the mod).
+struct SetupRequest {
+    const GameDescriptor *game = nullptr;
+    std::filesystem::path install;        // {install}
+    std::filesystem::path copy;           // the player's copy ("" when not needed)
+    const ReleaseAsset *package = nullptr; // unpack this package into install first (null: keep what is there)
+    bool install_mod = true;
+    bool build = true;                    // run the recomp's setup (prepare)
+    int jobs = 0;                         // CPU threads for the build (0: the recomp's own choice)
+    std::filesystem::path downloads;      // where downloads are kept (resumed, checked, deleted once used)
+    const system::IRunner *runner = nullptr; // the setup through Proton/Wine (null: natively)
+    std::string prefix;                   // the runner's prefix folder
+};
+
+struct SetupSnapshot {
+    enum class Phase { Idle, Running, Done, Failed, Cancelled };
+    enum class Stage { None, Download, Unpack, Mod, Build };
+    Phase phase = Phase::Idle;
+    Stage stage = Stage::None;
+    double overall = 0;                   // 0..1, the whole job
+    double stage_fraction = 0;            // 0..1, the current stage
+    std::string label;                    // what the recomp says it does ("Copying RomFS")
+    uint64_t received = 0, total = 0;     // Download
+    double bytes_per_second = 0;
+    std::string error_code;               // "download", "hash", "unpack", "build", "wrong-input", "missing"...
+    std::string error;                    // the detail, for the player and the log
+    std::vector<std::string> tail;        // the last lines the setup printed (for a failure)
+    uint64_t revision = 0;
+};
+
+// Runs a SetupRequest on a thread of its own. Every call returns at once.
+class SetupJob {
+  public:
+    SetupJob(system::IDownloader &downloader, system::IProcessLauncher &processes);
+    ~SetupJob();
+    SetupJob(const SetupJob &) = delete;
+    SetupJob &operator=(const SetupJob &) = delete;
+
+    // false when a job is running already.
+    bool Start(SetupRequest request);
+    SetupSnapshot Snapshot() const;
+    void Cancel();
+
+  private:
+    void Run(SetupRequest request);
+    bool Fetch(const ReleaseAsset &asset, const std::filesystem::path &dir, std::filesystem::path *file);
+    bool UnpackPackage(const SetupRequest &request, const std::filesystem::path &file);
+    bool InstallMod(const SetupRequest &request);
+    bool Build(const SetupRequest &request);
+    void Update(const std::function<void(SetupSnapshot &)> &change);
+    void Fail(const std::string &code, const std::string &detail);
+    void Progress(double stage_fraction);
+
+    system::IDownloader &downloader_;
+    system::IProcessLauncher &processes_;
+    mutable std::mutex mutex_;
+    SetupSnapshot state_;
+    std::vector<SetupSnapshot::Stage> stages_;
+    std::atomic<bool> cancel_{false};
+    std::unique_ptr<system::IProcess> process_; // the setup running, for Cancel
+    std::thread worker_;
+};
+
+} // namespace infinity::core::games

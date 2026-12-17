@@ -25,12 +25,14 @@ add_library(infinity_core STATIC
     core/i18n/TextCatalog.cpp
     core/config/IniFile.cpp
     core/games/GameCatalog.cpp
+    core/games/GameCommands.cpp
     core/games/GameDescriptor.cpp
     core/games/InstallInspector.cpp
     core/games/Library.cpp
     core/games/Placeholders.cpp
     core/games/RecompLauncherLibrary.cpp
     core/games/RecompManifest.cpp
+    core/games/SetupJob.cpp
     core/games/SetupProtocols.cpp
     core/identity/NplnIdentity.cpp
     core/identity/QrCode.cpp

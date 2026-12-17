@@ -39,9 +39,9 @@
   "mod": {
     "id": "mkwmp",
     "name": "MKWMP",
-    "version": "2.0.0",
-    "asset": { "repo": "anarqz/mkwmp", "tag": "v2.0.0", "name": "mkwmp-mod-2.0.0.zip",
-               "size": 12428014, "sha256": "52783d1f9c44e7f5e0623b98ef7c1f49463bb6b783589c258879612b7a90286a" },
+    "version": "2.0.15",
+    "asset": { "repo": "InfinityMP/MKWRecompMP", "tag": "v2.0.15", "name": "mkwmp-mod-2.0.15.zip",
+               "size": 12359383, "sha256": "b59c46b8581d95909fcb88f9dc98bd05b356ffe9bf2568baaee54d7da8acad60" },
     "mods_dir": "{data}/mods",
     "launch_args": ["--mod", "mkwmp"],
     "needs_rebuild": false
