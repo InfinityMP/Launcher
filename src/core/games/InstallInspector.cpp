@@ -67,11 +67,18 @@ void Fill(InstallFacts &facts) {
         facts.installed = std::any_of(manifest.start.program.begin(), manifest.start.program.end(),
                                       [&](const std::string &p) { return fs::is_regular_file(places.Path(p), ec); });
     }
-    if (manifest.prepare) {
-        std::error_code ec;
-        facts.set_up = !manifest.prepare->done.empty() &&
-                       std::all_of(manifest.prepare->done.begin(), manifest.prepare->done.end(),
-                                   [&](const std::string &f) { return fs::exists(places.Path(f), ec); });
+    if (manifest.prepare && !manifest.prepare->done.empty()) {
+        // done as the manifest says, or as the game's in-place setup leaves it (the copy read where it is: no romfs)
+        const auto &done = manifest.prepare->done;
+        const InPlaceSetup *in_place = game.infinity.in_place ? &*game.infinity.in_place : nullptr;
+        auto all = [&](bool skip_not_done) {
+            return std::all_of(done.begin(), done.end(), [&](const std::string &f) {
+                if (skip_not_done && std::find(in_place->not_done.begin(), in_place->not_done.end(), f) != in_place->not_done.end()) return true;
+                std::error_code ec;
+                return fs::exists(places.Path(f), ec);
+            });
+        };
+        facts.set_up = all(false) || (in_place && all(true));
     }
     if (game.infinity.mod) {
         std::error_code ec;

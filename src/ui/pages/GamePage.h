@@ -32,7 +32,8 @@ class GamePage final : public IPage {
     float Failure(kit::Ui &ui, const core::games::SetupSnapshot &s, float x0, float y, float x1);
     void BeginSetup(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan);
     void PickCopy(const core::games::LibraryGame &g, bool file);
-    void StartSetup(const std::string &copy);
+    void ChooseCopyMode(kit::Ui &ui, const core::games::LibraryGame &g, const std::string &copy);
+    void StartSetup(const std::string &copy, bool in_place);
     void Modals(kit::Ui &ui, const core::games::LibraryGame &g);
     std::string PlanText(const core::games::LibraryGame &g, const core::games::SetupPlan &plan) const;
 
@@ -44,6 +45,7 @@ class GamePage final : public IPage {
     const core::i18n::ITextCatalog &text_;
     uint64_t seen_setup_ = 0, seen_play_ = 0;
     bool swap_agreed_ = false;
+    std::string picked_copy_;               // the copy picked, while the player says how to use it
     std::string error_code_, error_detail_; // why Set up or Play did not start
 };
 

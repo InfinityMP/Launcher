@@ -52,6 +52,12 @@ std::optional<ReleaseAsset> ReadAsset(yyjson_val *v, std::string *error) {
     return a;
 }
 
+SetupProtocol ParseProtocol(std::string_view name) {
+    if (name == "starfox-lines") return SetupProtocol::StarFoxLines;
+    if (name == "steps") return SetupProtocol::Steps;
+    return SetupProtocol::RecompLauncher;
+}
+
 } // namespace
 
 std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::string *error) {
@@ -75,7 +81,17 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
     p.before_start_args = Strings(root, "before_start_args");
     p.proof = Strings(root, "proof");
     p.version_file = Str(root, "version_file");
-    p.protocol = Str(root, "protocol") == "starfox-lines" ? SetupProtocol::StarFoxLines : SetupProtocol::RecompLauncher;
+    p.protocol = ParseProtocol(Str(root, "protocol"));
+    if (yyjson_val *ip = Get(root, "in_place"); yyjson_is_obj(ip)) {
+        InPlaceSetup s;
+        s.protocol = ParseProtocol(Str(ip, "protocol"));
+        s.steps = static_cast<int>(Num(ip, "steps"));
+        s.drop_args = Strings(ip, "drop_args");
+        s.prepare_args = Strings(ip, "prepare_args");
+        s.not_done = Strings(ip, "not_done");
+        s.disk_bytes = U64(ip, "disk_bytes");
+        p.in_place = std::move(s);
+    }
     p.disk_bytes = U64(root, "disk_bytes");
     p.memory_bytes = U64(root, "memory_bytes");
     p.setup_minutes = static_cast<int>(Num(root, "setup_minutes"));

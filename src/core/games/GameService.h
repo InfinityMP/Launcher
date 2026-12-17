@@ -39,9 +39,10 @@ class IGameService {
     virtual bool AddFolder(const std::filesystem::path &folder, std::string *game_id, std::string *error) = 0;
     virtual bool Remove(std::string_view game_id) = 0;
 
-    // Starts what Plan says (copy: the player's copy when the plan needs one). false when a setup runs already, or
+    // Starts what Plan says (copy: the player's copy when the plan needs one; in_place: read it where it is, when the
+    // game can). false when a setup runs already, or
     // the plan is blocked.
-    virtual bool StartSetup(std::string_view game_id, const std::filesystem::path &copy, std::string *error) = 0;
+    virtual bool StartSetup(std::string_view game_id, const std::filesystem::path &copy, bool in_place, std::string *error) = 0;
     virtual SetupSnapshot Setup() const = 0;
     virtual std::string SetupGame() const = 0; // the game the setup is (or was last) for
     virtual void CancelSetup() = 0;
@@ -72,7 +73,7 @@ class GameService final : public IGameService {
     bool AddFolder(const std::filesystem::path &folder, std::string *game_id, std::string *error) override;
     bool Remove(std::string_view game_id) override { return library_.Remove(game_id); }
 
-    bool StartSetup(std::string_view game_id, const std::filesystem::path &copy, std::string *error) override;
+    bool StartSetup(std::string_view game_id, const std::filesystem::path &copy, bool in_place, std::string *error) override;
     SetupSnapshot Setup() const override { return setup_.Snapshot(); }
     std::string SetupGame() const override { return setup_game_; }
     void CancelSetup() override { setup_.Cancel(); }

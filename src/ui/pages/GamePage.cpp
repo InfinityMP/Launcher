@@ -117,6 +117,9 @@ float GamePage::Checklist(kit::Ui &ui, const core::games::LibraryGame &g, const 
     const bool rebuild = facts.set_up && plan.build;
     check("build", Fill(text_, "game.check.build"), facts.set_up && !plan.build,
           Fill(text_, rebuild ? "game.check.build.mod" : facts.set_up ? "game.check.build.ok" : "game.check.build.missing"));
+    // the copy read where it is: the player must keep it there (never looked at here: a share answers late)
+    if (g.entry.in_place && !g.entry.copy.empty())
+        check("copy", Fill(text_, "game.check.copy"), true, core::platform::ToUtf8(g.entry.copy));
     if (const auto &mod = facts.game->infinity.mod) {
         std::string value = facts.mod_version.empty() ? Fill(text_, "game.check.mod.missing") : facts.mod_version;
         if (facts.mod_installed && plan.install_mod)
@@ -316,13 +319,13 @@ void GamePage::BeginSetup(kit::Ui &ui, const core::games::LibraryGame &g, const 
         return;
     }
     if (!plan.needs_copy) {
-        StartSetup({});
+        StartSetup({}, g.entry.in_place);
         return;
     }
     // the copy used last time, when it is still there
     std::error_code ec;
     if (!g.entry.copy.empty() && fs::exists(g.entry.copy, ec)) {
-        StartSetup(core::platform::ToUtf8(g.entry.copy));
+        StartSetup(core::platform::ToUtf8(g.entry.copy), g.entry.in_place);
         return;
     }
     const core::games::ManifestInput *input = g.facts.Manifest().Input("game");
@@ -356,17 +359,38 @@ void GamePage::PickCopy(const core::games::LibraryGame &g, bool file) {
     app_.PickFile("game.copy", title, exts);
 }
 
-void GamePage::StartSetup(const std::string &copy) {
+void GamePage::StartSetup(const std::string &copy, bool in_place) {
     error_code_.clear(), error_detail_.clear();
     std::string error;
-    if (!games_.StartSetup(selection_.game_id, core::platform::FromUtf8(copy), &error)) error_code_ = error;
+    if (!games_.StartSetup(selection_.game_id, core::platform::FromUtf8(copy), in_place, &error)) error_code_ = error;
+}
+
+// A game that can read the copy where it is asks how: copied into its folder, or used from where it is (another disk,
+// a network share), which needs it kept there.
+void GamePage::ChooseCopyMode(kit::Ui &ui, const core::games::LibraryGame &g, const std::string &copy) {
+    const auto &profile = g.facts.game->infinity;
+    if (!profile.in_place) {
+        StartSetup(copy, false);
+        return;
+    }
+    picked_copy_ = copy;
+    kit::ModalSpec modal;
+    modal.id = "game.copy.mode";
+    modal.title = Fill(text_, "game.copy.mode", {{"game", g.facts.game->Name()}});
+    modal.body = copy;
+    modal.choices.push_back({Fill(text_, "game.copy.mode.link"), Fill(text_, "game.copy.mode.link.hint"), false});
+    modal.choices.push_back({Fill(text_, "game.copy.mode.copy"),
+                             Fill(text_, "game.copy.mode.copy.hint", {{"size", BytesText(profile.disk_bytes)}}), false});
+    modal.bottom = Fill(text_, "common.cancel");
+    ui.OpenModal(modal);
 }
 
 void GamePage::Modals(kit::Ui &ui, const core::games::LibraryGame &g) {
     if (const auto picked = app_.TakePicked("game.copy"); picked && !picked->empty()) {
-        StartSetup(*picked);
+        ChooseCopyMode(ui, g, *picked);
         return;
     }
+    if (const auto r = ui.PollModal("game.copy.mode"); r.state == kit::ModalResult::Choice) StartSetup(picked_copy_, r.index == 0);
     if (const auto r = ui.PollModal("game.copy.kind"); r.state == kit::ModalResult::Choice) PickCopy(g, r.index == 0);
     if (const auto r = ui.PollModal("game.swap"); r.state == kit::ModalResult::Action && r.index == 0) {
         swap_agreed_ = true;

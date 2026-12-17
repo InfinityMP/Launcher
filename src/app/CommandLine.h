@@ -16,6 +16,7 @@ struct Options {
     std::string setup;                  // --setup <game>: set it up without a window, then quit
     std::filesystem::path copy;         // --copy <file or folder>: the player's copy for --setup
     std::filesystem::path install;      // --install <folder>: where --setup installs a new game
+    bool in_place = false;              // --in-place: --setup reads the copy where it is (no copy into the install)
     bool play = false;                  // --play: start the game once --setup made it ready
     bool show_help = false, show_version = false;
 };

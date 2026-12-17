@@ -146,6 +146,12 @@ setup.error.disk-space = There isn't room on this disk: the game needs {size} fr
 game.copy.kind = What is your copy of {game}?
 game.copy.file = A file ({extensions})
 game.copy.folder = A folder
+game.copy.mode = How should {game} use your copy?
+game.copy.mode.link = Use it where it is
+game.copy.mode.link.hint = Nothing is copied: it can be on another disk or a network share. Keep it there, or set the game up again.
+game.copy.mode.copy = Copy it into the game's folder
+game.copy.mode.copy.hint = Needs {size} free. The copy can be moved or deleted afterwards.
+game.check.copy = Your copy
 
 friends.add = Add a friend
 friends.add.placeholder = Their gamertag

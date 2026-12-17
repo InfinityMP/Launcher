@@ -11,6 +11,14 @@
   "protocol": "recomplauncher",
   "proof": ["setup/src/tools/prepare/prepare.py"],
   "disk_bytes": 32212254720,
+  "in_place": {
+    "protocol": "steps",
+    "steps": 8,
+    "drop_args": ["--recomplauncher", "--romfs", "copy"],
+    "prepare_args": ["--romfs", "link"],
+    "not_done": ["{data}/recomplauncher-ready", "{data}/romfs"],
+    "disk_bytes": 8589934592
+  },
   "memory_bytes": 17179869184,
   "setup_minutes": 30,
   "packages": {

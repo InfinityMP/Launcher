@@ -42,6 +42,18 @@ struct Package {
 enum class SetupProtocol {
     RecompLauncher, // "progress <0..1> <text>", "wrong-input <id> <reason>": Recomp Launcher's prepare protocol
     StarFoxLines,   // SpaceAnimalsRecomp's preparer.py: "@etape", "@progres"...
+    Steps,          // "step <name>", "skip <name>", "progress <done> <total>", "done", "error <code> <detail>" (mkw-recomp)
+};
+
+// A setup that reads the player's copy where it is (a .nup on another disk or a network share) instead of copying it
+// into the install: the recomp's prepare with other arguments, its own protocol and fewer files once done.
+struct InPlaceSetup {
+    SetupProtocol protocol = SetupProtocol::Steps;
+    int steps = 0;                           // how many steps it reports (the progress bar's parts; 0 unknown)
+    std::vector<std::string> drop_args;      // prepare.args left out ("--recomplauncher", "--romfs", "copy")
+    std::vector<std::string> prepare_args;   // added instead ("--romfs", "link")
+    std::vector<std::string> not_done;       // prepare.done files it never makes ("{data}/romfs")
+    uint64_t disk_bytes = 0;                 // free space it needs
 };
 
 // The Infinity multiplayer mod for the game: a zip whose top folder is <id>/, unpacked into mods_dir.
@@ -72,6 +84,7 @@ struct InfinityProfile {
     std::vector<std::string> proof;          // files every install of it has, relative to {install}
     std::string version_file;                // relative to {install}: holds the recomp's version ("" unknown)
     std::optional<ModSpec> mod;
+    std::optional<InPlaceSetup> in_place;    // the copy may stay where it is (null: always copied, or never needed)
     uint64_t disk_bytes = 0;                 // free space the setup needs
     uint64_t memory_bytes = 0;               // RAM the game needs to run well
     int setup_minutes = 0;                   // about how long the first build takes (0 unknown)

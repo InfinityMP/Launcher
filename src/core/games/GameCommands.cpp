@@ -1,5 +1,7 @@
 #include "core/games/GameCommands.h"
 
+#include <algorithm>
+
 #include <system_error>
 
 #include "core/games/Placeholders.h"
@@ -34,7 +36,9 @@ void RecompLauncherEnvironment(ProcessSpec &spec, const Placeholders &places, co
 
 } // namespace
 
-std::optional<ProcessSpec> BuildPrepareCommand(const InstallFacts &facts, const fs::path &copy, int jobs, std::string *error) {
+std::optional<ProcessSpec> BuildPrepareCommand(const InstallFacts &facts, const fs::path &copy, int jobs, bool in_place,
+                                               std::string *error) {
+    const InPlaceSetup *variant = in_place && facts.game->infinity.in_place ? &*facts.game->infinity.in_place : nullptr;
     const RecompManifest &manifest = facts.Manifest();
     if (!manifest.prepare) {
         if (error) *error = "this recomp has no setup";
@@ -51,6 +55,7 @@ std::optional<ProcessSpec> BuildPrepareCommand(const InstallFacts &facts, const 
     ProcessSpec spec;
     spec.program = platform::ToUtf8(*program);
     for (const std::string &arg : manifest.prepare->args) {
+        if (variant && std::find(variant->drop_args.begin(), variant->drop_args.end(), arg) != variant->drop_args.end()) continue;
         // a rebuild with the copy kept: Recomp Launcher leaves out what names the copy
         if (copy.empty() && arg.find("{input:") != std::string::npos) {
             if (!manifest.prepare->keeps_copy && error) *error = "the setup needs your copy of the game";
@@ -60,6 +65,8 @@ std::optional<ProcessSpec> BuildPrepareCommand(const InstallFacts &facts, const 
         spec.args.push_back(places.Expand(arg));
     }
     for (const std::string &arg : facts.game->infinity.prepare_args) spec.args.push_back(places.Expand(arg));
+    if (variant)
+        for (const std::string &arg : variant->prepare_args) spec.args.push_back(places.Expand(arg));
     for (const auto &[k, v] : manifest.prepare->env) spec.env[k] = places.Expand(v);
     RecompLauncherEnvironment(spec, places, {});
     // the setup's own temporary folder, as Recomp Launcher gives it

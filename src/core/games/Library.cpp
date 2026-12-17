@@ -35,7 +35,8 @@ std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries) {
         yyjson_mut_obj_add_strcpy(doc, g, "copy", platform::ToUtf8(e.copy).c_str());
         yyjson_mut_obj_add_strcpy(doc, g, "package", e.package.c_str());
         yyjson_mut_obj_add_strcpy(doc, g, "runner", e.runner.c_str());
-        if (e.hidden) yyjson_mut_obj_add_bool(doc, g, "hidden", true);
+        if (e.in_place) yyjson_mut_obj_add_bool(doc, g, "in_place", true);
+    if (e.hidden) yyjson_mut_obj_add_bool(doc, g, "hidden", true);
         yyjson_mut_arr_append(games, g);
     }
     yyjson_mut_obj_add_val(doc, root, "games", games);
@@ -65,7 +66,8 @@ std::vector<LibraryEntry> ReadLibraryJson(std::string_view text) {
         e.copy = platform::FromUtf8(Str(g, "copy"));
         e.package = Str(g, "package");
         e.runner = Str(g, "runner");
-        e.hidden = Bool(g, "hidden");
+        e.in_place = Bool(g, "in_place");
+    e.hidden = Bool(g, "hidden");
         if (!e.game_id.empty() && !e.install.empty()) out.push_back(std::move(e));
     }
     return out;

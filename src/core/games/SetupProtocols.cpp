@@ -96,12 +96,42 @@ class StarFoxLinesParser final : public ISetupProtocolParser {
     }
 };
 
+// mkw-recomp's prepare.py without --recomplauncher (tools/prepare/machine.py emit): one event a line, every other line
+// log. Its error codes about the copy (nogame, encrypted, version, romfs, moved, source) are the copy's fault.
+class StepsParser final : public ISetupProtocolParser {
+  public:
+    std::optional<SetupEvent> Parse(std::string_view raw) override {
+        const auto [word, rest] = Split(Trim(raw));
+        if (word == "step" && !rest.empty()) return Make(Kind::Step, std::string(rest));
+        if (word == "skip" && !rest.empty()) return Make(Kind::Skip, std::string(rest));
+        if (word == "done" && rest.empty()) return Make(Kind::Done);
+        if (word == "progress") {
+            const auto [done, total] = Split(rest);
+            double d = 0, t = 0;
+            if (!ToNumber(done, &d) || !ToNumber(total, &t) || t <= 0) return std::nullopt;
+            SetupEvent e = Make(Kind::Progress);
+            e.fraction = std::clamp(d / t, 0.0, 1.0);
+            return e;
+        }
+        if (word == "error") {
+            const auto [code, detail] = Split(rest);
+            static constexpr std::string_view kCopy[] = {"nogame", "encrypted", "version", "romfs", "moved", "source"};
+            const bool copy = std::find(std::begin(kCopy), std::end(kCopy), code) != std::end(kCopy);
+            SetupEvent e = Make(Kind::Error, std::string(code), std::string(detail));
+            e.code = copy ? "wrong-input" : "failed";
+            return e;
+        }
+        return std::nullopt;
+    }
+};
+
 } // namespace
 
 std::unique_ptr<ISetupProtocolParser> MakeSetupProtocolParser(SetupProtocol protocol) {
     switch (protocol) {
     case SetupProtocol::RecompLauncher: return std::make_unique<RecompLauncherParser>();
     case SetupProtocol::StarFoxLines: return std::make_unique<StarFoxLinesParser>();
+    case SetupProtocol::Steps: return std::make_unique<StepsParser>();
     }
     return nullptr;
 }

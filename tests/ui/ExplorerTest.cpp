@@ -22,6 +22,14 @@ TEST_CASE("explorer: parents, joins and names, Windows and Unix alike") {
     CHECK(PathName("/") == "/");
 }
 
+TEST_CASE("explorer: a network share (\\\\server\\share) is a root, its folders under it") {
+    CHECK(PathIsRoot("\\\\nas\\games"));
+    CHECK(PathParent("\\\\nas\\games\\mkw") == "\\\\nas\\games");
+    CHECK(PathParent("\\\\nas\\games") == "");
+    CHECK(PathJoin("\\\\nas\\games", "mkw.nup") == "\\\\nas\\games\\mkw.nup");
+    CHECK(PathUnder("\\\\NAS\\Games\\mkw.nup", "\\\\nas\\games"));
+}
+
 TEST_CASE("explorer: under, roots, the natural order, sizes and dates") {
     CHECK(PathUnder("/home/deck/x", "/home/deck"));
     CHECK(PathUnder("/home/deck", "/home/deck/"));

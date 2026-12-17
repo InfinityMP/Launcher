@@ -12,6 +12,12 @@ namespace log = core::log;
 
 namespace {
 
+// The free space a setup needs: the copy into the install, or less when the game can read it where it is.
+uint64_t DiskNeed(const GameDescriptor &game, bool in_place) {
+    if (in_place && game.infinity.in_place) return game.infinity.in_place->disk_bytes;
+    return game.infinity.disk_bytes;
+}
+
 // The free space where folder is (or would be made): its nearest existing parent's disk. UINT64_MAX when unknown.
 uint64_t FreeBytes(fs::path folder) {
     std::error_code ec;
@@ -47,7 +53,7 @@ SetupPlan GameService::Plan(std::string_view game_id) const {
     // no program yet (a new install, or one stopped before its package was unpacked): a fresh one
     const bool fresh = !g->facts.installed;
     SetupPlan plan = PlanSetup(g->facts, host_, fresh);
-    if (plan.blocker.empty() && plan.package && FreeBytes(g->facts.install) < g->facts.game->infinity.disk_bytes) plan.blocker = "disk-space";
+    if (plan.blocker.empty() && plan.package && FreeBytes(g->facts.install) < DiskNeed(*g->facts.game, true)) plan.blocker = "disk-space";
     return plan;
 }
 
@@ -131,7 +137,7 @@ std::string GameService::PrefixDir(std::string_view game_id) const {
     return platform::ToUtf8(data_dir_ / "prefixes" / std::string(game_id));
 }
 
-bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, std::string *error) {
+bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, bool in_place, std::string *error) {
     const LibraryGame *g = library_.Find(game_id);
     if (!g) {
         if (error) *error = "unknown game";
@@ -142,10 +148,16 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, std
         if (error) *error = plan.blocker;
         return false;
     }
+    in_place = in_place && g->facts.game->infinity.in_place;
+    if (plan.package && FreeBytes(g->facts.install) < DiskNeed(*g->facts.game, in_place)) {
+        if (error) *error = "disk-space";
+        return false;
+    }
     SetupRequest req;
     req.game = g->facts.game;
     req.install = g->facts.install;
     req.copy = copy;
+    req.in_place = in_place;
     req.package = plan.package;
     req.install_mod = plan.install_mod;
     req.build = plan.build;
@@ -165,6 +177,7 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, std
     LibraryEntry entry = g->entry;
     if (!copy.empty()) entry.copy = copy;
     if (plan.package) entry.package = plan.package->name;
+    entry.in_place = in_place;
     library_.Update(entry);
     return true;
 }

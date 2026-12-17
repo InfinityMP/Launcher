@@ -235,16 +235,17 @@ bool SetupJob::Build(const SetupRequest &request) {
     Progress(0);
     const InstallFacts facts = InspectInstall(*request.game, request.install);
     std::string error;
-    auto spec = BuildPrepareCommand(facts, request.copy, request.jobs, &error);
+    const bool in_place = request.in_place && request.game->infinity.in_place;
+    auto spec = BuildPrepareCommand(facts, request.copy, request.jobs, in_place, &error);
     if (!spec) {
         Fail("missing", error);
         return false;
     }
     if (request.runner) *spec = request.runner->Wrap(*spec, request.prefix);
 
-    auto parser = MakeSetupProtocolParser(request.game->infinity.protocol);
+    auto parser = MakeSetupProtocolParser(in_place ? request.game->infinity.in_place->protocol : request.game->infinity.protocol);
     std::mutex parse_mutex; // lines come on the reader thread
-    int steps = 0, step = 0;
+    int steps = in_place ? request.game->infinity.in_place->steps : 0, step = 0;
     std::string wrong_input;
     auto on_line = [&](const std::string &line) {
         const std::lock_guard lock(parse_mutex);

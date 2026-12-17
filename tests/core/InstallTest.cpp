@@ -5,6 +5,7 @@
 
 #include "app/EmbeddedData.h"
 #include "core/games/GameCatalog.h"
+#include "core/games/GameCommands.h"
 #include "core/games/InstallInspector.h"
 #include "core/games/Library.h"
 #include "core/games/Placeholders.h"
@@ -116,4 +117,34 @@ TEST_CASE("a newer mod the player has is kept; an older or unknown one is replac
     facts = InspectInstall(*catalog.Find("mkw"), dir);
     CHECK(facts.mod_version == "2.1.0");
     CHECK_FALSE(ModNeedsInstall(facts));
+}
+
+TEST_CASE("inspect: Mario Kart World set up with its copy read where it is (no romfs here)") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const fs::path dir = Fresh("inspect-mkw-in-place");
+    Touch(dir / "recomplauncher.json", R"({"format":1,"repo":"adriadam10/mkw-recomp","start":{"program":["mkw.exe"]},
+          "prepare":{"program":["x"],"done":["{data}/recomplauncher-ready","{data}/romfs","{data}/mkwgame.dll"]}})");
+    Touch(dir / "mkw.exe");
+    CHECK_FALSE(InspectInstall(catalog, dir).set_up);
+    Touch(dir / "recompdata" / "mkwgame.dll");
+    CHECK(InspectInstall(catalog, dir).set_up); // romfs and the Recomp Launcher marker are the copy's, not needed
+}
+
+TEST_CASE("prepare: the copy read where it is drops the copy's arguments for the link's") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const fs::path dir = Fresh("prepare-mkw-in-place");
+    Touch(dir / "recomplauncher.json", R"({"format":1,"repo":"adriadam10/mkw-recomp","start":{"program":["mkw.exe"]},
+          "inputs":[{"id":"game","label":"x","formats":[{"type":"file","extensions":["nup"]}]}],
+          "prepare":{"program":["py.exe"],"args":["prep.py","--recomplauncher","--source={input:game}","--romfs","copy"],
+                     "done":["{data}/x"],"keeps_copy":true}})");
+    Touch(dir / "py.exe");
+    const InstallFacts facts = InspectInstall(catalog, dir);
+    REQUIRE(facts.game);
+    const fs::path nup = fs::path("\\\\nas\\games") / "mkw.nup";
+    const auto copied = BuildPrepareCommand(facts, nup, 0, false, nullptr);
+    REQUIRE(copied);
+    CHECK(copied->args == std::vector<std::string>{"prep.py", "--recomplauncher", "--source=" + nup.string(), "--romfs", "copy"});
+    const auto linked = BuildPrepareCommand(facts, nup, 0, true, nullptr);
+    REQUIRE(linked);
+    CHECK(linked->args == std::vector<std::string>{"prep.py", "--source=" + nup.string(), "--romfs", "link"});
 }

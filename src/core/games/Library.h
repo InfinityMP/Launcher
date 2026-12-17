@@ -17,6 +17,7 @@ struct LibraryEntry {
     std::filesystem::path copy;           // the player's copy the setup used ("" not known)
     std::string package;                  // the pinned asset Infinity installed ("" not ours)
     std::string runner;                   // RunnerInfo::id chosen for it ("" the best there is)
+    bool in_place = false;                // the setup reads the copy where it is (it must stay there)
     bool hidden = false;                  // a Recomp Launcher install the player took off Home: not listed again
 };
 

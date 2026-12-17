@@ -39,3 +39,26 @@ TEST_CASE("SpaceAnimalsRecomp setup lines") {
     CHECK_FALSE(p->Parse("@ok compiler"));
     CHECK_FALSE(p->Parse("clang -O2 ..."));
 }
+
+TEST_CASE("mkw-recomp's own setup lines (the copy read where it is)") {
+    auto p = MakeSetupProtocolParser(SetupProtocol::Steps);
+    const auto step = p->Parse("step romfs\r");
+    REQUIRE(step);
+    CHECK(step->kind == Kind::Step);
+    CHECK(step->step == "romfs");
+    CHECK(p->Parse("skip exefs")->kind == Kind::Skip);
+    const auto progress = p->Parse("progress 250 1000");
+    REQUIRE(progress);
+    CHECK(progress->kind == Kind::Progress);
+    CHECK_FALSE(progress->whole);
+    CHECK(progress->fraction == doctest::Approx(0.25));
+    CHECK(p->Parse("done")->kind == Kind::Done);
+    const auto version = p->Parse("error version 1.3.0 is not known");
+    REQUIRE(version);
+    CHECK(version->code == "wrong-input");
+    CHECK(version->step == "version");
+    CHECK(version->label == "1.3.0 is not known");
+    CHECK(p->Parse("error failed zig: out of memory")->code == "failed");
+    CHECK_FALSE(p->Parse("progress 1 0"));
+    CHECK_FALSE(p->Parse("generate: 412 chunks"));
+}

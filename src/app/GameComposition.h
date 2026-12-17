@@ -30,6 +30,6 @@ class GameComposition {
 
 // --setup <game>: sets the game up without a window, printing its progress; the process's exit code.
 int RunHeadlessSetup(core::games::IGameService &games, const std::string &game_id, const std::filesystem::path &install,
-                     const std::filesystem::path &copy, bool play_after);
+                     const std::filesystem::path &copy, bool in_place, bool play_after);
 
 } // namespace infinity::app

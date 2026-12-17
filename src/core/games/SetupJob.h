@@ -22,6 +22,7 @@ struct SetupRequest {
     const GameDescriptor *game = nullptr;
     std::filesystem::path install;        // {install}
     std::filesystem::path copy;           // the player's copy ("" when not needed)
+    bool in_place = false;                // the copy is read where it is (the game's InPlaceSetup)
     const ReleaseAsset *package = nullptr; // unpack this package into install first (null: keep what is there)
     bool install_mod = true;
     bool build = true;                    // run the recomp's setup (prepare)
