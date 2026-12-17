@@ -5,7 +5,7 @@
   "id": "goldeneye",
   "name": "GoldenEye 007",
   "short_name": "GoldenEye",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "server_game": "spyagentmp",
   "tile_seed": "#6",
   "accent": "#e9b44c",
@@ -21,8 +21,8 @@
   "update_rebuilds": false,
   "packages": {
     "windows-x64": [
-      { "repo": "InfinityMP/GoldenEye-007-XBLA-PC-Recomp", "tag": "v1.1.0", "name": "GoldenEye-007-XBLA-PC-Recomp-v1.1.0.zip",
-        "size": 26804174, "sha256": "3e835c81347635b646b2af7bfd3be752e8926eab3c2405895cc4ff2a69a4f516",
+      { "repo": "InfinityMP/GoldenEye-007-XBLA-PC-Recomp", "tag": "v1.1.1", "name": "GoldenEye-007-XBLA-PC-Recomp-v1.1.1.zip",
+        "size": 26811022, "sha256": "528e8ca195179cc5399539dfad52638bcf3d95b614625123035354f4a08c13bd",
         "kind": "zip", "strip": "*/" }
     ]
   },
