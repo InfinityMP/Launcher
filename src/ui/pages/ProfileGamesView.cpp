@@ -84,7 +84,8 @@ void ProfileGamesView::Card(kit::Ui &ui, const GameNumbers &g, float x0, float y
     const bool on_home = game && games_.Find(game->Id());
     const kit::Rect r{x0, y, x1, y + height};
     const uint32_t fill = Mix(pal.surface, accent, 0.06f);
-    const kit::Reply reply = cards::Card(ui, "profile.game." + g.game, r, fill, WithAlpha(pal.rule, 1), kRadius, on_home ? 0u : kit::kStopInert);
+    const std::string id = "profile.game." + g.game;
+    const kit::Reply reply = cards::Card(ui, id, r, fill, WithAlpha(pal.rule, 1), kRadius, on_home ? 0u : kit::kStopInert, false);
     if (reply.activated && on_home) {
         selection_.game_id = game->Id();
         selection_.tab = "board";
@@ -96,6 +97,7 @@ void ProfileGamesView::Card(kit::Ui &ui, const GameNumbers &g, float x0, float y
         ui.Image(hero.id, hero.w, hero.h, bx0, y + in, x1 - in, y + height - in, kRadius - in, dark ? 0.7f : 0.5f, ImDrawFlags_RoundCornersRight);
         ui.RectSweep(bx0 - 1, y + in, bx0 + (x1 - bx0) * 0.75f, y + height - in, fill, WithAlpha(fill, 0));
     }
+    ui.HoverFill(id, x0, y, x1, y + height, kRadius); // over the picture too, the whole card alike
     const std::string title = g.title.empty() && game ? game->Name() : g.title;
     const float ax = x0 + kPad, ay = y + kPad;
     Thumb(ui, game, title, accent, ax, ay);

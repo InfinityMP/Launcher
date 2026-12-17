@@ -13,8 +13,9 @@ uint32_t Mix(uint32_t a, uint32_t b, float t);       // a to b, alpha from a
 uint32_t WithAlpha(uint32_t argb, float alpha);
 uint32_t OnColour(uint32_t fill);                      // dark or white: what reads on the fill
 // A rounded card at r, outlined when outline's alpha is not 0; a stop with id when id is not empty: focused, its ring.
+// wash false: no pointer wash here (a card drawing over its fill washes it itself, ui.HoverFill, once on top).
 kit::Reply Card(kit::Ui &ui, const std::string &id, const kit::Rect &r, uint32_t fill, uint32_t outline = 0, float radius = 22,
-                unsigned flags = 0);
+                unsigned flags = 0, bool wash = true);
 struct Chip {
     std::string text;
     uint32_t fill = 0, fg = 0;

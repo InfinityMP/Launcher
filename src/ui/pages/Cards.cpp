@@ -22,7 +22,7 @@ uint32_t WithAlpha(uint32_t argb, float alpha) {
 
 uint32_t OnColour(uint32_t fill) { return kit::Luminance(fill) > 0.32 ? 0xFF101226u : 0xFFFFFFFFu; }
 
-kit::Reply Card(kit::Ui &ui, const std::string &id, const kit::Rect &r, uint32_t fill, uint32_t outline, float radius, unsigned flags) {
+kit::Reply Card(kit::Ui &ui, const std::string &id, const kit::Rect &r, uint32_t fill, uint32_t outline, float radius, unsigned flags, bool wash) {
     kit::Reply reply;
     if (!id.empty()) {
         reply = ui.Stop(id, r, flags);
@@ -30,7 +30,7 @@ kit::Reply Card(kit::Ui &ui, const std::string &id, const kit::Rect &r, uint32_t
     }
     ui.RectFill(r.x0, r.y0, r.x1, r.y1, fill, radius);
     if (outline >> 24) ui.RectLine(r.x0, r.y0, r.x1, r.y1, outline, radius, 2.5f);
-    if (!id.empty()) ui.HoverFill(id, r.x0, r.y0, r.x1, r.y1, radius);
+    if (!id.empty() && wash) ui.HoverFill(id, r.x0, r.y0, r.x1, r.y1, radius);
     reply.w = r.W(), reply.h = r.H();
     return reply;
 }
