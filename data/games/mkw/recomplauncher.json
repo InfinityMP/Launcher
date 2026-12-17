@@ -39,8 +39,8 @@
     "logs": [{ "path": "{data}/logs" }]
   },
   "groups": [
-    { "name": "Display", "icon": "monitor" },
-    { "name": "Graphics", "icon": "eye" }
+    { "id": "Display" },
+    { "id": "Graphics" }
   ],
   "settings": [
     {

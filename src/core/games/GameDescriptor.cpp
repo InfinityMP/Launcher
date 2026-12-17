@@ -103,6 +103,7 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
     p.version = Str(root, "version");
     p.server_game = Str(root, "server_game");
     p.tile_seed = Str(root, "tile_seed");
+    p.group_icons = Map(root, "group_icons");
     if (const std::string accent = Str(root, "accent"); accent.size() == 7 && accent[0] == '#') {
         char *end = nullptr;
         const unsigned long rgb = std::strtoul(accent.c_str() + 1, &end, 16);

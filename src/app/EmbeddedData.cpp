@@ -109,6 +109,24 @@ constexpr char kMtfManifest[] = {
 constexpr char kMtfInfinity[] = {
 #embed "../../data/games/mtf/infinity.json"
     , '\0'};
+constexpr char kMk8Manifest[] = {
+#embed "../../data/games/mk8/recomplauncher.json"
+    , '\0'};
+constexpr char kMk8Infinity[] = {
+#embed "../../data/games/mk8/infinity.json"
+    , '\0'};
+constexpr char kDreadManifest[] = {
+#embed "../../data/games/dread/recomplauncher.json"
+    , '\0'};
+constexpr char kDreadInfinity[] = {
+#embed "../../data/games/dread/infinity.json"
+    , '\0'};
+constexpr char kGoldenEyeManifest[] = {
+#embed "../../data/games/goldeneye/recomplauncher.json"
+    , '\0'};
+constexpr char kGoldenEyeInfinity[] = {
+#embed "../../data/games/goldeneye/infinity.json"
+    , '\0'};
 // The Infinity logo (the portal's), on a transparent ground.
 constexpr unsigned char kBrandLogo[] = {
 #embed "../../data/brand/logo.png"
@@ -141,6 +159,33 @@ constexpr unsigned char kMtfHero[] = {
 };
 constexpr unsigned char kMtfLogo[] = {
 #embed "../../data/games/mtf/art/logo.png"
+};
+constexpr unsigned char kMk8Square[] = {
+#embed "../../data/games/mk8/art/square.png"
+};
+constexpr unsigned char kMk8Hero[] = {
+#embed "../../data/games/mk8/art/hero.png"
+};
+constexpr unsigned char kMk8Logo[] = {
+#embed "../../data/games/mk8/art/logo.png"
+};
+constexpr unsigned char kDreadSquare[] = {
+#embed "../../data/games/dread/art/square.png"
+};
+constexpr unsigned char kDreadHero[] = {
+#embed "../../data/games/dread/art/hero.png"
+};
+constexpr unsigned char kDreadLogo[] = {
+#embed "../../data/games/dread/art/logo.png"
+};
+constexpr unsigned char kGoldenEyeSquare[] = {
+#embed "../../data/games/goldeneye/art/square.png"
+};
+constexpr unsigned char kGoldenEyeHero[] = {
+#embed "../../data/games/goldeneye/art/hero.png"
+};
+constexpr unsigned char kGoldenEyeLogo[] = {
+#embed "../../data/games/goldeneye/art/logo.png"
 };
 #pragma clang diagnostic pop
 
@@ -190,6 +235,9 @@ std::vector<core::games::GameFiles> EmbeddedGames() {
         {View(kMkwManifest), View(kMkwInfinity)},
         {View(kStarFoxManifest), View(kStarFoxInfinity)},
         {View(kMtfManifest), View(kMtfInfinity)},
+        {View(kMk8Manifest), View(kMk8Infinity)},
+        {View(kDreadManifest), View(kDreadInfinity)},
+        {View(kGoldenEyeManifest), View(kGoldenEyeInfinity)},
     };
 }
 
@@ -204,6 +252,9 @@ std::span<const unsigned char> EmbeddedArt(std::string_view game_id, GameArt kin
         {"mkw", Bytes(kMkwSquare), Bytes(kMkwHero), Bytes(kMkwLogo)},
         {"starfox", Bytes(kStarFoxSquare), Bytes(kStarFoxHero), Bytes(kStarFoxLogo)},
         {"mtf", Bytes(kMtfSquare), Bytes(kMtfHero), Bytes(kMtfLogo)},
+        {"mk8", Bytes(kMk8Square), Bytes(kMk8Hero), Bytes(kMk8Logo)},
+        {"dread", Bytes(kDreadSquare), Bytes(kDreadHero), Bytes(kDreadLogo)},
+        {"goldeneye", Bytes(kGoldenEyeSquare), Bytes(kGoldenEyeHero), Bytes(kGoldenEyeLogo)},
     };
     for (const Set &s : kSets) {
         if (s.id != game_id) continue;

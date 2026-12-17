@@ -207,10 +207,37 @@ TEST_CASE("prepare: the copy read where it is drops the copy's arguments for the
     const InstallFacts facts = InspectInstall(catalog, dir);
     REQUIRE(facts.game);
     const fs::path nup = fs::path("\\\\nas\\games") / "mkw.nup";
-    const auto copied = BuildPrepareCommand(facts, nup, 0, false, nullptr);
+    const auto copied = BuildPrepareCommand(facts, nup, {}, 0, false, nullptr);
     REQUIRE(copied);
     CHECK(copied->args == std::vector<std::string>{"prep.py", "--recomplauncher", "--source=" + nup.string(), "--romfs", "copy"});
-    const auto linked = BuildPrepareCommand(facts, nup, 0, true, nullptr);
+    const auto linked = BuildPrepareCommand(facts, nup, {}, 0, true, nullptr);
     REQUIRE(linked);
     CHECK(linked->args == std::vector<std::string>{"prep.py", "--source=" + nup.string(), "--romfs", "link"});
+}
+
+TEST_CASE("prepare: the setup's other files go where their inputs are named; an optional one not given is left out") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const fs::path dir = Fresh("prepare-several-inputs");
+    Touch(dir / "recomplauncher.json", R"({"format":1,"repo":"adriadam10/mkw-recomp","start":{"program":["mkw.exe"]},
+          "inputs":[{"id":"game","label":"x","formats":[{"type":"file","extensions":["nsp"]}]},
+                    {"id":"update","label":"The update","formats":[{"type":"file","extensions":["nsp"]}]},
+                    {"id":"dlc1","label":"A DLC","optional":true,"formats":[{"type":"file","extensions":["nsp"]}]}],
+          "prepare":{"program":["py.exe"],"args":["--base={input:game}","--update={input:update}","--dlc={input:dlc1}"],
+                     "done":["{data}/x"],"keeps_copy":true}})");
+    Touch(dir / "py.exe");
+    const InstallFacts facts = InspectInstall(catalog, dir);
+    REQUIRE(facts.game);
+    const fs::path base = fs::path("base.nsp"), update = fs::path("update.nsp"), dlc = fs::path("dlc.nsp");
+    const auto all = BuildPrepareCommand(facts, base, {{"update", update}, {"dlc1", dlc}}, 0, false, nullptr);
+    REQUIRE(all);
+    CHECK(all->args == std::vector<std::string>{"--base=base.nsp", "--update=update.nsp", "--dlc=dlc.nsp"});
+    const auto no_dlc = BuildPrepareCommand(facts, base, {{"update", update}}, 0, false, nullptr);
+    REQUIRE(no_dlc);
+    CHECK(no_dlc->args == std::vector<std::string>{"--base=base.nsp", "--update=update.nsp"});
+    std::string error;
+    CHECK_FALSE(BuildPrepareCommand(facts, base, {}, 0, false, &error)); // the update is needed
+    CHECK(error == "the setup needs The update");
+    const auto rebuild = BuildPrepareCommand(facts, {}, {}, 0, false, nullptr); // the copy kept: nothing named
+    REQUIRE(rebuild);
+    CHECK(rebuild->args.empty());
 }

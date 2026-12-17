@@ -1,0 +1,218 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "MK8-online",
+  "repo": "InfinityMP/MK8-online",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Mario Kart 8 Deluxe (base game NSP/NSZ)",
+      "role": "game",
+      "formats": [{ "type": "file", "extensions": ["nsp", "nsz"], "requires": ["prod_keys"] }]
+    },
+    {
+      "id": "update",
+      "label": "Update 4.0.1 (NSP/NSZ)",
+      "role": "update",
+      "formats": [{ "type": "file", "extensions": ["nsp", "nsz"], "requires": ["prod_keys"] }]
+    },
+    {
+      "id": "prod_keys",
+      "label": "prod.keys from your console",
+      "role": "key",
+      "shared": "switch.prod-keys"
+    },
+    {
+      "id": "dlc1",
+      "label": "Booster Course Pass (optional NSP/NSZ)",
+      "role": "dlc",
+      "optional": true,
+      "formats": [{ "type": "file", "extensions": ["nsp", "nsz"], "requires": ["prod_keys"] }]
+    }
+  ],
+  "prepare": {
+    "program": ["Launcher.exe", "MK8-online-0.8.0-infinity.2-linux-x86_64.AppImage", "AppRun"],
+    "args": [
+      "--prepare", "--data-dir", "{data}",
+      "--base={input:game}", "--update={input:update}", "--keys={input:prod_keys}", "--dlc={input:dlc1}"
+    ],
+    "label": "Importing your game and building MK8-online",
+    "done": ["{data}/candidate.json"],
+    "keeps_copy": true
+  },
+  "start": {
+    "program": ["Launcher.exe", "MK8-online-0.8.0-infinity.2-linux-x86_64.AppImage", "AppRun"],
+    "args": ["--data-dir", "{data}"]
+  },
+  "saves": ["{data}/user*/save", "{data}/user*/mk8d.ini", "{data}/mii-profile.json", "{data}/profiles"],
+  "exit_codes": { "0": "ok" },
+  "system": {
+    "windows": { "version": "10", "graphics": { "vulkan": "1.3" } },
+    "linux": { "glibc": "2.39", "graphics": { "vulkan": "1.3" } }
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [{ "path": "{data}/user-no-mii/mk8d.ini" }]
+    }
+  ],
+  "folders": {
+    "saves": [{ "path": "{data}/user-no-mii/save" }],
+    "mods": [{ "path": "{data}/user-no-mii/mods" }]
+  },
+  "groups": [
+    { "id": "Display" },
+    { "id": "Graphics" },
+    { "id": "Sound" },
+    { "id": "Controls" }
+  ],
+  "settings": [
+    {
+      "id": "resolution",
+      "group": "Display",
+      "label": "Internal resolution",
+      "help": "What the game draws at. Match window follows the window's size.",
+      "choices": [
+        { "label": "Match window", "set": { "resolution": "match" } },
+        { "label": "Dynamic", "set": { "resolution": "dynamic" } },
+        { "label": "50%", "set": { "resolution": "50%" } },
+        { "label": "75%", "set": { "resolution": "75%" } },
+        { "label": "1x (1080p)", "set": { "resolution": "1" } },
+        { "label": "2x", "set": { "resolution": "2" } },
+        { "label": "3x", "set": { "resolution": "3" } },
+        { "label": "4x", "set": { "resolution": "4" } }
+      ],
+      "defaults": { "resolution": "match" }
+    },
+    {
+      "id": "fullscreen",
+      "group": "Display",
+      "label": "Window mode",
+      "choices": [
+        { "label": "Windowed", "set": { "fullscreen": "0" } },
+        { "label": "Fullscreen", "set": { "fullscreen": "1" } }
+      ],
+      "defaults": { "fullscreen": "0" }
+    },
+    {
+      "id": "aspect",
+      "group": "Display",
+      "label": "Aspect ratio",
+      "choices": [
+        { "label": "Original 16:9", "set": { "aspect": "original" } },
+        { "label": "Stretch", "set": { "aspect": "unlocked" } },
+        { "label": "Ultrawide (experimental)", "set": { "aspect": "ultrawide" } }
+      ],
+      "defaults": { "aspect": "original" }
+    },
+    {
+      "id": "show_fps",
+      "group": "Display",
+      "label": "Show FPS",
+      "choices": [
+        { "label": "Off", "set": { "show_fps": "0" } },
+        { "label": "On", "set": { "show_fps": "1" } }
+      ],
+      "defaults": { "show_fps": "0" }
+    },
+    {
+      "id": "upscaler",
+      "group": "Graphics",
+      "label": "Upscaling",
+      "help": "FSR 1 sharpens the picture when it is drawn below the window's size.",
+      "choices": [
+        { "label": "AMD FSR 1", "set": { "upscaler": "fsr1" } },
+        { "label": "Bilinear", "set": { "upscaler": "bilinear" } }
+      ],
+      "defaults": { "upscaler": "fsr1" }
+    },
+    {
+      "id": "antialias",
+      "group": "Graphics",
+      "label": "Anti-aliasing",
+      "choices": [
+        { "label": "Off", "set": { "antialias": "off" } },
+        { "label": "SMAA", "set": { "antialias": "smaa" } }
+      ],
+      "defaults": { "antialias": "off" }
+    },
+    {
+      "id": "anisotropy",
+      "group": "Graphics",
+      "label": "Anisotropic filtering",
+      "choices": [
+        { "label": "Game default", "set": { "anisotropy": "0" } },
+        { "label": "2x", "set": { "anisotropy": "2" } },
+        { "label": "4x", "set": { "anisotropy": "4" } },
+        { "label": "8x", "set": { "anisotropy": "8" } },
+        { "label": "16x", "set": { "anisotropy": "16" } }
+      ],
+      "defaults": { "anisotropy": "0" }
+    },
+    {
+      "id": "bloom",
+      "group": "Graphics",
+      "label": "Bloom",
+      "choices": [
+        { "label": "On", "set": { "bloom": "1" } },
+        { "label": "Off", "set": { "bloom": "0" } }
+      ],
+      "defaults": { "bloom": "1" }
+    },
+    {
+      "id": "course_music",
+      "group": "Sound",
+      "label": "Course music",
+      "choices": [
+        { "label": "On", "set": { "course_music": "1" } },
+        { "label": "Off", "set": { "course_music": "0" } }
+      ],
+      "defaults": { "course_music": "1" }
+    },
+    {
+      "id": "mute_in_background",
+      "group": "Sound",
+      "label": "Mute in the background",
+      "choices": [
+        { "label": "Off", "set": { "mute_in_background": "0" } },
+        { "label": "On", "set": { "mute_in_background": "1" } }
+      ],
+      "defaults": { "mute_in_background": "0" }
+    },
+    {
+      "id": "prompts",
+      "group": "Controls",
+      "label": "Button icons",
+      "choices": [
+        { "label": "Automatic", "set": { "prompts": "auto" } },
+        { "label": "Nintendo", "set": { "prompts": "nintendo" } },
+        { "label": "Xbox", "set": { "prompts": "xbox" } },
+        { "label": "PlayStation", "set": { "prompts": "playstation" } }
+      ],
+      "defaults": { "prompts": "auto" }
+    },
+    {
+      "id": "language",
+      "group": "Controls",
+      "label": "Game language",
+      "choices": [
+        { "label": "Automatic", "set": { "language": "auto" } },
+        { "label": "English", "set": { "language": "en-US" } },
+        { "label": "Español (España)", "set": { "language": "es" } },
+        { "label": "Español (Latinoamérica)", "set": { "language": "es-419" } },
+        { "label": "Português (Portugal)", "set": { "language": "pt" } },
+        { "label": "Français", "set": { "language": "fr" } },
+        { "label": "Deutsch", "set": { "language": "de" } },
+        { "label": "Italiano", "set": { "language": "it" } },
+        { "label": "Nederlands", "set": { "language": "nl" } },
+        { "label": "Русский", "set": { "language": "ru" } },
+        { "label": "日本語", "set": { "language": "ja" } },
+        { "label": "한국어", "set": { "language": "ko" } },
+        { "label": "简体中文", "set": { "language": "zh-CN" } },
+        { "label": "繁體中文", "set": { "language": "zh-TW" } }
+      ],
+      "defaults": { "language": "auto" }
+    }
+  ]
+}

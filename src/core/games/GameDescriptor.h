@@ -126,6 +126,7 @@ struct InfinityProfile {
     std::string version;                     // the recomp's pinned version ("0.1.26")
     std::string server_game;                 // the network's id for it ("mkwmp")
     std::string tile_seed;                   // the tile's gradient ("#0".."#7")
+    std::map<std::string, std::string> group_icons; // the settings' categories' icons, by group id
     uint32_t accent = 0;                     // its colour, 0xFFRRGGBB, as the portal shows it (0: none)
     std::string repo;                        // the repo Infinity installs from (ours, or upstream when it loads mods)
     std::vector<std::string> accepted_repos; // installs from these run the mod as they are (repo included)

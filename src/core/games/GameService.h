@@ -49,7 +49,9 @@ class IGameService {
     // Starts what Plan says (copy: the player's copy when the plan needs one; in_place: read it where it is, when the
     // game can). false when a setup runs already, or
     // the plan is blocked.
-    virtual bool StartSetup(std::string_view game_id, const std::filesystem::path &copy, bool in_place, std::string *error) = 0;
+    // others: the other files the recomp's setup asks for, by input id (the update, the keys)
+    virtual bool StartSetup(std::string_view game_id, const std::filesystem::path &copy, const InputPaths &others, bool in_place,
+                            std::string *error) = 0;
     // A release of the recomp to install over the game's (its update, or any other the player picked): Plan has it as
     // its package until a setup starts with it. Forget drops it.
     virtual void ChooseRelease(std::string_view game_id, const ReleaseAsset &asset) = 0;
@@ -86,7 +88,8 @@ class GameService final : public IGameService {
     bool Remove(std::string_view game_id) override { return library_.Remove(game_id); }
     bool SetPaths(std::string_view game_id, const RecompPaths &paths, std::string *error) override;
 
-    bool StartSetup(std::string_view game_id, const std::filesystem::path &copy, bool in_place, std::string *error) override;
+    bool StartSetup(std::string_view game_id, const std::filesystem::path &copy, const InputPaths &others, bool in_place,
+                    std::string *error) override;
     void ChooseRelease(std::string_view game_id, const ReleaseAsset &asset) override;
     void ForgetRelease(std::string_view game_id) override;
     SetupSnapshot Setup() const override { return setup_.Snapshot(); }

@@ -36,8 +36,8 @@ void RecompLauncherEnvironment(ProcessSpec &spec, const Placeholders &places, co
 
 } // namespace
 
-std::optional<ProcessSpec> BuildPrepareCommand(const InstallFacts &facts, const fs::path &copy, int jobs, bool in_place,
-                                               std::string *error) {
+std::optional<ProcessSpec> BuildPrepareCommand(const InstallFacts &facts, const fs::path &copy, const InputPaths &others, int jobs,
+                                               bool in_place, std::string *error) {
     const InPlaceSetup *variant = in_place && facts.game->infinity.in_place ? &*facts.game->infinity.in_place : nullptr;
     const RecompManifest &manifest = facts.Manifest();
     if (!manifest.prepare) {
@@ -47,6 +47,10 @@ std::optional<ProcessSpec> BuildPrepareCommand(const InstallFacts &facts, const 
     Placeholders places = facts.Places();
     places.Set("jobs", std::to_string(jobs));
     if (!copy.empty()) places.Input("game", copy);
+    for (const auto &[id, path] : others)
+        if (!path.empty()) places.Input(id, path);
+    // the file an input names, if the player gave it
+    auto given = [&](const std::string &id) { return id == "game" ? !copy.empty() : others.contains(id) && !others.at(id).empty(); };
     const auto program = FindProgram(places, manifest.prepare->program);
     if (!program) {
         if (error) *error = "the setup program is missing from " + platform::ToUtf8(facts.install);
@@ -56,13 +60,23 @@ std::optional<ProcessSpec> BuildPrepareCommand(const InstallFacts &facts, const 
     spec.program = platform::ToUtf8(*program);
     for (const std::string &arg : manifest.prepare->args) {
         if (variant && std::find(variant->drop_args.begin(), variant->drop_args.end(), arg) != variant->drop_args.end()) continue;
-        // a rebuild with the copy kept: Recomp Launcher leaves out what names the copy
-        if (copy.empty() && arg.find("{input:") != std::string::npos) {
-            if (!manifest.prepare->keeps_copy && error) *error = "the setup needs your copy of the game";
-            if (!manifest.prepare->keeps_copy) return std::nullopt;
-            continue;
+        // an input not given: a rebuild with the copy kept leaves out what names the inputs (as Recomp Launcher does),
+        // an optional one is left out, any other cannot be done without
+        bool skip = false;
+        for (size_t at = arg.find("{input:"); at != std::string::npos && !skip; at = arg.find("{input:", at + 1)) {
+            const size_t end = arg.find('}', at);
+            if (end == std::string::npos) break;
+            const std::string id = arg.substr(at + 7, end - at - 7);
+            if (given(id)) continue;
+            const ManifestInput *input = manifest.Input(id);
+            if (copy.empty() && manifest.prepare->keeps_copy) skip = true;
+            else if (input && input->optional) skip = true;
+            else {
+                if (error) *error = copy.empty() || id == "game" ? "the setup needs your copy of the game" : "the setup needs " + (input && !input->label.empty() ? input->label : id);
+                return std::nullopt;
+            }
         }
-        spec.args.push_back(places.Expand(arg));
+        if (!skip) spec.args.push_back(places.Expand(arg));
     }
     for (const std::string &arg : facts.game->infinity.prepare_args) spec.args.push_back(places.Expand(arg));
     if (variant)

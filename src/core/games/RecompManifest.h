@@ -1,5 +1,6 @@
 #pragma once
 
+#include <filesystem>
 #include <map>
 #include <optional>
 #include <string>
@@ -26,7 +27,11 @@ struct ManifestInput {
     std::vector<std::string> extensions; // files accepted ("nup", "nx")
     bool folder = false;              // a folder is accepted
     std::string check_file;           // check.file: a file the copy (a folder) holds ("exefs/main")
+    std::string shared;               // the same file for every game that names it ("switch.prod-keys")
 };
+
+// The files the player gave the setup besides their copy of the game, by input id ("update", "prod_keys").
+using InputPaths = std::map<std::string, std::filesystem::path>;
 
 struct ManifestCommand {
     std::vector<std::string> program; // candidates, relative to {install}: the first that exists
@@ -70,8 +75,11 @@ struct ManifestSetting {
 };
 
 // A category of settings: its name (a setting's "group") and the icon beside it. The manifest's order is the page's.
+// A category of the settings: its id is the name its settings give in "group" (Recomp Launcher's schema: id and
+// advanced only). The icon is Infinity's (its game profile's group_icons).
 struct ManifestGroup {
     std::string name, icon;
+    bool advanced = false; // hidden as a whole until advanced options are shown
 };
 
 struct RecompManifest {
@@ -97,5 +105,7 @@ std::optional<RecompManifest> ParseRecompManifest(std::string_view json, std::st
 // An install's own manifest without Infinity's settings categories (upstream's, or one a package shipped): each setting
 // without a group takes the one Infinity's copy gives the same setting, and the categories' order and icons too.
 void AdoptGroups(RecompManifest &own, const RecompManifest &ours);
+// Each category without an icon takes Infinity's for it.
+void GiveGroupIcons(RecompManifest &manifest, const std::map<std::string, std::string> &icons);
 
 } // namespace infinity::core::games

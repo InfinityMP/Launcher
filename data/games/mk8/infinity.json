@@ -1,0 +1,37 @@
+{
+  "group_icons": { "Display": "monitor", "Graphics": "eye", "Sound": "volume", "Controls": "gamepad" },
+  "id": "mk8",
+  "name": "Mario Kart 8 Deluxe",
+  "short_name": "MK8DX",
+  "version": "0.8.0-infinity.2",
+  "server_game": "deluxekartmp",
+  "tile_seed": "#6",
+  "accent": "#ff4f8b",
+  "repo": "InfinityMP/MK8-online",
+  "accepted_repos": ["InfinityMP/MK8-online"],
+  "known_repos": ["Vnnc1/MK8-online"],
+  "protocol": "recomplauncher",
+  "proof": ["Launcher.exe", "portable.txt"],
+  "disk_bytes": 34359738368,
+  "memory_bytes": 17179869184,
+  "setup_minutes": 30,
+  "update_rebuilds": true,
+  "packages": {
+    "windows-x64": [
+      { "repo": "InfinityMP/MK8-online", "tag": "v0.8.0-infinity.2", "name": "MK8-online-0.8.0-infinity.2-windows-x64-portable.zip",
+        "size": 54411783, "sha256": "3b7e6c217dd5a8a619b8c802a4ddfcf31cc70bacba54815b96c4a28408fc4c61",
+        "kind": "zip", "avx2": false }
+    ],
+    "linux-x64": [
+      { "repo": "InfinityMP/MK8-online", "tag": "v0.8.0-infinity.2", "name": "MK8-online-0.8.0-infinity.2-linux-x86_64.AppImage",
+        "size": 49793528, "sha256": "40078f4d92cb93f34528fd71c7b053876572d0f9b97bdced1a587a328512ebca",
+        "kind": "appimage", "avx2": false }
+    ]
+  },
+  "mods": {
+    "gamebanana": 6507,
+    "dir": "{data}/user-no-mii/mods",
+    "markers": ["romfs"],
+    "list": { "file": "{data}/user-no-mii/mods/mods.ini", "section": "", "style": "per-mod" }
+  }
+}

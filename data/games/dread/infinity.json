@@ -1,0 +1,41 @@
+{
+  "group_icons": { "Display": "monitor", "Graphics": "eye" },
+  "id": "dread",
+  "name": "Metroid Dread",
+  "short_name": "Dread",
+  "version": "0.6.1.6",
+  "server_game": "metroidcoop",
+  "tile_seed": "#4",
+  "accent": "#ff3d5a",
+  "repo": "anarqz/bounty-hunter-recomp",
+  "accepted_repos": ["anarqz/bounty-hunter-recomp"],
+  "known_repos": ["anarqz/Metroid-Dread-Recomp", "yozander2009-stack/Metroid-Dread-Recomp"],
+  "protocol": "percent-lines",
+  "proof": ["Metroid Dread.exe", "recompiler/dread_setup.py"],
+  "disk_bytes": 10737418240,
+  "memory_bytes": 8589934592,
+  "setup_minutes": 15,
+  "packages": {
+    "windows-x64": [
+      { "repo": "anarqz/bounty-hunter-recomp", "tag": "v0.6.1.6", "name": "MetroidDread-PC-v0.6.1.6-Windows-x64.zip",
+        "size": 152243256, "sha256": "829f35d0804cdf08ae8aa3d1c2a677a8cf06be39d38a6eb0224c842f26545cc2",
+        "kind": "zip", "strip": "Metroid Dread/", "avx2": false }
+    ]
+  },
+  "mod": {
+    "id": "coop",
+    "name": "BountyHunterMP",
+    "version": "0.2.0-rc.6",
+    "asset": { "repo": "InfinityMP/BountyHunterMP", "tag": "v0.2.0-rc.6", "name": "MetroidCoop-0.2.0-rc.6.zip",
+               "size": 6946506, "sha256": "f7d649423b7200553cdcdd943c508810966b06ee4657c90e4214fa952a0c307d" },
+    "mods_dir": "{install}/Metroid Dread_data/mods",
+    "launch_args": [],
+    "needs_rebuild": true,
+    "online": { "settings": "{install}/Metroid Dread_data/mods/coop/settings.ini", "server_key": "", "identity_key": "",
+                "beholder_key": "beholder_url", "store_key": "" }
+  },
+  "mods": {
+    "gamebanana": 14275,
+    "markers": ["romfs", "plugin"]
+  }
+}

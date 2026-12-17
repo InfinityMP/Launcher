@@ -260,7 +260,7 @@ bool SetupJob::Build(const SetupRequest &request) {
     const InstallFacts facts = InspectInstall(*request.game, request.install, request.paths);
     std::string error;
     const bool in_place = request.in_place && request.game->infinity.in_place;
-    auto spec = BuildPrepareCommand(facts, request.copy, request.jobs, in_place, &error);
+    auto spec = BuildPrepareCommand(facts, request.copy, request.others, request.jobs, in_place, &error);
     if (!spec) {
         Fail("missing", error);
         return false;

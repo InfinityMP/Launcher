@@ -1,4 +1,5 @@
 {
+  "group_icons": { "Screen": "monitor", "Graphics": "eye", "Game": "play", "Sound": "volume", "Controls": "gamepad", "Cheats": "star", "Menu": "menu" },
   "id": "mtf",
   "name": "Mario Tennis Fever",
   "short_name": "MTF",

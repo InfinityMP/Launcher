@@ -13,7 +13,7 @@ using namespace infinity::core::games;
 TEST_CASE("the built-in games all parse, and every package is pinned") {
     const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
     CHECK(catalog.Errors().empty());
-    REQUIRE(catalog.All().size() == 3);
+    REQUIRE(catalog.All().size() == 6);
     for (const GameDescriptor &g : catalog.All()) {
         CAPTURE(g.Id());
         CHECK_FALSE(g.Name().empty());
@@ -25,8 +25,7 @@ TEST_CASE("the built-in games all parse, and every package is pinned") {
                 CHECK(a.sha256.size() == 64);
                 CHECK(a.size > 0);
             }
-        REQUIRE(g.infinity.mod.has_value());
-        CHECK(g.infinity.mod->asset.sha256.size() == 64);
+        if (g.infinity.mod) CHECK(g.infinity.mod->asset.sha256.size() == 64); // none: online is the recomp's own (MK8-online)
     }
 }
 

@@ -20,10 +20,11 @@ struct LaunchContext {
 };
 
 // The setup (prepare) of an install. copy: the player's copy ("" when the manifest keeps one: arguments naming it
-// are left out). nullopt with error set when the manifest has no prepare or its program is missing.
+// are left out); others: the other files the setup asks for (an argument naming an optional one not given is left
+// out). nullopt with error set when the manifest has no prepare, its program is missing or a needed file was not given.
 // in_place: the game's InPlaceSetup (the copy read where it is) in place of the copy into the install.
-std::optional<system::ProcessSpec> BuildPrepareCommand(const InstallFacts &facts, const std::filesystem::path &copy, int jobs,
-                                                       bool in_place, std::string *error);
+std::optional<system::ProcessSpec> BuildPrepareCommand(const InstallFacts &facts, const std::filesystem::path &copy,
+                                                       const InputPaths &others, int jobs, bool in_place, std::string *error);
 
 // The game itself.
 std::optional<system::ProcessSpec> BuildStartCommand(const InstallFacts &facts, const LaunchContext &context, std::string *error);

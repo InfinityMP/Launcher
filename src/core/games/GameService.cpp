@@ -165,7 +165,8 @@ std::string GameService::PrefixDir(std::string_view game_id) const {
     return platform::ToUtf8(data_dir_ / "prefixes" / std::string(game_id));
 }
 
-bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, bool in_place, std::string *error) {
+bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, const InputPaths &others, bool in_place,
+                             std::string *error) {
     const LibraryGame *g = library_.Find(game_id);
     if (!g) {
         if (error) *error = "unknown game";
@@ -190,6 +191,7 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, boo
     req.install = g->facts.install;
     req.paths = g->entry.paths;
     req.copy = copy;
+    req.others = others;
     req.in_place = in_place;
     if (plan.update) { // the chosen release: kept here while the job unpacks it
         installing_ = *plan.package;

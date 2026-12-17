@@ -681,6 +681,7 @@ void GamePage::BeginSetup(kit::Ui &ui, const core::games::LibraryGame &g, const 
         ui.OpenModal(modal);
         return;
     }
+    other_inputs_.clear();
     if (!plan.needs_copy) {
         StartSetup({}, g.entry.in_place);
         return;
@@ -688,7 +689,7 @@ void GamePage::BeginSetup(kit::Ui &ui, const core::games::LibraryGame &g, const 
     // the copy used last time, when it is still there
     std::error_code ec;
     if (!g.entry.copy.empty() && fs::exists(g.entry.copy, ec)) {
-        StartSetup(core::platform::ToUtf8(g.entry.copy), g.entry.in_place);
+        CopyChosen(ui, g, core::platform::ToUtf8(g.entry.copy), g.entry.in_place);
         return;
     }
     // first, why: the recomp is downloaded, the game is built from the player's own copy (which nobody can download)
@@ -742,11 +743,60 @@ void GamePage::PickCopy(const core::games::LibraryGame &g, bool file) {
 void GamePage::StartSetup(const std::string &copy, bool in_place) {
     error_code_.clear(), error_detail_.clear();
     std::string error;
-    if (!games_.StartSetup(selection_.game_id, core::platform::FromUtf8(copy), in_place, &error)) error_code_ = error;
+    if (!games_.StartSetup(selection_.game_id, core::platform::FromUtf8(copy), other_inputs_, in_place, &error)) error_code_ = error;
 }
 
 // A game that can read the copy where it is asks how: copied into its folder, or used from where it is (another disk,
 // a network share), which needs it kept there.
+void GamePage::CopyChosen(kit::Ui &ui, const core::games::LibraryGame &g, const std::string &copy, std::optional<bool> in_place) {
+    picked_copy_ = copy, picked_in_place_ = in_place;
+    other_inputs_.clear(), skipped_inputs_.clear();
+    AskNextInput(ui, g);
+}
+
+// The next of the setup's files the player has not given nor gone without: what it is, chosen or (an optional one)
+// skipped. None left: the setup starts.
+void GamePage::AskNextInput(kit::Ui &ui, const core::games::LibraryGame &g) {
+    for (const core::games::ManifestInput &input : g.facts.Manifest().inputs) {
+        if (input.id == "game" || other_inputs_.contains(input.id) ||
+            std::find(skipped_inputs_.begin(), skipped_inputs_.end(), input.id) != skipped_inputs_.end())
+            continue;
+        asking_input_ = input.id;
+        kit::ModalSpec modal;
+        modal.id = "game.input";
+        modal.title = input.label.empty() ? Fill(text_, "game.input.title", {{"game", g.facts.game->Name()}}) : input.label;
+        modal.body = input.help;
+        if (input.optional) modal.paras.push_back({Fill(text_, "game.input.optional"), kit::ModalPara::Plain});
+        kit::ModalAction choose;
+        choose.label = Fill(text_, "game.input.choose");
+        choose.kind = kit::ButtonKind::Primary;
+        modal.actions.push_back(choose);
+        if (input.optional) {
+            kit::ModalAction skip;
+            skip.label = Fill(text_, "game.input.skip");
+            modal.actions.push_back(skip);
+        }
+        modal.bottom = Fill(text_, "common.cancel");
+        ui.OpenModal(modal);
+        return;
+    }
+    if (picked_in_place_) StartSetup(picked_copy_, *picked_in_place_);
+    else ChooseCopyMode(ui, g, picked_copy_);
+}
+
+void GamePage::PickInput(const core::games::LibraryGame &g) {
+    const core::games::ManifestInput *input = g.facts.Manifest().Input(asking_input_);
+    if (!input) return;
+    const std::string title = input->label.empty() ? Fill(text_, "game.input.title", {{"game", g.facts.game->Name()}}) : input->label;
+    if (input->extensions.empty()) {
+        app_.PickFolder("game.input", title);
+        return;
+    }
+    std::string exts;
+    for (const std::string &e : input->extensions) exts += (exts.empty() ? "" : ";") + e;
+    app_.PickFile("game.input", title, exts);
+}
+
 void GamePage::ChooseCopyMode(kit::Ui &ui, const core::games::LibraryGame &g, const std::string &copy) {
     const auto &profile = g.facts.game->infinity;
     if (!profile.in_place) {
@@ -767,8 +817,17 @@ void GamePage::ChooseCopyMode(kit::Ui &ui, const core::games::LibraryGame &g, co
 
 void GamePage::Modals(kit::Ui &ui, const core::games::LibraryGame &g) {
     if (const auto picked = app_.TakePicked("game.copy"); picked && !picked->empty()) {
-        ChooseCopyMode(ui, g, *picked);
+        CopyChosen(ui, g, *picked, std::nullopt);
         return;
+    }
+    if (const auto picked = app_.TakePicked("game.input"); picked && !picked->empty()) {
+        other_inputs_[asking_input_] = core::platform::FromUtf8(*picked);
+        AskNextInput(ui, g);
+        return;
+    }
+    if (const auto r = ui.PollModal("game.input"); r.state == kit::ModalResult::Action) {
+        if (r.index == 0) PickInput(g);
+        else skipped_inputs_.push_back(asking_input_), AskNextInput(ui, g);
     }
     if (const auto r = ui.PollModal("game.copy.mode"); r.state == kit::ModalResult::Choice) StartSetup(picked_copy_, r.index == 0);
     if (const auto r = ui.PollModal("game.copy.kind"); r.state == kit::ModalResult::Choice) PickCopy(g, r.index == 0);

@@ -56,6 +56,11 @@ class GamePage final : public IPage {
     void BeginSetup(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan);
     void AskForCopy(kit::Ui &ui, const core::games::LibraryGame &g);
     void PickCopy(const core::games::LibraryGame &g, bool file);
+    // The copy is chosen: the setup's other files are asked in turn (the update, the keys), then it starts. in_place:
+    // how the copy is read when that is known already (else the player is asked).
+    void CopyChosen(kit::Ui &ui, const core::games::LibraryGame &g, const std::string &copy, std::optional<bool> in_place);
+    void AskNextInput(kit::Ui &ui, const core::games::LibraryGame &g);
+    void PickInput(const core::games::LibraryGame &g);
     void ChooseCopyMode(kit::Ui &ui, const core::games::LibraryGame &g, const std::string &copy);
     void StartSetup(const std::string &copy, bool in_place);
     void Modals(kit::Ui &ui, const core::games::LibraryGame &g);
@@ -81,6 +86,10 @@ class GamePage final : public IPage {
     uint64_t seen_setup_ = 0, seen_play_ = 0;
     bool swap_agreed_ = false;
     std::string picked_copy_;               // the copy picked, while the player says how to use it
+    std::optional<bool> picked_in_place_;   // how it is read, when the player was not to be asked
+    core::games::InputPaths other_inputs_;  // the setup's other files the player gave
+    std::vector<std::string> skipped_inputs_; // the optional ones the player went without
+    std::string asking_input_;              // the input being asked for
     std::string error_code_, error_detail_; // why Set up or Play did not start
 };
 

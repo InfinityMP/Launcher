@@ -68,13 +68,13 @@
     }
   ],
   "groups": [
-    { "name": "Screen", "icon": "monitor" },
-    { "name": "Graphics", "icon": "eye" },
-    { "name": "Game", "icon": "play" },
-    { "name": "Sound", "icon": "volume" },
-    { "name": "Controls", "icon": "gamepad" },
-    { "name": "Cheats", "icon": "star" },
-    { "name": "Menu", "icon": "menu" }
+    { "id": "Screen" },
+    { "id": "Graphics" },
+    { "id": "Game" },
+    { "id": "Sound" },
+    { "id": "Controls" },
+    { "id": "Cheats" },
+    { "id": "Menu" }
   ],
   "settings": [
     {

@@ -135,3 +135,22 @@ TEST_CASE("settings: a folder's own manifest without categories takes Infinity's
     CHECK(settings->Groups()[0].name == "Screen");
     CHECK(Find(settings->Views(), "volume")->setting->group == "Sound");
 }
+
+TEST_CASE("settings: categories keep to Recomp Launcher's schema (an id), their icons are Infinity's") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    for (const GameDescriptor &game : catalog.All()) {
+        CAPTURE(game.infinity.id);
+        CHECK(game.manifest_json.find("\"icon\"") == std::string::npos); // not a key of the schema's groups
+        for (const ManifestGroup &g : game.manifest.groups) {
+            CHECK_FALSE(g.name.empty());
+            CHECK_FALSE(g.icon.empty());
+        }
+    }
+    // a copy Infinity wrote before ("name" and "icon") still reads
+    const auto old = ParseRecompManifest(R"({"format":1,"repo":"a/b","start":{"program":["x.exe"]},
+        "groups":[{"name":"Display","icon":"monitor"}]})", nullptr);
+    REQUIRE(old);
+    REQUIRE(old->groups.size() == 1);
+    CHECK(old->groups[0].name == "Display");
+    CHECK(old->groups[0].icon == "monitor");
+}

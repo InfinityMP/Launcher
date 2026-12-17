@@ -1,4 +1,5 @@
 {
+  "group_icons": { "Display": "monitor", "Graphics": "eye", "Controls": "gamepad", "Language": "globe" },
   "id": "starfox",
   "name": "Star Fox",
   "short_name": "Star Fox",

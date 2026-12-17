@@ -35,6 +35,7 @@ ManifestInput ReadInput(yyjson_val *v) {
         }
     }
     in.check_file = Str(Get(v, "check"), "file");
+    in.shared = Str(v, "shared");
     return in;
 }
 
@@ -124,7 +125,11 @@ std::optional<RecompManifest> ParseRecompManifest(std::string_view text, std::st
         yyjson_arr_foreach(settings, i, n, item) m.settings.push_back(ReadSetting(item));
     }
     if (yyjson_val *groups = Get(root, "groups"); yyjson_is_arr(groups)) {
-        yyjson_arr_foreach(groups, i, n, item) m.groups.push_back({Str(item, "name"), Str(item, "icon")});
+        // "name" and "icon": what Infinity wrote before it kept to the schema (still in players' folders)
+        yyjson_arr_foreach(groups, i, n, item) {
+            const std::string id = Str(item, "id");
+            m.groups.push_back({id.empty() ? Str(item, "name") : id, Str(item, "icon"), Bool(item, "advanced")});
+        }
     }
     if (yyjson_val *folders = Get(root, "folders"); yyjson_is_obj(folders)) {
         yyjson_val *key, *val;
@@ -149,5 +154,9 @@ void AdoptGroups(RecompManifest &own, const RecompManifest &ours) {
             }
     }
     if (own.groups.empty()) own.groups = ours.groups;
+}
+void GiveGroupIcons(RecompManifest &manifest, const std::map<std::string, std::string> &icons) {
+    for (ManifestGroup &g : manifest.groups)
+        if (const auto it = icons.find(g.name); g.icon.empty() && it != icons.end()) g.icon = it->second;
 }
 } // namespace infinity::core::games

@@ -40,10 +40,10 @@
     "4": "The game ran out of memory. Close other programs and try again."
   },
   "groups": [
-    { "name": "Display", "icon": "monitor" },
-    { "name": "Graphics", "icon": "eye" },
-    { "name": "Controls", "icon": "gamepad" },
-    { "name": "Language", "icon": "globe" }
+    { "id": "Display" },
+    { "id": "Graphics" },
+    { "id": "Controls" },
+    { "id": "Language" }
   ],
   "settings": [
     {

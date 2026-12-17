@@ -42,6 +42,7 @@ BuiltInCatalog::BuiltInCatalog(const std::vector<GameFiles> &files) {
             errors_.push_back(profile->id + "/recomplauncher.json: " + error);
             continue;
         }
+        GiveGroupIcons(*manifest, profile->group_icons);
         games_.push_back({std::move(*profile), std::move(*manifest), std::string(f.recomplauncher_json)});
     }
     for (const std::string &e : errors_) log::Error("games: {}", e);
