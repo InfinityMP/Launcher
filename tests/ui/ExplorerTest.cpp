@@ -2,6 +2,7 @@
 #include <doctest/doctest.h>
 
 #include "ui/explorer/Explorer.h"
+#include "ui/explorer/NetworkShares.h"
 
 using namespace infinity::ui;
 
@@ -25,9 +26,47 @@ TEST_CASE("explorer: parents, joins and names, Windows and Unix alike") {
 TEST_CASE("explorer: a network share (\\\\server\\share) is a root, its folders under it") {
     CHECK(PathIsRoot("\\\\nas\\games"));
     CHECK(PathParent("\\\\nas\\games\\mkw") == "\\\\nas\\games");
-    CHECK(PathParent("\\\\nas\\games") == "");
+    CHECK(PathParent("\\\\nas\\games") == "\\\\nas"); // up from a share: its server's shares
+    CHECK(PathParent("\\\\nas") == "");
+    CHECK(IsServer("\\\\nas"));
+    CHECK(IsServer("smb://nas"));
+    CHECK_FALSE(IsServer("\\\\nas\\games"));
+    CHECK_FALSE(IsServer("smb://nas/games"));
+    CHECK(PathParent("smb://nas") == "");
     CHECK(PathJoin("\\\\nas\\games", "mkw.nup") == "\\\\nas\\games\\mkw.nup");
     CHECK(PathUnder("\\\\NAS\\Games\\mkw.nup", "\\\\nas\\games"));
+}
+
+TEST_CASE("explorer: network addresses as players type them") {
+    CHECK(IsNetworkAddress("\\\\nas\\games"));
+    CHECK(IsNetworkAddress("//nas/games"));
+    CHECK(IsNetworkAddress("SMB://nas"));
+    CHECK_FALSE(IsNetworkAddress("C:\\Games"));
+    CHECK_FALSE(IsNetworkAddress("/home/deck"));
+    CHECK_FALSE(IsNetworkAddress("\\\\"));
+
+    auto a = ParseShareAddress("smb://me@nas.local/Game%20Copies/mkw/");
+    REQUIRE(a);
+    CHECK(a->server == "nas.local");
+    CHECK(a->share == "Game Copies");
+    CHECK(a->rest == "mkw");
+    CHECK(a->Unc() == "\\\\nas.local\\Game Copies\\mkw");
+    CHECK(a->Url() == "smb://nas.local/Game%20Copies/mkw");
+
+    a = ParseShareAddress(" \"\\\\NAS\\games\\Mario Kart\\mkw.nup\" ");
+    REQUIRE(a);
+    CHECK(a->server == "NAS");
+    CHECK(a->share == "games");
+    CHECK(a->rest == "Mario Kart/mkw.nup");
+    CHECK(a->Unc() == "\\\\NAS\\games\\Mario Kart\\mkw.nup");
+
+    a = ParseShareAddress("//nas");
+    REQUIRE(a);
+    CHECK(a->share.empty());
+    CHECK(a->Unc() == "\\\\nas");
+
+    CHECK_FALSE(ParseShareAddress("C:\\Games"));
+    CHECK_FALSE(ParseShareAddress("smb://"));
 }
 
 TEST_CASE("explorer: under, roots, the natural order, sizes and dates") {
@@ -51,4 +90,21 @@ TEST_CASE("explorer: under, roots, the natural order, sizes and dates") {
     CHECK(FsSizeText(-1).empty());
     CHECK(FsDateText(0).empty());
     CHECK(FsDateText(1795262400).size() == 10);
+}
+
+// This computer's shares and a server's: run by hand (infinity_tests -tc="*network*shares*" --no-skip); prints them.
+TEST_CASE("network: this computer's shares, and the first one's server" * doctest::skip()) {
+    NetworkShares shares("");
+    const std::vector<FsPlace> places = shares.Places();
+    for (const FsPlace &p : places) MESSAGE(p.path << "  (" << p.name << " on " << p.detail << ")");
+    if (places.empty()) return;
+    const auto a = ParseShareAddress(places[0].path);
+    REQUIRE(a);
+    const ShareResult r = shares.Open(places[0].path, "", "");
+    MESSAGE("open: " << static_cast<int>(r.status) << " " << r.path << " " << r.detail);
+    CHECK(r.status == ShareResult::Ok);
+    const auto server = shares.ListServer("\\\\" + a->server);
+    REQUIRE(server);
+    for (const FsEntry &e : server->entries) MESSAGE("share: " << e.path);
+    CHECK(server->problem == FsListing::None);
 }

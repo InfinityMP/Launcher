@@ -71,6 +71,7 @@ add_library(infinity_ui STATIC
     ui/nav/PageStack.cpp
     ui/explorer/Explorer.cpp
     ui/explorer/MachineFiles.cpp
+    ui/explorer/NetworkShares.cpp
     ui/pages/AddGamePage.cpp
     ui/pages/LauncherSettingsPage.cpp
     ui/pages/FriendsPanel.cpp
@@ -81,6 +82,9 @@ add_library(infinity_ui STATIC
     ui/pages/SignInPage.cpp)
 target_include_directories(infinity_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(infinity_ui PUBLIC infinity_core infinity_kit SDL3::SDL3-static)
+if(WIN32)
+    target_link_libraries(infinity_ui PRIVATE mpr netapi32) # network shares: WNet, NetShareEnum
+endif()
 infinity_warnings(infinity_ui)
 
 # The parts of the app the tests reach (command line).

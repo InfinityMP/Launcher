@@ -1,6 +1,7 @@
 #pragma once
 
 #include <map>
+#include <filesystem>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -47,6 +48,7 @@ class Application final : public ui::IAppControl {
     std::string_view FirstPage() const;
 
     Options options_;
+    std::filesystem::path data_dir_; // the launcher's own files: settings.json, shares.txt
     std::unique_ptr<Localization> localization_;
     const core::i18n::ITextCatalog &Text() const { return localization_->Text(); }
     void LanguageChanged();

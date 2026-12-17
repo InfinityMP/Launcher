@@ -14,6 +14,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <future>
+#include <thread>
 
 using namespace kit;
 
@@ -54,13 +56,34 @@ std::string Fill(const std::string &fmt, const std::string &arg) {
 
 } // namespace
 
+bool IsNetworkAddress(const std::string &text) {
+    if (text.size() > 2 && ((text[0] == '\\' && text[1] == '\\') || (text[0] == '/' && text[1] == '/'))) return std::isalnum(static_cast<unsigned char>(text[2])) != 0;
+    return Lower(text.substr(0, 6)) == "smb://";
+}
+
+struct ExplorerState::Connecting {
+    std::string address;
+    bool with_login = false;
+    std::future<ShareResult> result;
+};
+
+bool IsServer(const std::string &path) {
+    if (!IsNetworkAddress(path)) return false;
+    const std::string rest = Lower(path.substr(0, 6)) == "smb://" ? path.substr(6) : path.substr(2);
+    return std::none_of(rest.begin(), rest.end(), IsSep);
+}
+
 bool PathIsRoot(const std::string &path) {
     const std::string p = Trim(path);
-    return p == "/" || (HasDrive(p) && p.size() == 3) || (p.size() > 2 && p[0] == '\\' && p[1] == '\\' && std::count(p.begin() + 2, p.end(), '\\') <= 1);
+    return p == "/" || (HasDrive(p) && p.size() == 3) || (p.size() > 2 && p[0] == '\\' && p[1] == '\\' && std::count(p.begin() + 2, p.end(), '\\') <= 1) ||
+           IsServer(p);
 }
 
 std::string PathParent(const std::string &path) {
     const std::string p = Trim(path);
+    if (IsServer(p)) return "";
+    // a share's root: its server, whose shares are listed
+    if (p.size() > 2 && p[0] == '\\' && p[1] == '\\' && std::count(p.begin() + 2, p.end(), '\\') == 1) return p.substr(0, p.find('\\', 2));
     if (p.empty() || PathIsRoot(p)) return "";
     size_t at = p.size();
     while (at > 0 && !IsSep(p[at - 1])) at--;
@@ -174,8 +197,9 @@ std::string PlaceLabel(const FsPlace &p, const ExplorerText &text) {
     case PlaceKind::Steam: return text.steam;
     case PlaceKind::Root: return text.root;
     case PlaceKind::Computer: return text.computer;
+    case PlaceKind::AddShare: return text.share;
     case PlaceKind::Mount: return p.name.empty() ? PathName(p.path) : p.name;
-    case PlaceKind::Network: return Fill(text.network, PathName(p.path));
+    case PlaceKind::Network: return p.name.empty() ? Fill(text.network, PathName(p.path)) : p.name;
     case PlaceKind::Removable:
         if (!HasDrive(p.path)) return p.name.empty() ? text.removable : p.name;
         [[fallthrough]];
@@ -186,6 +210,7 @@ std::string PlaceLabel(const FsPlace &p, const ExplorerText &text) {
 
 // The second line of a place: its free space, or which library it is.
 std::string PlaceDetail(const FsPlace &p, const ExplorerText &text) {
+    if (!p.detail.empty()) return p.detail;
     if (p.kind == PlaceKind::Steam) {
         std::string lib = p.path; // ".../steamapps/common": the library's own folder
         for (int i = 0; i < 2; ++i) {
@@ -209,6 +234,7 @@ const char *PlaceIcon(PlaceKind k) {
     case PlaceKind::Removable: return "card";
     case PlaceKind::Network: return "globe";
     case PlaceKind::Computer: return "computer";
+    case PlaceKind::AddShare: return "plus";
     default: return "drive";
     }
 }
@@ -301,6 +327,9 @@ struct Explorer {
             }
         }
         if (l.problem == FsListing::Missing && st.listed) return Note(Fill(text.not_found, path), 2);
+        // a share whose login ran out (or was never given): ask for one, then open it
+        if (l.problem == FsListing::Denied && src.Networked() && IsNetworkAddress(path) && (why == Why::Enter || why == Why::Typed))
+            return AskLogin(path);
         if ((why == Why::Enter || why == Why::Typed) && st.listed && Lower(path) != Lower(st.path)) st.back.push_back(st.path);
         l.path = path;
         st.path = path;
@@ -329,9 +358,67 @@ struct Explorer {
     }
 
     void Activate(const FsEntry &e) {
+        // a server's share, or one in "This computer": connected first (on Linux, mounted)
+        if (e.folder && src.Networked() && IsNetworkAddress(e.path) && (st.path.empty() || IsServer(st.path))) return Connect(e.path, "", "");
         if (e.folder) return Show(e.path, Why::Enter);
         if (st.req.mode == ExplorerMode::PickFolder) return Note(text.folder_only, 2);
         if (st.req.mode == ExplorerMode::PickFile && e.match) Pick(e.path, false);
+    }
+
+    // ---- network shares: connected off the window's thread; the list waits with a note meanwhile
+    void Connect(const std::string &address, const std::string &user, const std::string &password) {
+        if (st.connecting) return;
+        auto job = std::make_shared<ExplorerState::Connecting>();
+        job->address = address;
+        job->with_login = !user.empty();
+        FileSource *source = &src;
+        job->result = std::async(std::launch::async, [source, address, user, password] { return source->OpenShare(address, user, password); });
+        st.connecting = std::move(job);
+        Note(Fill(text.share_connecting, address), 0);
+    }
+
+    void AskLogin(const std::string &address) {
+        st.login_address = address, st.login_user.clear();
+        KeyboardSpec k;
+        k.owner = "ex.share.user", k.title = Fill(text.share_user, address), k.max_length = 128;
+        ui.OpenKeyboard(k);
+    }
+
+    // The answer of a connection, and the login keyboards' answers.
+    void PollShares() {
+        if (st.connecting && st.connecting->result.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+            const auto job = std::move(st.connecting);
+            const ShareResult r = job->result.get();
+            switch (r.status) {
+            case ShareResult::Ok:
+                st.places = src.Places(); // the share is one of them now
+                Show(r.path, Why::Typed);
+                break;
+            case ShareResult::NeedsLogin:
+                if (job->with_login) Note(text.share_denied, 2);
+                AskLogin(job->address);
+                break;
+            case ShareResult::NotFound: Note(Fill(text.not_found, job->address), 2); break;
+            case ShareResult::Failed: Note(Fill(text.share_failed, r.detail.empty() ? job->address : r.detail), 2); break;
+            }
+        }
+        const KeyboardResult address = ui.PollKeyboard("ex.share.address");
+        if (address.state == KeyboardResult::Accepted && !address.text.empty()) Connect(address.text, "", "");
+        const KeyboardResult user = ui.PollKeyboard("ex.share.user");
+        if (user.state == KeyboardResult::Accepted && !user.text.empty()) {
+            st.login_user = user.text;
+            KeyboardSpec k;
+            k.owner = "ex.share.password", k.title = Fill(text.share_password, st.login_address), k.max_length = 256, k.password = true;
+            ui.OpenKeyboard(k);
+        }
+        const KeyboardResult password = ui.PollKeyboard("ex.share.password");
+        if (password.state == KeyboardResult::Accepted) Connect(st.login_address, st.login_user, password.text);
+    }
+
+    void AddShare() {
+        KeyboardSpec k;
+        k.owner = "ex.share.address", k.title = text.share_title, k.rule = text.share_rule, k.text = "\\\\", k.max_length = 512;
+        ui.OpenKeyboard(k);
     }
 
     void Up() {
@@ -354,6 +441,7 @@ struct Explorer {
         while (!typed.empty() && (typed.back() == ' ' || typed.back() == '"' || typed.back() == '\'')) typed.pop_back();
         if (typed.empty()) return;
         if (typed.rfind("file://", 0) == 0) typed = typed.substr(7);
+        if (src.Networked() && IsNetworkAddress(typed)) return Connect(typed, "", "");
         if (typed == "~" || typed.rfind("~/", 0) == 0) {
             for (const FsPlace &p : st.places)
                 if (p.kind == PlaceKind::Home) {
@@ -498,6 +586,7 @@ struct Explorer {
                 if (st.path.empty()) return static_cast<int>(i);
                 continue;
             }
+            if (pl.kind == PlaceKind::AddShare || pl.path.empty() || pl.path.find("://") != std::string::npos) continue;
             if (!st.path.empty() && PathUnder(st.path, pl.path) && (best < 0 || pl.path.size() > len)) best = static_cast<int>(i), len = pl.path.size();
         }
         return best;
@@ -507,6 +596,11 @@ struct Explorer {
         const Palette &p = ui.theme.pal;
         ui.Text(Weight::SemiBold, 21, x0 + 18, top + 6, p.text_muted, text.places);
         std::vector<FsPlace> shown = st.places;
+        if (src.Networked()) {
+            FsPlace add;
+            add.kind = PlaceKind::AddShare;
+            shown.push_back(add);
+        }
         FsPlace computer;
         computer.kind = PlaceKind::Computer;
         shown.push_back(computer);
@@ -534,7 +628,11 @@ struct Explorer {
                 ui.TextFit(here ? Weight::SemiBold : Weight::Regular, 24, tx, y + 4, here ? p.accent : p.text, label, tw);
                 ui.TextFit(Weight::Regular, 19, tx, y + 4 + 24 * kLine - 4, p.text_muted, detail, tw);
             }
-            if (ui.Stop(id, r).activated) Show(pl.path, Why::Enter);
+            if (ui.Stop(id, r).activated) {
+                if (pl.kind == PlaceKind::AddShare) AddShare();
+                else if (pl.kind == PlaceKind::Network && src.Networked() && IsNetworkAddress(pl.path)) Connect(pl.path, "", "");
+                else Show(pl.path, Why::Enter);
+            }
             if (st.focus_zone == "places" && here) ui.SetFocus(id);
             y += kPlaceRow + 4;
         }
@@ -719,6 +817,7 @@ ExplorerOut explorer_view(Ui &ui, ExplorerState &st, FileSource &src, const Expl
         const std::string focus = st.focus_path;
         ex.Show(start, Why::Open, focus);
     }
+    ex.PollShares();
     // the buttons the explorer takes for itself while it is up
     if (ui.LayerDismissed(kLayer)) ex.Close();
     else if (ui.Pressed(Pad::Back)) ex.Back();

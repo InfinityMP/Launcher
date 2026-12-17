@@ -17,6 +17,7 @@
 #pragma once
 
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -35,12 +36,14 @@ struct FsEntry {
     bool match = false;   // a file the request takes
 };
 
-enum class PlaceKind : uint8_t { Home, Downloads, Desktop, Documents, Steam, Removable, Drive, Network, Mount, Root, Computer };
+enum class PlaceKind : uint8_t { Home, Downloads, Desktop, Documents, Steam, Removable, Drive, Network, Mount, Root, Computer, AddShare };
 
-// A quick place. Computer (every drive) is the explorer's own, at the end; its path is "".
+// A quick place. Computer (every drive) and AddShare (connect to a network share) are the explorer's own, at the end;
+// their path is "". A Network place's path may be an address to connect to ("smb://nas/games") rather than a folder.
 struct FsPlace {
     PlaceKind kind = PlaceKind::Home;
-    std::string path, name; // name: a drive's or a card's label
+    std::string path, name; // name: a drive's or a card's label, a share's name
+    std::string detail;     // under the name: a share's server, a mapped drive's share
     long long free = -1;    // bytes free; below 0 unknown
 };
 
@@ -50,6 +53,16 @@ struct FsListing {
     std::vector<FsEntry> entries;
     bool truncated = false; // the folder holds more than was read
 };
+
+// What connecting to a network share came to.
+struct ShareResult {
+    enum Status : uint8_t { Ok, NeedsLogin, NotFound, Failed } status = Failed;
+    std::string path;   // Ok: the folder to list (a UNC path on Windows, where it is mounted on Linux)
+    std::string detail; // Failed: the system's words
+};
+
+// "\\server\share", "//server/share" or "smb://server/share" (a server alone too): a network address, not a folder.
+bool IsNetworkAddress(const std::string &text);
 
 // The machine's side, or a fake one.
 class FileSource {
@@ -62,6 +75,13 @@ class FileSource {
     // The system's file manager is there to open a folder in (not in Steam's Gaming Mode).
     virtual bool CanOpenExternally() { return false; }
     virtual void OpenExternally(const std::string & /*folder*/) {}
+    // Network shares (SMB): the source can connect to one by its address. OpenShare may take long (a server that is
+    // gone answers late): the explorer calls it off the window's thread. user empty: as the player already is (Windows)
+    // or as a guest (Linux).
+    virtual bool Networked() { return false; }
+    virtual ShareResult OpenShare(const std::string & /*address*/, const std::string & /*user*/, const std::string & /*password*/) {
+        return {};
+    }
 };
 
 enum class ExplorerMode : uint8_t { Browse, PickFile, PickFolder };
@@ -91,6 +111,10 @@ struct ExplorerText {
     std::string drive = "Drive %s", removable = "Removable drive", network = "Network drive %s", free = "%s free";
     std::string hint_places = "Places", hint_list = "List", hint_all = "Show all", hint_fewer = "Show fewer";
     std::string hint_use = "Use folder", hint_system = "File manager";
+    std::string share = "Connect to a share", share_title = "A network share's address";
+    std::string share_rule = "\\\\server\\share or smb://server/share", share_connecting = "Connecting to %s…";
+    std::string share_user = "User name for %s", share_password = "Password for %s";
+    std::string share_denied = "The share did not take that user name and password", share_failed = "Could not connect: %s";
 };
 
 struct ExplorerState {
@@ -110,6 +134,10 @@ struct ExplorerState {
     bool focus_pending = false;
     std::string focus_zone;          // "places" / "list" / "use": LB, RB
     std::vector<std::pair<std::string, std::string>> last; // purpose -> the last folder picked in
+    // a network share being connected to, off the window's thread; the share that asked for a login, the name typed
+    struct Connecting;
+    std::shared_ptr<Connecting> connecting;
+    std::string login_address, login_user;
 };
 
 // What a frame of the explorer did.
@@ -128,6 +156,8 @@ ExplorerOut explorer_view(kit::Ui &ui, ExplorerState &st, FileSource &src, const
 
 // ---- the path rules the explorer goes by (Windows "C:\a\b" and Unix "/a/b" alike, whatever the machine)
 bool PathIsRoot(const std::string &path);
+// "\\nas" or "smb://nas": a server alone, whose shares are listed (its parent is "", a share's root's parent is it)
+bool IsServer(const std::string &path);
 // The folder above; "" above a root.
 std::string PathParent(const std::string &path);
 std::string PathJoin(const std::string &dir, const std::string &name);

@@ -22,9 +22,9 @@ namespace fs = std::filesystem;
 
 Application::Application(Options options) : options_(std::move(options)) {
     // the language: the player's choice (settings.json beside the library), else the computer's
-    fs::path data_dir = core::platform::EnvPath("INFINITY_DATA_DIR");
-    if (data_dir.empty()) data_dir = core::platform::LauncherDataDir();
-    localization_ = std::make_unique<Localization>(data_dir / "settings.json");
+    data_dir_ = core::platform::EnvPath("INFINITY_DATA_DIR");
+    if (data_dir_.empty()) data_dir_ = core::platform::LauncherDataDir();
+    localization_ = std::make_unique<Localization>(data_dir_ / "settings.json");
     localization_->on_change = [this] { LanguageChanged(); };
     // INFINITY_IDENTITY points the launcher at another Identity Provider (a test server)
     const auto override_origin = core::platform::EnvPath("INFINITY_IDENTITY").string();
@@ -160,7 +160,7 @@ int Application::Run() {
     }
     input_ = std::make_unique<ui::SdlInput>();
     art_ = std::make_unique<EmbeddedGameArt>(host_.Renderer());
-    files_ = std::make_unique<ui::MachineFiles>(games_->System().steam_roots);
+    files_ = std::make_unique<ui::MachineFiles>(games_->System().steam_roots, data_dir_ / "shares.txt");
     explorer_text_ = ui::MakeExplorerText(Text());
     if (const char *game = SDL_getenv("INFINITY_SELECT_GAME")) selection_.game_id = game; // --page game in a screenshot
     ui_.theme = kit::Theme(kit::Scheme::Dark, kit::Contrast::Normal);

@@ -16,6 +16,7 @@
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <winnetwk.h>
 #endif
 
 namespace infinity::ui {
@@ -105,7 +106,12 @@ void Volumes(std::vector<FsPlace> &out) {
         FsPlace p;
         p.kind = type == DRIVE_REMOVABLE ? PlaceKind::Removable : type == DRIVE_REMOTE ? PlaceKind::Network : PlaceKind::Drive;
         p.path = root;
-        if (p.kind != PlaceKind::Network) { // a server that is gone answers late: never asked
+        if (p.kind == PlaceKind::Network) { // the share it is (the session's table, not the server)
+            wchar_t remote[1024] = {};
+            DWORD size = 1024;
+            const std::wstring local = FromUtf8(root.substr(0, 2)).wstring();
+            if (WNetGetConnectionW(local.c_str(), remote, &size) == NO_ERROR) p.detail = ToUtf8(fs::path(remote));
+        } else { // a server that is gone answers late: never asked
             char label[MAX_PATH + 1] = {};
             if (GetVolumeInformationA(root.c_str(), label, sizeof label, nullptr, nullptr, nullptr, nullptr, 0)) p.name = label;
             p.free = FreeBytes(root);
@@ -123,7 +129,7 @@ void Volumes(std::vector<FsPlace> &out) {
         // \040 is a space in /proc/mounts
         for (size_t at; (at = point.find("\\040")) != std::string::npos;) point.replace(at, 4, " ");
         const bool media = point.starts_with("/media/") || point.starts_with("/run/media/") || point.starts_with("/mnt/");
-        if (!media) continue;
+        if (!media || type == "cifs" || type == "smb3") continue; // a network share: NetworkShares's
         FsPlace p;
         p.kind = point.starts_with("/mnt/") ? PlaceKind::Mount : PlaceKind::Removable;
         p.path = point;
@@ -158,10 +164,16 @@ std::vector<FsPlace> MachineFiles::Places() {
     add(PlaceKind::Documents, UserFolder(SDL_FOLDER_DOCUMENTS));
     for (const std::string &lib : SteamLibraries(steam_roots_)) add(PlaceKind::Steam, lib);
     Volumes(out);
+    for (FsPlace &p : shares_.Places()) out.push_back(std::move(p));
     return out;
 }
 
+ShareResult MachineFiles::OpenShare(const std::string &address, const std::string &user, const std::string &password) {
+    return shares_.Open(address, user, password);
+}
+
 FsListing MachineFiles::List(const std::string &folder) {
+    if (auto server = shares_.ListServer(folder)) return std::move(*server);
     FsListing l;
     l.path = folder;
     std::error_code ec;
@@ -231,6 +243,14 @@ ExplorerText MakeExplorerText(const core::i18n::ITextCatalog &text) {
         if (const auto v = text.Find(key)) field = std::string(*v);
     };
     set(t.up, "explorer.up");
+    set(t.share, "explorer.share");
+    set(t.share_title, "explorer.share_title");
+    set(t.share_rule, "explorer.share_rule");
+    set(t.share_connecting, "explorer.share_connecting");
+    set(t.share_user, "explorer.share_user");
+    set(t.share_password, "explorer.share_password");
+    set(t.share_denied, "explorer.share_denied");
+    set(t.share_failed, "explorer.share_failed");
     set(t.go, "explorer.go");
     set(t.path_title, "explorer.path_title");
     set(t.places, "explorer.places");
