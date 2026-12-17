@@ -109,6 +109,11 @@ constexpr char kMtfManifest[] = {
 constexpr char kMtfInfinity[] = {
 #embed "../../data/games/mtf/infinity.json"
     , '\0'};
+// The Infinity logo (the portal's), on a transparent ground.
+constexpr unsigned char kBrandLogo[] = {
+#embed "../../data/brand/logo.png"
+};
+
 // Each game's art (from the Infinity portal): the Home tile, the game page's banner, its logo.
 constexpr unsigned char kMkwSquare[] = {
 #embed "../../data/games/mkw/art/square.png"
@@ -187,6 +192,8 @@ std::vector<core::games::GameFiles> EmbeddedGames() {
         {View(kMtfManifest), View(kMtfInfinity)},
     };
 }
+
+std::span<const unsigned char> EmbeddedBrandLogo() { return Bytes(kBrandLogo); }
 
 std::span<const unsigned char> EmbeddedArt(std::string_view game_id, GameArt kind) {
     struct Set {

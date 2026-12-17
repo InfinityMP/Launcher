@@ -9,6 +9,8 @@ add_executable(infinity_tests
     core/SetupJobTest.cpp
     core/SetupPlannerTest.cpp
     core/SetupProtocolsTest.cpp
+    core/SettingsTest.cpp
+    core/OnlineStatusTest.cpp
     core/SignInServiceTest.cpp
     core/SystemTest.cpp
     core/TextCatalogTest.cpp

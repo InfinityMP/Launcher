@@ -1,6 +1,7 @@
 #pragma once
 
 #include <map>
+#include <span>
 #include <string>
 
 #include <SDL3/SDL.h>
@@ -10,7 +11,7 @@
 namespace infinity::app {
 
 // The art built into the launcher, made into textures the first time a page asks for it.
-class EmbeddedGameArt final : public ui::IGameArt {
+class EmbeddedGameArt final : public ui::IGameArt, public ui::IBrandArt {
   public:
     explicit EmbeddedGameArt(SDL_Renderer *renderer) : renderer_(renderer) {}
     ~EmbeddedGameArt() override;
@@ -18,8 +19,10 @@ class EmbeddedGameArt final : public ui::IGameArt {
     EmbeddedGameArt &operator=(const EmbeddedGameArt &) = delete;
 
     ui::Picture Get(std::string_view game_id, ui::ArtKind kind) override;
+    ui::Picture Logo() override;
 
   private:
+    ui::Picture Load(std::string key, std::span<const unsigned char> bytes);
     SDL_Renderer *renderer_;
     std::map<std::string, ui::Picture, std::less<>> cache_; // "<id>/<kind>"; an empty Picture: none, not tried again
 };

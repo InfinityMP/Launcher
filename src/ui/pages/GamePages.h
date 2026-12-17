@@ -23,6 +23,13 @@ class IGameArt {
     virtual Picture Get(std::string_view game_id, ArtKind kind) = 0;
 };
 
+// The launcher's own art: the Infinity logo (on a transparent ground).
+class IBrandArt {
+  public:
+    virtual ~IBrandArt() = default;
+    virtual Picture Logo() = 0;
+};
+
 // The game the game pages show (Home picks it, the game page and its settings read it).
 struct GameSelection {
     std::string game_id;

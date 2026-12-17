@@ -1,11 +1,13 @@
 #include "ui/pages/HomePage.h"
 
+#include <algorithm>
 #include <ctime>
 #include <format>
 #include <string>
 #include <vector>
 
 #include "ui/kit/widgets/kit.h"
+#include "ui/pages/PageText.h"
 
 namespace infinity::ui {
 
@@ -28,8 +30,9 @@ std::string ClockText() {
 } // namespace
 
 HomePage::HomePage(INavigator &navigator, IAppControl &app, core::identity::ISignIn &signin, core::games::IGameService &games,
-                   IGameArt &art, GameSelection &selection, core::identity::IFriends &friends, const core::i18n::ITextCatalog &text)
-    : navigator_(navigator), app_(app), signin_(signin), games_(games), art_(art), selection_(selection), friends_(friends, text),
+                   IGameArt &art, ShellServices shell, GameSelection &selection, core::identity::IFriends &friends,
+                   const core::i18n::ITextCatalog &text)
+    : navigator_(navigator), app_(app), signin_(signin), games_(games), art_(art), shell_(shell), selection_(selection), friends_(friends, shell.pictures, text),
       text_(text) {}
 
 void HomePage::Frame(kit::Ui &ui) {
@@ -40,7 +43,7 @@ void HomePage::Frame(kit::Ui &ui) {
     }
     TopBar(ui);
     Library(ui, ui.theme.m.top_bar + 60);
-    Dock(ui, ui.H() - ui.theme.m.hint_bar - ui.theme.m.dock_button - 2 * ui.theme.m.dock_pad_y - 40);
+    Dock(ui, ui.H() - ui.theme.m.hint_bar - ui.DockHeight() - 24); // the focused button's label clear of the hint bar
     // Friends: a sidebar over the page, opened from its hint (Y), never open by itself
     if (show_friends_) {
         show_friends_ = friends_.Frame(ui);
@@ -56,17 +59,68 @@ void HomePage::TopBar(kit::Ui &ui) {
     const auto &type = ui.theme.type;
     const float m = ui.theme.m.margin;
     const float cy = ui.theme.m.top_bar / 2;
-    ui.Text(kit::Weight::ExtraBold, type.display, m, cy - type.display * kit::kLine / 2, pal.text, Str(text_.Get("app.name")));
+    // the Infinity logo, and the name beside it in capitals
+    float x = m;
+    if (const Picture logo = shell_.brand.Logo()) {
+        const float size = 76;
+        ui.Image(logo.id, logo.w, logo.h, x, cy - size / 2, x + size, cy + size / 2);
+        x += size + 18;
+    }
+    std::string name = Str(text_.Get("app.name"));
+    for (char &c : name)
+        if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
+    ui.Text(kit::Weight::ExtraBold, type.display, x, cy - type.display * kit::kLine / 2, pal.text, name);
     const std::string clock = ClockText();
     const float w = ui.TextWidth(kit::Weight::SemiBold, type.heading, clock);
     ui.Text(kit::Weight::SemiBold, type.heading, ui.W() - m - w, cy - type.heading * kit::kLine / 2, pal.text, clock);
-    Account(ui, ui.W() - m - w - 48, cy);
+    Account(ui, Device(ui, ui.W() - m - w - 36, cy) - 36, cy);
+}
+
+float HomePage::Device(kit::Ui &ui, float x1, float cy) {
+    using core::system::BatteryStatus;
+    using core::system::NetworkStatus;
+    const auto &pal = ui.theme.pal;
+    const DeviceSnapshot d = shell_.device.Snapshot();
+    float x = x1;
+    // the network: Wi-Fi's bars over the faint full fan, a cable, or the fan struck through
+    const float icon = 42;
+    x -= icon;
+    if (d.network.kind == NetworkStatus::Kind::Wifi) {
+        ui.Icon("signal", x, cy - icon / 2, icon, pal.text_faint, 2.2f);
+        static constexpr const char *kBars[] = {"signal0", "signal1", "signal2", "signal"};
+        ui.Icon(kBars[std::clamp(d.network.bars, 0, 3)], x, cy - icon / 2, icon, pal.text, 2.2f);
+    } else if (d.network.kind == NetworkStatus::Kind::Wired) {
+        ui.Icon("ethernet", x, cy - icon / 2, icon, pal.text, 2.0f);
+    } else {
+        ui.Icon("signalOff", x, cy - icon / 2, icon, pal.text_muted, 2.2f);
+    }
+    if (!d.battery) return x; // a desktop
+    // the battery: its body filled to its charge (red at 20% and below), the nub at its right, the percent before it
+    const BatteryStatus &b = *d.battery;
+    const float bw = 50, bh = 26, nub = 5;
+    x -= 28 + nub + bw;
+    const kit::Rect body{x, cy - bh / 2, x + bw, cy + bh / 2};
+    ui.RectLine(body.x0, body.y0, body.x1, body.y1, pal.text, 6, 2.5f);
+    ui.RectFill(body.x1 + 1, cy - 6, body.x1 + nub, cy + 6, pal.text, 2);
+    const uint32_t fill = b.source != BatteryStatus::Source::OnBattery ? pal.good : b.percent <= 20 ? pal.bad : pal.text;
+    const float inner = (bw - 10) * static_cast<float>(std::clamp(b.percent, 0, 100)) / 100;
+    if (inner > 0) ui.RectFill(body.x0 + 5, body.y0 + 5, body.x0 + 5 + inner, body.y1 - 5, fill, 3);
+    if (b.source != BatteryStatus::Source::OnBattery) { // the charger in
+        x -= 34;
+        ui.Icon("plug", x, cy - 15, 30, pal.good, 2.0f);
+    }
+    const float em = ui.theme.type.caption;
+    const std::string percent = std::to_string(b.percent) + "%";
+    x -= ui.TextWidth(kit::Weight::SemiBold, em, percent) + 10;
+    ui.Text(kit::Weight::SemiBold, em, x, cy - em * kit::kLine / 2, pal.text, percent);
+    return x;
 }
 
 // The account chip: the gamertag with its disc; A opens what can be done with it (sign out).
 void HomePage::Account(kit::Ui &ui, float x1, float cy) {
     const auto &pal = ui.theme.pal;
-    const std::string name = signin_.Snapshot().name;
+    const auto me = signin_.Snapshot();
+    const std::string &name = me.name;
     const float em = ui.theme.type.row, disc = 56, pad = 14;
     const float w = pad + disc + 16 + ui.TextWidth(kit::Weight::SemiBold, em, name) + 24;
     const kit::Rect r{x1 - w, cy - disc / 2 - pad, x1, cy + disc / 2 + pad};
@@ -76,6 +130,7 @@ void HomePage::Account(kit::Ui &ui, float x1, float cy) {
     kit::Art art;
     art.avatar = true;
     art.name = name;
+    art.image = shell_.pictures.Avatar(me.avatar_url.empty() ? friends_.MyAvatarUrl() : me.avatar_url).id;
     ui.DrawArt(art, r.x0 + pad, cy - disc / 2, disc);
     ui.Text(kit::Weight::SemiBold, em, r.x0 + pad + disc + 16, cy - em * kit::kLine / 2, pal.text, name);
     if (reply.activated) {
@@ -111,6 +166,7 @@ void HomePage::Library(kit::Ui &ui, float top) {
     const bool busy_play = playing.phase == core::games::PlaySnapshot::Phase::Running ||
                            playing.phase == core::games::PlaySnapshot::Phase::Preparing;
 
+    const core::online::OnlineSnapshot online = shell_.online.Snapshot();
     ui.BeginGroup("home.library");
     float x = m;
     const float step = ui.theme.m.tile + ui.theme.m.tile_gap;
@@ -134,6 +190,9 @@ void HomePage::Library(kit::Ui &ui, float top) {
             tile.alert = !g.ReadyToPlay();
         }
         if (g.entry.origin == core::games::LibraryEntry::Origin::RecompLauncher) tile.footer = Str(text_.Get("home.tile.from_rl"));
+        // how many play it now, on every server (the network's status)
+        if (const auto it = online.games.find(g.facts.game->infinity.server_game); online.known && it != online.games.end())
+            tile.badge = Fill(text_, "home.tile.online", {{"count", std::to_string(it->second.players)}});
         tile.is_default = x == m;
         if (ui.Tile(tile, x, top).activated) {
             selection_.game_id = id;

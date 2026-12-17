@@ -36,6 +36,7 @@ struct Palette {
 // Sizes in stage units.
 struct Metrics {
     float stage_height = 1080, min_stage_width = 1600; // a narrower window scales by its width instead
+    float ui_scale = 1; // the player's size: below 1 more fits (a desktop), 1 is made for a handheld's screen
     float row = 104, header = 126, hint_bar = 112, top_bar = 188, margin = 72;
     float row_pad = 20, row_focus_grow = 10; // the focus card is 10 wider than its row on each side
     float tile = 372, tile_gap = 28, tile_wide = 661;

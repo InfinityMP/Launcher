@@ -14,12 +14,15 @@ EmbeddedGameArt::~EmbeddedGameArt() {
 
 ui::Picture EmbeddedGameArt::Get(std::string_view game_id, ui::ArtKind kind) {
     const char *name = kind == ui::ArtKind::Square ? "square" : kind == ui::ArtKind::Hero ? "hero" : "logo";
-    std::string key = std::string(game_id) + "/" + name;
-    if (const auto it = cache_.find(key); it != cache_.end()) return it->second;
-
-    ui::Picture picture;
     const GameArt art = kind == ui::ArtKind::Square ? GameArt::Square : kind == ui::ArtKind::Hero ? GameArt::Hero : GameArt::Logo;
-    const auto bytes = EmbeddedArt(game_id, art);
+    return Load(std::string(game_id) + "/" + name, EmbeddedArt(game_id, art));
+}
+
+ui::Picture EmbeddedGameArt::Logo() { return Load("infinity/logo", EmbeddedBrandLogo()); }
+
+ui::Picture EmbeddedGameArt::Load(std::string key, std::span<const unsigned char> bytes) {
+    if (const auto it = cache_.find(key); it != cache_.end()) return it->second;
+    ui::Picture picture;
     if (!bytes.empty() && renderer_) {
         SDL_IOStream *io = SDL_IOFromConstMem(bytes.data(), bytes.size());
         SDL_Surface *surface = io ? SDL_LoadPNG_IO(io, true) : nullptr;
@@ -37,5 +40,4 @@ ui::Picture EmbeddedGameArt::Get(std::string_view game_id, ui::ArtKind kind) {
     cache_.emplace(std::move(key), picture);
     return picture;
 }
-
 } // namespace infinity::app

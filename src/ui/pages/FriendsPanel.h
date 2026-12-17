@@ -5,6 +5,7 @@
 
 #include "core/i18n/TextCatalog.h"
 #include "core/identity/Friends.h"
+#include "ui/nav/Pictures.h"
 #include "ui/kit/widgets/kit.h"
 
 namespace infinity::ui {
@@ -13,11 +14,15 @@ namespace infinity::ui {
 // requests sent, and adding someone by gamertag.
 class FriendsPanel {
   public:
-    FriendsPanel(core::identity::IFriends &friends, const core::i18n::ITextCatalog &text) : friends_(friends), text_(text) {}
+    FriendsPanel(core::identity::IFriends &friends, IRemotePictures &pictures, const core::i18n::ITextCatalog &text)
+        : friends_(friends), pictures_(pictures), text_(text) {}
 
     static constexpr const char *kLayer = "friends";
     // Draws the open sidebar; false once the player closed it (Y, Back, or a tap beside it).
     bool Frame(kit::Ui &ui);
+
+    // The signed-in player's own avatar, as the friends list gives it ("" until it has come).
+    std::string MyAvatarUrl() const { return friends_.Snapshot().my_avatar_url; }
 
   private:
     std::pair<std::string, uint32_t> Status(kit::Ui &ui, const core::identity::FriendsSnapshot &s) const;
@@ -25,6 +30,7 @@ class FriendsPanel {
     void Modals(kit::Ui &ui);
 
     core::identity::IFriends &friends_;
+    IRemotePictures &pictures_;
     const core::i18n::ITextCatalog &text_;
     std::string add_name_;
     std::string chosen_;      // the person the open modal is about

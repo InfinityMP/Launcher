@@ -55,6 +55,7 @@ account.body = Esta conta é usada por todos os jogos Infinity neste computador.
 account.sign_out = Terminar sessão
 
 home.tile.ready = Pronto a jogar
+home.tile.online = {count} a jogar
 home.tile.needs_setup = Precisa de ser preparado
 home.tile.from_rl = Do Recomp Launcher
 home.tile.setting_up = A preparar…
@@ -181,6 +182,9 @@ launcher.settings.title = Definições
 launcher.settings.language = Idioma
 launcher.settings.language.system = Deste computador ({language})
 launcher.settings.language.caption = As páginas da própria Infinity. Cada jogo tem a sua definição de idioma.
+launcher.settings.size = Tamanho da interface
+launcher.settings.size.auto = Automático ({percent}%)
+launcher.settings.size.caption = Menor cabe mais no ecrã de um computador; 100% é feito para uma consola portátil
 
 setup.step.check = A verificar a tua cópia
 setup.step.exefs = A preparar o código do jogo

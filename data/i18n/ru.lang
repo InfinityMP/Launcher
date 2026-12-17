@@ -55,6 +55,7 @@ account.body = Этот аккаунт используют все игры Infi
 account.sign_out = Выйти
 
 home.tile.ready = Готово к игре
+home.tile.online = Играют: {count}
 home.tile.needs_setup = Нужна настройка
 home.tile.from_rl = Из Recomp Launcher
 home.tile.setting_up = Настройка…
@@ -181,6 +182,9 @@ launcher.settings.title = Настройки
 launcher.settings.language = Язык
 launcher.settings.language.system = Как на этом компьютере ({language})
 launcher.settings.language.caption = Страницы самой Infinity. У каждой игры свой языковой параметр.
+launcher.settings.size = Размер интерфейса
+launcher.settings.size.auto = Автоматически ({percent}%)
+launcher.settings.size.caption = Меньший размер помещает больше на экране компьютера; 100% рассчитан на портативную консоль
 
 setup.step.check = Проверка вашей копии
 setup.step.exefs = Подготовка кода игры

@@ -8,6 +8,7 @@
 
 #include "core/i18n/Languages.h"
 #include "core/i18n/Scripts.h"
+#include "core/settings/Settings.h"
 #include "ui/kit/widgets/kit.h"
 #include "ui/nav/Languages.h"
 
@@ -18,8 +19,8 @@ namespace infinity::app {
 // into Nunito (the embedded Arabic and Hindi ones, the system's CJK or Thai font).
 class Localization final : public ui::ILanguages {
   public:
-    // settings: the file the choice is kept in. INFINITY_LANG, when set, wins over both (screenshots, tests).
-    explicit Localization(std::filesystem::path settings);
+    // settings: where the choice is kept ("language"). INFINITY_LANG, when set, wins over both (screenshots, tests).
+    explicit Localization(core::settings::ISettings &settings);
     ~Localization() override;
 
     // The catalog the pages read; its language changes under it.
@@ -41,9 +42,8 @@ class Localization final : public ui::ILanguages {
     void Use(const std::string &code);
     std::shared_ptr<core::i18n::LangCatalog> Load(const std::string &code) const;
     std::string NameOf(const std::string &code) const;
-    void Save() const;
 
-    std::filesystem::path settings_;
+    core::settings::ISettings &settings_;
     std::vector<std::string> codes_;
     std::shared_ptr<const core::i18n::ITextCatalog> english_;
     core::i18n::LiveCatalog text_;

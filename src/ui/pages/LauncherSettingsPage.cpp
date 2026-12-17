@@ -29,6 +29,24 @@ void LauncherSettingsPage::Frame(kit::Ui &ui) {
     const kit::Reply r = ui.ChoiceRow(row, options, &index, x0, y, x1);
     y += r.h;
     if (r.changed && index != before) languages_.Choose(index == 0 ? "" : languages[static_cast<size_t>(index - 1)].code);
+
+    // the size: automatic first (what it is here), then each percent
+    const std::vector<int> sizes = size_.Options();
+    std::vector<std::string> size_names{Fill(text_, "launcher.settings.size.auto", {{"percent", std::to_string(size_.Automatic())}})};
+    int size_index = 0;
+    for (size_t i = 0; i < sizes.size(); ++i) {
+        size_names.push_back(std::to_string(sizes[i]) + "%");
+        if (sizes[i] == size_.Chosen()) size_index = static_cast<int>(i) + 1;
+    }
+    kit::RowSpec size;
+    size.id = "settings.size";
+    size.icon = "monitor";
+    size.label = Fill(text_, "launcher.settings.size");
+    size.captions.push_back({Fill(text_, "launcher.settings.size.caption"), 0});
+    const int size_before = size_index;
+    const kit::Reply sr = ui.ChoiceRow(size, size_names, &size_index, x0, y, x1);
+    y += sr.h;
+    if (sr.changed && size_index != size_before) size_.Choose(size_index == 0 ? 0 : sizes[static_cast<size_t>(size_index - 1)]);
     ui.EndScroll(y + off - top + 20);
 
     ui.HintBar({{kit::Pad::Back, Fill(text_, "hint.back")}, {kit::Pad::Accept, Fill(text_, "hint.select")}});

@@ -56,6 +56,7 @@ account.body = Цей обліковий запис використовуєть
 account.sign_out = Вийти з облікового запису
 
 home.tile.ready = Готово до гри
+home.tile.online = Грають: {count}
 home.tile.needs_setup = Потрібне налаштування
 home.tile.from_rl = З Recomp Launcher
 home.tile.setting_up = Налаштування…
@@ -182,6 +183,9 @@ launcher.settings.title = Налаштування
 launcher.settings.language = Мова
 launcher.settings.language.system = Мова комп'ютера ({language})
 launcher.settings.language.caption = Сторінки самого Infinity. Кожна гра має власне налаштування мови.
+launcher.settings.size = Розмір інтерфейсу
+launcher.settings.size.auto = Автоматично ({percent}%)
+launcher.settings.size.caption = Менший розмір вміщує більше на екрані комп'ютера; 100% розраховано на портативну консоль
 
 setup.step.check = Перевірка твоєї копії
 setup.step.exefs = Підготовка коду гри

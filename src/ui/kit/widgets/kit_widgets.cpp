@@ -504,7 +504,7 @@ Reply Ui::DockButton(const DockSpec &d, float x, float y) {
     }
     if (focused && !d.label.empty()) {
         const float em = theme.type.dock_label, tw = TextWidth(Weight::SemiBold, em, d.label);
-        Text(Weight::SemiBold, em, cx - tw / 2, y + size + 66 - em * kLine, p.accent, d.label);
+        Text(Weight::SemiBold, em, cx - tw / 2, y + size + kDockLabelDrop - em * kLine, p.accent, d.label);
     }
     SetAlpha(keep);
     Reply reply;

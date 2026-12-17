@@ -55,6 +55,7 @@ account.body = บัญชีนี้ใช้กับทุกเกมข�
 account.sign_out = ออกจากระบบ
 
 home.tile.ready = พร้อมเล่น
+home.tile.online = กำลังเล่น {count} คน
 home.tile.needs_setup = ต้องตั้งค่าก่อน
 home.tile.from_rl = จาก Recomp Launcher
 home.tile.setting_up = กำลังตั้งค่า…
@@ -181,6 +182,9 @@ launcher.settings.title = การตั้งค่า
 launcher.settings.language = ภาษา
 launcher.settings.language.system = ตามคอมพิวเตอร์ ({language})
 launcher.settings.language.caption = หน้าของ Infinity เอง แต่ละเกมมีการตั้งค่าภาษาของตัวเอง
+launcher.settings.size = ขนาดอินเทอร์เฟซ
+launcher.settings.size.auto = อัตโนมัติ ({percent}%)
+launcher.settings.size.caption = ขนาดเล็กกว่าจะแสดงได้มากขึ้นบนหน้าจอคอมพิวเตอร์ ส่วน 100% ออกแบบมาสำหรับเครื่องเกมพกพา
 
 setup.step.check = กำลังตรวจสำเนาของคุณ
 setup.step.exefs = กำลังเตรียมโค้ดของเกม

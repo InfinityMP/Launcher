@@ -56,6 +56,7 @@ account.body = Dit account wordt door elk Infinity-spel op deze computer gebruik
 account.sign_out = Uitloggen
 
 home.tile.ready = Klaar om te spelen
+home.tile.online = {count} spelen
 home.tile.needs_setup = Moet worden ingesteld
 home.tile.from_rl = Van Recomp Launcher
 home.tile.setting_up = Wordt ingesteld…
@@ -183,6 +184,9 @@ launcher.settings.title = Instellingen
 launcher.settings.language = Taal
 launcher.settings.language.system = Die van deze computer ({language})
 launcher.settings.language.caption = De eigen pagina's van Infinity. Elk spel heeft een eigen taalinstelling.
+launcher.settings.size = Interfacegrootte
+launcher.settings.size.auto = Automatisch ({percent}%)
+launcher.settings.size.caption = Kleiner past meer op het scherm van een desktop; 100% is gemaakt voor een handheld
 
 setup.step.check = Je kopie controleren
 setup.step.exefs = De code van het spel voorbereiden

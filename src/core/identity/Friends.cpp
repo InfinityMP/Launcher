@@ -59,7 +59,11 @@ struct FriendsService::Shared {
             Account account;
             if (!Credentials(&account)) {
                 if (snap.phase != Phase::Off) {
-                    Set([](FriendsSnapshot &s) { s = FriendsSnapshot{Phase::Off, {}, {}, {}, {}, s.revision}; });
+                    Set([](FriendsSnapshot &s) {
+                        FriendsSnapshot off;
+                        off.revision = s.revision;
+                        s = off;
+                    });
                     const std::lock_guard lock(m);
                     token.clear();
                 }
@@ -108,6 +112,7 @@ struct FriendsService::Shared {
                 s.friends = std::move(list.value.friends);
                 s.incoming = std::move(list.value.incoming);
                 s.outgoing = std::move(list.value.outgoing);
+                if (!list.value.my_avatar_url.empty()) s.my_avatar_url = list.value.my_avatar_url;
             });
             cursor = list.value.cursor;
         }

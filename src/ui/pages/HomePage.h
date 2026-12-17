@@ -7,6 +7,7 @@
 #include "ui/pages/GamePages.h"
 #include "ui/nav/Navigator.h"
 #include "ui/nav/Page.h"
+#include "ui/nav/Shell.h"
 
 namespace infinity::ui {
 
@@ -16,7 +17,8 @@ class HomePage final : public IPage {
     static constexpr std::string_view kId = "home";
 
     HomePage(INavigator &navigator, IAppControl &app, core::identity::ISignIn &signin, core::games::IGameService &games,
-             IGameArt &art, GameSelection &selection, core::identity::IFriends &friends, const core::i18n::ITextCatalog &text);
+             IGameArt &art, ShellServices shell, GameSelection &selection, core::identity::IFriends &friends,
+             const core::i18n::ITextCatalog &text);
 
     std::string_view Id() const override { return kId; }
     void OnEnter() override { games_.Refresh(); }
@@ -28,6 +30,7 @@ class HomePage final : public IPage {
     void Library(kit::Ui &ui, float top);
     void Dock(kit::Ui &ui, float y);
     void Account(kit::Ui &ui, float x1, float cy);
+    float Device(kit::Ui &ui, float x1, float cy); // the network and the battery, right to left from x1: their left
     void ComingSoon(kit::Ui &ui, std::string_view what);
 
     INavigator &navigator_;
@@ -35,6 +38,7 @@ class HomePage final : public IPage {
     core::identity::ISignIn &signin_;
     core::games::IGameService &games_;
     IGameArt &art_;
+    ShellServices shell_;
     GameSelection &selection_;
     FriendsPanel friends_;
     bool show_friends_ = false; // the sidebar, opened from its hint (Y)

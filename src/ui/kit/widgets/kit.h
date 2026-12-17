@@ -413,6 +413,9 @@ class Ui {
     Reply DockButton(const DockSpec &d, float x, float y);
     // The dock: the pill and its buttons, centred on cx with its top at y. The index of the one activated, or -1.
     int Dock(const std::string &id, const std::vector<DockSpec> &buttons, float cx, float y);
+    // From the dock's top to the bottom of the focused button's label under it: the room to keep for it.
+    float DockHeight() const { return theme.m.dock_pad_y + theme.m.dock_button + kDockLabelDrop; }
+    static constexpr float kDockLabelDrop = 66; // a button's label ends this far under the button
     // The navigation list of a [sidebar | content] page. Moving the focus onto an entry selects it: the index of the
     // newly selected entry, or -1.
     int Sidebar(const std::string &id, const std::vector<SidebarItem> &items, int selected, const Rect &area);

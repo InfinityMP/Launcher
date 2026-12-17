@@ -120,7 +120,7 @@ Theme::Theme(Scheme scheme_, Contrast contrast_) : scheme(scheme_), contrast(con
 Stage FitStage(float px_w, float px_h, const Metrics &m) {
     Stage st;
     px_w = std::max(1.0f, px_w), px_h = std::max(1.0f, px_h);
-    st.scale = px_h / m.stage_height;
+    st.scale = px_h / m.stage_height * std::clamp(m.ui_scale, 0.5f, 2.0f);
     if (px_w / st.scale < m.min_stage_width) st.scale = px_w / m.min_stage_width;
     st.w = px_w / st.scale;
     st.h = px_h / st.scale;

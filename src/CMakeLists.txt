@@ -23,6 +23,9 @@ target_link_libraries(infinity_kit PUBLIC imgui)
 
 # infinity_core: everything without a window (state, files, network, games). Never includes SDL or the kit.
 add_library(infinity_core STATIC
+    core/settings/Settings.cpp
+    core/online/OnlineStatus.cpp
+    core/system/SystemStatus.cpp
     core/i18n/TextCatalog.cpp
     core/i18n/Languages.cpp
     core/i18n/Scripts.cpp
@@ -54,7 +57,7 @@ add_library(infinity_core STATIC
     core/system/Sha256.cpp)
 if(WIN32)
     target_sources(infinity_core PRIVATE core/system/HttpStream_win.cpp core/system/Process_win.cpp)
-    target_link_libraries(infinity_core PRIVATE winhttp)
+    target_link_libraries(infinity_core PRIVATE winhttp iphlpapi) # iphlpapi: the network the top bar shows
 else()
     target_sources(infinity_core PRIVATE core/system/HttpStream_posix.cpp core/system/Process_posix.cpp)
     target_link_libraries(infinity_core PRIVATE dl)
@@ -99,6 +102,9 @@ infinity_warnings(infinity_app_logic)
 add_executable(infinity-launcher WIN32
     app/Application.cpp
     app/EmbeddedArt.cpp
+    app/RemotePictures.cpp
+    app/InterfaceSize.cpp
+    app/DeviceStatusPoller.cpp
     app/GameComposition.cpp
     app/Localization.cpp
     app/main.cpp)

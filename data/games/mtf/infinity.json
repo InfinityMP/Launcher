@@ -3,7 +3,7 @@
   "name": "Mario Tennis Fever",
   "short_name": "MTF",
   "version": "1.1.0",
-  "server_game": "mtfmp",
+  "server_game": "mtfrecompmp",
   "tile_seed": "#5",
   "repo": "InfinityMP/mtf-recompiled",
   "accepted_repos": ["InfinityMP/mtf-recompiled"],

@@ -56,6 +56,7 @@ account.body = इस कंप्यूटर पर हर Infinity गेम 
 account.sign_out = साइन आउट
 
 home.tile.ready = खेलने के लिए तैयार
+home.tile.online = {count} खेल रहे हैं
 home.tile.needs_setup = सेटअप की ज़रूरत है
 home.tile.from_rl = Recomp Launcher से
 home.tile.setting_up = सेट हो रहा है…
@@ -182,6 +183,9 @@ launcher.settings.title = सेटिंग्स
 launcher.settings.language = भाषा
 launcher.settings.language.system = इस कंप्यूटर की ({language})
 launcher.settings.language.caption = Infinity के अपने पेज। हर गेम की अपनी भाषा सेटिंग होती है।
+launcher.settings.size = इंटरफ़ेस का आकार
+launcher.settings.size.auto = स्वचालित ({percent}%)
+launcher.settings.size.caption = छोटा आकार डेस्कटॉप की स्क्रीन पर ज़्यादा समाता है; 100% हैंडहेल्ड के लिए बना है
 
 setup.step.check = आपकी कॉपी जाँची जा रही है
 setup.step.exefs = गेम का कोड तैयार हो रहा है

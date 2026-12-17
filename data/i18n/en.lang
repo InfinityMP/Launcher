@@ -56,6 +56,7 @@ account.body = This account is used by every Infinity game on this computer. Sig
 account.sign_out = Sign out
 
 home.tile.ready = Ready to play
+home.tile.online = {count} playing
 home.tile.needs_setup = Needs setting up
 home.tile.from_rl = From Recomp Launcher
 home.tile.setting_up = Setting up…
@@ -182,6 +183,9 @@ launcher.settings.title = Settings
 launcher.settings.language = Language
 launcher.settings.language.system = This computer's ({language})
 launcher.settings.language.caption = Infinity's own pages. Each game has its own language setting.
+launcher.settings.size = Interface size
+launcher.settings.size.auto = Automatic ({percent}%)
+launcher.settings.size.caption = Smaller fits more on a desktop's screen; 100% is made for a handheld's
 
 setup.step.check = Checking your copy
 setup.step.exefs = Preparing the game's code

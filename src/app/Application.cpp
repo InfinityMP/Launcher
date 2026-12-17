@@ -1,6 +1,9 @@
 #include "app/Application.h"
 
 #include "app/EmbeddedArt.h"
+#include "app/DeviceStatusPoller.h"
+#include "app/InterfaceSize.h"
+#include "app/RemotePictures.h"
 #include "app/EmbeddedData.h"
 #include "app/Localization.h"
 #include "core/identity/NplnIdentity.h"
@@ -24,7 +27,8 @@ Application::Application(Options options) : options_(std::move(options)) {
     // the language: the player's choice (settings.json beside the library), else the computer's
     data_dir_ = core::platform::EnvPath("INFINITY_DATA_DIR");
     if (data_dir_.empty()) data_dir_ = core::platform::LauncherDataDir();
-    localization_ = std::make_unique<Localization>(data_dir_ / "settings.json");
+    settings_ = std::make_unique<core::settings::JsonSettingsFile>(data_dir_ / "settings.json");
+    localization_ = std::make_unique<Localization>(*settings_);
     localization_->on_change = [this] { LanguageChanged(); };
     // INFINITY_IDENTITY points the launcher at another Identity Provider (a test server)
     const auto override_origin = core::platform::EnvPath("INFINITY_IDENTITY").string();
@@ -42,7 +46,7 @@ Application::Application(Options options) : options_(std::move(options)) {
 void Application::RegisterPages() {
     pages_.Register(std::string(ui::SignInPage::kId), [this] { return std::make_unique<ui::SignInPage>(*signin_, stack_, *this, Text()); });
     pages_.Register(std::string(ui::HomePage::kId),
-                    [this] { return std::make_unique<ui::HomePage>(stack_, *this, *signin_, *games_, *art_, selection_, *friends_, Text()); });
+                    [this] { return std::make_unique<ui::HomePage>(stack_, *this, *signin_, *games_, *art_, ui::ShellServices{*art_, *pictures_, *device_, *online_}, selection_, *friends_, Text()); });
     pages_.Register(std::string(ui::AddGamePage::kId),
                     [this] { return std::make_unique<ui::AddGamePage>(stack_, *this, *games_, *art_, selection_, Text()); });
     pages_.Register(std::string(ui::GamePage::kId),
@@ -50,7 +54,7 @@ void Application::RegisterPages() {
     pages_.Register(std::string(ui::GameSettingsPage::kId),
                     [this] { return std::make_unique<ui::GameSettingsPage>(*games_, selection_, Text()); });
     pages_.Register(std::string(ui::LauncherSettingsPage::kId),
-                    [this] { return std::make_unique<ui::LauncherSettingsPage>(*localization_, Text()); });
+                    [this] { return std::make_unique<ui::LauncherSettingsPage>(*localization_, *size_, Text()); });
     pages_.Register(std::string(ui::GalleryPage::kId), [] { return std::make_unique<ui::GalleryPage>(); });
 }
 
@@ -160,10 +164,17 @@ int Application::Run() {
     }
     input_ = std::make_unique<ui::SdlInput>();
     art_ = std::make_unique<EmbeddedGameArt>(host_.Renderer());
+    device_ = std::make_unique<DeviceStatusPoller>();
+    online_ = std::make_unique<core::online::PortalStatusPoller>();
+    pictures_ = std::make_unique<RemotePictures>(host_.Renderer(), data_dir_ / "cache" / "avatars");
     files_ = std::make_unique<ui::MachineFiles>(games_->System().steam_roots, data_dir_ / "shares.txt");
     explorer_text_ = ui::MakeExplorerText(Text());
     if (const char *game = SDL_getenv("INFINITY_SELECT_GAME")) selection_.game_id = game; // --page game in a screenshot
     ui_.theme = kit::Theme(kit::Scheme::Dark, kit::Contrast::Normal);
+    // the launcher's size: the player's, else a handheld's on a handheld and a desktop's elsewhere (the screen is known now)
+    size_ = std::make_unique<InterfaceSize>(*settings_);
+    size_->on_change = [this] { ui_.theme.m.ui_scale = size_->Scale(); };
+    ui_.theme.m.ui_scale = size_->Scale();
     LanguageChanged();
 
     stack_.Reset(FirstPage());

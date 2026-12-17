@@ -23,7 +23,7 @@ bool FriendsPanel::Frame(kit::Ui &ui) {
     drawer.bottom = ui.H() - ui.theme.m.hint_bar;
     const kit::Rect area = ui.BeginDrawer(drawer);
     const float pad = 28, x0 = area.x0 + pad, x1 = area.x1 - pad;
-    float y = area.y0 + 12;
+    float y = area.y0 + ui.theme.m.header + 16; // the content goes under the drawer's header
     ui.BeginGroup("home.friends");
     if (s.phase == FriendsSnapshot::Phase::Off || (s.phase == FriendsSnapshot::Phase::Connecting && s.friends.empty())) {
         ui.Spinner((x0 + x1) / 2, y + 80, 40);
@@ -86,6 +86,7 @@ float FriendsPanel::Person(kit::Ui &ui, const FriendEntry &f, const std::string 
     row.label = f.name;
     row.art.avatar = true;
     row.art.name = f.name;
+    row.art.image = pictures_.Avatar(f.avatar_url).id;
     if (kind == "incoming") {
         row.subtitle = Fill(text_, "friends.wants");
         row.state = pal.accent;

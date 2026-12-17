@@ -122,6 +122,7 @@ ApiResult<FriendList> NplnIdentityApi::Friends(const std::string &token, const s
     for (int i = 0; i < out->nincoming; ++i) result.value.incoming.push_back(ToEntry(out->incoming[i]));
     for (int i = 0; i < out->noutgoing; ++i) result.value.outgoing.push_back(ToEntry(out->outgoing[i]));
     result.value.cursor = cursor;
+    result.value.my_avatar_url = out->my_avatar_url;
     return result;
 }
 

@@ -56,6 +56,7 @@ account.body = 這台電腦上的每款 Infinity 遊戲都使用此帳號。登�
 account.sign_out = 登出
 
 home.tile.ready = 可以開始遊戲
+home.tile.online = {count} 人在玩
 home.tile.needs_setup = 需要設定
 home.tile.from_rl = 來自 Recomp Launcher
 home.tile.setting_up = 正在設定…
@@ -182,6 +183,9 @@ launcher.settings.title = 設定
 launcher.settings.language = 語言
 launcher.settings.language.system = 跟隨此電腦（{language}）
 launcher.settings.language.caption = Infinity 自身的頁面。每款遊戲都有自己的語言設定。
+launcher.settings.size = 介面大小
+launcher.settings.size.auto = 自動（{percent}%）
+launcher.settings.size.caption = 較小的尺寸能在電腦螢幕上容納更多內容；100% 是為掌機設計的
 
 setup.step.check = 正在檢查你的複本
 setup.step.exefs = 正在準備遊戲程式碼

@@ -56,6 +56,7 @@ account.body = 이 계정은 이 컴퓨터의 모든 Infinity 게임에서 사�
 account.sign_out = 로그아웃
 
 home.tile.ready = 플레이 준비 완료
+home.tile.online = {count}명 플레이 중
 home.tile.needs_setup = 설정이 필요함
 home.tile.from_rl = Recomp Launcher에서 가져옴
 home.tile.setting_up = 설정 중…
@@ -183,6 +184,9 @@ launcher.settings.title = 설정
 launcher.settings.language = 언어
 launcher.settings.language.system = 이 컴퓨터 설정 ({language})
 launcher.settings.language.caption = Infinity 자체 화면의 언어입니다. 게임마다 따로 언어 설정이 있습니다.
+launcher.settings.size = 인터페이스 크기
+launcher.settings.size.auto = 자동 ({percent}%)
+launcher.settings.size.caption = 작을수록 데스크톱 화면에 더 많이 들어갑니다. 100%는 휴대용 기기에 맞춘 크기입니다
 
 setup.step.check = 사본 확인 중
 setup.step.exefs = 게임 코드 준비 중

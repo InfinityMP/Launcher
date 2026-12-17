@@ -56,6 +56,7 @@ account.body = Akun ini dipakai setiap game Infinity di komputer ini. Keluar ber
 account.sign_out = Keluar akun
 
 home.tile.ready = Siap dimainkan
+home.tile.online = {count} bermain
 home.tile.needs_setup = Perlu disiapkan
 home.tile.from_rl = Dari Recomp Launcher
 home.tile.setting_up = Menyiapkan…
@@ -182,6 +183,9 @@ launcher.settings.title = Pengaturan
 launcher.settings.language = Bahasa
 launcher.settings.language.system = Bahasa komputer ini ({language})
 launcher.settings.language.caption = Halaman Infinity sendiri. Setiap game punya pengaturan bahasa sendiri.
+launcher.settings.size = Ukuran antarmuka
+launcher.settings.size.auto = Otomatis ({percent}%)
+launcher.settings.size.caption = Lebih kecil muat lebih banyak di layar desktop; 100% dibuat untuk handheld
 
 setup.step.check = Memeriksa salinanmu
 setup.step.exefs = Menyiapkan kode game

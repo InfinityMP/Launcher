@@ -58,6 +58,7 @@ struct FriendEntry {
 struct FriendList {
     std::vector<FriendEntry> friends, incoming, outgoing;
     std::string cursor;           // the next long poll's "since"
+    std::string my_avatar_url;    // the signed-in player's own avatar (myAvatarUrl): Discord's CDN only; "" none
 };
 
 template <typename T> struct ApiResult {

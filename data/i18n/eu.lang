@@ -56,6 +56,7 @@ account.body = Kontu hau ordenagailu honetako Infinity joko guztiek erabiltzen d
 account.sign_out = Itxi saioa
 
 home.tile.ready = Jolasteko prest
+home.tile.online = {count} jokatzen
 home.tile.needs_setup = Prestatu behar da
 home.tile.from_rl = Recomp Launcher-etik
 home.tile.setting_up = Prestatzen…
@@ -182,6 +183,9 @@ launcher.settings.title = Ezarpenak
 launcher.settings.language = Hizkuntza
 launcher.settings.language.system = Ordenagailuarena ({language})
 launcher.settings.language.caption = Infinity-ren orri propioak. Joko bakoitzak bere hizkuntza-ezarpena du.
+launcher.settings.size = Interfazearen tamaina
+launcher.settings.size.auto = Automatikoa ({percent}%)
+launcher.settings.size.caption = Txikiagoak gehiago sartzen ditu ordenagailuaren pantailan; %100 eskuko kontsola baterako da
 
 setup.step.check = Zure kopia egiaztatzen
 setup.step.exefs = Jokoaren kodea prestatzen

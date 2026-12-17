@@ -56,6 +56,7 @@ account.body = このアカウントは、このコンピューターのすべ�
 account.sign_out = サインアウト
 
 home.tile.ready = すぐ遊べます
+home.tile.online = {count}人がプレイ中
 home.tile.needs_setup = 設定が必要
 home.tile.from_rl = Recomp Launcher から
 home.tile.setting_up = 設定中…
@@ -182,6 +183,9 @@ launcher.settings.title = 設定
 launcher.settings.language = 言語
 launcher.settings.language.system = このコンピューターの言語（{language}）
 launcher.settings.language.caption = Infinity 自体の画面の言語です。ゲームごとに別の言語設定があります。
+launcher.settings.size = インターフェースのサイズ
+launcher.settings.size.auto = 自動（{percent}%）
+launcher.settings.size.caption = 小さくするとデスクトップの画面により多く収まります。100%は携帯機向けです
 
 setup.step.check = コピーを確認中
 setup.step.exefs = ゲームのコードを準備中

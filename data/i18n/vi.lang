@@ -56,6 +56,7 @@ account.body = Tài khoản này được mọi game Infinity trên máy tính n
 account.sign_out = Đăng xuất
 
 home.tile.ready = Sẵn sàng chơi
+home.tile.online = {count} đang chơi
 home.tile.needs_setup = Cần thiết lập
 home.tile.from_rl = Từ Recomp Launcher
 home.tile.setting_up = Đang thiết lập…
@@ -182,6 +183,9 @@ launcher.settings.title = Cài đặt
 launcher.settings.language = Ngôn ngữ
 launcher.settings.language.system = Của máy tính này ({language})
 launcher.settings.language.caption = Các trang của chính Infinity. Mỗi game có cài đặt ngôn ngữ riêng.
+launcher.settings.size = Kích thước giao diện
+launcher.settings.size.auto = Tự động ({percent}%)
+launcher.settings.size.caption = Kích thước nhỏ hơn hiển thị được nhiều hơn trên màn hình máy tính; 100% dành cho máy chơi game cầm tay
 
 setup.step.check = Đang kiểm tra bản sao của bạn
 setup.step.exefs = Đang chuẩn bị mã của game

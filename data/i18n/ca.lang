@@ -56,6 +56,7 @@ account.body = Aquest compte l'usa cada joc d'Infinity d'aquest ordinador. Si ta
 account.sign_out = Tanca la sessió
 
 home.tile.ready = Llest per jugar
+home.tile.online = {count} jugant
 home.tile.needs_setup = Cal preparar-lo
 home.tile.from_rl = De Recomp Launcher
 home.tile.setting_up = S'està preparant…
@@ -182,6 +183,9 @@ launcher.settings.title = Configuració
 launcher.settings.language = Idioma
 launcher.settings.language.system = El de l'ordinador ({language})
 launcher.settings.language.caption = Les pàgines pròpies d'Infinity. Cada joc té la seva pròpia configuració d'idioma.
+launcher.settings.size = Mida de la interfície
+launcher.settings.size.auto = Automàtica ({percent}%)
+launcher.settings.size.caption = La mida més petita hi cap més a la pantalla d'un ordinador; el 100% és pensat per a una consola portàtil
 
 setup.step.check = S'està comprovant la teva còpia
 setup.step.exefs = S'està preparant el codi del joc

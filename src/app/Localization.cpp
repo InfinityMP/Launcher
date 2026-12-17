@@ -108,16 +108,13 @@ struct Localization::SystemFont {
     std::string data; // the file, alive while the atlas uses it
 };
 
-Localization::Localization(fs::path settings)
-    : settings_(std::move(settings)), text_(std::make_shared<LangCatalog>(LangCatalog::Parse(EmbeddedEnglishText()))) {
+Localization::Localization(core::settings::ISettings &settings)
+    : settings_(settings), text_(std::make_shared<LangCatalog>(LangCatalog::Parse(EmbeddedEnglishText()))) {
     english_ = std::make_shared<LangCatalog>(LangCatalog::Parse(EmbeddedEnglishText()));
     syllables_ = core::i18n::SyllableTable::Parse(EmbeddedHindiSyllables());
     for (const EmbeddedLanguage &l : EmbeddedLanguages()) codes_.emplace_back(l.code);
     system_ = core::i18n::MatchLocale(PreferredLocales(), codes_);
-    if (const std::string text = ReadFile(settings_); !text.empty()) {
-        const json::Doc doc(text);
-        chosen_ = json::Str(doc.Root(), "language");
-    }
+    chosen_ = settings_.Get("language");
     if (std::find(codes_.begin(), codes_.end(), chosen_) == codes_.end()) chosen_.clear();
     std::string use = chosen_.empty() ? system_ : chosen_;
     if (const char *forced = SDL_getenv("INFINITY_LANG"); forced && *forced) use = core::i18n::MatchLocale({forced}, codes_);
@@ -168,17 +165,9 @@ std::string Localization::SystemName() const { return NameOf(system_); }
 
 void Localization::Choose(const std::string &code) {
     chosen_ = std::find(codes_.begin(), codes_.end(), code) != codes_.end() ? code : "";
-    Save();
+    settings_.Set("language", chosen_);
     Use(chosen_.empty() ? system_ : chosen_);
     if (on_change) on_change();
-}
-
-void Localization::Save() const {
-    std::error_code ec;
-    fs::create_directories(settings_.parent_path(), ec);
-    std::ofstream out(settings_, std::ios::binary | std::ios::trunc);
-    out << "{\n  \"language\": \"" << chosen_ << "\"\n}\n";
-    if (!out) core::log::Warning("language: {} could not be written", core::platform::ToUtf8(settings_));
 }
 
 std::vector<kit::FontFallback> Localization::Fonts() {

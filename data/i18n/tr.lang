@@ -55,6 +55,7 @@ account.body = Bu hesap, bu bilgisayardaki her Infinity oyunu tarafından kullan
 account.sign_out = Çıkış yap
 
 home.tile.ready = Oynamaya hazır
+home.tile.online = {count} kişi oynuyor
 home.tile.needs_setup = Kurulum gerekiyor
 home.tile.from_rl = Recomp Launcher'dan
 home.tile.setting_up = Kuruluyor…
@@ -181,6 +182,9 @@ launcher.settings.title = Ayarlar
 launcher.settings.language = Dil
 launcher.settings.language.system = Bu bilgisayarın ({language})
 launcher.settings.language.caption = Infinity'nin kendi sayfaları. Her oyunun kendi dil ayarı var.
+launcher.settings.size = Arayüz boyutu
+launcher.settings.size.auto = Otomatik ({percent}%)
+launcher.settings.size.caption = Küçük boyut bir masaüstü ekrana daha fazlasını sığdırır; %100, el konsolu için tasarlanmıştır
 
 setup.step.check = Kopyan kontrol ediliyor
 setup.step.exefs = Oyunun kodu hazırlanıyor
