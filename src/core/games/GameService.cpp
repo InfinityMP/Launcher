@@ -261,7 +261,7 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
     if (plan.package) entry.package = plan.package->name, entry.package_sha256 = plan.package->sha256;
     entry.in_place = in_place;
     library_.Update(entry);
-    if (plan.update) chosen_.erase(chosen_.find(game_id));
+    if (plan.update) ForgetRelease(game_id); // a chosen release, or the supported one an unfinished setup takes
     return true;
 }
 

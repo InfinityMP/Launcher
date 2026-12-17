@@ -706,10 +706,27 @@ void GamePage::BeginSetup(kit::Ui &ui, const core::games::LibraryGame &g, const 
         StartSetup({}, g.entry.in_place);
         return;
     }
-    // the copy used last time, when it is still there
+    // the copy used last time, when it is still there: taken as is for a game set up from it (a rebuild), asked about
+    // for one whose setup never finished (that copy may be why)
     std::error_code ec;
     if (!g.entry.copy.empty() && fs::exists(g.entry.copy, ec)) {
-        CopyChosen(ui, g, core::platform::ToUtf8(g.entry.copy), g.entry.in_place);
+        const std::string last = core::platform::ToUtf8(g.entry.copy);
+        if (g.facts.set_up) {
+            CopyChosen(ui, g, last, g.entry.in_place);
+            return;
+        }
+        kit::ModalSpec again;
+        again.id = "game.copy.again";
+        again.title = Fill(text_, "game.copy.again.title", {{"game", g.facts.game->Name()}});
+        again.body = Fill(text_, "game.copy.again.body", {{"path", last}});
+        kit::ModalAction use;
+        use.label = Fill(text_, "game.copy.again.use");
+        use.kind = kit::ButtonKind::Primary;
+        kit::ModalAction other;
+        other.label = Fill(text_, "game.copy.again.other");
+        again.actions = {use, other};
+        again.bottom = Fill(text_, "common.cancel");
+        ui.OpenModal(again);
         return;
     }
     // first, why: the recomp is downloaded, the game is built from the player's own copy (which nobody can download)
@@ -852,6 +869,10 @@ void GamePage::Modals(kit::Ui &ui, const core::games::LibraryGame &g) {
     if (const auto r = ui.PollModal("game.copy.mode"); r.state == kit::ModalResult::Choice) StartSetup(picked_copy_, r.index == 0);
     if (const auto r = ui.PollModal("game.copy.kind"); r.state == kit::ModalResult::Choice) PickCopy(g, r.index == 0);
     if (const auto r = ui.PollModal("game.copy.need"); r.state == kit::ModalResult::Action && r.index == 0) AskForCopy(ui, g);
+    if (const auto r = ui.PollModal("game.copy.again"); r.state == kit::ModalResult::Action) {
+        if (r.index == 0) CopyChosen(ui, g, core::platform::ToUtf8(g.entry.copy), g.entry.in_place);
+        else AskForCopy(ui, g);
+    }
     if (const auto r = ui.PollModal("game.swap"); r.state == kit::ModalResult::Action && r.index == 0) {
         swap_agreed_ = true;
         BeginSetup(ui, g, games_.Plan(g.entry.game_id));
