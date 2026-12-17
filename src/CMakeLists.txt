@@ -65,6 +65,12 @@ add_library(infinity_core STATIC
     core/platform/Paths.cpp
     core/system/Archive.cpp
     core/system/Download.cpp
+    core/system/Md5.cpp
+    core/mods/GameBanana.cpp
+    core/mods/ModArchive.cpp
+    core/mods/ModInstall.cpp
+    core/mods/ModJob.cpp
+    core/mods/ModStore.cpp
     core/system/Runners.cpp
     core/system/Sha256.cpp)
 if(WIN32)
@@ -97,7 +103,9 @@ add_library(infinity_ui STATIC
     ui/pages/GamePage.cpp
     ui/pages/GameFoldersPage.cpp
     ui/pages/GameSettingsPage.cpp
+    ui/pages/GetModsView.cpp
     ui/pages/HomePage.cpp
+    ui/pages/ModsPage.cpp
     ui/pages/SignInPage.cpp)
 target_include_directories(infinity_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(infinity_ui PUBLIC infinity_core infinity_kit SDL3::SDL3-static)
@@ -126,6 +134,7 @@ add_executable(infinity-launcher WIN32
     app/Localization.cpp
     app/main.cpp)
 target_compile_definitions(infinity-launcher PRIVATE INFINITY_VERSION="${PROJECT_VERSION}")
+target_include_directories(infinity-launcher SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/stb) # stb_image: RemotePictures.cpp
 target_link_libraries(infinity-launcher PRIVATE infinity_ui infinity_app_logic)
 infinity_warnings(infinity-launcher)
 infinity_static_runtime(infinity-launcher)

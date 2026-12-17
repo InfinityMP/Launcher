@@ -18,6 +18,7 @@
 #include "core/identity/Friends.h"
 #include "core/identity/IdentityApi.h"
 #include "core/identity/SignInService.h"
+#include "core/mods/ModSource.h"
 #include "ui/host/SdlHost.h"
 #include "ui/host/SdlInput.h"
 #include "ui/kit/widgets/kit.h"
@@ -79,6 +80,7 @@ class Application final : public ui::IAppControl {
     std::unique_ptr<core::identity::FriendsService> friends_;
     // the games: the built-in catalog, the player's library, the machine, and what sets up and starts them
     std::unique_ptr<GameComposition> composition_;
+    std::unique_ptr<core::mods::IModSource> mod_source_;          // GameBanana's mods for the Mods page
     std::unique_ptr<core::online::IServerDirectory> servers_;      // each game's servers, from the Beholder
     std::unique_ptr<core::online::IServerChoice> server_choice_;   // the one the player picked for each
     std::unique_ptr<core::games::IOnlineChoice> online_choice_;

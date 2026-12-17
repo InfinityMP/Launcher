@@ -93,6 +93,32 @@ struct SettingDefault {
     std::string key, value;
 };
 
+// The recomp's own tool that installs a mod archive, for a recomp whose mods need more than unpacking (mkw-recomp's
+// tools/mod/import.py writes a manifest of the game's own files under a mod's romfs/). It prints "done <folder> ..." or
+// "error <code> <detail>" ("error variants" lists the archive's mods, tab-separated).
+struct ModImporter {
+    std::vector<std::string> program;        // candidates, relative to {install}: the first that is there runs
+    std::vector<std::string> args;           // placeholders, and {archive}
+    std::vector<std::string> name_args;      // added with {name} when the player named the mod
+    std::vector<std::string> variant_args;   // added with {variant} when the archive holds several
+    std::vector<std::string> formats;        // the archives it reads, by extension ("zip", "rar", "7z"); empty: zip
+    // {<name>} in the arguments: an ini key's value, or `otherwise` when the file or the key is not there
+    struct Value {
+        std::string name, file, key, otherwise;
+    };
+    std::vector<Value> values;
+};
+
+// How the recomp loads the player's own mods (the Mods page): each one a folder in the game's mods folder
+// (InstallFacts::ModsDir), loaded when its name is in a list in an ini file.
+struct ModLoading {
+    int gamebanana = 0;                      // the game's id on GameBanana (0: none, and no Get mods)
+    std::vector<std::string> markers;        // a mod's folder has one of these at its top ("romfs", "plugin", "mod.json")
+    std::string list_file;                   // placeholders: the ini that lists the enabled mods ("" every folder loads)
+    std::string list_section, list_key;      // where in it: "mods = a, b"
+    std::optional<ModImporter> importer;     // null: the archive is unpacked into a folder of its own
+};
+
 struct InfinityProfile {
     std::string id;                          // "mkw"
     std::string name;                        // "Mario Kart World"
@@ -111,6 +137,7 @@ struct InfinityProfile {
     std::vector<std::string> proof;          // files every install of it has, relative to {install}
     std::string version_file;                // relative to {install}: holds the recomp's version ("" unknown)
     std::optional<ModSpec> mod;
+    std::optional<ModLoading> mods;          // the player's own mods (null: the recomp loads none)
     std::vector<SettingDefault> setting_defaults;
     std::vector<InstallLayout> layouts;      // besides the manifest's own (proof, prepare.done, version_file)
     std::optional<InPlaceSetup> in_place;    // the copy may stay where it is (null: always copied, or never needed)

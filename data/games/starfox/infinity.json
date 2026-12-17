@@ -33,5 +33,10 @@
     "launch_args": ["--mod", "starfoxmp"],
     "needs_rebuild": true,
     "online": { "settings": "{appdata}/SpaceAnimalsRecomp/mod-settings/starfoxmp.ini", "server_key": "seat" }
+  },
+  "mods": {
+    "gamebanana": 25232,
+    "markers": ["plugin"],
+    "list": { "file": "{install}/recomp/build/full/recomp.ini", "section": "game", "key": "mods" }
   }
 }

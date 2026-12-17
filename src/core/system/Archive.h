@@ -4,9 +4,22 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <optional>
 #include <string>
+#include <vector>
 
 namespace infinity::core::system {
+
+// One entry of a zip, as it names itself ('\' made '/').
+struct ArchiveEntry {
+    std::string name;
+    uint64_t size = 0;      // unpacked
+    bool folder = false;
+    bool link = false;      // a symbolic link (never unpacked)
+};
+
+// What a zip holds, without unpacking it; nullopt with error set when it is not one.
+std::optional<std::vector<ArchiveEntry>> ListArchive(const std::filesystem::path &archive, std::string *error);
 
 struct ExtractResult {
     bool ok = false;

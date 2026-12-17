@@ -4,6 +4,7 @@ add_executable(infinity_tests
     core/GameCatalogTest.cpp
     core/GameSettingsTest.cpp
     core/IniFileTest.cpp
+    core/ModsTest.cpp
     core/InstallTest.cpp
     core/RunnersTest.cpp
     core/SetupJobTest.cpp

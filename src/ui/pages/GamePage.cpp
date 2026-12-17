@@ -258,15 +258,17 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
     const Action actions[] = {
         {"game.settings", "settings", "game.settings", g.facts.installed && !playing, false},
         {"game.folders", "folder", "game.folders", !playing && !(setting_up && mine), false},
+        {"game.mods", "package", "game.mods", g.facts.installed && g.facts.game->infinity.mods.has_value() && !playing && !(setting_up && mine), false},
         {"game.open", "file", "game.open_folder", true, false},
         {"game.remove", "trash", "game.remove", !(setting_up && mine) && !playing, true},
     };
     const float ib = 78, gap = 14;
     float ix = x1 - 24 - ib;
-    const float icons_x0 = x1 - 24 - 4 * ib - 3 * gap;
+    const int kActions = static_cast<int>(std::size(actions));
+    const float icons_x0 = x1 - 24 - static_cast<float>(kActions) * ib - static_cast<float>(kActions - 1) * gap;
     std::string named;
     float named_x = 0;
-    for (int i = 3; i >= 0; --i, ix -= ib + gap) {
+    for (int i = kActions - 1; i >= 0; --i, ix -= ib + gap) {
         const Action &a = actions[i];
         const kit::Rect ir{ix, cy - ib / 2, ix + ib, cy + ib / 2};
         const kit::Reply ar = cards::Card(ui, a.id, ir, Mix(pal.surface_alt, pal.text, 0.07f), 0, 18, a.enabled ? 0u : kit::kStopInert);
@@ -277,6 +279,7 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         if (!ar.activated || !a.enabled) continue;
         if (std::string(a.id) == "game.settings") navigator_.Push("gamesettings");
         else if (std::string(a.id) == "game.folders") navigator_.Push("gamefolders");
+        else if (std::string(a.id) == "game.mods") navigator_.Push("mods");
         else if (std::string(a.id) == "game.open") {
             std::error_code ec;
             fs::create_directories(g.facts.install, ec);

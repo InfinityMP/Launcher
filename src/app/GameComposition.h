@@ -4,6 +4,7 @@
 #include <memory>
 
 #include "core/games/GameService.h"
+#include "core/mods/ModJob.h"
 #include "core/system/Download.h"
 #include "core/system/Process.h"
 #include "core/system/Runner.h"
@@ -17,6 +18,8 @@ class GameComposition {
     // INFINITY_DATA_DIR and INFINITY_RECOMPLAUNCHER_DIR point elsewhere (tests, screenshots): never the player's own.
     GameComposition();
     core::games::IGameService &Games() { return *games_; }
+    // The player's own mods: each game's, and the one install at a time (downloads kept in <data>/downloads/mods).
+    core::mods::IModManager &Mods() { return *mods_; }
     void UsePreparation(core::games::IPlayPreparation &preparation) { service_->SetPreparation(&preparation); }
 
   private:
@@ -26,6 +29,7 @@ class GameComposition {
     std::unique_ptr<core::system::ISystemProbe> probe_;
     std::unique_ptr<core::system::IDownloader> downloader_;
     std::unique_ptr<core::system::IProcessLauncher> processes_;
+    std::unique_ptr<core::mods::IModManager> mods_;
     std::unique_ptr<core::games::IGameService> games_;
     core::games::GameService *service_ = nullptr; // games_, for what only the composition sets
 };

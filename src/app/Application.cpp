@@ -9,6 +9,7 @@
 #include "app/EmbeddedData.h"
 #include "app/Localization.h"
 #include "core/identity/NplnIdentity.h"
+#include "core/mods/GameBanana.h"
 #include "core/log/Log.h"
 #include "core/platform/Paths.h"
 #include "ui/explorer/MachineFiles.h"
@@ -19,6 +20,7 @@
 #include "ui/pages/GameSettingsPage.h"
 #include "ui/pages/HomePage.h"
 #include "ui/pages/LauncherSettingsPage.h"
+#include "ui/pages/ModsPage.h"
 #include "ui/pages/PrivacyPage.h"
 #include "ui/pages/SignInPage.h"
 
@@ -68,6 +70,9 @@ Application::Application(Options options) : options_(std::move(options)) {
     portal_ = std::make_unique<core::online::PortalApi>(*friends_);
     community_ = std::make_unique<core::online::PortalCommunity>(*portal_);
     composition_->UsePreparation(*preparation_);
+    // a screenshot run asks GameBanana nothing either (unless INFINITY_SHOT_ONLINE)
+    if (options_.screenshot.empty() || SDL_getenv("INFINITY_SHOT_ONLINE")) mod_source_ = std::make_unique<core::mods::GameBananaSource>();
+    else mod_source_ = std::make_unique<core::mods::GameBananaSource>([](const std::string &) { return std::optional<std::string>(); });
     for (const auto &g : games_->Catalog().All()) // each game's servers asked for now, ready when it starts
         if (!g.infinity.server_game.empty()) servers_->Servers(g.infinity.server_game);
     RegisterPages();
@@ -86,6 +91,9 @@ void Application::RegisterPages() {
                     [this] { return std::make_unique<ui::GameSettingsPage>(*games_, selection_, Text()); });
     pages_.Register(std::string(ui::GameFoldersPage::kId),
                     [this] { return std::make_unique<ui::GameFoldersPage>(*this, *games_, selection_, Text()); });
+    pages_.Register(std::string(ui::ModsPage::kId), [this] {
+        return std::make_unique<ui::ModsPage>(*this, *games_, composition_->Mods(), *mod_source_, *pictures_, selection_, Text());
+    });
     pages_.Register(std::string(ui::LauncherSettingsPage::kId),
                     [this] { return std::make_unique<ui::LauncherSettingsPage>(*localization_, *size_, *appearance_, *endpoints_, *updates_, *this, Text()); });
     pages_.Register(std::string(ui::GalleryPage::kId), [] { return std::make_unique<ui::GalleryPage>(); });
@@ -217,7 +225,7 @@ int Application::Run() {
         shooting ? fs::path() : data_dir_ / "cache" / "releases");
     update_downloader_ = std::make_unique<core::system::HttpDownloader>();
     updates_ = std::make_unique<core::update::SelfUpdater>(*releases_, *update_downloader_, INFINITY_VERSION);
-    pictures_ = std::make_unique<RemotePictures>(host_.Renderer(), data_dir_ / "cache" / "avatars");
+    pictures_ = std::make_unique<RemotePictures>(host_.Renderer(), data_dir_ / "cache" / "avatars", data_dir_ / "cache" / "mods");
     files_ = std::make_unique<ui::MachineFiles>(games_->System().steam_roots, data_dir_ / "shares.txt");
     explorer_text_ = ui::MakeExplorerText(Text());
     if (const char *game = SDL_getenv("INFINITY_SELECT_GAME")) selection_.game_id = game; // --page game in a screenshot

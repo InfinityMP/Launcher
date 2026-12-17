@@ -35,5 +35,9 @@
     "launch_args": ["--mod", "mtfmp"],
     "needs_rebuild": false,
     "online": { "settings": "{install}/profile/mod-settings/mtfmp.ini", "server_key": "seat" }
+  },
+  "mods": {
+    "markers": ["plugin"],
+    "list": { "file": "{install}/mtf.ini", "section": "", "key": "MODS" }
   }
 }

@@ -57,6 +57,23 @@
     "needs_rebuild": false,
     "online": { "settings": "{data}/profile/mod-settings/mkwmp.ini", "server_key": "server" }
   },
+  "mods": {
+    "gamebanana": 22152,
+    "markers": ["romfs", "exefs", "plugin", "theme.ini", "theme.yaml"],
+    "list": { "file": "{data}/mkw.ini", "section": "launcher", "key": "mods" },
+    "importer": {
+      "program": ["setup/python/python.exe", "setup/python/bin/python3"],
+      "args": ["-I", "{install}/setup/src/tools/mod/import.py", "--game", "{data}", "--romfs", "{romfs}", "--exefs", "{exefs}",
+               "--zip", "{archive}"],
+      "name_args": ["--name", "{name}"],
+      "variant_args": ["--variant", "{variant}"],
+      "formats": ["zip", "rar", "7z"],
+      "values": [
+        { "name": "romfs", "file": "{data}/mkw.ini", "key": "romfs", "otherwise": "{data}/romfs" },
+        { "name": "exefs", "file": "{data}/mkw.ini", "key": "exefs", "otherwise": "{data}/exefs" }
+      ]
+    }
+  },
   "setting_defaults": [
     { "file": "{data}/mkw.ini", "section": "ui", "key": "shell", "value": "native" }
   ]

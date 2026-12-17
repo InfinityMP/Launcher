@@ -99,6 +99,35 @@ std::string CommonTopFolder(mz_zip_archive &zip, mz_uint count) {
 
 } // namespace
 
+std::optional<std::vector<ArchiveEntry>> ListArchive(const fs::path &archive, std::string *error) {
+    ZipReader reader;
+    const std::string archive_path = platform::ToUtf8(archive);
+    if (!mz_zip_reader_init_file(&reader.zip, archive_path.c_str(), 0)) {
+        if (error) *error = "not a zip file: " + archive_path;
+        return std::nullopt;
+    }
+    reader.open = true;
+    std::vector<ArchiveEntry> entries;
+    const mz_uint count = mz_zip_reader_get_num_files(&reader.zip);
+    entries.reserve(count);
+    for (mz_uint i = 0; i < count; ++i) {
+        mz_zip_archive_file_stat stat;
+        if (!mz_zip_reader_file_stat(&reader.zip, i, &stat)) {
+            if (error) *error = "a damaged entry";
+            return std::nullopt;
+        }
+        ArchiveEntry e;
+        e.name = stat.m_filename;
+        for (char &c : e.name)
+            if (c == '\\') c = '/';
+        e.size = stat.m_uncomp_size;
+        e.folder = stat.m_is_directory;
+        e.link = ((stat.m_external_attr >> 16) & 0170000) == 0120000;
+        entries.push_back(std::move(e));
+    }
+    return entries;
+}
+
 ExtractResult ExtractArchive(const fs::path &archive, const fs::path &dest, const std::string &strip_rule,
                              const std::function<void(uint64_t bytes)> &on_progress, const std::atomic<bool> &cancel) {
     ExtractResult result;

@@ -53,6 +53,34 @@ std::optional<ReleaseAsset> ReadAsset(yyjson_val *v, std::string *error) {
     return a;
 }
 
+ModLoading ReadModLoading(yyjson_val *v) {
+    ModLoading m;
+    m.gamebanana = static_cast<int>(Num(v, "gamebanana"));
+    m.markers = Strings(v, "markers");
+    if (yyjson_val *list = Get(v, "list"); yyjson_is_obj(list)) {
+        m.list_file = Str(list, "file");
+        m.list_section = Str(list, "section");
+        m.list_key = Str(list, "key");
+        if (m.list_key.empty()) m.list_file.clear();
+    }
+    if (yyjson_val *imp = Get(v, "importer"); yyjson_is_obj(imp)) {
+        ModImporter i;
+        i.program = Strings(imp, "program");
+        i.args = Strings(imp, "args");
+        i.name_args = Strings(imp, "name_args");
+        i.variant_args = Strings(imp, "variant_args");
+        i.formats = Strings(imp, "formats");
+        size_t vi, vn;
+        yyjson_val *value;
+        yyjson_arr_foreach(Get(imp, "values"), vi, vn, value) {
+            ModImporter::Value x{Str(value, "name"), Str(value, "file"), Str(value, "key"), Str(value, "otherwise")};
+            if (!x.name.empty()) i.values.push_back(std::move(x));
+        }
+        if (!i.program.empty()) m.importer = std::move(i);
+    }
+    return m;
+}
+
 SetupProtocol ParseProtocol(std::string_view name) {
     if (name == "starfox-lines") return SetupProtocol::StarFoxLines;
     if (name == "steps") return SetupProtocol::Steps;
@@ -155,6 +183,7 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
         }
         p.mod = std::move(m);
     }
+    if (yyjson_val *mods = Get(root, "mods"); yyjson_is_obj(mods)) p.mods = ReadModLoading(mods);
     if (yyjson_val *layouts = Get(root, "layouts"); yyjson_is_arr(layouts)) {
         size_t li, ln;
         yyjson_val *l;
