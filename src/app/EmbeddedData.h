@@ -11,6 +11,14 @@ namespace infinity::app {
 // Data built into the executable, so the launcher is one file.
 std::string_view EmbeddedEnglishText(); // data/i18n/en.lang
 
+// Every language the launcher speaks: its code (as the file is named: "pt-BR", "zh-Hans") and its catalog.
+struct EmbeddedLanguage {
+    std::string_view code;
+    std::string_view text;
+};
+std::vector<EmbeddedLanguage> EmbeddedLanguages(); // English first
+std::string_view EmbeddedHindiSyllables();        // data/i18n/hi.syllables.tsv
+
 // The games built into the launcher (data/games/<id>/).
 std::vector<core::games::GameFiles> EmbeddedGames();
 

@@ -41,11 +41,13 @@ void HomePage::Frame(kit::Ui &ui) {
     TopBar(ui);
     Library(ui, ui.theme.m.top_bar + 60);
     Dock(ui, ui.H() - ui.theme.m.hint_bar - ui.theme.m.dock_button - 2 * ui.theme.m.dock_pad_y - 40);
-    ui.HintBar({{kit::Pad::Accept, Str(text_.Get("hint.select"))}, {kit::Pad::Y, Str(text_.Get("home.friends"))}});
-    if (ui.Pressed(kit::Pad::Y)) show_friends_ = !show_friends_;
+    // Friends: a sidebar over the page, opened from its hint (Y), never open by itself
     if (show_friends_) {
-        const auto &m = ui.theme.m;
-        friends_.Frame(ui, kit::Rect{ui.W() - m.margin - m.sidebar, m.top_bar, ui.W() - m.margin, ui.H() - m.hint_bar - 24});
+        show_friends_ = friends_.Frame(ui);
+        ui.HintBar({{kit::Pad::Back, Str(text_.Get("hint.close"))}, {kit::Pad::Y, Str(text_.Get("home.friends"))}});
+    } else {
+        ui.HintBar({{kit::Pad::Accept, Str(text_.Get("hint.select"))}, {kit::Pad::Y, Str(text_.Get("home.friends"))}});
+        if (ui.Pressed(kit::Pad::Y)) show_friends_ = true;
     }
 }
 
@@ -151,19 +153,17 @@ void HomePage::Library(kit::Ui &ui, float top) {
     ui.EndGroup();
 }
 void HomePage::Dock(kit::Ui &ui, float y) {
-    std::vector<kit::DockSpec> buttons(4);
-    buttons[0].id = "dock.friends", buttons[0].icon = "friends", buttons[0].label = Str(text_.Get("home.friends"));
-    buttons[1].id = "dock.settings", buttons[1].icon = "settings", buttons[1].label = Str(text_.Get("home.settings"));
-    buttons[2].id = "dock.fullscreen", buttons[2].icon = app_.IsFullscreen() ? "window" : "fullscreen";
-    buttons[2].label = Str(text_.Get(app_.IsFullscreen() ? "home.window" : "home.fullscreen"));
-    buttons[2].tint = kit::kTintFullscreen;
-    buttons[3].id = "dock.quit", buttons[3].icon = "exit", buttons[3].label = Str(text_.Get("home.quit")), buttons[3].tint = kit::kTintQuit;
+    std::vector<kit::DockSpec> buttons(3);
+    buttons[0].id = "dock.settings", buttons[0].icon = "settings", buttons[0].label = Str(text_.Get("home.settings"));
+    buttons[1].id = "dock.fullscreen", buttons[1].icon = app_.IsFullscreen() ? "window" : "fullscreen";
+    buttons[1].label = Str(text_.Get(app_.IsFullscreen() ? "home.window" : "home.fullscreen"));
+    buttons[1].tint = kit::kTintFullscreen;
+    buttons[2].id = "dock.quit", buttons[2].icon = "exit", buttons[2].label = Str(text_.Get("home.quit")), buttons[2].tint = kit::kTintQuit;
 
     switch (ui.Dock("home.dock", buttons, ui.W() / 2, y)) {
-    case 0: show_friends_ = !show_friends_; break;
-    case 1: ComingSoon(ui, buttons[1].label); break;
-    case 2: app_.ToggleFullscreen(); break;
-    case 3: app_.RequestQuit(); break;
+    case 0: navigator_.Push("settings"); break;
+    case 1: app_.ToggleFullscreen(); break;
+    case 2: app_.RequestQuit(); break;
     default: break;
     }
 }

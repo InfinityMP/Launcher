@@ -26,6 +26,14 @@ class LangCatalog final : public ITextCatalog {
     static LangCatalog Parse(std::string_view text);
     std::optional<std::string_view> Find(std::string_view key) const override;
     std::size_t Size() const { return texts_.size(); }
+    // Every text rewritten by fn (a script drawn otherwise than written: Arabic joined, Hindi's syllables).
+    template <typename Fn> void Rewrite(Fn fn) {
+        for (auto &[key, value] : texts_) value = fn(value);
+    }
+    // Calls fn(key, value) for every text.
+    template <typename Fn> void ForEach(Fn fn) const {
+        for (const auto &[key, value] : texts_) fn(key, value);
+    }
 
   private:
     struct Hash {

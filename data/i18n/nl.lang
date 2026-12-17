@@ -1,0 +1,236 @@
+# Dutch: the launcher's own words.
+# key = value; "\n" is a line break.
+language.name = Nederlands
+
+app.name = Infinity
+
+common.coming_soon = Binnenkort beschikbaar.
+
+hint.select = Selecteren
+hint.back = Terug
+hint.close = Sluiten
+
+home.your_games = Je spellen
+home.add_game = Een spel toevoegen
+home.add_game.subtitle = Installeer er een, of gebruik er een die je al hebt
+home.friends = Vrienden
+home.settings = Instellingen
+home.fullscreen = Volledig scherm
+home.window = Venster
+home.quit = Afsluiten
+
+common.cancel = Annuleren
+hint.cancel = Annuleren
+
+signin.welcome = Welkom bij
+signin.pitch = Eén launcher voor elk spel in het Infinity-netwerk. Log één keer in en speel online met je vrienden.
+signin.point.one = Eén login voor elk spel en elke mod
+signin.point.games = Spellen die voor je klaarstaan, van je eigen kopieën
+signin.point.friends = Je vrienden, wat ze spelen en hun uitnodigingen
+signin.title = Inloggen met Discord
+signin.how = Infinity gebruikt je Discord-account om online te spelen. Je logt in op de Discord-pagina in je browser en bevestigt een code. Er wordt hier geen wachtwoord bewaard.
+signin.button = Inloggen met Discord
+signin.connecting = Verbinden met Infinity…
+signin.finishing = Je gamertag wordt opgeslagen…
+signin.your_code = Je code
+signin.steps = Log in bij Discord in je browser en controleer of die deze code toont. Scan op een telefoon de afbeelding.
+signin.confirm = Bijna klaar: bevestig de code in je browser.
+signin.retrying = Infinity is nu niet bereikbaar. We blijven proberen…
+signin.open_browser = Openen in browser
+signin.choose.title = Kies je gamertag
+signin.choose.body = Hoi {name}! Je gamertag is je naam in elk Infinity-spel. Je vrienden vinden je ermee.
+signin.gamertag = Gamertag
+signin.gamertag.rule = 3 tot 16 letters, cijfers, _ of -
+signin.continue = Doorgaan
+signin.error.generic = Er ging iets mis. Probeer het opnieuw.
+signin.error.OFFLINE = Infinity is niet bereikbaar. Controleer je verbinding en probeer het opnieuw.
+signin.error.EXPIRED = De code is verlopen voordat het inloggen klaar was. Probeer het opnieuw.
+signin.error.CANCELLED = Het inloggen is in de browser geannuleerd.
+signin.error.STORE_UNREADABLE = Je opgeslagen login kan op deze computer niet worden gelezen. Log opnieuw in.
+signin.error.NAME_INVALID = Gebruik 3 tot 16 letters, cijfers, _ of -.
+signin.error.NAME_REGISTERED = Die gamertag is al bezet. Probeer een andere.
+signin.error.NAME_RESERVED = Die gamertag is gereserveerd. Probeer een andere.
+
+account.signed_in_as = Ingelogd als {name}
+account.body = Dit account wordt door elk Infinity-spel op deze computer gebruikt. Uitloggen logt je uit bij al die spellen.
+account.sign_out = Uitloggen
+
+home.tile.ready = Klaar om te spelen
+home.tile.needs_setup = Moet worden ingesteld
+home.tile.from_rl = Van Recomp Launcher
+home.tile.setting_up = Wordt ingesteld…
+home.tile.playing = Speelt
+
+hint.play = Spelen
+hint.settings = Instellingen
+
+add.title = Een spel toevoegen
+add.on_home = Op Home
+add.found = Gevonden in Recomp Launcher
+add.how.title = {game} toevoegen
+add.how.body = Hoe wil je het krijgen?
+add.how.install = Installeer het voor mij
+add.how.install.caption = In {path}. Ongeveer {size} op de schijf. Je hebt je eigen kopie van het spel nodig.
+add.how.found = Die van Recomp Launcher gebruiken
+add.how.found.caption = {path}
+add.how.folder = Een map gebruiken die ik heb
+add.how.folder.caption = Een map die door Recomp Launcher, door de eigen launcher van de recomp, of met de hand is ingesteld.
+add.pick_folder = Waar staat {game}?
+add.error.title = Die map kan niet worden gebruikt
+add.error.not-a-game = Er staat geen Infinity-spel in. Kies de map waarin de recomp staat (die met het programma).
+add.error.other = Het spel kan niet worden toegevoegd: {detail}
+
+game.check.files = Spelbestanden
+game.check.files.ok = Geïnstalleerd
+game.check.files.missing = Nog niet geïnstalleerd
+game.check.build = Gebouwd uit je kopie
+game.check.build.ok = Klaar
+game.check.build.missing = Nog niet gebouwd
+game.check.build.mod = Wordt opnieuw gebouwd met de online mod
+game.check.mod = Online mod
+game.check.mod.missing = Niet geïnstalleerd
+game.check.mod.old = {have} geïnstalleerd, {want} nodig
+game.check.runner = Draait via
+game.check.runner.none = Geen Proton of Wine gevonden
+game.check.swap = Infinity's build
+game.check.swap.value = Vervangt {repo}
+game.play = Spelen
+game.setup = Instellen
+game.setup.update = Bijwerken
+game.playing = Speelt
+game.stop = Het spel sluiten
+game.settings = Instellingen
+game.open_folder = Map openen
+game.remove = Verwijderen van Home
+game.remove.title = {game} van Home verwijderen?
+game.remove.body = De map en je opgeslagen spellen blijven staan waar ze staan. Je kunt het altijd opnieuw toevoegen.
+game.remove.confirm = Verwijderen
+game.ready = Klaar om online te spelen.
+game.plan.download = Downloadt {size}, bouwt daarna het spel uit je kopie. Ongeveer {minutes} minuten.
+game.plan.mod = Voegt de online mod toe.
+game.plan.build = Bouwt het spel uit je kopie.
+game.swap.title = Infinity's build van {game} gebruiken?
+game.swap.body = Deze map heeft {repo}, dat niet online kan spelen. Infinity zet zijn eigen build van dezelfde recomp ervoor in de plaats: je opgeslagen spellen en instellingen blijven. Recomp Launcher blijft met deze map werken.
+game.swap.rl = Als Recomp Launcher deze recomp zelf bijwerkt, zet dat dan voor deze uit, anders zet het zijn eigen build terug.
+game.swap.confirm = Infinity's build gebruiken
+game.copy.pick = Waar staat je kopie van {game}?
+game.crashed = Het spel is onverwacht gestopt (code {code}).
+game.ended.fatal = Het zei: {line}
+
+setup.stage.download = Het spel downloaden
+setup.stage.unpack = Uitpakken
+setup.stage.mod = De online mod installeren
+setup.stage.build = Bouwen uit je kopie
+setup.cancel = Annuleren
+setup.retry = Opnieuw proberen
+setup.done = Alles klaar.
+setup.error.title = Het instellen is niet voltooid
+setup.error.download = Het downloaden is mislukt. Controleer je verbinding en probeer het opnieuw.
+setup.error.hash = Het gedownloade bestand is niet het bestand dat Infinity verwacht, dus het is verwijderd. Probeer het opnieuw.
+setup.error.disk = Er is geen ruimte meer op de schijf, of de map kan niet beschreven worden.
+setup.error.unpack = Het spel kon niet worden uitgepakt.
+setup.error.wrong-input = Dat is niet de kopie die deze recomp nodig heeft: {detail}
+setup.error.build = Het bouwen van het spel is mislukt.
+setup.error.missing = Er ontbreekt iets dat de installatie nodig heeft: {detail}
+setup.error.cancelled = Geannuleerd.
+setup.error.no-runner = Dit spel is gemaakt voor Windows. Installeer Proton (via Steam) of Wine en probeer het dan opnieuw.
+setup.error.no-package = Er is geen build van dit spel voor deze computer.
+setup.error.busy = Er wordt al een ander spel ingesteld. Wacht tot dat klaar is.
+
+settings.title = {game}-instellingen
+settings.advanced = Geavanceerde opties tonen
+settings.custom = Aangepast ({value})
+settings.error = De instellingen kunnen niet worden gelezen: {detail}
+settings.not_installed = Installeer het spel eerst: de instellingen komen erbij.
+settings.general = Algemeen
+setup.error.disk-space = Er is geen ruimte meer op deze schijf: het spel heeft {size} vrij nodig. Maak ruimte vrij of kies een andere map.
+
+game.copy.kind = Wat is je kopie van {game}?
+game.copy.file = Een bestand ({extensions})
+game.copy.folder = Een map
+game.copy.mode = Hoe moet {game} je kopie gebruiken?
+game.copy.mode.link = Gebruiken waar het staat
+game.copy.mode.link.hint = Er wordt niets gekopieerd: het kan op een andere schijf of een netwerkschijf staan. Laat het daar staan, of stel het spel opnieuw in.
+game.copy.mode.copy = Kopiëren naar de map van het spel
+game.copy.mode.copy.hint = Heeft {size} vrije ruimte nodig. De kopie kan daarna worden verplaatst of verwijderd.
+game.check.copy = Je kopie
+
+friends.add = Een vriend toevoegen
+friends.add.placeholder = Hun gamertag
+friends.online = {count} online
+friends.offline = Offline
+friends.connecting = Verbinden…
+friends.none = Nog geen vrienden. Voeg iemand toe met zijn gamertag.
+friends.wants = Wil je vriend worden
+friends.wants.body = {name} vroeg of jullie vrienden mogen worden.
+friends.asked = Gevraagd
+friends.playing = Speelt {game}
+friends.playing.unknown = Speelt
+friends.state.online = Online
+friends.state.offline = Offline
+friends.accept = Accepteren
+friends.decline = Weigeren
+friends.remove = Vriend verwijderen
+friends.cancel_request = Het verzoek annuleren
+friends.error.generic = Dat werkte niet. Probeer het opnieuw.
+friends.error.OFFLINE = Infinity is nu niet bereikbaar.
+friends.error.NAME_NOT_FOUND = Niemand heeft die gamertag.
+friends.error.PROFILE_NOT_FOUND = Niemand heeft die gamertag.
+friends.error.ALREADY_FRIENDS = Jullie zijn al vrienden.
+friends.error.SELF = Dat ben jij.
+
+launcher.settings.title = Instellingen
+launcher.settings.language = Taal
+launcher.settings.language.system = Die van deze computer ({language})
+launcher.settings.language.caption = De eigen pagina's van Infinity. Elk spel heeft een eigen taalinstelling.
+
+setup.step.check = Je kopie controleren
+setup.step.exefs = De code van het spel voorbereiden
+setup.step.romfs = De bestanden van het spel koppelen
+setup.step.generate = De code van het spel hercompileren
+setup.step.compile = De gamebibliotheek bouwen
+setup.step.shaders = De shaders vertalen
+setup.step.warm = De shadercache opwarmen
+setup.step.cleanup = Afronden
+
+# The file explorer. %s and %d are filled in by the launcher: keep them.
+explorer.up = Omhoog
+explorer.go = Ga
+explorer.path_title = Naar een map gaan
+explorer.places = Locaties
+explorer.name = Naam
+explorer.modified = Gewijzigd
+explorer.size = Grootte
+explorer.use_folder = Deze map gebruiken
+explorer.open_system = Openen in bestandsbeheer
+explorer.close = Sluiten
+explorer.empty = Niets te kiezen in deze map
+explorer.empty_folder = Deze map is leeg
+explorer.empty_hidden = %d items zijn verborgen: Y toont ze
+explorer.denied = Je hebt geen toestemming om deze map te openen
+explorer.missing = Deze map bestaat niet meer
+explorer.unreadable = Deze map kan niet worden gelezen
+explorer.not_found = Niet gevonden: %s
+explorer.truncated = Alleen de eerste %d items worden getoond
+explorer.folder_only = Kies een map: open hem en gebruik dan deze map
+explorer.home = Persoonlijke map
+explorer.downloads = Downloads
+explorer.desktop = Bureaublad
+explorer.documents = Documenten
+explorer.steam = Steam-bibliotheek
+explorer.root = Bestandssysteem
+explorer.computer = Deze computer
+explorer.drive = Station %s
+explorer.removable = Verwisselbaar station
+explorer.network = Netwerkstation %s
+explorer.free = %s vrij
+explorer.hint_places = Locaties
+explorer.hint_list = Lijst
+explorer.hint_all = Alles tonen
+explorer.hint_fewer = Minder tonen
+explorer.hint_use = Map gebruiken
+explorer.hint_system = Bestandsbeheer
+
+# The on-screen keyboard's keys
+kit.space = Spatie
+kit.backspace = Wissen

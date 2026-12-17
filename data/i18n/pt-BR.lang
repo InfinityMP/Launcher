@@ -1,0 +1,236 @@
+# Brazilian Portuguese: the launcher's own words.
+# key = value; "\n" is a line break.
+language.name = Português (Brasil)
+
+app.name = Infinity
+
+common.coming_soon = Em breve.
+
+hint.select = Selecionar
+hint.back = Voltar
+hint.close = Fechar
+
+home.your_games = Seus jogos
+home.add_game = Adicionar um jogo
+home.add_game.subtitle = Instale um ou use um que você já tem
+home.friends = Amigos
+home.settings = Configurações
+home.fullscreen = Tela cheia
+home.window = Janela
+home.quit = Sair
+
+common.cancel = Cancelar
+hint.cancel = Cancelar
+
+signin.welcome = Bem-vindo ao
+signin.pitch = Um launcher para todos os jogos da rede Infinity. Entre uma vez e jogue online com seus amigos.
+signin.point.one = Um login para todo jogo e mod
+signin.point.games = Jogos prontos para você, a partir das suas próprias cópias
+signin.point.friends = Seus amigos, o que eles jogam e os convites deles
+signin.title = Entrar com o Discord
+signin.how = A Infinity usa sua conta do Discord para jogar online. Você vai entrar na página do Discord no navegador e confirmar um código. Nenhuma senha fica guardada aqui.
+signin.button = Entrar com o Discord
+signin.connecting = Conectando à Infinity…
+signin.finishing = Salvando seu gamertag…
+signin.your_code = Seu código
+signin.steps = Entre no Discord no navegador e confira se ele mostra este código. No celular, escaneie a imagem.
+signin.confirm = Quase lá: confirme o código no navegador.
+signin.retrying = Não foi possível conectar à Infinity agora. Continuamos tentando…
+signin.open_browser = Abrir no navegador
+signin.choose.title = Escolha seu gamertag
+signin.choose.body = Oi, {name}! Seu gamertag é o seu nome em todos os jogos da Infinity. Seus amigos encontram você por ele.
+signin.gamertag = Gamertag
+signin.gamertag.rule = De 3 a 16 letras, números, _ ou -
+signin.continue = Continuar
+signin.error.generic = Algo deu errado. Tente de novo.
+signin.error.OFFLINE = Não foi possível conectar à Infinity. Verifique sua conexão e tente de novo.
+signin.error.EXPIRED = O código expirou antes de o login terminar. Tente de novo.
+signin.error.CANCELLED = O login foi cancelado no navegador.
+signin.error.STORE_UNREADABLE = Seu login salvo não pode ser lido neste computador. Entre de novo.
+signin.error.NAME_INVALID = Use de 3 a 16 letras, números, _ ou -.
+signin.error.NAME_REGISTERED = Esse gamertag já está em uso. Tente outro.
+signin.error.NAME_RESERVED = Esse gamertag está reservado. Tente outro.
+
+account.signed_in_as = Conectado como {name}
+account.body = Esta conta é usada por todos os jogos da Infinity neste computador. Sair desconecta você de todos eles.
+account.sign_out = Sair da conta
+
+home.tile.ready = Pronto para jogar
+home.tile.needs_setup = Precisa de configuração
+home.tile.from_rl = Do Recomp Launcher
+home.tile.setting_up = Preparando…
+home.tile.playing = Jogando
+
+hint.play = Jogar
+hint.settings = Configurações
+
+add.title = Adicionar um jogo
+add.on_home = Na Início
+add.found = Encontrado no Recomp Launcher
+add.how.title = Adicionar {game}
+add.how.body = Como você quer obter o jogo?
+add.how.install = Instalar para mim
+add.how.install.caption = Em {path}. Cerca de {size} em disco. Você vai precisar da sua própria cópia do jogo.
+add.how.found = Usar o do Recomp Launcher
+add.how.found.caption = {path}
+add.how.folder = Usar uma pasta que eu tenho
+add.how.folder.caption = Uma preparada pelo Recomp Launcher, pelo launcher próprio da recomp ou manualmente.
+add.pick_folder = Onde está {game}?
+add.error.title = Essa pasta não pode ser usada
+add.error.not-a-game = Ela não tem um dos jogos da Infinity. Escolha a pasta onde está a recomp (a que tem o programa dela).
+add.error.other = Não foi possível adicionar o jogo: {detail}
+
+game.check.files = Arquivos do jogo
+game.check.files.ok = Instalado
+game.check.files.missing = Ainda não instalado
+game.check.build = Criado a partir da sua cópia
+game.check.build.ok = Pronto
+game.check.build.missing = Ainda não criado
+game.check.build.mod = Será recriado com o mod online
+game.check.mod = Mod online
+game.check.mod.missing = Não instalado
+game.check.mod.old = {have} instalado, {want} necessário
+game.check.runner = Roda por
+game.check.runner.none = Proton ou Wine não encontrado
+game.check.swap = Build da Infinity
+game.check.swap.value = Substitui {repo}
+game.play = Jogar
+game.setup = Configurar
+game.setup.update = Atualizar
+game.playing = Jogando
+game.stop = Fechar o jogo
+game.settings = Configurações
+game.open_folder = Abrir pasta
+game.remove = Remover da Início
+game.remove.title = Remover {game} da Início?
+game.remove.body = A pasta e os seus saves continuam onde estão. Adicione de novo quando quiser.
+game.remove.confirm = Remover
+game.ready = Pronto para jogar online.
+game.plan.download = Baixa {size} e depois cria o jogo a partir da sua cópia. Cerca de {minutes} minutos.
+game.plan.mod = Adiciona o mod online.
+game.plan.build = Cria o jogo a partir da sua cópia.
+game.swap.title = Usar a build da Infinity de {game}?
+game.swap.body = Esta pasta tem {repo}, que não pode jogar online. A Infinity coloca no lugar a sua própria build da mesma recomp: seus saves e configurações ficam. O Recomp Launcher continua funcionando com esta pasta.
+game.swap.rl = Se o Recomp Launcher atualizar esta recomp sozinho, desative isso para ela, senão ele volta a colocar a build dele.
+game.swap.confirm = Usar a build da Infinity
+game.copy.pick = Onde está a sua cópia de {game}?
+game.crashed = O jogo parou inesperadamente (código {code}).
+game.ended.fatal = Ele disse: {line}
+
+setup.stage.download = Baixando o jogo
+setup.stage.unpack = Descompactando
+setup.stage.mod = Instalando o mod online
+setup.stage.build = Criando a partir da sua cópia
+setup.cancel = Cancelar
+setup.retry = Tentar de novo
+setup.done = Tudo certo.
+setup.error.title = A configuração não terminou
+setup.error.download = O download falhou. Verifique sua conexão e tente de novo.
+setup.error.hash = O download não era o arquivo que a Infinity espera, então foi apagado. Tente de novo.
+setup.error.disk = Não há espaço no disco, ou a pasta não pode ser gravada.
+setup.error.unpack = Não foi possível descompactar o jogo.
+setup.error.wrong-input = Essa não é a cópia que esta recomp precisa: {detail}
+setup.error.build = Falha ao criar o jogo.
+setup.error.missing = Falta algo que a configuração precisa: {detail}
+setup.error.cancelled = Cancelado.
+setup.error.no-runner = Este jogo é feito para Windows. Instale o Proton (pela Steam) ou o Wine e tente de novo.
+setup.error.no-package = Não existe uma build deste jogo para este computador.
+setup.error.busy = Outro jogo está sendo configurado. Espere terminar.
+
+settings.title = Configurações de {game}
+settings.advanced = Mostrar opções avançadas
+settings.custom = Personalizada ({value})
+settings.error = As configurações não podem ser lidas: {detail}
+settings.not_installed = Instale o jogo primeiro: as configurações vêm com ele.
+settings.general = Geral
+setup.error.disk-space = Não há espaço neste disco: o jogo precisa de {size} livres. Libere espaço ou escolha outra pasta.
+
+game.copy.kind = O que é a sua cópia de {game}?
+game.copy.file = Um arquivo ({extensions})
+game.copy.folder = Uma pasta
+game.copy.mode = Como {game} deve usar a sua cópia?
+game.copy.mode.link = Usar onde ela está
+game.copy.mode.link.hint = Nada é copiado: ela pode estar em outro disco ou em um compartilhamento de rede. Deixe-a lá ou configure o jogo de novo.
+game.copy.mode.copy = Copiar para a pasta do jogo
+game.copy.mode.copy.hint = Precisa de {size} livres. A cópia pode ser movida ou apagada depois.
+game.check.copy = Sua cópia
+
+friends.add = Adicionar um amigo
+friends.add.placeholder = Gamertag dele
+friends.online = {count} online
+friends.offline = Offline
+friends.connecting = Conectando…
+friends.none = Nenhum amigo ainda. Adicione alguém pelo gamertag.
+friends.wants = Quer ser seu amigo
+friends.wants.body = {name} pediu para ser seu amigo.
+friends.asked = Pedido
+friends.playing = Jogando {game}
+friends.playing.unknown = Jogando
+friends.state.online = Online
+friends.state.offline = Offline
+friends.accept = Aceitar
+friends.decline = Recusar
+friends.remove = Remover amigo
+friends.cancel_request = Cancelar o pedido
+friends.error.generic = Não funcionou. Tente de novo.
+friends.error.OFFLINE = Não foi possível conectar à Infinity agora.
+friends.error.NAME_NOT_FOUND = Ninguém tem esse gamertag.
+friends.error.PROFILE_NOT_FOUND = Ninguém tem esse gamertag.
+friends.error.ALREADY_FRIENDS = Vocês já são amigos.
+friends.error.SELF = Esse é você.
+
+launcher.settings.title = Configurações
+launcher.settings.language = Idioma
+launcher.settings.language.system = Deste computador ({language})
+launcher.settings.language.caption = As páginas da própria Infinity. Cada jogo tem sua própria configuração de idioma.
+
+setup.step.check = Verificando sua cópia
+setup.step.exefs = Preparando o código do jogo
+setup.step.romfs = Vinculando os arquivos do jogo
+setup.step.generate = Recompilando o código do jogo
+setup.step.compile = Criando a biblioteca do jogo
+setup.step.shaders = Traduzindo os shaders
+setup.step.warm = Aquecendo o cache de shaders
+setup.step.cleanup = Finalizando
+
+# The file explorer. %s and %d are filled in by the launcher: keep them.
+explorer.up = Acima
+explorer.go = Ir
+explorer.path_title = Ir para uma pasta
+explorer.places = Locais
+explorer.name = Nome
+explorer.modified = Modificado
+explorer.size = Tamanho
+explorer.use_folder = Usar esta pasta
+explorer.open_system = Abrir no gerenciador de arquivos
+explorer.close = Fechar
+explorer.empty = Nada para escolher nesta pasta
+explorer.empty_folder = Esta pasta está vazia
+explorer.empty_hidden = %d itens estão ocultos: Y mostra todos
+explorer.denied = Você não tem permissão para abrir esta pasta
+explorer.missing = Esta pasta não existe mais
+explorer.unreadable = Não é possível ler esta pasta
+explorer.not_found = Não encontrado: %s
+explorer.truncated = Só os primeiros %d itens são mostrados
+explorer.folder_only = Escolha uma pasta: abra-a e depois use esta pasta
+explorer.home = Pasta pessoal
+explorer.downloads = Downloads
+explorer.desktop = Área de trabalho
+explorer.documents = Documentos
+explorer.steam = Biblioteca Steam
+explorer.root = Sistema de arquivos
+explorer.computer = Este computador
+explorer.drive = Unidade %s
+explorer.removable = Unidade removível
+explorer.network = Unidade de rede %s
+explorer.free = %s livres
+explorer.hint_places = Locais
+explorer.hint_list = Lista
+explorer.hint_all = Mostrar tudo
+explorer.hint_fewer = Mostrar menos
+explorer.hint_use = Usar pasta
+explorer.hint_system = Gerenciador de arquivos
+
+# The on-screen keyboard's keys
+kit.space = Espaço
+kit.backspace = Apagar

@@ -4,6 +4,7 @@
 
 #include <filesystem>
 #include <string>
+#include <vector>
 
 #include "ui/kit/widgets/kit.h"
 
@@ -41,6 +42,10 @@ class SdlHost {
     // Pointer events from window units to the renderer's pixels (on a scaled display they differ).
     void ToRenderCoordinates(SDL_Event *event) const;
 
+    // The fonts merged into Nunito for the scripts it lacks (Arabic, Devanagari, a system CJK or Thai font); they are
+    // baked again at the next frame. The data and ranges must stay alive until the next call.
+    void SetFontFallbacks(std::vector<kit::FontFallback> fallbacks);
+
     bool IsFullscreen() const;
     void SetFullscreen(bool on);
     SDL_Window *Window() const { return window_; }
@@ -55,6 +60,7 @@ class SdlHost {
     SDL_Renderer *renderer_ = nullptr;
     bool imgui_ = false, shown_ = false, never_show_ = false;
     kit::FontSet *fonts_ = nullptr;
+    std::vector<kit::FontFallback> fallbacks_;
     float font_scale_ = 0, want_scale_ = 0;
     uint64_t want_since_ = 0;
     std::string error_;

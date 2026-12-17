@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <utility>
 
 #include "core/i18n/TextCatalog.h"
 #include "core/identity/Friends.h"
@@ -8,15 +9,18 @@
 
 namespace infinity::ui {
 
-// The Friends sidebar: requests to answer, friends (who plays what), requests sent, and adding someone by gamertag.
+// The Friends sidebar, a sheet from the right over the dimmed page: requests to answer, friends (who plays what),
+// requests sent, and adding someone by gamertag.
 class FriendsPanel {
   public:
     FriendsPanel(core::identity::IFriends &friends, const core::i18n::ITextCatalog &text) : friends_(friends), text_(text) {}
 
-    void Frame(kit::Ui &ui, const kit::Rect &area);
+    static constexpr const char *kLayer = "friends";
+    // Draws the open sidebar; false once the player closed it (Y, Back, or a tap beside it).
+    bool Frame(kit::Ui &ui);
 
   private:
-    float Header(kit::Ui &ui, const core::identity::FriendsSnapshot &s, float x0, float y, float x1);
+    std::pair<std::string, uint32_t> Status(kit::Ui &ui, const core::identity::FriendsSnapshot &s) const;
     float Person(kit::Ui &ui, const core::identity::FriendEntry &f, const std::string &kind, float x0, float y, float x1);
     void Modals(kit::Ui &ui);
 

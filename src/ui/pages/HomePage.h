@@ -10,7 +10,7 @@
 
 namespace infinity::ui {
 
-// Home: the player's games as tiles, "Add a game", and the dock (Friends, Settings, Full Screen, Quit).
+// Home: the player's games as tiles, "Add a game", and the dock (Settings, Full Screen, Quit), Friends from its hint (Y).
 class HomePage final : public IPage {
   public:
     static constexpr std::string_view kId = "home";
@@ -37,7 +37,7 @@ class HomePage final : public IPage {
     IGameArt &art_;
     GameSelection &selection_;
     FriendsPanel friends_;
-    bool show_friends_ = true; // the sidebar is open by default
+    bool show_friends_ = false; // the sidebar, opened from its hint (Y)
     uint64_t seen_setup_ = 0;
     const core::i18n::ITextCatalog &text_;
 };

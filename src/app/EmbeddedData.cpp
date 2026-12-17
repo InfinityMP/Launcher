@@ -12,6 +12,83 @@ namespace {
 constexpr char kEnglish[] = {
 #embed "../../data/i18n/en.lang"
     , '\0'};
+// Every other language (data/i18n/<code>.lang), English filling what one lacks.
+constexpr char kLang_ar[] = {
+#embed "../../data/i18n/ar.lang"
+    , '\0'};
+constexpr char kLang_ca[] = {
+#embed "../../data/i18n/ca.lang"
+    , '\0'};
+constexpr char kLang_de[] = {
+#embed "../../data/i18n/de.lang"
+    , '\0'};
+constexpr char kLang_es_419[] = {
+#embed "../../data/i18n/es-419.lang"
+    , '\0'};
+constexpr char kLang_es[] = {
+#embed "../../data/i18n/es.lang"
+    , '\0'};
+constexpr char kLang_eu[] = {
+#embed "../../data/i18n/eu.lang"
+    , '\0'};
+constexpr char kLang_fr[] = {
+#embed "../../data/i18n/fr.lang"
+    , '\0'};
+constexpr char kLang_gl[] = {
+#embed "../../data/i18n/gl.lang"
+    , '\0'};
+constexpr char kLang_hi[] = {
+#embed "../../data/i18n/hi.lang"
+    , '\0'};
+constexpr char kLang_id[] = {
+#embed "../../data/i18n/id.lang"
+    , '\0'};
+constexpr char kLang_it[] = {
+#embed "../../data/i18n/it.lang"
+    , '\0'};
+constexpr char kLang_ja[] = {
+#embed "../../data/i18n/ja.lang"
+    , '\0'};
+constexpr char kLang_ko[] = {
+#embed "../../data/i18n/ko.lang"
+    , '\0'};
+constexpr char kLang_nl[] = {
+#embed "../../data/i18n/nl.lang"
+    , '\0'};
+constexpr char kLang_pl[] = {
+#embed "../../data/i18n/pl.lang"
+    , '\0'};
+constexpr char kLang_pt_BR[] = {
+#embed "../../data/i18n/pt-BR.lang"
+    , '\0'};
+constexpr char kLang_pt[] = {
+#embed "../../data/i18n/pt.lang"
+    , '\0'};
+constexpr char kLang_ru[] = {
+#embed "../../data/i18n/ru.lang"
+    , '\0'};
+constexpr char kLang_th[] = {
+#embed "../../data/i18n/th.lang"
+    , '\0'};
+constexpr char kLang_tr[] = {
+#embed "../../data/i18n/tr.lang"
+    , '\0'};
+constexpr char kLang_uk[] = {
+#embed "../../data/i18n/uk.lang"
+    , '\0'};
+constexpr char kLang_vi[] = {
+#embed "../../data/i18n/vi.lang"
+    , '\0'};
+constexpr char kLang_zh_Hans[] = {
+#embed "../../data/i18n/zh-Hans.lang"
+    , '\0'};
+constexpr char kLang_zh_Hant[] = {
+#embed "../../data/i18n/zh-Hant.lang"
+    , '\0'};
+// Hindi's syllables and the private-use code points the syllable font draws them at (tools/i18n/devanagari_font.py).
+constexpr char kHindiSyllables[] = {
+#embed "../../data/i18n/hi.syllables.tsv"
+    , '\0'};
 
 // The supported games: each recomp's recomplauncher.json and Infinity's infinity.json beside it.
 constexpr char kMkwManifest[] = {
@@ -69,6 +146,38 @@ template <size_t N> constexpr std::string_view View(const char (&text)[N]) { ret
 } // namespace
 
 std::string_view EmbeddedEnglishText() { return View(kEnglish); }
+
+std::vector<EmbeddedLanguage> EmbeddedLanguages() {
+    return {
+        {"en", View(kEnglish)},
+        {"ar", View(kLang_ar)},
+        {"ca", View(kLang_ca)},
+        {"de", View(kLang_de)},
+        {"es-419", View(kLang_es_419)},
+        {"es", View(kLang_es)},
+        {"eu", View(kLang_eu)},
+        {"fr", View(kLang_fr)},
+        {"gl", View(kLang_gl)},
+        {"hi", View(kLang_hi)},
+        {"id", View(kLang_id)},
+        {"it", View(kLang_it)},
+        {"ja", View(kLang_ja)},
+        {"ko", View(kLang_ko)},
+        {"nl", View(kLang_nl)},
+        {"pl", View(kLang_pl)},
+        {"pt-BR", View(kLang_pt_BR)},
+        {"pt", View(kLang_pt)},
+        {"ru", View(kLang_ru)},
+        {"th", View(kLang_th)},
+        {"tr", View(kLang_tr)},
+        {"uk", View(kLang_uk)},
+        {"vi", View(kLang_vi)},
+        {"zh-Hans", View(kLang_zh_Hans)},
+        {"zh-Hant", View(kLang_zh_Hant)},
+    };
+}
+
+std::string_view EmbeddedHindiSyllables() { return View(kHindiSyllables); }
 
 std::vector<core::games::GameFiles> EmbeddedGames() {
     // the order Add a game lists them in

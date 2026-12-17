@@ -90,6 +90,7 @@ bool SdlHost::Open(const HostOptions &options) {
     io.LogFilename = nullptr;
     ImGui_ImplSDL3_InitForSDLRenderer(window_, renderer_);
     ImGui_ImplSDLRenderer3_Init(renderer_);
+    kit::InstallBidi();
     imgui_ = true;
     return true;
 }
@@ -101,6 +102,7 @@ bool SdlHost::BuildFonts(kit::Ui &ui, float scale) {
     kit::FontSpec spec;
     spec.scale = scale;
     spec.atlas = io.Fonts;
+    spec.fallbacks = fallbacks_;
     fonts_ = kit::BuildFonts(spec);
     if (!fonts_ || !io.Fonts->Build()) return false;
     ImGui_ImplSDLRenderer3_DestroyFontsTexture();
@@ -109,6 +111,11 @@ bool SdlHost::BuildFonts(kit::Ui &ui, float scale) {
     font_scale_ = scale;
     log::Info("window: fonts baked at {:.2f}, atlas {}x{}", scale, io.Fonts->TexWidth, io.Fonts->TexHeight);
     return true;
+}
+
+void SdlHost::SetFontFallbacks(std::vector<kit::FontFallback> fallbacks) {
+    fallbacks_ = std::move(fallbacks);
+    font_scale_ = 0; // baked again at the next frame
 }
 
 // The fonts follow the window's height. While a window is being resized the old bakes are drawn scaled until the

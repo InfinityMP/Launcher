@@ -8,6 +8,7 @@ common.coming_soon = Coming soon.
 
 hint.select = Select
 hint.back = Back
+hint.close = Close
 
 home.your_games = Your games
 home.add_game = Add a game
@@ -176,3 +177,59 @@ friends.error.NAME_NOT_FOUND = No one has that gamertag.
 friends.error.PROFILE_NOT_FOUND = No one has that gamertag.
 friends.error.ALREADY_FRIENDS = You're friends already.
 friends.error.SELF = That's you.
+
+launcher.settings.title = Settings
+launcher.settings.language = Language
+launcher.settings.language.system = This computer's ({language})
+launcher.settings.language.caption = Infinity's own pages. Each game has its own language setting.
+
+setup.step.check = Checking your copy
+setup.step.exefs = Preparing the game's code
+setup.step.romfs = Linking the game's files
+setup.step.generate = Recompiling the game's code
+setup.step.compile = Building the game library
+setup.step.shaders = Translating the shaders
+setup.step.warm = Warming the shader cache
+setup.step.cleanup = Finishing
+
+# The file explorer. %s and %d are filled in by the launcher: keep them.
+explorer.up = Up
+explorer.go = Go
+explorer.path_title = Go to a folder
+explorer.places = Places
+explorer.name = Name
+explorer.modified = Modified
+explorer.size = Size
+explorer.use_folder = Use this folder
+explorer.open_system = Open in file manager
+explorer.close = Close
+explorer.empty = Nothing to choose in this folder
+explorer.empty_folder = This folder is empty
+explorer.empty_hidden = %d items are hidden: Y shows them
+explorer.denied = You do not have permission to open this folder
+explorer.missing = This folder is not there any more
+explorer.unreadable = This folder cannot be read
+explorer.not_found = Not found: %s
+explorer.truncated = Only the first %d items are shown
+explorer.folder_only = Pick a folder: open it, then use this folder
+explorer.home = Home
+explorer.downloads = Downloads
+explorer.desktop = Desktop
+explorer.documents = Documents
+explorer.steam = Steam library
+explorer.root = File system
+explorer.computer = This computer
+explorer.drive = Drive %s
+explorer.removable = Removable drive
+explorer.network = Network drive %s
+explorer.free = %s free
+explorer.hint_places = Places
+explorer.hint_list = List
+explorer.hint_all = Show all
+explorer.hint_fewer = Show fewer
+explorer.hint_use = Use folder
+explorer.hint_system = File manager
+
+# The on-screen keyboard's keys
+kit.space = Space
+kit.backspace = Backspace

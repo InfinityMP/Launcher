@@ -13,6 +13,7 @@ add_executable(infinity_tests
     core/SystemTest.cpp
     core/TextCatalogTest.cpp
     app/CommandLineTest.cpp
+    core/I18nTest.cpp
     ui/ExplorerTest.cpp
     ui/PageStackTest.cpp)
 target_link_libraries(infinity_tests PRIVATE infinity_core infinity_ui infinity_app_logic doctest::doctest miniz_amalgamated)

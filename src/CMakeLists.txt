@@ -5,6 +5,7 @@ add_library(infinity_kit STATIC
     ui/kit/text/kit_fonts_data.cpp
     ui/kit/text/kit_icons.cpp
     ui/kit/text/kit_text.cpp
+    ui/kit/text/kit_bidi.cpp
     ui/kit/theme/kit_theme.cpp
     ui/kit/theme/kit_theme_file.cpp
     ui/kit/widgets/kit_gallery.cpp
@@ -23,6 +24,8 @@ target_link_libraries(infinity_kit PUBLIC imgui)
 # infinity_core: everything without a window (state, files, network, games). Never includes SDL or the kit.
 add_library(infinity_core STATIC
     core/i18n/TextCatalog.cpp
+    core/i18n/Languages.cpp
+    core/i18n/Scripts.cpp
     core/config/IniFile.cpp
     core/games/GameCatalog.cpp
     core/games/GameCommands.cpp
@@ -69,6 +72,7 @@ add_library(infinity_ui STATIC
     ui/explorer/Explorer.cpp
     ui/explorer/MachineFiles.cpp
     ui/pages/AddGamePage.cpp
+    ui/pages/LauncherSettingsPage.cpp
     ui/pages/FriendsPanel.cpp
     ui/pages/GalleryPage.cpp
     ui/pages/GamePage.cpp
@@ -92,6 +96,7 @@ add_executable(infinity-launcher WIN32
     app/Application.cpp
     app/EmbeddedArt.cpp
     app/GameComposition.cpp
+    app/Localization.cpp
     app/main.cpp)
 target_compile_definitions(infinity-launcher PRIVATE INFINITY_VERSION="${PROJECT_VERSION}")
 target_link_libraries(infinity-launcher PRIVATE infinity_ui infinity_app_logic)

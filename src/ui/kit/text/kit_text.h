@@ -68,6 +68,8 @@ struct FontSet {
 // NULL when the atlas cannot be built.
 FontSet *BuildFonts(const FontSpec &spec);
 void FreeFonts(FontSet *set);
+// Lines holding right-to-left text (Arabic) are drawn in visual order from then on (kit_bidi.cpp).
+void InstallBidi();
 // The baked font to draw `em` of that weight with: the bake of that size, else the nearest larger one (drawn scaled
 // down), else the largest. NULL only for an empty set.
 ImFont *FontFor(const FontSet *set, Weight weight, float em);

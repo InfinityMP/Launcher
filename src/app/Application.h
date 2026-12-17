@@ -7,6 +7,7 @@
 
 #include "app/CommandLine.h"
 #include "app/GameComposition.h"
+#include "app/Localization.h"
 #include "core/games/GameService.h"
 #include "core/i18n/TextCatalog.h"
 #include "core/identity/AccountStore.h"
@@ -46,7 +47,9 @@ class Application final : public ui::IAppControl {
     std::string_view FirstPage() const;
 
     Options options_;
-    std::shared_ptr<const core::i18n::ITextCatalog> text_;
+    std::unique_ptr<Localization> localization_;
+    const core::i18n::ITextCatalog &Text() const { return localization_->Text(); }
+    void LanguageChanged();
     std::shared_ptr<core::identity::IIdentityApi> identity_;
     std::unique_ptr<core::identity::IAccountStore> accounts_;
     std::unique_ptr<core::identity::SignInService> signin_;

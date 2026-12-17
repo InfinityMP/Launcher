@@ -9,19 +9,27 @@ namespace infinity::ui {
 using core::identity::FriendEntry;
 using core::identity::FriendsSnapshot;
 
-void FriendsPanel::Frame(kit::Ui &ui, const kit::Rect &area) {
+bool FriendsPanel::Frame(kit::Ui &ui) {
     const auto &pal = ui.theme.pal;
     const FriendsSnapshot s = friends_.Snapshot();
-    ui.RectFill(area.x0, area.y0, area.x1, area.y1, pal.surface, ui.theme.m.radius_sheet);
+    // Y, Back or a tap beside the sheet close it (a modal of its own answers its Back first)
+    if (ui.LayerDismissed(kLayer) || ui.Pressed(kit::Pad::Y) || ui.Pressed(kit::Pad::Back)) return false;
+    kit::DrawerSpec drawer;
+    drawer.id = kLayer;
+    drawer.icon = "friends";
+    drawer.title = Fill(text_, "home.friends");
+    drawer.subtitle = Status(ui, s).first;
+    drawer.width = 720;
+    drawer.bottom = ui.H() - ui.theme.m.hint_bar;
+    const kit::Rect area = ui.BeginDrawer(drawer);
     const float pad = 28, x0 = area.x0 + pad, x1 = area.x1 - pad;
-    float y = area.y0 + pad;
-    y += Header(ui, s, x0, y, x1);
-
+    float y = area.y0 + 12;
     ui.BeginGroup("home.friends");
     if (s.phase == FriendsSnapshot::Phase::Off || (s.phase == FriendsSnapshot::Phase::Connecting && s.friends.empty())) {
         ui.Spinner((x0 + x1) / 2, y + 80, 40);
         ui.EndGroup();
-        return;
+        ui.EndDrawer();
+        return true;
     }
     kit::TextSpec add;
     add.id = "friends.add";
@@ -56,27 +64,21 @@ void FriendsPanel::Frame(kit::Ui &ui, const kit::Rect &area) {
                          ui.theme.type.caption_line) + 24;
     ui.EndScroll(y + off - top);
     ui.EndGroup();
+    ui.EndDrawer();
     Modals(ui);
+    return true;
 }
 
-float FriendsPanel::Header(kit::Ui &ui, const FriendsSnapshot &s, float x0, float y, float x1) {
+// What the sheet's header says at its right: online count, connecting, or offline.
+std::pair<std::string, uint32_t> FriendsPanel::Status(kit::Ui &ui, const FriendsSnapshot &s) const {
     const auto &pal = ui.theme.pal;
-    const auto &type = ui.theme.type;
-    ui.Text(kit::Weight::Bold, type.heading, x0, y, pal.text, Fill(text_, "home.friends"));
-    std::string right;
-    uint32_t colour = pal.text_muted;
-    if (s.phase == FriendsSnapshot::Phase::Offline) right = Fill(text_, "friends.offline"), colour = pal.warn;
-    else if (s.phase == FriendsSnapshot::Phase::Online) {
+    if (s.phase == FriendsSnapshot::Phase::Offline) return {Fill(text_, "friends.offline"), pal.warn};
+    if (s.phase == FriendsSnapshot::Phase::Online) {
         const auto online = std::count_if(s.friends.begin(), s.friends.end(), [](const FriendEntry &f) { return f.state != FriendEntry::State::Offline; });
-        right = Fill(text_, "friends.online", {{"count", std::to_string(online)}});
-    } else {
-        right = Fill(text_, "friends.connecting");
+        return {Fill(text_, "friends.online", {{"count", std::to_string(online)}}), pal.text_muted};
     }
-    const float w = ui.TextWidth(kit::Weight::SemiBold, type.caption, right);
-    ui.Text(kit::Weight::SemiBold, type.caption, x1 - w, y + (type.heading - type.caption) * kit::kLine / 2, colour, right);
-    return type.heading * kit::kLine + 16;
+    return {Fill(text_, "friends.connecting"), pal.text_muted};
 }
-
 float FriendsPanel::Person(kit::Ui &ui, const FriendEntry &f, const std::string &kind, float x0, float y, float x1) {
     const auto &pal = ui.theme.pal;
     kit::RowSpec row;

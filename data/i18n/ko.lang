@@ -1,0 +1,236 @@
+# Korean: the launcher's own words.
+# key = value; "\n" is a line break.
+language.name = 한국어
+
+app.name = Infinity
+
+common.coming_soon = 곧 출시됩니다.
+
+hint.select = 선택
+hint.back = 뒤로
+hint.close = 닫기
+
+home.your_games = 내 게임
+home.add_game = 게임 추가
+home.add_game.subtitle = 하나 설치하거나, 이미 가진 게임을 사용하세요
+home.friends = 친구
+home.settings = 설정
+home.fullscreen = 전체 화면
+home.window = 창
+home.quit = 종료
+
+common.cancel = 취소
+hint.cancel = 취소
+
+signin.welcome = Infinity에 오신 것을 환영합니다
+signin.pitch = Infinity 네트워크의 모든 게임을 위한 런처입니다. 한 번 로그인하고 친구와 온라인으로 플레이하세요.
+signin.point.one = 모든 게임과 모드에 하나의 로그인
+signin.point.games = 내 사본으로 준비된 게임
+signin.point.friends = 내 친구, 그들이 하는 게임, 그리고 초대
+signin.title = Discord로 로그인
+signin.how = Infinity는 온라인 플레이에 Discord 계정을 사용합니다. 브라우저에서 Discord 페이지에 로그인하고 코드를 확인하게 됩니다. 여기에는 비밀번호가 저장되지 않습니다.
+signin.button = Discord로 로그인
+signin.connecting = Infinity에 연결하는 중…
+signin.finishing = 게이머태그를 저장하는 중…
+signin.your_code = 내 코드
+signin.steps = 브라우저에서 Discord로 로그인한 다음, 이 코드가 표시되는지 확인하세요. 휴대폰이라면 그림을 스캔하세요.
+signin.confirm = 거의 다 됐습니다: 브라우저에서 코드를 확인하세요.
+signin.retrying = 지금은 Infinity에 연결할 수 없습니다. 계속 시도하는 중…
+signin.open_browser = 브라우저에서 열기
+signin.choose.title = 게이머태그를 고르세요
+signin.choose.body = 안녕하세요 {name}! 게이머태그는 모든 Infinity 게임에서 쓰이는 이름입니다. 친구들이 이 이름으로 당신을 찾습니다.
+signin.gamertag = 게이머태그
+signin.gamertag.rule = 글자, 숫자, _ 또는 - 3~16자
+signin.continue = 계속
+signin.error.generic = 문제가 생겼습니다. 다시 시도하세요.
+signin.error.OFFLINE = Infinity에 연결할 수 없습니다. 연결 상태를 확인하고 다시 시도하세요.
+signin.error.EXPIRED = 로그인이 끝나기 전에 코드가 만료됐습니다. 다시 시도하세요.
+signin.error.CANCELLED = 브라우저에서 로그인이 취소됐습니다.
+signin.error.STORE_UNREADABLE = 저장된 로그인 정보를 이 컴퓨터에서 읽을 수 없습니다. 다시 로그인하세요.
+signin.error.NAME_INVALID = 글자, 숫자, _ 또는 - 를 사용해 3~16자로 입력하세요.
+signin.error.NAME_REGISTERED = 이미 사용 중인 게이머태그입니다. 다른 이름을 시도하세요.
+signin.error.NAME_RESERVED = 예약된 게이머태그입니다. 다른 이름을 시도하세요.
+
+account.signed_in_as = {name} 님으로 로그인함
+account.body = 이 계정은 이 컴퓨터의 모든 Infinity 게임에서 사용됩니다. 로그아웃하면 모든 게임에서 로그아웃됩니다.
+account.sign_out = 로그아웃
+
+home.tile.ready = 플레이 준비 완료
+home.tile.needs_setup = 설정이 필요함
+home.tile.from_rl = Recomp Launcher에서 가져옴
+home.tile.setting_up = 설정 중…
+home.tile.playing = 플레이 중
+
+hint.play = 플레이
+hint.settings = 설정
+
+add.title = 게임 추가
+add.on_home = 홈에 있음
+add.found = Recomp Launcher에서 찾음
+add.how.title = {game} 추가
+add.how.body = 어떻게 가져오시겠어요?
+add.how.install = 대신 설치하기
+add.how.install.caption = {path}에 설치합니다. 디스크에서 약 {size}를 차지합니다. 게임 원본이 있어야 합니다.
+add.how.found = Recomp Launcher의 것 사용
+add.how.found.caption = {path}
+add.how.folder = 내가 가진 폴더 사용
+add.how.folder.caption = Recomp Launcher, 리컴프 자체 런처, 또는 직접 설정한 폴더.
+add.pick_folder = {game}은(는) 어디에 있나요?
+add.error.title = 이 폴더는 사용할 수 없습니다
+add.error.not-a-game = Infinity 게임 중 하나가 들어 있지 않습니다. 리컴프의 프로그램이 있는 폴더를 고르세요.
+add.error.other = 게임을 추가할 수 없습니다: {detail}
+
+game.check.files = 게임 파일
+game.check.files.ok = 설치됨
+game.check.files.missing = 아직 설치되지 않음
+game.check.build = 내 사본으로 빌드됨
+game.check.build.ok = 완료
+game.check.build.missing = 아직 빌드되지 않음
+game.check.build.mod = 온라인 모드로 다시 빌드됨
+game.check.mod = 온라인 모드
+game.check.mod.missing = 설치되지 않음
+game.check.mod.old = {have} 설치됨, {want} 필요
+game.check.runner = 실행 방식
+game.check.runner.none = Proton 또는 Wine을 찾을 수 없음
+game.check.swap = Infinity의 빌드
+game.check.swap.value = {repo} 대체
+game.play = 플레이
+game.setup = 설정
+game.setup.update = 업데이트
+game.playing = 플레이 중
+game.stop = 게임 닫기
+game.settings = 설정
+game.open_folder = 폴더 열기
+game.remove = 홈에서 제거
+game.remove.title = 홈에서 {game}을(를) 제거할까요?
+game.remove.body = 폴더와 세이브는 그대로 남습니다. 언제든 다시 추가할 수 있습니다.
+game.remove.confirm = 제거
+game.ready = 온라인 플레이 준비 완료.
+game.plan.download = {size}를 다운로드한 뒤 내 사본으로 게임을 빌드합니다. 약 {minutes}분 걸립니다.
+game.plan.mod = 온라인 모드를 추가합니다.
+game.plan.build = 내 사본으로 게임을 빌드합니다.
+game.swap.title = {game}에 Infinity의 빌드를 사용할까요?
+game.swap.body = 이 폴더에는 온라인 플레이를 할 수 없는 {repo}이(가) 있습니다. Infinity는 같은 리컴프의 자체 빌드를 그 자리에 넣습니다. 세이브와 설정은 유지됩니다. Recomp Launcher는 이 폴더에서 계속 작동합니다.
+game.swap.rl = Recomp Launcher가 이 리컴프를 스스로 업데이트한다면 그 기능을 끄세요. 그렇지 않으면 자체 빌드를 되돌려 놓습니다.
+game.swap.confirm = Infinity 빌드 사용
+game.copy.pick = {game}의 사본은 어디에 있나요?
+game.crashed = 게임이 예기치 않게 멈췄습니다 (코드 {code}).
+game.ended.fatal = 이런 메시지가 나왔습니다: {line}
+
+setup.stage.download = 게임 다운로드 중
+setup.stage.unpack = 압축 푸는 중
+setup.stage.mod = 온라인 모드 설치 중
+setup.stage.build = 내 사본으로 빌드하는 중
+setup.cancel = 취소
+setup.retry = 다시 시도
+setup.done = 준비 완료.
+setup.error.title = 설정이 끝나지 않았습니다
+setup.error.download = 다운로드에 실패했습니다. 연결 상태를 확인하고 다시 시도하세요.
+setup.error.hash = 다운로드한 파일이 Infinity가 기대하는 파일이 아니어서 삭제했습니다. 다시 시도하세요.
+setup.error.disk = 디스크 공간이 부족하거나 폴더에 쓸 수 없습니다.
+setup.error.unpack = 게임의 압축을 풀 수 없었습니다.
+setup.error.wrong-input = 이 리컴프에 필요한 사본이 아닙니다: {detail}
+setup.error.build = 게임 빌드에 실패했습니다.
+setup.error.missing = 설정에 필요한 항목이 없습니다: {detail}
+setup.error.cancelled = 취소됨.
+setup.error.no-runner = 이 게임은 Windows용입니다. Steam의 Proton 또는 Wine을 설치한 뒤 다시 시도하세요.
+setup.error.no-package = 이 컴퓨터용 이 게임 빌드가 없습니다.
+setup.error.busy = 다른 게임을 설정하는 중입니다. 끝날 때까지 기다리세요.
+
+settings.title = {game} 설정
+settings.advanced = 고급 옵션 표시
+settings.custom = 사용자 설정 ({value})
+settings.error = 설정을 읽을 수 없습니다: {detail}
+settings.not_installed = 먼저 게임을 설치하세요: 설정은 게임과 함께 설치됩니다.
+settings.general = 일반
+setup.error.disk-space = 이 디스크에 공간이 부족합니다: 게임에 {size}의 여유 공간이 필요합니다. 공간을 확보하거나 다른 폴더를 고르세요.
+
+game.copy.kind = {game}의 사본은 무엇인가요?
+game.copy.file = 파일 ({extensions})
+game.copy.folder = 폴더
+game.copy.mode = {game}이(가) 사본을 어떻게 사용해야 할까요?
+game.copy.mode.link = 있는 그대로 사용
+game.copy.mode.link.hint = 아무것도 복사하지 않습니다. 다른 디스크나 네트워크 공유 폴더에 둘 수 있습니다. 그대로 두거나, 게임을 다시 설정하세요.
+game.copy.mode.copy = 게임 폴더로 복사
+game.copy.mode.copy.hint = 여유 공간 {size} 필요. 나중에 사본을 옮기거나 삭제할 수 있습니다.
+game.check.copy = 내 사본
+
+friends.add = 친구 추가
+friends.add.placeholder = 게이머태그
+friends.online = 온라인 {count}명
+friends.offline = 오프라인
+friends.connecting = 연결 중…
+friends.none = 아직 친구가 없습니다. 게이머태그로 친구를 추가하세요.
+friends.wants = 친구가 되고 싶어 합니다
+friends.wants.body = {name} 님이 친구가 되고 싶어 합니다.
+friends.asked = 요청함
+friends.playing = {game} 플레이 중
+friends.playing.unknown = 플레이 중
+friends.state.online = 온라인
+friends.state.offline = 오프라인
+friends.accept = 수락
+friends.decline = 거절
+friends.remove = 친구 삭제
+friends.cancel_request = 요청 취소
+friends.error.generic = 실패했습니다. 다시 시도하세요.
+friends.error.OFFLINE = 지금은 Infinity에 연결할 수 없습니다.
+friends.error.NAME_NOT_FOUND = 그 게이머태그를 쓰는 사람이 없습니다.
+friends.error.PROFILE_NOT_FOUND = 그 게이머태그를 쓰는 사람이 없습니다.
+friends.error.ALREADY_FRIENDS = 이미 친구입니다.
+friends.error.SELF = 자기 자신입니다.
+
+launcher.settings.title = 설정
+launcher.settings.language = 언어
+launcher.settings.language.system = 이 컴퓨터 설정 ({language})
+launcher.settings.language.caption = Infinity 자체 화면의 언어입니다. 게임마다 따로 언어 설정이 있습니다.
+
+setup.step.check = 사본 확인 중
+setup.step.exefs = 게임 코드 준비 중
+setup.step.romfs = 게임 파일 연결 중
+setup.step.generate = 게임 코드를 리컴파일하는 중
+setup.step.compile = 게임 라이브러리 빌드 중
+setup.step.shaders = 셰이더 변환 중
+setup.step.warm = 셰이더 캐시 준비 중
+setup.step.cleanup = 마무리 중
+
+# The file explorer. %s and %d are filled in by the launcher: keep them.
+explorer.up = 위로
+explorer.go = 이동
+explorer.path_title = 폴더로 이동
+explorer.places = 위치
+explorer.name = 이름
+explorer.modified = 수정한 날짜
+explorer.size = 크기
+explorer.use_folder = 이 폴더 사용
+explorer.open_system = 파일 관리자에서 열기
+explorer.close = 닫기
+explorer.empty = 이 폴더에는 선택할 항목이 없습니다
+explorer.empty_folder = 이 폴더는 비어 있습니다
+explorer.empty_hidden = %d개 항목이 숨겨져 있습니다: Y로 표시
+explorer.denied = 이 폴더를 열 권한이 없습니다
+explorer.missing = 이 폴더가 더 이상 없습니다
+explorer.unreadable = 이 폴더를 읽을 수 없습니다
+explorer.not_found = 찾을 수 없음: %s
+explorer.truncated = 처음 %d개 항목만 표시됩니다
+explorer.folder_only = 폴더를 고르세요: 연 다음 이 폴더 사용을 누르세요
+explorer.home = 홈
+explorer.downloads = 다운로드
+explorer.desktop = 바탕 화면
+explorer.documents = 문서
+explorer.steam = Steam 라이브러리
+explorer.root = 파일 시스템
+explorer.computer = 이 컴퓨터
+explorer.drive = 드라이브 %s
+explorer.removable = 이동식 드라이브
+explorer.network = 네트워크 드라이브 %s
+explorer.free = %s 남음
+explorer.hint_places = 위치
+explorer.hint_list = 목록
+explorer.hint_all = 모두 표시
+explorer.hint_fewer = 적게 표시
+explorer.hint_use = 폴더 사용
+explorer.hint_system = 파일 관리자
+
+# The on-screen keyboard's keys
+kit.space = 스페이스
+kit.backspace = 지우기

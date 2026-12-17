@@ -2,6 +2,7 @@
 
 #include "app/EmbeddedArt.h"
 #include "app/EmbeddedData.h"
+#include "app/Localization.h"
 #include "core/identity/NplnIdentity.h"
 #include "core/log/Log.h"
 #include "core/platform/Paths.h"
@@ -11,14 +12,20 @@
 #include "ui/pages/GamePage.h"
 #include "ui/pages/GameSettingsPage.h"
 #include "ui/pages/HomePage.h"
+#include "ui/pages/LauncherSettingsPage.h"
 #include "ui/pages/SignInPage.h"
 
 namespace infinity::app {
 
 namespace log = core::log;
+namespace fs = std::filesystem;
 
 Application::Application(Options options) : options_(std::move(options)) {
-    text_ = std::make_shared<core::i18n::LangCatalog>(core::i18n::LangCatalog::Parse(EmbeddedEnglishText()));
+    // the language: the player's choice (settings.json beside the library), else the computer's
+    fs::path data_dir = core::platform::EnvPath("INFINITY_DATA_DIR");
+    if (data_dir.empty()) data_dir = core::platform::LauncherDataDir();
+    localization_ = std::make_unique<Localization>(data_dir / "settings.json");
+    localization_->on_change = [this] { LanguageChanged(); };
     // INFINITY_IDENTITY points the launcher at another Identity Provider (a test server)
     const auto override_origin = core::platform::EnvPath("INFINITY_IDENTITY").string();
     identity_ = std::make_shared<core::identity::NplnIdentityApi>(override_origin.empty() ? core::identity::kInfinityIdentity : override_origin);
@@ -33,15 +40,17 @@ Application::Application(Options options) : options_(std::move(options)) {
 }
 
 void Application::RegisterPages() {
-    pages_.Register(std::string(ui::SignInPage::kId), [this] { return std::make_unique<ui::SignInPage>(*signin_, stack_, *this, *text_); });
+    pages_.Register(std::string(ui::SignInPage::kId), [this] { return std::make_unique<ui::SignInPage>(*signin_, stack_, *this, Text()); });
     pages_.Register(std::string(ui::HomePage::kId),
-                    [this] { return std::make_unique<ui::HomePage>(stack_, *this, *signin_, *games_, *art_, selection_, *friends_, *text_); });
+                    [this] { return std::make_unique<ui::HomePage>(stack_, *this, *signin_, *games_, *art_, selection_, *friends_, Text()); });
     pages_.Register(std::string(ui::AddGamePage::kId),
-                    [this] { return std::make_unique<ui::AddGamePage>(stack_, *this, *games_, *art_, selection_, *text_); });
+                    [this] { return std::make_unique<ui::AddGamePage>(stack_, *this, *games_, *art_, selection_, Text()); });
     pages_.Register(std::string(ui::GamePage::kId),
-                    [this] { return std::make_unique<ui::GamePage>(stack_, *this, *games_, *art_, selection_, *text_); });
+                    [this] { return std::make_unique<ui::GamePage>(stack_, *this, *games_, *art_, selection_, Text()); });
     pages_.Register(std::string(ui::GameSettingsPage::kId),
-                    [this] { return std::make_unique<ui::GameSettingsPage>(*games_, selection_, *text_); });
+                    [this] { return std::make_unique<ui::GameSettingsPage>(*games_, selection_, Text()); });
+    pages_.Register(std::string(ui::LauncherSettingsPage::kId),
+                    [this] { return std::make_unique<ui::LauncherSettingsPage>(*localization_, Text()); });
     pages_.Register(std::string(ui::GalleryPage::kId), [] { return std::make_unique<ui::GalleryPage>(); });
 }
 
@@ -49,6 +58,18 @@ std::string_view Application::FirstPage() const {
     if (!options_.page.empty()) return options_.page;
     // Sign in with Discord comes first: the Infinity network needs it to play online
     return signin_->Snapshot().phase == core::identity::SignInSnapshot::Phase::SignedIn ? ui::HomePage::kId : ui::SignInPage::kId;
+}
+
+// The words drawn outside the pages (the kit's, the explorer's) and the script fonts follow the language.
+void Application::LanguageChanged() {
+    const auto &text = Text();
+    explorer_text_ = ui::MakeExplorerText(text);
+    ui_.strings.ok = std::string(text.Get("hint.select"));
+    ui_.strings.back = std::string(text.Get("hint.back"));
+    ui_.strings.cancel = std::string(text.Get("common.cancel"));
+    ui_.strings.space = std::string(text.Get("kit.space"));
+    ui_.strings.backspace = std::string(text.Get("kit.backspace"));
+    host_.SetFontFallbacks(localization_->Fonts());
 }
 
 void Application::ToggleFullscreen() { host_.SetFullscreen(!host_.IsFullscreen()); }
@@ -140,11 +161,10 @@ int Application::Run() {
     input_ = std::make_unique<ui::SdlInput>();
     art_ = std::make_unique<EmbeddedGameArt>(host_.Renderer());
     files_ = std::make_unique<ui::MachineFiles>(games_->System().steam_roots);
-    explorer_text_ = ui::MakeExplorerText(*text_);
+    explorer_text_ = ui::MakeExplorerText(Text());
     if (const char *game = SDL_getenv("INFINITY_SELECT_GAME")) selection_.game_id = game; // --page game in a screenshot
     ui_.theme = kit::Theme(kit::Scheme::Dark, kit::Contrast::Normal);
-    ui_.strings.ok = std::string(text_->Get("hint.select"));
-    ui_.strings.back = std::string(text_->Get("hint.back"));
+    LanguageChanged();
 
     stack_.Reset(FirstPage());
     stack_.Commit(&ui_, SDL_GetTicks());
