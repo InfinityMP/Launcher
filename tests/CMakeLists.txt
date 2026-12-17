@@ -21,6 +21,7 @@ add_executable(infinity_tests
     ui/ExplorerTest.cpp
     ui/IconsTest.cpp
     core/RecompUpdateTest.cpp
+    core/RecompLauncherAdoptTest.cpp
     ui/PageStackTest.cpp)
 target_link_libraries(infinity_tests PRIVATE infinity_core infinity_ui infinity_app_logic doctest::doctest miniz_amalgamated)
 infinity_warnings(infinity_tests)

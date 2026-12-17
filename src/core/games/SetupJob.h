@@ -66,6 +66,7 @@ class SetupJob {
   private:
     void Run(SetupRequest request);
     bool Fetch(const ReleaseAsset &asset, const std::filesystem::path &dir, std::filesystem::path *file);
+    void PointManifestAtOurs(const SetupRequest &request);
     bool UnpackPackage(const SetupRequest &request, const std::filesystem::path &file);
     bool InstallMod(const SetupRequest &request);
     bool Build(const SetupRequest &request);

@@ -42,6 +42,17 @@ void HomePage::Frame(kit::Ui &ui) {
         navigator_.Reset("signin");
         return;
     }
+    // a game Recomp Launcher had: on Home now, to be set up for online play from its page
+    for (const std::string &id : games_.TakeAdopted())
+        if (const core::games::GameDescriptor *game = games_.Catalog().Find(id)) {
+            kit::ToastSpec found;
+            found.id = "home.adopted." + id;
+            found.title = Fill(text_, "home.adopted.title", {{"game", game->Name()}});
+            found.body = Fill(text_, "home.adopted.body");
+            found.icon = "download";
+            found.stay_ms = 9000;
+            ui.Toast(found);
+        }
     // the privacy policy, once a session, when the provider asks for the consent (the games' online needs it)
     if (shell_.consent.Consent().phase == core::identity::ConsentSnapshot::Phase::Needed && !privacy_offered_) {
         privacy_offered_ = true;

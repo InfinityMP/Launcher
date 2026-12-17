@@ -53,6 +53,7 @@ class GamePage final : public IPage {
     float Checklist(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1);
     float Failure(kit::Ui &ui, const core::games::SetupSnapshot &s, float x0, float y, float x1);
     void BeginSetup(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan);
+    void AskForCopy(kit::Ui &ui, const core::games::LibraryGame &g);
     void PickCopy(const core::games::LibraryGame &g, bool file);
     void ChooseCopyMode(kit::Ui &ui, const core::games::LibraryGame &g, const std::string &copy);
     void StartSetup(const std::string &copy, bool in_place);

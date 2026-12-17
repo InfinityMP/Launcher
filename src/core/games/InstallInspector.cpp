@@ -23,12 +23,6 @@ std::string ReadText(const fs::path &file) {
     return s.str();
 }
 
-bool SameRepo(std::string a, std::string b) {
-    auto lower = [](std::string &s) { std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); }); };
-    lower(a), lower(b);
-    return a == b;
-}
-
 bool HasAll(const fs::path &base, const std::vector<std::string> &files) {
     std::error_code ec;
     for (const std::string &f : files)
@@ -136,7 +130,7 @@ fs::path InstallFacts::ModsDir() const {
     return Places().Mods(game && game->infinity.mod ? game->infinity.mod->mods_dir : ModSpec().mods_dir);
 }
 
-InstallFacts InspectInstall(const GameDescriptor &game, const fs::path &folder, const RecompPaths &paths) {
+InstallFacts InspectInstall(const GameDescriptor &game, const fs::path &folder, const RecompPaths &paths, const std::string &repo) {
     InstallFacts facts;
     facts.game = &game;
     facts.install = InstallRoot(folder);
@@ -144,6 +138,7 @@ InstallFacts InspectInstall(const GameDescriptor &game, const fs::path &folder, 
     std::string error;
     if (const std::string text = ReadText(facts.install / "recomplauncher.json"); !text.empty())
         facts.manifest = ParseRecompManifest(text, &error);
+    if (!facts.manifest) facts.repo = repo;
     Fill(facts);
     return facts;
 }

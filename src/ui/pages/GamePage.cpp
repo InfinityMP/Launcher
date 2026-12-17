@@ -68,7 +68,7 @@ GamePage::GamePage(INavigator &navigator, IAppControl &app, core::games::IGameSe
 
 void GamePage::OnEnter() {
     games_.Refresh();
-    if (shown_game_ != selection_.game_id) shown_game_ = selection_.game_id, pick_tab_ = true, scope_.clear();
+    if (shown_game_ != selection_.game_id) shown_game_ = selection_.game_id, pick_tab_ = true, scope_.clear(), error_code_.clear(), error_detail_.clear();
     for (const TabDef &t : kTabs)
         if (!selection_.tab.empty() && selection_.tab == t.key) tab_ = t.tab, pick_tab_ = false;
     selection_.tab.clear();
@@ -388,6 +388,8 @@ float GamePage::Notes(kit::Ui &ui, const core::games::LibraryGame &g, const core
         y += Failure(ui, setup, x0, y, x0 + w);
     const bool ready = g.ReadyToPlay() && plan.Empty();
     std::string note = ready ? "" : PlanText(g, plan);
+    if (g.facts.needs_swap) // Recomp Launcher's upstream build: what setting it up for online play does
+        note = Fill(text_, "game.note.migrate", {{"repo", g.facts.repo}, {"mod", g.facts.game->infinity.mod ? g.facts.game->infinity.mod->name : ""}}) + " " + note;
     if (!plan.blocker.empty()) note = Fill(text_, "setup.error." + plan.blocker, {{"size", BytesText(g.facts.game->infinity.disk_bytes)}});
     else if (setting_up && !mine) note = Fill(text_, "setup.error.busy");
     if (!error_code_.empty()) {
@@ -396,7 +398,7 @@ float GamePage::Notes(kit::Ui &ui, const core::games::LibraryGame &g, const core
     }
     const bool bad = !plan.blocker.empty() || !error_code_.empty();
     if (!note.empty()) y += ui.TextWrap(kit::Weight::Regular, type.caption, x0, y, bad ? pal.bad : pal.text_muted, note, w, type.caption_line) + 8;
-    if (play.phase == PlaySnapshot::Phase::Ended && play.game_id == id && play.crashed) {
+    if (play.phase == PlaySnapshot::Phase::Ended && play.game_id == id && play.crashed && g.facts.installed) {
         std::string crash = play.message.empty() ? Fill(text_, "game.crashed", {{"code", std::to_string(play.exit_code)}}) : play.message;
         if (!play.fatal_line.empty()) crash += "\n" + Fill(text_, "game.ended.fatal", {{"line", play.fatal_line}});
         y += ui.TextWrap(kit::Weight::SemiBold, type.caption, x0, y, pal.warn, crash, w, type.caption_line) + 8;
@@ -643,6 +645,23 @@ void GamePage::BeginSetup(kit::Ui &ui, const core::games::LibraryGame &g, const 
         StartSetup(core::platform::ToUtf8(g.entry.copy), g.entry.in_place);
         return;
     }
+    // first, why: the recomp is downloaded, the game is built from the player's own copy (which nobody can download)
+    const core::games::ManifestInput *need = g.facts.Manifest().Input("game");
+    kit::ModalSpec modal;
+    modal.id = "game.copy.need";
+    modal.title = Fill(text_, "game.copy.need.title", {{"game", g.facts.game->Name()}});
+    modal.paras.push_back({Fill(text_, "game.copy.need.body", {{"game", g.facts.game->Name()}}), kit::ModalPara::Plain});
+    if (need && !need->label.empty()) modal.paras.push_back({need->label, kit::ModalPara::Warning});
+    kit::ModalAction choose;
+    choose.label = Fill(text_, "game.copy.need.choose");
+    choose.kind = kit::ButtonKind::Primary;
+    modal.actions = {choose};
+    modal.bottom = Fill(text_, "common.cancel");
+    ui.OpenModal(modal);
+}
+
+// Which copy: a file or a folder (when the recomp takes both), then the picker.
+void GamePage::AskForCopy(kit::Ui &ui, const core::games::LibraryGame &g) {
     const core::games::ManifestInput *input = g.facts.Manifest().Input("game");
     const bool file = input && !input->extensions.empty();
     const bool folder = !input || input->folder || input->extensions.empty();
@@ -707,6 +726,7 @@ void GamePage::Modals(kit::Ui &ui, const core::games::LibraryGame &g) {
     }
     if (const auto r = ui.PollModal("game.copy.mode"); r.state == kit::ModalResult::Choice) StartSetup(picked_copy_, r.index == 0);
     if (const auto r = ui.PollModal("game.copy.kind"); r.state == kit::ModalResult::Choice) PickCopy(g, r.index == 0);
+    if (const auto r = ui.PollModal("game.copy.need"); r.state == kit::ModalResult::Action && r.index == 0) AskForCopy(ui, g);
     if (const auto r = ui.PollModal("game.swap"); r.state == kit::ModalResult::Action && r.index == 0) {
         swap_agreed_ = true;
         BeginSetup(ui, g, games_.Plan(g.entry.game_id));

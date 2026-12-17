@@ -7,15 +7,11 @@
 
 namespace infinity::core::games {
 
-namespace {
-
 bool SameRepo(std::string_view a, std::string_view b) {
     return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](char x, char y) {
                return std::tolower(static_cast<unsigned char>(x)) == std::tolower(static_cast<unsigned char>(y));
            });
 }
-
-} // namespace
 
 const GameDescriptor *IGameCatalog::Find(std::string_view id) const {
     for (const GameDescriptor &g : All())
@@ -46,7 +42,7 @@ BuiltInCatalog::BuiltInCatalog(const std::vector<GameFiles> &files) {
             errors_.push_back(profile->id + "/recomplauncher.json: " + error);
             continue;
         }
-        games_.push_back({std::move(*profile), std::move(*manifest)});
+        games_.push_back({std::move(*profile), std::move(*manifest), std::string(f.recomplauncher_json)});
     }
     for (const std::string &e : errors_) log::Error("games: {}", e);
 }

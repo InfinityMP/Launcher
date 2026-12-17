@@ -2,6 +2,9 @@
 
 #include <algorithm>
 #include <system_error>
+#include <utility>
+
+#include "core/log/Log.h"
 
 #include "core/platform/Paths.h"
 
@@ -14,11 +17,40 @@ GameLibrary::GameLibrary(const IGameCatalog &catalog, ILibraryStore &store, fs::
 
 void GameLibrary::Refresh() {
     entries_ = store_.Load();
+    const std::vector<RecompLauncherEntry> rl = ReadRecompLauncherLibrary(recomplauncher_dir_);
+    std::error_code ec;
+    auto same = [&](const fs::path &a, const fs::path &b) { return a == b || fs::equivalent(a, b, ec); };
+    // where Recomp Launcher says a folder's recomp is from (a folder without a recomplauncher.json of its own)
+    auto repo_of = [&](const fs::path &install) {
+        for (const RecompLauncherEntry &r : rl)
+            if (same(r.path, install)) return r.repo;
+        return std::string();
+    };
+
+    // Recomp Launcher's installs of the games Infinity knows: in the list on their own, once (one the player took off
+    // Home stays off), to be set up for online play from their page
+    bool adopted = false;
+    for (const RecompLauncherEntry &r : rl) {
+        const GameDescriptor *game = catalog_.FindByRepo(r.repo);
+        if (!game || !fs::is_directory(r.path, ec)) continue;
+        if (std::any_of(entries_.begin(), entries_.end(), [&](const LibraryEntry &e) { return e.game_id == game->Id(); })) continue;
+        if (!InspectInstall(*game, r.path, {}, r.repo).installed) continue; // its program is not there
+        LibraryEntry e;
+        e.game_id = game->Id();
+        e.install = r.path;
+        e.origin = LibraryEntry::Origin::RecompLauncher;
+        entries_.push_back(std::move(e));
+        adopted_.push_back(game->Id());
+        adopted = true;
+        log::Info("library: {} from Recomp Launcher ({}, {})", game->Id(), r.repo, platform::ToUtf8(r.path));
+    }
+    if (adopted) store_.Save(entries_);
+
     games_.clear();
     for (const LibraryEntry &e : entries_) {
         const GameDescriptor *game = catalog_.Find(e.game_id);
         if (!game || e.hidden) continue; // a game an older launcher supported, or one taken off Home: kept, not shown
-        games_.push_back({e, InspectInstall(*game, e.install, e.paths)});
+        games_.push_back({e, InspectInstall(*game, e.install, e.paths, repo_of(e.install))});
     }
     // the catalog's order on Home, as Add a game lists them
     std::stable_sort(games_.begin(), games_.end(), [this](const LibraryGame &a, const LibraryGame &b) {
@@ -29,18 +61,19 @@ void GameLibrary::Refresh() {
         return index(a.entry.game_id) < index(b.entry.game_id);
     });
 
+    // the others: a game the list has from another folder (Add a game offers to use this one instead)
     found_.clear();
-    std::error_code ec;
-    for (const RecompLauncherEntry &rl : ReadRecompLauncherLibrary(recomplauncher_dir_)) {
-        const GameDescriptor *game = catalog_.FindByRepo(rl.repo);
-        const bool known = std::any_of(entries_.begin(), entries_.end(), [&](const LibraryEntry &e) { return game && e.game_id == game->Id(); });
-        if (!game || known || !fs::is_directory(rl.path, ec)) continue;
+    for (const RecompLauncherEntry &r : rl) {
+        const GameDescriptor *game = catalog_.FindByRepo(r.repo);
+        if (!game || !fs::is_directory(r.path, ec)) continue;
+        const bool here = std::any_of(entries_.begin(), entries_.end(), [&](const LibraryEntry &e) { return same(e.install, r.path); });
         const bool listed = std::any_of(found_.begin(), found_.end(), [&](const FoundInstall &f) { return f.game == game; });
-        if (listed) continue;
-        found_.push_back({game, rl, InspectInstall(*game, rl.path)});
+        if (here || listed) continue;
+        found_.push_back({game, r, InspectInstall(*game, r.path, {}, r.repo)});
     }
 }
 
+std::vector<std::string> GameLibrary::TakeAdopted() { return std::exchange(adopted_, {}); }
 const LibraryGame *GameLibrary::Find(std::string_view game_id) const {
     for (const LibraryGame &g : games_)
         if (g.entry.game_id == game_id) return &g;

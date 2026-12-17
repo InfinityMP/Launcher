@@ -47,7 +47,9 @@ bool VersionNewer(const std::string &a, const std::string &b);
 InstallFacts InspectInstall(const IGameCatalog &catalog, const std::filesystem::path &folder);
 
 // The same, for a folder known to hold one game (a record of ours, a Recomp Launcher entry matched by repo), with the
-// parts the player keeps elsewhere.
-InstallFacts InspectInstall(const GameDescriptor &game, const std::filesystem::path &folder, const RecompPaths &paths = {});
+// parts the player keeps elsewhere. repo: where another launcher says the folder's recomp is from, for a folder with no
+// recomplauncher.json of its own ("": ours is assumed).
+InstallFacts InspectInstall(const GameDescriptor &game, const std::filesystem::path &folder, const RecompPaths &paths = {},
+                            const std::string &repo = "");
 
 } // namespace infinity::core::games

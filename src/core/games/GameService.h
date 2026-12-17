@@ -28,6 +28,8 @@ class IGameService {
     virtual const std::vector<LibraryGame> &Games() const = 0;
     virtual const LibraryGame *Find(std::string_view game_id) const = 0;
     virtual const std::vector<FoundInstall> &Found() const = 0;
+    // The games found in Recomp Launcher and added to the list since this was last asked (Home says so, once).
+    virtual std::vector<std::string> TakeAdopted() = 0;
 
     // What the game needs before it plays online (its folder as it is now).
     virtual SetupPlan Plan(std::string_view game_id) const = 0;
@@ -73,6 +75,7 @@ class GameService final : public IGameService {
     const std::vector<LibraryGame> &Games() const override { return library_.Games(); }
     const LibraryGame *Find(std::string_view game_id) const override { return library_.Find(game_id); }
     const std::vector<FoundInstall> &Found() const override { return library_.Found(); }
+    std::vector<std::string> TakeAdopted() override { return library_.TakeAdopted(); }
 
     SetupPlan Plan(std::string_view game_id) const override;
     SetupPlan PlanFresh(std::string_view game_id) const override;

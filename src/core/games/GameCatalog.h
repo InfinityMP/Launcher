@@ -9,6 +9,9 @@
 
 namespace infinity::core::games {
 
+// "owner/name" against another, as GitHub compares them (case does not matter).
+bool SameRepo(std::string_view a, std::string_view b);
+
 // The games this launcher supports.
 class IGameCatalog {
   public:

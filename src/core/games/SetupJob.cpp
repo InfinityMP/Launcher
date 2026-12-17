@@ -1,9 +1,12 @@
 #include "core/games/SetupJob.h"
 
 #include <algorithm>
+#include <fstream>
 #include <functional>
+#include <sstream>
 #include <system_error>
 
+#include "core/games/GameCatalog.h"
 #include "core/games/GameCommands.h"
 #include "core/games/InstallInspector.h"
 #include "core/games/Placeholders.h"
@@ -108,6 +111,7 @@ void SetupJob::Run(SetupRequest request) {
         if (!Fetch(*request.package, request.downloads, &file)) return;
         if (!UnpackPackage(request, file)) return;
         fs::remove(file, ec); // unpacked: no need to keep hundreds of MB
+        PointManifestAtOurs(request);
     }
     if (request.install_mod && request.game->infinity.mod && !InstallMod(request)) return;
     if (request.build && !Build(request)) return;
@@ -146,6 +150,26 @@ bool SetupJob::Fetch(const ReleaseAsset &asset, const fs::path &dir, fs::path *f
                                                                                                   : "download";
     Fail(code, asset.name + ": " + result.error);
     return false;
+}
+
+// The folder's recomplauncher.json names the build it now holds: one from another repository (upstream's, left by
+// Recomp Launcher) or none is replaced by Infinity's, so Recomp Launcher and Infinity both see Infinity's fork there.
+void SetupJob::PointManifestAtOurs(const SetupRequest &request) {
+    const fs::path file = request.install / "recomplauncher.json";
+    std::string error;
+    std::ifstream in(file, std::ios::binary);
+    std::ostringstream text;
+    if (in) text << in.rdbuf();
+    in.close();
+    if (const auto own = ParseRecompManifest(text.str(), &error); own) {
+        const auto &accepted = request.game->infinity.accepted_repos;
+        if (std::any_of(accepted.begin(), accepted.end(), [&](const std::string &r) { return SameRepo(r, own->repo); })) return; // the package's own
+    }
+    if (request.game->manifest_json.empty()) return;
+    std::ofstream out(file, std::ios::binary | std::ios::trunc);
+    out << request.game->manifest_json;
+    if (out) log::Info("setup: {} names {} now", platform::ToUtf8(file), request.game->manifest.repo);
+    else log::Warning("setup: {} could not be written", platform::ToUtf8(file));
 }
 
 bool SetupJob::UnpackPackage(const SetupRequest &request, const fs::path &file) {

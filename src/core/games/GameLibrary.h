@@ -34,8 +34,11 @@ class GameLibrary {
     void Refresh();
     const std::vector<LibraryGame> &Games() const { return games_; }
     const LibraryGame *Find(std::string_view game_id) const;
-    // Recomp Launcher's installs of supported games not in the list (read only from its library.json).
+    // Recomp Launcher's installs of supported games the list has from another folder (read only from its library.json;
+    // one of a game the list does not have yet is added to it by Refresh).
     const std::vector<FoundInstall> &Found() const { return found_; }
+    // The games Refresh added from Recomp Launcher since this was last asked.
+    std::vector<std::string> TakeAdopted();
 
     // Adds a folder (replacing the game's earlier entry: one install per game) and saves the list.
     bool Add(LibraryEntry entry);
@@ -56,6 +59,7 @@ class GameLibrary {
     std::vector<LibraryEntry> entries_;
     std::vector<LibraryGame> games_;
     std::vector<FoundInstall> found_;
+    std::vector<std::string> adopted_;
 };
 
 } // namespace infinity::core::games

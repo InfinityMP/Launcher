@@ -127,6 +127,7 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view json, std::
 struct GameDescriptor {
     InfinityProfile infinity;
     RecompManifest manifest;                 // the built-in copy; an install's own recomplauncher.json wins over it
+    std::string manifest_json;               // that copy as written (put in a folder Infinity's build was unpacked into)
 
     const std::string &Id() const { return infinity.id; }
     const std::string &Name() const { return infinity.name; }
