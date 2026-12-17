@@ -43,6 +43,10 @@ SetupPlan PlanSetup(const InstallFacts &facts, const HostFacts &host, bool fresh
         }
         plan.package = package;
     }
+    // a setup that never finished, with a recomp older than the one Infinity supports: the supported release first (its
+    // setup may take what the old one refused)
+    if (!plan.package && !chosen && !facts.set_up && package && !facts.version.empty() && VersionNewer(profile.version, facts.version))
+        plan.package = package, plan.update = true;
     if (chosen) plan.package = chosen, plan.update = true;
     if (plan.needs_compat_runner && !host.has_compat_runner) plan.blocker = "no-runner";
 

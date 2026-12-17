@@ -97,6 +97,22 @@ TEST_CASE("recomp update: a chosen release is the plan's package; the setup runs
     CHECK_FALSE(PlanSetup(Installed(*catalog.Find("mtf"), "1.1.0"), HostFacts{}, false).update);
 }
 
+TEST_CASE("recomp update: a setup that never finished, with an older recomp than Infinity's, gets the supported release first") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const GameDescriptor &goldeneye = *catalog.Find("goldeneye");
+    InstallFacts unfinished = Installed(goldeneye, "1.0.0");
+    unfinished.set_up = false;
+    const SetupPlan plan = PlanSetup(unfinished, HostFacts{}, false);
+    REQUIRE(plan.package);
+    CHECK(plan.package->name == goldeneye.infinity.packages.front().assets.front().name);
+    CHECK(plan.update);
+    CHECK(plan.build);
+
+    unfinished.version = goldeneye.infinity.version; // the supported one already: its own setup runs again
+    CHECK_FALSE(PlanSetup(unfinished, HostFacts{}, false).package);
+    CHECK_FALSE(PlanSetup(Installed(goldeneye, "1.0.0"), HostFacts{}, false).package); // set up: an update is the player's choice
+}
+
 namespace {
 
 class CountingSource final : public update::IReleaseSource {
