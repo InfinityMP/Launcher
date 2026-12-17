@@ -57,7 +57,7 @@ TEST_CASE("Recomp Launcher's library.json") {
       "format": 1,
       "installed": {
         "mkw-recomp": { "id": "mkw-recomp", "name": "Mario Kart World Recompiled", "repo": "adriadam10/mkw-recomp",
-                        "tag": "v0.1.25", "path": "C:\\Recomp Library\\mkw-recomp", "exe": "mkw.exe",
+                        "tag": "v0.1.25", "path": "/games/Recomp Library/mkw-recomp", "exe": "mkw.exe",
                         "set_up": true, "auto_update": true },
         "nopath": { "repo": "x/y" }
       },
