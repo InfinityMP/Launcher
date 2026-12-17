@@ -371,6 +371,8 @@ class Ui {
     void DrawArt(const Art &art, float x, float y, float size, float a = 1);
     // Top colour to bottom colour, straight down (a banner fading into the page).
     void RectFade(float x0, float y0, float x1, float y1, uint32_t top, uint32_t bottom, float a = 1);
+    // Left colour to right colour, straight across.
+    void RectSweep(float x0, float y0, float x1, float y1, uint32_t left, uint32_t right, float a = 1);
     // A picture filling the rectangle, cropped (centred) to keep its shape; image_w/h: its size in pixels.
     void Image(ImTextureID image, float image_w, float image_h, float x0, float y0, float x1, float y1, float r = 0, float a = 1,
                ImDrawFlags flags = 0);

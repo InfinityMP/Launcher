@@ -1,5 +1,6 @@
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -93,4 +94,25 @@ TEST_CASE("settings: a new file starts from the manifest's \"new\" values, as Re
 TEST_CASE("settings: Section/Key splits") {
     CHECK(SplitKey("Graphics/Width") == std::pair<std::string, std::string>{"Graphics", "Width"});
     CHECK(SplitKey("Width") == std::pair<std::string, std::string>{"", "Width"});
+}
+
+TEST_CASE("settings: categories come in the manifest's order, each with its icon, and every setting is in one") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    for (const char *id : {"mkw", "mtf", "starfox"}) {
+        CAPTURE(id);
+        auto settings = GameSettings::Load(InspectInstall(*catalog.Find(id), Fresh((std::string("settings-groups-") + id).c_str())), nullptr);
+        REQUIRE(settings);
+        const std::vector<ManifestGroup> groups = settings->Groups();
+        REQUIRE(groups.size() >= 2);
+        CHECK(groups[0].name == "Display");
+        CHECK(groups[0].icon == "monitor");
+        for (const SettingView &v : settings->Views()) {
+            CAPTURE(v.setting->id);
+            CHECK(std::any_of(groups.begin(), groups.end(), [&](const ManifestGroup &g) { return g.name == v.setting->group; }));
+        }
+    }
+    auto mtf = GameSettings::Load(InspectInstall(*catalog.Find("mtf"), Fresh("settings-groups-mtf")), nullptr);
+    std::vector<std::string> names;
+    for (const ManifestGroup &g : mtf->Groups()) names.push_back(g.name);
+    CHECK(names == std::vector<std::string>{"Display", "Graphics", "Audio", "Controls", "Language", "Unlocks"});
 }

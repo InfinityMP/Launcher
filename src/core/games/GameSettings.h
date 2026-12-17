@@ -32,6 +32,9 @@ class GameSettings {
     static std::optional<GameSettings> Load(const InstallFacts &facts, std::string *error);
 
     std::vector<SettingView> Views() const;
+    // The categories of the settings shown, in order: the ones without a group first (name ""), then those the manifest
+    // lists in its "groups" (with their icon), then any other group as the settings first name it.
+    std::vector<ManifestGroup> Groups() const;
     void Choose(const std::string &setting_id, int choice);
     void Slide(const std::string &setting_id, double value);
     // Back to the recomp's own values (the setting's defaults; keys without one are removed from the file).

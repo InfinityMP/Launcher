@@ -118,6 +118,22 @@ std::optional<std::string> GameSettings::Value(const std::string &key) const {
     return std::nullopt;
 }
 
+std::vector<ManifestGroup> GameSettings::Groups() const {
+    std::vector<ManifestGroup> out;
+    const std::vector<SettingView> views = Views();
+    auto used = [&](const std::string &name) {
+        return std::any_of(views.begin(), views.end(), [&](const SettingView &v) { return v.setting->group == name; });
+    };
+    auto listed = [&](const std::string &name) {
+        return std::any_of(out.begin(), out.end(), [&](const ManifestGroup &g) { return g.name == name; });
+    };
+    if (used("")) out.push_back({"", ""});
+    for (const ManifestGroup &g : manifest_->groups)
+        if (!g.name.empty() && used(g.name) && !listed(g.name)) out.push_back(g);
+    for (const SettingView &v : views)
+        if (!listed(v.setting->group)) out.push_back({v.setting->group, ""});
+    return out;
+}
 std::vector<SettingView> GameSettings::Views() const {
     std::vector<SettingView> out;
     for (const ManifestSetting &s : manifest_->settings) {

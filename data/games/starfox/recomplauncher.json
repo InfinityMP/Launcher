@@ -39,9 +39,16 @@
     "3": "The game stopped unexpectedly.",
     "4": "The game ran out of memory. Close other programs and try again."
   },
+  "groups": [
+    { "name": "Display", "icon": "monitor" },
+    { "name": "Graphics", "icon": "eye" },
+    { "name": "Controls", "icon": "gamepad" },
+    { "name": "Language", "icon": "globe" }
+  ],
   "settings": [
     {
       "id": "resolution",
+      "group": "Display",
       "label": "Resolution",
       "help": "What the game draws at. Automatic follows your display.",
       "choices": [
@@ -55,6 +62,7 @@
     },
     {
       "id": "window_mode",
+      "group": "Display",
       "label": "Window mode",
       "choices": [
         { "label": "Borderless", "set": { "window_mode": "borderless" } },
@@ -64,6 +72,7 @@
     },
     {
       "id": "refresh_rate",
+      "group": "Display",
       "label": "Frame rate",
       "help": "60 is the game's own. 90 and 120 are not stable yet.",
       "choices": [
@@ -76,6 +85,7 @@
     },
     {
       "id": "render_scale",
+      "group": "Graphics",
       "label": "Render scale",
       "help": "The 3D scene's resolution, as a share of the output.",
       "choices": [
@@ -88,6 +98,7 @@
     },
     {
       "id": "fsr",
+      "group": "Graphics",
       "label": "AMD FSR",
       "help": "Upscaling for any GPU. NVIDIA DLSS wins over it when both are on.",
       "choices": [
@@ -101,6 +112,7 @@
     },
     {
       "id": "dlss",
+      "group": "Graphics",
       "label": "NVIDIA DLSS",
       "help": "NVIDIA RTX GPUs only.",
       "choices": [
@@ -114,6 +126,7 @@
     },
     {
       "id": "volumetric_fog",
+      "group": "Graphics",
       "label": "Volumetric fog",
       "help": "Off helps the Steam Deck.",
       "choices": [
@@ -124,6 +137,7 @@
     },
     {
       "id": "vibration",
+      "group": "Controls",
       "label": "Vibration",
       "choices": [
         { "label": "100%", "set": { "vibration": "100" } },
@@ -134,6 +148,7 @@
     },
     {
       "id": "show_fps",
+      "group": "Display",
       "label": "Show FPS",
       "choices": [
         { "label": "Off", "set": { "show_fps": "false" } },
@@ -143,6 +158,7 @@
     },
     {
       "id": "language",
+      "group": "Language",
       "label": "Game language",
       "choices": [
         { "label": "Automatic", "set": { "language": "auto" } },

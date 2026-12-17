@@ -33,6 +33,8 @@ class GameSettingsPage final : public IPage {
     const core::i18n::ITextCatalog &text_;
     std::optional<core::games::GameSettings> settings_;
     std::string name_, error_;
+    std::string shown_game_; // the game the category below is of
+    int category_ = 0;
     bool advanced_ = false;
     std::map<std::string, float> slides_; // a slider's value while the player moves it
 };

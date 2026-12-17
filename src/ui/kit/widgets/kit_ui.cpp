@@ -659,6 +659,10 @@ void Ui::RectFade(float x0, float y0, float x1, float y1, uint32_t top, uint32_t
     dl_->AddRectFilledMultiColor(P(x0, y0), P(x1, y1), C(top, a), C(top, a), C(bottom, a), C(bottom, a));
 }
 
+void Ui::RectSweep(float x0, float y0, float x1, float y1, uint32_t left, uint32_t right, float a) {
+    dl_->AddRectFilledMultiColor(P(x0, y0), P(x1, y1), C(left, a), C(right, a), C(right, a), C(left, a));
+}
+
 void Ui::Image(ImTextureID image, float image_w, float image_h, float x0, float y0, float x1, float y1, float r, float a,
                ImDrawFlags flags) {
     if (!image || image_w <= 0 || image_h <= 0 || x1 <= x0 || y1 <= y0) return;

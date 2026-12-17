@@ -36,13 +36,24 @@ std::string FileUrl(const fs::path &folder) {
     return p.starts_with('/') ? "file://" + p : "file:///" + p;
 }
 
+// A copy's file name as a row's value: without the dump's tags ("Game [0100...][v0].nsp" is "Game") and at most
+// `most` characters, so the row's own label stays whole.
+std::string CopyName(std::string name, size_t most = 30) {
+    if (const size_t tag = name.find(" ["); tag != std::string::npos && tag > 0) name.resize(tag);
+    size_t chars = 0, at = 0;
+    for (; at < name.size(); ++at)
+        if ((static_cast<unsigned char>(name[at]) & 0xC0) != 0x80 && chars++ == most) break;
+    if (at < name.size()) name = name.substr(0, at) + "…";
+    return name;
+}
+
 using TabDef = GamePage::TabDef;
 
 constexpr TabDef kTabs[] = {
-    {GamePage::Tab::Overview, "overview", "home", "game.tab.overview"},
     {GamePage::Tab::Lobbies, "lobbies", "friends", "game.tab.lobbies"},
     {GamePage::Tab::Board, "board", "trophy", "game.tab.board"},
     {GamePage::Tab::Servers, "servers", "server", "game.tab.servers"},
+    {GamePage::Tab::Install, "install", "package", "game.tab.install"},
 };
 
 } // namespace
@@ -50,14 +61,14 @@ constexpr TabDef kTabs[] = {
 GamePage::GamePage(INavigator &navigator, IAppControl &app, core::games::IGameService &games, IGameArt &art, GameSelection &selection,
                    core::online::IServerDirectory &servers, core::online::IServerChoice &server_choice, core::online::IGameCommunity &community,
                    IRemotePictures &pictures, const core::i18n::ITextCatalog &text)
-    : navigator_(navigator), app_(app), games_(games), art_(art), selection_(selection), community_(community), pictures_(pictures), text_(text),
+    : navigator_(navigator), app_(app), games_(games), art_(art), selection_(selection), community_(community), text_(text),
       view_(pictures, servers, server_choice, text) {}
 
 void GamePage::OnEnter() {
     games_.Refresh();
-    if (shown_game_ != selection_.game_id) shown_game_ = selection_.game_id, tab_ = Tab::Overview, scope_.clear();
+    if (shown_game_ != selection_.game_id) shown_game_ = selection_.game_id, pick_tab_ = true, scope_.clear();
     for (const TabDef &t : kTabs)
-        if (!selection_.tab.empty() && selection_.tab == t.key) tab_ = t.tab;
+        if (!selection_.tab.empty() && selection_.tab == t.key) tab_ = t.tab, pick_tab_ = false;
     selection_.tab.clear();
 }
 
@@ -85,15 +96,20 @@ void GamePage::Frame(kit::Ui &ui) {
     core::online::CommunitySnapshot community;
     if (!profile.server_game.empty()) community = community_.Snapshot(profile.server_game, scope_);
 
-    // the tabs this game has: its community's only when it is on the network
-    std::vector<TabDef> tabs{kTabs[0]};
+    // the tabs this game has: its community's only when it is on the network, its installation last
+    std::vector<TabDef> tabs;
     if (!profile.server_game.empty()) {
+        tabs.push_back(kTabs[0]);
         tabs.push_back(kTabs[1]);
-        tabs.push_back(kTabs[2]);
-        if (profile.mod && profile.mod->online) tabs.push_back(kTabs[3]);
+        if (profile.mod && profile.mod->online) tabs.push_back(kTabs[2]);
+    }
+    tabs.push_back(kTabs[3]);
+    if (pick_tab_) { // a game opened: what it is ready for, or what it still needs
+        pick_tab_ = false;
+        tab_ = g.facts.installed && plan.Empty() ? tabs.front().tab : Tab::Install;
     }
     int at = static_cast<int>(std::find_if(tabs.begin(), tabs.end(), [&](const TabDef &t) { return t.tab == tab_; }) - tabs.begin());
-    if (at >= static_cast<int>(tabs.size())) at = 0, tab_ = Tab::Overview;
+    if (at >= static_cast<int>(tabs.size())) at = 0, tab_ = tabs.front().tab;
     if (tabs.size() > 1 && !ui.AnyModal() && (ui.Pressed(kit::Pad::LB) || ui.Pressed(kit::Pad::RB))) { // the shoulders: the tab before / after
         const int n = static_cast<int>(tabs.size());
         at = (at + (ui.Pressed(kit::Pad::RB) ? 1 : n - 1)) % n;
@@ -121,7 +137,7 @@ void GamePage::Frame(kit::Ui &ui) {
         y += view_.Servers(ui, profile, !playing, accent, x0, y, x1);
         break;
     }
-    case Tab::Overview: y += Overview(ui, g, plan, community, accent, x0, y, x1); break;
+    case Tab::Install: y += Install(ui, g, plan, x0, y, x1); break;
     }
     ui.EndScroll(y + off + 60);
     Modals(ui, g);
@@ -140,7 +156,7 @@ void GamePage::Hero(kit::Ui &ui, const core::games::LibraryGame &g, const core::
     const uint32_t bg = pal.background & 0x00FFFFFFu;
     if (const Picture hero = art_.Get(id, ArtKind::Hero)) {
         ui.Image(hero.id, hero.w, hero.h, 0, top, ui.W(), bottom);
-        ui.RectGradient(0, top, ui.W() * 0.7f, bottom, bg | 0x99000000u, bg, 0); // the logo's side, darker
+        ui.RectSweep(0, top, ui.W(), bottom, bg | 0xA0000000u, bg | 0x26000000u); // across the page, the logo's side darker
         ui.RectFade(0, top, ui.W(), top + height * 0.18f, bg | 0x66000000u, bg);
         ui.RectFade(0, top + height * 0.45f, ui.W(), bottom + 1, bg, pal.background);
     } else {
@@ -392,61 +408,25 @@ float GamePage::Tabs(kit::Ui &ui, const std::vector<TabDef> &tabs, uint32_t acce
 }
 
 // What it takes to play at the left; at the right, the player's place and who is online, each opening its tab.
-float GamePage::Overview(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, const core::online::CommunitySnapshot &c,
-                         uint32_t accent, float x0, float y, float x1) {
+// What it takes to play (each missing piece fixed from its row) beside where its files are.
+float GamePage::Install(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1) {
     const auto &pal = ui.theme.pal;
     const float mid = x0 + (x1 - x0) * 0.56f, top = y;
     float left = y;
     left += ui.Section(Fill(text_, "game.overview.ready"), x0, left, mid - 30, 0);
     left += Checklist(ui, g, plan, x0, left, mid - 30);
+
+    const float rx0 = mid + 30, rx1 = x1, h = 190;
     float right = y;
-    const float rx0 = mid + 30, rx1 = x1;
-    if (c.board && c.board->me) {
-        const auto &me = *c.board->me;
-        const float h = 170;
-        const kit::Reply r = cards::Card(ui, "game.overview.place", kit::Rect{rx0, right, rx1, right + h}, pal.surface, WithAlpha(pal.rule, 1), 24);
-        if (r.activated) tab_ = Tab::Board;
-        ui.Text(kit::Weight::Bold, 20, rx0 + 30, right + 24, pal.text_faint, Fill(text_, "game.overview.place"));
-        kit::Art face;
-        face.avatar = true, face.round = true, face.name = me.name, face.image = pictures_.Avatar(me.avatar).id;
-        ui.DrawArt(face, rx0 + 30, right + 62, 80);
-        const std::string rank = "#" + cards::Thousands(me.rank);
-        ui.Text(kit::Weight::ExtraBold, 46, rx0 + 136, right + 58, pal.text, rank);
-        const float rw = ui.TextWidth(kit::Weight::ExtraBold, 46, rank);
-        const std::string score = c.board->kind == "ranked" ? cards::Thousands(me.points) : cards::Thousands(me.vr) + " VR";
-        ui.Text(kit::Weight::Bold, 28, rx0 + 136 + rw + 20, right + 72, Mix(accent, pal.text, 0.25f), score);
-        ui.Text(kit::Weight::Regular, 22, rx0 + 136, right + 118, pal.text_muted,
-                Fill(text_, "game.overview.place.of", {{"count", cards::Thousands(c.board->total)}}));
-        ui.Icon("chevronRight", rx1 - 30 - 32, right + (h - 32) / 2, 32, pal.text_faint, 2.4f);
-        right += h + 20;
-    }
-    if (c.lobbies) {
-        const auto &l = *c.lobbies;
-        const float h = 170;
-        const kit::Reply r = cards::Card(ui, "game.overview.online", kit::Rect{rx0, right, rx1, right + h}, pal.surface, WithAlpha(pal.rule, 1), 24);
-        if (r.activated) tab_ = Tab::Lobbies;
-        ui.Text(kit::Weight::Bold, 20, rx0 + 30, right + 24, pal.text_faint, Fill(text_, "game.overview.online"));
-        ui.Disc(rx0 + 40, right + 88, 9, pal.good);
-        const std::string online = std::to_string(l.online);
-        ui.Text(kit::Weight::ExtraBold, 46, rx0 + 62, right + 58, pal.text, online);
-        ui.Text(kit::Weight::Regular, 22, rx0 + 30, right + 118, pal.text_muted,
-                Fill(text_, "game.overview.online.value", {{"lobbies", std::to_string(l.lobbies.size())}, {"searching", std::to_string(l.searching)}}));
-        // some of their faces, overlapping
-        float fx = rx1 - 30 - 32 - 30;
-        int shown = 0;
-        for (auto it = l.lobbies.begin(); it != l.lobbies.end() && shown < 6; ++it)
-            for (const auto &p : it->players) {
-                if (shown >= 6) break;
-                kit::Art face;
-                face.avatar = true, face.round = true, face.name = p.name, face.image = pictures_.Avatar(p.avatar).id;
-                fx -= 44;
-                ui.Disc(fx + 30, right + 85, 33, pal.surface);
-                ui.DrawArt(face, fx, right + 55, 60);
-                ++shown;
-            }
-        ui.Icon("chevronRight", rx1 - 30 - 32, right + (h - 32) / 2, 32, pal.text_faint, 2.4f);
-        right += h + 20;
-    }
+    const kit::Reply r = cards::Card(ui, "game.install.where", kit::Rect{rx0, right, rx1, right + h}, pal.surface, WithAlpha(pal.rule, 1), 24);
+    if (r.activated) navigator_.Push("gamefolders");
+    ui.Text(kit::Weight::Bold, 20, rx0 + 30, right + 24, pal.text_faint, Fill(text_, "game.install.where"));
+    ui.Icon("folder", rx0 + 30, right + 70, 40, Mix(g.facts.game->infinity.accent ? g.facts.game->infinity.accent : pal.accent, pal.text, 0.2f), 2.2f);
+    ui.TextFit(kit::Weight::Bold, 26, rx0 + 88, right + 66, pal.text, core::platform::ToUtf8(g.facts.install.filename()), rx1 - rx0 - 88 - 80);
+    ui.TextFit(kit::Weight::Regular, 20, rx0 + 88, right + 106, pal.text_muted, core::platform::ToUtf8(g.facts.install), rx1 - rx0 - 88 - 80);
+    ui.Text(kit::Weight::Regular, 20, rx0 + 30, right + 146, pal.text_faint, Fill(text_, "game.folders"));
+    ui.Icon("chevronRight", rx1 - 30 - 32, right + (h - 32) / 2, 32, pal.text_faint, 2.4f);
+    right += h + 20;
     return std::max(left, right) - top;
 }
 float GamePage::Checklist(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y,
@@ -476,7 +456,7 @@ float GamePage::Checklist(kit::Ui &ui, const core::games::LibraryGame &g, const 
     // the copy read where it is: the player must keep it there (never looked at here: a share answers late)
     if (g.entry.in_place && !g.entry.copy.empty())
         check("copy", Fill(text_, "game.check.copy"), true,
-              core::platform::ToUtf8(g.entry.copy.has_filename() ? g.entry.copy.filename() : g.entry.copy.parent_path().filename()));
+              CopyName(core::platform::ToUtf8(g.entry.copy.has_filename() ? g.entry.copy.filename() : g.entry.copy.parent_path().filename())));
     if (const auto &mod = facts.game->infinity.mod) {
         std::string value = facts.mod_version.empty() ? Fill(text_, "game.check.mod.missing") : facts.mod_version;
         if (facts.mod_installed && plan.install_mod)

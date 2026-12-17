@@ -38,9 +38,14 @@
     "game": [{ "path": "{data}/romfs" }],
     "logs": [{ "path": "{data}/logs" }]
   },
+  "groups": [
+    { "name": "Display", "icon": "monitor" },
+    { "name": "Graphics", "icon": "eye" }
+  ],
   "settings": [
     {
       "id": "resolution",
+      "group": "Display",
       "label": "Resolution",
       "help": "What the game draws at. Original is the console's own.",
       "choices": [
@@ -57,6 +62,7 @@
     },
     {
       "id": "fullscreen",
+      "group": "Display",
       "label": "Window mode",
       "choices": [
         { "label": "Windowed", "set": { "fullscreen": "0" } },
@@ -66,6 +72,7 @@
     },
     {
       "id": "aspect",
+      "group": "Display",
       "label": "Aspect ratio",
       "help": "Wider than 16:9 shows more of the 3D scene instead of stretching it.",
       "choices": [
@@ -79,6 +86,7 @@
     },
     {
       "id": "fps",
+      "group": "Graphics",
       "label": "Frame rate",
       "help": "Automatic follows what each scene asks for, as on the console. Lower caps help weaker GPUs.",
       "choices": [
@@ -91,6 +99,7 @@
     },
     {
       "id": "vsync",
+      "group": "Graphics",
       "label": "Presentation",
       "help": "Mailbox is low latency without tearing, Fifo is classic V-Sync, Immediate may tear.",
       "choices": [
@@ -102,6 +111,7 @@
     },
     {
       "id": "upscaler",
+      "group": "Graphics",
       "label": "Upscaling",
       "help": "FSR 1 sharpens the picture when it is drawn below the window's size.",
       "choices": [
@@ -112,6 +122,7 @@
     },
     {
       "id": "hdr",
+      "group": "Display",
       "label": "HDR",
       "help": "Automatic turns HDR on when the display is in HDR mode.",
       "choices": [

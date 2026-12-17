@@ -69,6 +69,11 @@ struct ManifestSetting {
     bool advanced = false;
 };
 
+// A category of settings: its name (a setting's "group") and the icon beside it. The manifest's order is the page's.
+struct ManifestGroup {
+    std::string name, icon;
+};
+
 struct RecompManifest {
     std::string name;                 // "Mario Kart World Recompiled"
     std::string repo;                 // "adriadam10/mkw-recomp"
@@ -77,6 +82,7 @@ struct RecompManifest {
     std::optional<ManifestPrepare> prepare;
     std::vector<ManifestConfig> config;
     std::vector<ManifestSetting> settings;
+    std::vector<ManifestGroup> groups; // optional: Infinity's, for the settings' categories
     std::map<std::string, std::vector<std::string>> folders; // "logs" -> paths
     std::map<std::string, std::string> exit_codes;            // "71" -> message, or "ok"
     std::vector<std::string> saves;

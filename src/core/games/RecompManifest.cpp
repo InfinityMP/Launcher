@@ -123,6 +123,9 @@ std::optional<RecompManifest> ParseRecompManifest(std::string_view text, std::st
     if (yyjson_val *settings = Get(root, "settings"); yyjson_is_arr(settings)) {
         yyjson_arr_foreach(settings, i, n, item) m.settings.push_back(ReadSetting(item));
     }
+    if (yyjson_val *groups = Get(root, "groups"); yyjson_is_arr(groups)) {
+        yyjson_arr_foreach(groups, i, n, item) m.groups.push_back({Str(item, "name"), Str(item, "icon")});
+    }
     if (yyjson_val *folders = Get(root, "folders"); yyjson_is_obj(folders)) {
         yyjson_val *key, *val;
         yyjson_obj_foreach(folders, i, n, key, val) m.folders[Str(key)] = Places(val);

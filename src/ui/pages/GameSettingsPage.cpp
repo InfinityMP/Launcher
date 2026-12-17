@@ -1,5 +1,6 @@
 #include "ui/pages/GameSettingsPage.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "ui/kit/widgets/kit.h"
@@ -14,6 +15,7 @@ void GameSettingsPage::OnEnter() {
     settings_.reset();
     error_.clear();
     slides_.clear();
+    if (selection_.game_id != shown_game_) category_ = 0, shown_game_ = selection_.game_id;
     games_.Refresh();
     const core::games::LibraryGame *g = games_.Find(selection_.game_id);
     if (!g || !g->facts.game) return;
@@ -30,37 +32,59 @@ void GameSettingsPage::OnEnter() {
 void GameSettingsPage::Frame(kit::Ui &ui) {
     const auto &m = ui.theme.m;
     ui.PageHeader("settings", Fill(text_, "settings.title", {{"game", name_}}));
-    const float x0 = 160, x1 = ui.W() - 160, top = m.header, bottom = ui.H() - m.hint_bar;
-    const float off = ui.BeginScroll("gamesettings.list", kit::Rect{x0 - 40, top, x1 + 40, bottom});
-    float y = top + 10 - off;
-    if (!error_.empty()) y += ui.Note(error_, x0, y + 20, x1, ui.theme.pal.warn) + 20;
-    if (settings_) {
-        std::string group = "\x01"; // none shown yet
-        bool any_advanced = false;
-        for (const core::games::SettingView &view : settings_->Views()) {
-            const auto &s = *view.setting;
-            if (s.advanced) any_advanced = true;
-            if (s.advanced && !advanced_) continue;
-            if (s.group != group) {
-                group = s.group;
-                y += ui.Section(group.empty() ? Fill(text_, "settings.general") : group, x0, y, x1, 30) + 8;
-            }
-            y += Setting(ui, view, x0, y, x1);
-        }
-        if (any_advanced) {
-            kit::RowSpec more;
-            more.id = "gamesettings.advanced";
-            more.label = Fill(text_, "settings.advanced");
-            y += 20;
-            y += ui.ToggleRow(more, &advanced_, x0, y, x1).h;
-        }
-        std::string error;
-        if (settings_->Dirty() && !settings_->Save(&error)) error_ = Fill(text_, "settings.error", {{"detail", error}});
+    const float top = m.header, bottom = ui.H() - m.hint_bar;
+    const std::vector<core::games::ManifestGroup> groups = settings_ ? settings_->Groups() : std::vector<core::games::ManifestGroup>{};
+    if (groups.empty()) { // nothing to set, or the file cannot be read: what is wrong, across the page
+        float y = top + 30;
+        if (!error_.empty()) y += ui.Note(error_, 160, y, ui.W() - 160, ui.theme.pal.warn);
+        else ui.Note(Fill(text_, "settings.none"), 160, y, ui.W() - 160);
+        ui.HintBar({{kit::Pad::Back, Fill(text_, "hint.back")}});
+        return;
     }
-    ui.EndScroll(y + off - top + 40);
-    ui.HintBar({{kit::Pad::Back, Fill(text_, "hint.back")}});
-}
 
+    // [categories | the chosen one's settings], as the launcher's own settings and the recomps' menus
+    std::vector<kit::SidebarItem> items;
+    for (const core::games::ManifestGroup &g : groups) {
+        kit::SidebarItem item;
+        item.key = g.name;
+        item.title = g.name.empty() ? Fill(text_, "settings.general") : g.name;
+        item.icon = g.icon.empty() ? "settings" : g.icon;
+        items.push_back(std::move(item));
+    }
+    category_ = std::clamp(category_, 0, static_cast<int>(items.size()) - 1);
+    const int picked = ui.Sidebar("gamesettings.side", items, category_, kit::Rect{m.margin, top, m.margin + m.sidebar, bottom});
+    if (picked >= 0) category_ = picked;
+    if (ui.Pressed(kit::Pad::LB)) category_ = (category_ + static_cast<int>(items.size()) - 1) % static_cast<int>(items.size());
+    if (ui.Pressed(kit::Pad::RB)) category_ = (category_ + 1) % static_cast<int>(items.size());
+    const kit::SidebarItem &shown = items[static_cast<size_t>(category_)];
+
+    const float x0 = m.margin + m.sidebar + 1.5f + 62, x1 = ui.W() - m.margin - 60;
+    ui.BeginGroup("gamesettings.pane");
+    const float off = ui.BeginScroll("gamesettings.pane." + shown.key, kit::Rect{x0 - 40, top, x1 + 40, bottom});
+    float y = top - off;
+    y += ui.Section(shown.title, x0, y, x1, 30) + 8;
+    if (!error_.empty()) y += ui.Note(error_, x0, y + 10, x1, ui.theme.pal.warn) + 20;
+    bool any_advanced = false;
+    for (const core::games::SettingView &view : settings_->Views()) {
+        const auto &s = *view.setting;
+        if (s.group != shown.key) continue;
+        if (s.advanced) any_advanced = true;
+        if (s.advanced && !advanced_) continue;
+        y += Setting(ui, view, x0, y, x1);
+    }
+    if (any_advanced) {
+        kit::RowSpec more;
+        more.id = "gamesettings.advanced." + shown.key;
+        more.label = Fill(text_, "settings.advanced");
+        y += 20;
+        y += ui.ToggleRow(more, &advanced_, x0, y, x1).h;
+    }
+    std::string error;
+    if (settings_->Dirty() && !settings_->Save(&error)) error_ = Fill(text_, "settings.error", {{"detail", error}});
+    ui.EndScroll(y + off - top + 40);
+    ui.EndGroup();
+    ui.HintBar({{kit::Pad::LB, ""}, {kit::Pad::RB, Fill(text_, "settings.categories")}, {kit::Pad::Back, Fill(text_, "hint.back")}});
+}
 float GameSettingsPage::Setting(kit::Ui &ui, const core::games::SettingView &view, float x0, float y, float x1) {
     const auto &s = *view.setting;
     if (s.slider) {

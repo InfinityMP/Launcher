@@ -67,9 +67,18 @@
       }
     }
   ],
+  "groups": [
+    { "name": "Display", "icon": "monitor" },
+    { "name": "Graphics", "icon": "eye" },
+    { "name": "Audio", "icon": "volume" },
+    { "name": "Controls", "icon": "gamepad" },
+    { "name": "Language", "icon": "globe" },
+    { "name": "Unlocks", "icon": "star" }
+  ],
   "settings": [
     {
       "id": "graphics_preset",
+      "group": "Graphics",
       "label": "Graphics preset",
       "help": "Recommended auto-tunes DLAA/SMAA, anisotropy, and shadows to your GPU (RTX, discrete AMD/Intel, or integrated).",
       "choices": [
@@ -83,6 +92,7 @@
     },
     {
       "id": "output_res",
+      "group": "Display",
       "label": "Output resolution",
       "help": "Target internal output height. Auto matches your display.",
       "choices": [
@@ -96,6 +106,7 @@
     },
     {
       "id": "render_scale",
+      "group": "Graphics",
       "label": "Render scale",
       "help": "3D scene resolution percentage relative to the output resolution.",
       "choices": [
@@ -110,6 +121,7 @@
     },
     {
       "id": "fps_limit",
+      "group": "Display",
       "label": "Frame rate limit",
       "help": "60 FPS is the console's native simulation rate. Use Frame generation below for 120+ FPS at normal 1x speed.",
       "choices": [
@@ -120,6 +132,7 @@
     },
     {
       "id": "vsync",
+      "group": "Display",
       "label": "V-Sync",
       "help": "Prevents screen tearing. Fast keeps low latency without tearing.",
       "choices": [
@@ -131,6 +144,7 @@
     },
     {
       "id": "fullscreen",
+      "group": "Display",
       "label": "Fullscreen",
       "help": "Start the game in borderless fullscreen mode (F11 toggles in-game).",
       "choices": [
@@ -141,6 +155,7 @@
     },
     {
       "id": "window_size",
+      "group": "Display",
       "label": "Window size",
       "help": "Client area size when running in windowed mode.",
       "choices": [
@@ -154,6 +169,7 @@
     },
     {
       "id": "upscaler",
+      "group": "Graphics",
       "label": "Upscaler",
       "help": "Spatial upscaling filter when the window is larger than the game output.",
       "choices": [
@@ -164,6 +180,7 @@
     },
     {
       "id": "fsr_sharpness",
+      "group": "Graphics",
       "label": "FSR sharpness",
       "help": "Sharpening strength when AMD FSR 1 upscaling is active.",
       "choices": [
@@ -177,6 +194,7 @@
     },
     {
       "id": "smaa",
+      "group": "Graphics",
       "label": "Anti-aliasing (SMAA)",
       "help": "Morphological anti-aliasing for all GPUs (automatically skipped when NVIDIA DLAA/DLSS is active).",
       "choices": [
@@ -190,6 +208,7 @@
     },
     {
       "id": "aniso",
+      "group": "Graphics",
       "label": "Anisotropic filtering",
       "help": "Improves texture clarity on courts and angled surfaces.",
       "choices": [
@@ -203,6 +222,7 @@
     },
     {
       "id": "shadow_scale",
+      "group": "Graphics",
       "label": "Shadow quality",
       "help": "Multiplier for shadow map resolution (2x is recommended; 4x is very heavy).",
       "choices": [
@@ -215,6 +235,7 @@
     },
     {
       "id": "hdr",
+      "group": "Display",
       "label": "HDR10 output",
       "help": "Requires an HDR-capable display with Windows HDR enabled. Fine-tune nits in-game via F1.",
       "choices": [
@@ -225,6 +246,7 @@
     },
     {
       "id": "dlaa",
+      "group": "Graphics",
       "label": "NVIDIA DLSS / DLAA",
       "help": "Requires an NVIDIA RTX GPU and nvngx_dlss.dll next to the game.",
       "choices": [
@@ -235,6 +257,7 @@
     },
     {
       "id": "dlss_mode",
+      "group": "Graphics",
       "label": "DLSS quality mode",
       "help": "DLAA renders at native resolution; Quality/Balanced/Performance upscale.",
       "choices": [
@@ -249,6 +272,7 @@
     },
     {
       "id": "framegen",
+      "group": "Graphics",
       "label": "Frame generation",
       "help": "Interpolates frames using optical flow for smoother motion.",
       "choices": [
@@ -261,6 +285,7 @@
     },
     {
       "id": "aspect",
+      "group": "Display",
       "label": "Aspect ratio",
       "help": "Keep 16:9 aspect with bars or stretch to fill the window.",
       "choices": [
@@ -271,6 +296,7 @@
     },
     {
       "id": "audio_channels",
+      "group": "Audio",
       "label": "Audio channels",
       "help": "Auto follows your Windows audio device layout.",
       "choices": [
@@ -282,6 +308,7 @@
     },
     {
       "id": "volume",
+      "group": "Audio",
       "label": "Master volume",
       "help": "Overall game audio output level.",
       "choices": [
@@ -296,6 +323,7 @@
     },
     {
       "id": "button_icons",
+      "group": "Controls",
       "label": "Button prompt icons",
       "help": "Auto switches live between controller and keyboard prompts.",
       "choices": [
@@ -309,6 +337,7 @@
     },
     {
       "id": "pad_layout",
+      "group": "Controls",
       "label": "Controller face layout",
       "help": "Auto matches Switch A/B/X/Y labels; Positional swaps A/B and X/Y by position.",
       "choices": [
@@ -319,6 +348,7 @@
     },
     {
       "id": "game_lang",
+      "group": "Language",
       "label": "Game language",
       "help": "In-game text and voice language.",
       "choices": [
@@ -336,6 +366,7 @@
     },
     {
       "id": "menu_lang",
+      "group": "Language",
       "label": "Overlay menu language (F1)",
       "help": "Language used by the in-game F1 settings overlay.",
       "choices": [
@@ -347,6 +378,7 @@
     },
     {
       "id": "cheat_chars",
+      "group": "Unlocks",
       "label": "Unlock all characters",
       "help": "Unlocks all playable characters in memory without editing your save.",
       "choices": [
@@ -357,6 +389,7 @@
     },
     {
       "id": "cheat_costumes",
+      "group": "Unlocks",
       "label": "Unlock all outfits & colors",
       "help": "Unlocks all alternate costumes and color variants in memory.",
       "choices": [
@@ -367,6 +400,7 @@
     },
     {
       "id": "cheat_rackets",
+      "group": "Unlocks",
       "label": "Unlock all rackets",
       "help": "Unlocks all rackets in memory.",
       "choices": [
@@ -377,6 +411,7 @@
     },
     {
       "id": "cheat_courts",
+      "group": "Unlocks",
       "label": "Unlock all courts",
       "help": "Unlocks all courts in memory.",
       "choices": [
@@ -387,6 +422,7 @@
     },
     {
       "id": "cheat_modes",
+      "group": "Unlocks",
       "label": "Unlock all cups & modes",
       "help": "Unlocks all tournament cups and game modes in memory.",
       "choices": [
