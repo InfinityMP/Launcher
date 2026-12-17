@@ -18,7 +18,10 @@ Mario Kart World comes first; the others follow.
 
 ## What it does
 
-- **One sign-in for every game.** Sign in once with Discord. Every Infinity mod finds the same account.
+- **One sign-in for every game.** The launcher opens on Sign in with Discord, which the Infinity network needs for
+  online play. Every Infinity mod then finds the same account.
+- **Friends, built in.** One friends list across every game: who's online, what they're playing, requests and
+  invitations. Join a friend's game from the sidebar.
 - **Install, or use what you have.** Let the launcher install a game into a folder you choose, or point it at an
   install you already have: one made by [Recomp Launcher](https://github.com/elripalda/RecompLauncher), by the recomp's
   own start screen, or by hand.
