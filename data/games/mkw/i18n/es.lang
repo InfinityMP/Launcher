@@ -489,3 +489,6 @@ classic_gp.help = Las carreras del Gran Premio se disputan en cada circuito en l
 
 classic_vs = Carreras VS clásicas
 classic_vs.help = Las carreras VS después de la primera se disputan en el siguiente circuito en lugar de en la carretera que lleva a él.
+
+game_language.choice.22 = Hindi
+menu_language.choice.25 = Hindi

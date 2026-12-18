@@ -489,3 +489,6 @@ classic_gp.help = 그랑프리 레이스가 코스로 가는 길 대신 각 코�
 
 classic_vs = 클래식 VS 레이스
 classic_vs.help = 첫 번째 이후의 VS 레이스가 다음 코스로 가는 길 대신 그 코스에서 진행됩니다.
+
+game_language.choice.22 = 힌디어
+menu_language.choice.25 = 힌디어

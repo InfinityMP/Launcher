@@ -489,3 +489,6 @@ classic_gp.help = Les courses du Grand Prix ont lieu sur chaque circuit au lieu 
 
 classic_vs = Courses VS classiques
 classic_vs.help = Les courses VS après la première ont lieu sur le circuit suivant au lieu de la route qui y mène.
+
+game_language.choice.22 = Hindi
+menu_language.choice.25 = Hindi

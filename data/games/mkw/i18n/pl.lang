@@ -489,3 +489,6 @@ classic_gp.help = Wyścigi Grand Prix odbywają się na każdej trasie zamiast n
 
 classic_vs = Klasyczne wyścigi VS
 classic_vs.help = Wyścigi VS po pierwszym odbywają się na następnej trasie zamiast na drodze do niej.
+
+game_language.choice.22 = Hindi
+menu_language.choice.25 = Hindi

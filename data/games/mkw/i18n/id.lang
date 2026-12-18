@@ -489,3 +489,6 @@ classic_gp.help = Balapan Grand Prix berlangsung di setiap lintasan, bukan di ja
 
 classic_vs = Balapan VS klasik
 classic_vs.help = Balapan VS setelah yang pertama berlangsung di lintasan berikutnya, bukan di jalan menuju lintasan itu.
+
+game_language.choice.22 = Hindi
+menu_language.choice.25 = Hindi

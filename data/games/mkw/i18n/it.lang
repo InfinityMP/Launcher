@@ -489,3 +489,6 @@ classic_gp.help = Le gare del Gran Premio si svolgono su ogni pista invece che s
 
 classic_vs = Gare VS classiche
 classic_vs.help = Le gare VS dopo la prima si svolgono sulla pista successiva invece che sulla strada per raggiungerla.
+
+game_language.choice.22 = Hindi
+menu_language.choice.25 = Hindi

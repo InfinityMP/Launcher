@@ -489,3 +489,6 @@ classic_gp.help = Grand Prix yarışları, oraya giden yol yerine her pistin ken
 
 classic_vs = Klasik VS yarışları
 classic_vs.help = İlkinden sonraki VS yarışları, oraya giden yol yerine bir sonraki pistte yapılır.
+
+game_language.choice.22 = Hintçe
+menu_language.choice.25 = Hintçe

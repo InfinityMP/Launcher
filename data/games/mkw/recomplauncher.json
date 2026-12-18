@@ -955,7 +955,7 @@
         { "label": "Українська", "set": { "language/lang": "uk" } },
         { "label": "Bahasa Indonesia", "set": { "language/lang": "id" } },
         { "label": "العربية", "set": { "language/lang": "ar" } },
-        { "label": "हिन्दी", "set": { "language/lang": "hi" } },
+        { "label": "Hindi", "set": { "language/lang": "hi" } },
         { "label": "Polski", "set": { "language/lang": "pl" } },
         { "label": "ไทย", "set": { "language/lang": "th" } }
       ],
@@ -992,7 +992,7 @@
         { "label": "Tiếng Việt", "set": { "language/menu_lang": "vi" } },
         { "label": "Bahasa Indonesia", "set": { "language/menu_lang": "id" } },
         { "label": "العربية", "set": { "language/menu_lang": "ar" } },
-        { "label": "हिन्दी", "set": { "language/menu_lang": "hi" } }
+        { "label": "Hindi", "set": { "language/menu_lang": "hi" } }
       ],
       "defaults": { "language/menu_lang": "" }
     },

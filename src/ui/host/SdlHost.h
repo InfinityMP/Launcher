@@ -42,7 +42,7 @@ class SdlHost {
     // Pointer events from window units to the renderer's pixels (on a scaled display they differ).
     void ToRenderCoordinates(SDL_Event *event) const;
 
-    // The fonts merged into Nunito for the scripts it lacks (Arabic, Devanagari, a system CJK or Thai font); they are
+    // The fonts merged into Nunito for the scripts it lacks (Arabic, a system CJK or Thai font); they are
     // baked again at the next frame. The data and ranges must stay alive until the next call.
     void SetFontFallbacks(std::vector<kit::FontFallback> fallbacks);
 

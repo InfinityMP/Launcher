@@ -489,3 +489,6 @@ classic_gp.help = การแข่ง Grand Prix จะแข่งบนแ�
 
 classic_vs = การแข่ง VS แบบคลาสสิก
 classic_vs.help = การแข่ง VS หลังรอบแรกจะแข่งบนสนามถัดไปแทนถนนที่มุ่งไปยังสนาม
+
+game_language.choice.22 = ภาษาฮินดี
+menu_language.choice.25 = ภาษาฮินดี

@@ -314,6 +314,7 @@ game_language.choice.9 = Português (Brasil)
 game_language.choice.15 = Galego
 game_language.choice.16 = Euskara
 game_language.choice.20 = Bahasa Indonesia
+game_language.choice.22 = Hindi
 game_language.choice.23 = Polski
 
 menu_language = Menu language
@@ -329,6 +330,7 @@ menu_language.choice.16 = Galego
 menu_language.choice.17 = Euskara
 menu_language.choice.18 = Polski
 menu_language.choice.23 = Bahasa Indonesia
+menu_language.choice.25 = Hindi
 
 lan = LAN play
 lan.help = The title menu's Wireless Play becomes LAN Play, to race other PCs on the same local network (UDP ports 49152 and 35000). Applies at the next start.

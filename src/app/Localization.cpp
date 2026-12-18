@@ -27,15 +27,9 @@ namespace {
 constexpr unsigned char kArabicFont[] = {
 #embed "../ui/fonts/NotoSansArabic-Medium.ttf"
 };
-// Hindi's syllables, one glyph each at the private-use code points of data/i18n/hi.syllables.tsv, drawn from Noto Sans
-// Devanagari Medium (SIL OFL 1.1) by tools/i18n/devanagari_font.py.
-constexpr unsigned char kDevanagariFont[] = {
-#embed "../ui/fonts/NotoSansDevanagari-Syllables-Medium.ttf"
-};
 #pragma clang diagnostic pop
 
 constexpr ImWchar kArabicRanges[] = {0x060C, 0x060C, 0x061B, 0x061B, 0x061F, 0x061F, 0x0640, 0x0640, 0x066A, 0x066A, 0xFE70, 0xFEFC, 0};
-constexpr ImWchar kDevanagariRanges[] = {0xF100, 0xF7FF, 0};
 
 // The languages ImGui needs a system font for, and where the system keeps one (as mkw-recomp's plat_font_path).
 struct SystemFontPlace {
@@ -112,7 +106,6 @@ Localization::Localization(core::settings::ISettings &settings)
     : settings_(settings), text_(std::make_shared<LangCatalog>(LangCatalog::Parse(EmbeddedEnglishText()))),
       game_texts_(EmbeddedGameTexts()) {
     english_ = std::make_shared<LangCatalog>(LangCatalog::Parse(EmbeddedEnglishText()));
-    syllables_ = core::i18n::SyllableTable::Parse(EmbeddedHindiSyllables());
     for (const EmbeddedLanguage &l : EmbeddedLanguages()) codes_.emplace_back(l.code);
     system_ = core::i18n::MatchLocale(PreferredLocales(), codes_);
     chosen_ = settings_.Get("language");
@@ -129,7 +122,6 @@ std::shared_ptr<LangCatalog> Localization::Load(const std::string &code) const {
         if (l.code != code) continue;
         auto catalog = std::make_shared<LangCatalog>(LangCatalog::Parse(l.text));
         if (code == "ar") catalog->Rewrite([](const std::string &v) { return core::i18n::ShapeArabic(v); });
-        if (code == "hi") catalog->Rewrite([&](const std::string &v) { return syllables_.Encode(v); });
         return catalog;
     }
     return nullptr;
@@ -143,7 +135,6 @@ void Localization::Use(const std::string &code) {
     else current_ = "en", text_.Set(english_);
     core::i18n::GameTextShelf::Rewrite rewrite;
     if (current_ == "ar") rewrite = [](const std::string &v) { return core::i18n::ShapeArabic(v); };
-    if (current_ == "hi") rewrite = [this](const std::string &v) { return syllables_.Encode(v); };
     game_texts_.Use(current_, std::move(rewrite));
     core::log::Info("language: {}{}", current_, chosen_.empty() ? " (the computer's)" : "");
 }
@@ -154,7 +145,6 @@ std::string Localization::NameOf(const std::string &code) const {
         const LangCatalog catalog = LangCatalog::Parse(l.text);
         const std::string name(catalog.Find("language.name").value_or(code));
         if (code == "ar") return core::i18n::ShapeArabic(name);
-        if (code == "hi") return syllables_.Encode(name);
         return name;
     }
     return code;
@@ -177,20 +167,14 @@ void Localization::Choose(const std::string &code) {
 
 std::vector<kit::FontFallback> Localization::Fonts() {
     std::vector<kit::FontFallback> out;
-    // Arabic and Hindi always: the language list names each language in its own script. Noto's em holds tall
-    // ascenders and deep tails, so beside Nunito they are drawn larger and lowered by what that adds (mkw-recomp's
-    // menu_look.cpp numbers).
+    // Arabic always: the language list names each language in its own script. Noto's em holds tall ascenders and deep
+    // tails, so beside Nunito it is drawn larger and lowered by what that adds (mkw-recomp's menu_look.cpp numbers).
     kit::FontFallback arabic;
     arabic.font = {kArabicFont, sizeof kArabicFont};
     arabic.ranges = kArabicRanges;
     arabic.size_scale = 1.3f;
     arabic.offset_y = 0.12f;
     out.push_back(arabic);
-    kit::FontFallback devanagari;
-    devanagari.font = {kDevanagariFont, sizeof kDevanagariFont};
-    devanagari.ranges = kDevanagariRanges;
-    devanagari.size_scale = 1.15f;
-    out.push_back(devanagari);
 
     // CJK and Thai from the system: each its language's name, and every text of the language in use
     ranges_.clear();

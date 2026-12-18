@@ -489,3 +489,6 @@ classic_gp.help = Grand-Prix-Rennen werden auf jeder Strecke selbst gefahren sta
 
 classic_vs = Klassische VS-Rennen
 classic_vs.help = VS-Rennen nach dem ersten werden auf der nächsten Strecke selbst gefahren statt auf der Straße dorthin.
+
+game_language.choice.22 = Hindi
+menu_language.choice.25 = Hindi

@@ -489,3 +489,6 @@ classic_gp.help = Grand Prixeko lasterketak zirkuitu bakoitzean egiten dira, har
 
 classic_vs = VS lasterketa klasikoak
 classic_vs.help = Lehenengoaren ondorengo VS lasterketak hurrengo zirkuituan egiten dira, harainoko errepidean egin beharrean.
+
+game_language.choice.22 = Hindia
+menu_language.choice.25 = Hindia

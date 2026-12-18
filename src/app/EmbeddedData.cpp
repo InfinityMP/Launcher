@@ -37,9 +37,6 @@ constexpr char kLang_fr[] = {
 constexpr char kLang_gl[] = {
 #embed "../../data/i18n/gl.lang"
     , '\0'};
-constexpr char kLang_hi[] = {
-#embed "../../data/i18n/hi.lang"
-    , '\0'};
 constexpr char kLang_id[] = {
 #embed "../../data/i18n/id.lang"
     , '\0'};
@@ -84,10 +81,6 @@ constexpr char kLang_zh_Hans[] = {
     , '\0'};
 constexpr char kLang_zh_Hant[] = {
 #embed "../../data/i18n/zh-Hant.lang"
-    , '\0'};
-// Hindi's syllables and the private-use code points the syllable font draws them at (tools/i18n/devanagari_font.py).
-constexpr char kHindiSyllables[] = {
-#embed "../../data/i18n/hi.syllables.tsv"
     , '\0'};
 
 // The supported games: each recomp's recomplauncher.json and Infinity's infinity.json beside it.
@@ -236,7 +229,6 @@ std::vector<EmbeddedLanguage> EmbeddedLanguages() {
         {"eu", View(kLang_eu)},
         {"fr", View(kLang_fr)},
         {"gl", View(kLang_gl)},
-        {"hi", View(kLang_hi)},
         {"id", View(kLang_id)},
         {"it", View(kLang_it)},
         {"ja", View(kLang_ja)},
@@ -254,8 +246,6 @@ std::vector<EmbeddedLanguage> EmbeddedLanguages() {
         {"zh-Hant", View(kLang_zh_Hant)},
     };
 }
-
-std::string_view EmbeddedHindiSyllables() { return View(kHindiSyllables); }
 
 std::vector<core::games::GameFiles> EmbeddedGames() {
     // the order Add a game lists them in

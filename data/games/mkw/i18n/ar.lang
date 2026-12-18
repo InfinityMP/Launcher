@@ -489,3 +489,6 @@ classic_gp.help = تجري سباقات Grand Prix على كل مضمار بدل
 
 classic_vs = سباقات VS الكلاسيكية
 classic_vs.help = سباقات VS بعد الأول تجري على المضمار التالي بدلا من الطريق المؤدي إليه.
+
+game_language.choice.22 = الهندية
+menu_language.choice.25 = الهندية

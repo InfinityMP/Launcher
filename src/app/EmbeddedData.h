@@ -18,7 +18,6 @@ struct EmbeddedLanguage {
     std::string_view text;
 };
 std::vector<EmbeddedLanguage> EmbeddedLanguages(); // English first
-std::string_view EmbeddedHindiSyllables();        // data/i18n/hi.syllables.tsv
 
 // The games built into the launcher (data/games/<id>/).
 std::vector<core::games::GameFiles> EmbeddedGames();

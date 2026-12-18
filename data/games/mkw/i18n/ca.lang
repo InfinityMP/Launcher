@@ -489,3 +489,6 @@ classic_gp.help = Les curses del Grand Prix es fan a cada circuit en lloc de la 
 
 classic_vs = Curses VS clàssiques
 classic_vs.help = Les curses VS posteriors a la primera es fan al circuit següent en lloc de la carretera que hi porta.
+
+game_language.choice.22 = Hindi
+menu_language.choice.25 = Hindi

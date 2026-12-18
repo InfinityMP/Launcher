@@ -489,3 +489,6 @@ classic_gp.help = 大獎賽的比賽在各個賽道上進行，而不是在通�
 
 classic_vs = 經典 VS 比賽
 classic_vs.help = 第一場之後的 VS 比賽在下一條賽道上進行，而不是在通往它的道路上。
+
+game_language.choice.22 = 印地語
+menu_language.choice.25 = 印地語

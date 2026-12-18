@@ -489,3 +489,6 @@ classic_gp.help = Гонки Гран-при проходят на самих т
 
 classic_vs = Классические гонки VS
 classic_vs.help = Гонки VS после первой проходят на следующей трассе, а не на дороге к ней.
+
+game_language.choice.22 = Хинди
+menu_language.choice.25 = Хинди

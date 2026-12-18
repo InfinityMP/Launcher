@@ -489,3 +489,6 @@ classic_gp.help = Grand Prix-races vinden op elke baan plaats in plaats van op d
 
 classic_vs = Klassieke VS-races
 classic_vs.help = VS-races na de eerste vinden plaats op de volgende baan in plaats van op de weg ernaartoe.
+
+game_language.choice.22 = Hindi
+menu_language.choice.25 = Hindi

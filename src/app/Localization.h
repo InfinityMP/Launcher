@@ -16,8 +16,8 @@
 namespace infinity::app {
 
 // The launcher's language: the built-in catalogs, the player's choice (kept in settings.json) or the computer's, the
-// scripts drawn otherwise than written (Arabic joined, Hindi as syllables) and the fonts each script needs merged
-// into Nunito (the embedded Arabic and Hindi ones, the system's CJK or Thai font).
+// script drawn otherwise than written (Arabic, joined) and the fonts each script needs merged into Nunito (the
+// embedded Arabic one, the system's CJK or Thai font).
 class Localization final : public ui::ILanguages {
   public:
     // settings: where the choice is kept ("language"). INFINITY_LANG, when set, wins over both (screenshots, tests).
@@ -52,7 +52,6 @@ class Localization final : public ui::ILanguages {
     core::i18n::LiveCatalog text_;
     core::i18n::GameTextShelf game_texts_;
     std::shared_ptr<const core::i18n::LangCatalog> own_; // the language's own texts (null: English)
-    core::i18n::SyllableTable syllables_;
     std::string chosen_, system_, current_;
     std::vector<std::unique_ptr<SystemFont>> system_fonts_;
     std::vector<std::vector<ImWchar>> ranges_; // each fallback's glyphs, alive while the atlas is

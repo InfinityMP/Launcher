@@ -489,3 +489,6 @@ classic_gp.help = グランプリのレースを、コース間の道ではな�
 
 classic_vs = クラシック VS レース
 classic_vs.help = 2 戦目以降の VS レースを、次のコースへの道ではなくそのコースで行います。
+
+game_language.choice.22 = ヒンディー語
+menu_language.choice.25 = ヒンディー語

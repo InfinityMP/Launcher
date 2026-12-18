@@ -88,7 +88,6 @@ TEST_CASE("game texts: every other language's file has only en.lang's keys, its 
     const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
     std::set<std::string> codes;
     for (const auto &l : infinity::app::EmbeddedLanguages()) codes.emplace(l.code);
-    const SyllableTable syllables = SyllableTable::Parse(infinity::app::EmbeddedHindiSyllables());
     const auto files = infinity::app::EmbeddedGameTexts();
     for (const GameTextFile &f : files) {
         INFO("data/games/", std::string(f.game), "/i18n/", std::string(f.code), ".lang");
@@ -105,7 +104,6 @@ TEST_CASE("game texts: every other language's file has only en.lang's keys, its 
             REQUIRE(source);
             CHECK_FALSE(value.empty());
             CHECK(Placeholders(value) == Placeholders(std::string(*source)));
-            if (f.code == "hi") CHECK(syllables.Missing(value).empty()); // run tools/i18n/devanagari_font.py
         });
     }
 }
