@@ -220,6 +220,38 @@ TEST_CASE("prepare: the copy read where it is drops the copy's arguments for the
     CHECK(linked->args == std::vector<std::string>{"prep.py", "--source=" + nup.string(), "--romfs", "link"});
 }
 
+TEST_CASE("prepare: in place, an AppImage's setup runs its python itself (AppRun needs the --recomplauncher it drops)") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const fs::path dir = Fresh("prepare-mkw-in-place-apprun");
+    Touch(dir / "recomplauncher.json", R"({"format":1,"repo":"adriadam10/mkw-recomp","start":{"program":["mkw"]},
+          "inputs":[{"id":"game","label":"x","formats":[{"type":"file","extensions":["nup"]}]}],
+          "prepare":{"program":["AppRun"],"args":["--recomplauncher","--source={input:game}","--game","{data}","--romfs","copy","--port","0.1.26"],
+                     "done":["{data}/x"],"keeps_copy":true}})");
+    Touch(dir / "AppRun");
+    const fs::path nup = fs::path("/run/user/1000/kio-fuse-x/smb/nas/games") / "mkw.nup";
+    {
+        const InstallFacts facts = InspectInstall(catalog, dir);
+        REQUIRE(facts.game);
+        const auto copied = BuildPrepareCommand(facts, nup, {}, 0, false, nullptr);
+        REQUIRE(copied);
+        CHECK(fs::path(copied->program).filename() == "AppRun"); // the copy: Recomp Launcher's way, as it is
+        CHECK(copied->args.front() == "--recomplauncher");
+        const auto no_python = BuildPrepareCommand(facts, nup, {}, 0, true, nullptr);
+        REQUIRE(no_python);
+        CHECK(fs::path(no_python->program).filename() == "AppRun"); // no setup python here: the manifest's program
+    }
+    Touch(dir / "setup" / "python" / "bin" / "python3");
+    const InstallFacts facts = InspectInstall(catalog, dir);
+    const auto linked = BuildPrepareCommand(facts, nup, {}, 0, true, nullptr);
+    REQUIRE(linked);
+    CHECK(fs::path(linked->program).filename() == "python3");
+    const std::string install = facts.Places().Expand("{install}"), data = facts.Places().Expand("{data}");
+    CHECK(linked->args == std::vector<std::string>{"-I", install + "/setup/src/tools/prepare/prepare.py", "--runtime", install, "--source=" + nup.string(),
+                                                   "--game", data, "--port", "0.1.26", "--romfs", "link"});
+    CHECK(linked->env.at("LD_LIBRARY_PATH") == install + "/lib");
+    CHECK(linked->env.at("RECOMPLAUNCHER") == "1");
+}
+
 TEST_CASE("prepare: the setup's other files go where their inputs are named; an optional one not given is left out") {
     const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
     const fs::path dir = Fresh("prepare-several-inputs");

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -55,6 +56,12 @@ struct InPlaceSetup {
     std::vector<std::string> prepare_args;   // added instead ("--romfs", "link")
     std::vector<std::string> not_done;       // prepare.done files it never makes ("{data}/romfs")
     uint64_t disk_bytes = 0;                 // free space it needs
+    // Run instead of prepare.program when one of these is in the install, lead_args first: what a wrapper would run,
+    // for one that only runs the setup when given an argument drop_args leaves out (an AppImage's AppRun, which needs
+    // --recomplauncher, which --romfs link refuses). None found: prepare.program, as it is.
+    std::vector<std::string> program;
+    std::vector<std::string> lead_args;
+    std::map<std::string, std::string> env; // with that program: set for it ("LD_LIBRARY_PATH": "{install}/lib", as AppRun does)
 };
 
 // The Infinity multiplayer mod for the game: a zip that is its folder, or holds it as <id>/, unpacked as

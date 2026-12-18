@@ -59,7 +59,11 @@ std::optional<ProcessSpec> BuildPrepareCommand(const InstallFacts &facts, const 
         if (!path.empty()) places.Input(id, path);
     // the file an input names, if the player gave it
     auto given = [&](const std::string &id) { return id == "game" ? !copy.empty() : others.contains(id) && !others.at(id).empty(); };
-    const auto program = FindProgram(places, manifest.prepare->program);
+    // an in-place setup's own program when the install has it (lead_args first), else the manifest's
+    std::optional<fs::path> program;
+    bool own = false;
+    if (variant && !variant->program.empty()) own = (program = FindProgram(places, variant->program)).has_value();
+    if (!own) program = FindProgram(places, manifest.prepare->program);
     if (!program) {
         if (error) *error = "the setup program is missing from " + platform::ToUtf8(facts.install);
         return std::nullopt;
@@ -67,6 +71,8 @@ std::optional<ProcessSpec> BuildPrepareCommand(const InstallFacts &facts, const 
     RunnableHere(*program);
     ProcessSpec spec;
     spec.program = platform::ToUtf8(*program);
+    if (own)
+        for (const std::string &arg : variant->lead_args) spec.args.push_back(places.Expand(arg));
     for (const std::string &arg : manifest.prepare->args) {
         if (variant && std::find(variant->drop_args.begin(), variant->drop_args.end(), arg) != variant->drop_args.end()) continue;
         // an input not given: a rebuild with the copy kept leaves out what names the inputs (as Recomp Launcher does),
@@ -91,6 +97,8 @@ std::optional<ProcessSpec> BuildPrepareCommand(const InstallFacts &facts, const 
     if (variant)
         for (const std::string &arg : variant->prepare_args) spec.args.push_back(places.Expand(arg));
     for (const auto &[k, v] : manifest.prepare->env) spec.env[k] = places.Expand(v);
+    if (own)
+        for (const auto &[k, v] : variant->env) spec.env[k] = places.Expand(v);
     RecompLauncherEnvironment(spec, places, {});
     // the setup's own temporary folder, as Recomp Launcher gives it
     const fs::path temp = facts.install / ".recomplauncher-tmp";

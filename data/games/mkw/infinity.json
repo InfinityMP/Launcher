@@ -21,7 +21,10 @@
     "drop_args": ["--recomplauncher", "--romfs", "copy"],
     "prepare_args": ["--romfs", "link"],
     "not_done": ["{data}/recomplauncher-ready", "{data}/romfs"],
-    "disk_bytes": 8589934592
+    "disk_bytes": 8589934592,
+    "program": ["setup/python/bin/python3"],
+    "lead_args": ["-I", "{install}/setup/src/tools/prepare/prepare.py", "--runtime", "{install}"],
+    "env": { "LD_LIBRARY_PATH": "{install}/lib" }
   },
   "memory_bytes": 17179869184,
   "setup_minutes": 30,

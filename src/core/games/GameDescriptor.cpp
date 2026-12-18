@@ -149,6 +149,13 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
         s.drop_args = Strings(ip, "drop_args");
         s.prepare_args = Strings(ip, "prepare_args");
         s.not_done = Strings(ip, "not_done");
+        s.program = Strings(ip, "program");
+        s.lead_args = Strings(ip, "lead_args");
+        if (yyjson_val *env = Get(ip, "env"); yyjson_is_obj(env)) {
+            size_t i, n;
+            yyjson_val *k, *v;
+            yyjson_obj_foreach(env, i, n, k, v) if (yyjson_is_str(v)) s.env[yyjson_get_str(k)] = yyjson_get_str(v);
+        }
         s.disk_bytes = U64(ip, "disk_bytes");
         p.in_place = std::move(s);
     }
