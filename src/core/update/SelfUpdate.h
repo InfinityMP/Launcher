@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -61,7 +62,9 @@ std::filesystem::path FindUpdater(const SelfLocation &self);
 // once the launcher ends; RECOMPLAUNCHER=1 or a launcher it cannot replace: never.
 class SelfUpdater final : public IUpdates {
   public:
-    SelfUpdater(IReleaseSource &releases, system::IDownloader &downloader, std::string current_version, std::filesystem::path data_dir);
+    // self: where the launcher runs from (tests give one); FindSelf() when not given.
+    SelfUpdater(IReleaseSource &releases, system::IDownloader &downloader, std::string current_version, std::filesystem::path data_dir,
+                std::optional<SelfLocation> self = std::nullopt);
     ~SelfUpdater() override;
     SelfUpdater(const SelfUpdater &) = delete;
     SelfUpdater &operator=(const SelfUpdater &) = delete;
@@ -76,6 +79,9 @@ class SelfUpdater final : public IUpdates {
     void Download();
     // infinity-updater can install this release: one is here, or the release carries one (checked)
     bool CanHandOff(const Release &release) const;
+    // infinity-updater missing (deleted, or the launcher downloaded alone): the release's, checked against GitHub's
+    // SHA-256, put back beside the program (an AppImage's: in the data folder). Asked at every check.
+    void RestoreUpdater();
     template <typename F> void Set(F &&change);
 
     IReleaseSource &releases_;
