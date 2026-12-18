@@ -37,6 +37,8 @@ add_library(infinity_core STATIC
     core/platform/Restart.cpp
     core/update/Releases.cpp
     core/update/SelfUpdate.cpp
+    core/update/UpdatePackage.cpp
+    core/update/UpdateInstall.cpp
     core/update/LatestReleases.cpp
     core/system/SystemStatus.cpp
     core/i18n/TextCatalog.cpp
@@ -198,3 +200,15 @@ infinity_warnings(infinity-launcher)
 infinity_static_runtime(infinity-launcher)
 set_target_properties(infinity-launcher PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/bin)
 
+
+# infinity-updater: installs a launcher update once the launcher ends (the stages in a window), then starts it again.
+# It reads the launcher's settings for its language and look.
+add_executable(infinity-updater WIN32
+    updater/main.cpp
+    updater/UpdaterView.cpp
+    app/Appearance.cpp
+    app/Localization.cpp)
+target_link_libraries(infinity-updater PRIVATE infinity_ui infinity_app_logic)
+infinity_warnings(infinity-updater)
+infinity_static_runtime(infinity-updater)
+set_target_properties(infinity-updater PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/bin)

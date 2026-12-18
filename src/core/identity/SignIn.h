@@ -16,7 +16,8 @@ class ISignIn {
     virtual void Cancel() = 0;
     virtual void SignOut() = 0;
     // The provider no longer takes the account kept here: signed out as SignOut does, error_code saying why
-    // (ACCOUNT_GONE: the gamertag was deleted; PIN_CHANGED: its PIN was changed elsewhere; BANNED).
+    // (ACCOUNT_GONE: no such gamertag; ACCOUNT_DELETED: the account was deleted, a Discord sign-in restores it;
+    // PIN_CHANGED: its PIN was changed elsewhere; BANNED).
     virtual void Lost(const std::string &why) = 0;
 };
 

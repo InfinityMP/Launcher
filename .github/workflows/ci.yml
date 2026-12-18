@@ -54,6 +54,7 @@ jobs:
           name: infinity-launcher-windows
           path: |
             build/windows/bin/infinity-launcher.exe
+            build/windows/bin/infinity-updater.exe
             shots/
 
   linux:
@@ -94,10 +95,14 @@ jobs:
           name: infinity-launcher-linux
           path: |
             build/linux/bin/infinity-launcher
+            build/linux/bin/infinity-updater
             shots/
 
   # A version tag (v0.2.0, the project's VERSION) makes a draft release with the launcher's files under the names
   # its updater looks for; GitHub records each file's SHA-256, which the updater checks. Publishing it is by hand.
+  # Each system gets the program alone (a first download, and launchers older than infinity-updater) and a package:
+  # a ZIP with the launcher, infinity-updater and, when the release has one, packaging/update.json (its post-install
+  # steps), which infinity-updater installs.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [windows, linux]
@@ -120,4 +125,9 @@ jobs:
           mkdir out
           cp artifacts/infinity-launcher-windows/build/windows/bin/infinity-launcher.exe out/infinity-launcher-windows-x64.exe
           cp artifacts/infinity-launcher-linux/build/linux/bin/infinity-launcher out/infinity-launcher-linux-x86_64
+          win=artifacts/infinity-launcher-windows/build/windows/bin lin=artifacts/infinity-launcher-linux/build/linux/bin
+          chmod 755 "$lin/infinity-launcher" "$lin/infinity-updater"
+          extra=(); [ -f packaging/update.json ] && extra=(packaging/update.json)
+          zip -j out/infinity-launcher-windows-x64.zip "$win/infinity-launcher.exe" "$win/infinity-updater.exe" "${extra[@]}"
+          zip -j out/infinity-launcher-linux-x86_64.zip "$lin/infinity-launcher" "$lin/infinity-updater" "${extra[@]}"
           gh release create "$GITHUB_REF_NAME" --draft --title "Infinity Launcher ${GITHUB_REF_NAME#v}" --generate-notes out/*

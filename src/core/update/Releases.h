@@ -57,6 +57,7 @@ std::string GitHubReleasesJson(const std::vector<Release> &releases);
 int CompareVersions(std::string_view a, std::string_view b);
 // The launcher's own file for this machine in a release: "infinity-launcher-windows-x64.exe" on Windows,
 // "infinity-launcher-x86_64.AppImage" when this one runs as an AppImage, else "infinity-launcher-linux-x86_64".
-const ReleaseAsset *LauncherAsset(const Release &release, bool windows, bool appimage);
+// package: infinity-updater can install a ZIP (the files and the release's update.json): one is taken first.
+const ReleaseAsset *LauncherAsset(const Release &release, bool windows, bool appimage, bool package = false);
 
 } // namespace infinity::core::update

@@ -58,6 +58,8 @@ int main(int argc, char *argv[]) {
         infinity::app::Application app(parsed.options);
         code = app.Run();
         restart = app.WantsRestart();
+        // an update downloaded: infinity-updater installs it once this process ends (and starts the launcher again)
+        if (app.HandOffUpdate(restart, args)) restart = false;
     } // the window closed, the services stopped
     log::Info("Infinity Launcher ends ({})", code);
     if (restart) infinity::core::platform::RestartSelf(args);

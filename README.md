@@ -33,8 +33,10 @@ Mario Kart World comes first; the others follow.
   their own; when one needs the Infinity build of its recomp to play online, the launcher says so and swaps it for you.
 - **Each game's own page, as a game client's.** Its art, Play in the game's colour, then tabs for the live lobbies,
   the leaderboard (a ranked game's monthly boards too) and its servers, kept fresh while you look.
-- **Recomp updates, your call.** Each game's page checks its recomp's releases and installs a newer one when you say so,
-  checked against GitHub's SHA-256. Infinity vouches for the build it pins; any other plays too, marked *support unknown*.
+- **Recomps and mods up to date.** Infinity's own recomps (InfinityMP on GitHub) and every online mod take their
+  latest release; another author's recomp offers its newer ones, marked *support unknown*. Any earlier release can be
+  installed again from the game's page, and stays until you take the latest. Every download is checked against
+  GitHub's SHA-256.
 - **Your files where you keep them.** A recomp spread over several folders (its program, its mods, its data) is told
   apart, per game.
 - **The same settings page for every game.** Each recomp's own options, laid out the same way and translated.
@@ -42,14 +44,12 @@ Mario Kart World comes first; the others follow.
 - **Controller first.** Made for the Steam Deck and the couch, and just as usable with a mouse and keyboard.
 - **Light or dark**, or as your computer is.
 - **Windows and Linux**, both native.
-- **Keeps itself up to date.** A new launcher version shows beside your name; it downloads, checks itself and starts
-  again on its own.
+- **Keeps itself up to date.** A new launcher version shows beside your name; it downloads and checks itself, and
+  `infinity-updater` installs it once the launcher closes, in a window that shows each step, then starts it again.
 
 You always supply your own copy of each game. The launcher never downloads games or asks for keys.
 
-Every download is checked against a SHA-256 pinned in the launcher; the launcher's own updates against the SHA-256
-GitHub records for each release file. A supported
-recomp or mod version changes only with a new launcher release.
+Every download is checked against a SHA-256: a pinned one, or the one GitHub records for each release file.
 
 ## Status
 
@@ -79,6 +79,27 @@ ctest --preset linux
 
 The launcher is `build/<preset>/bin/infinity-launcher`. `--help` lists its options; `--page <id> --shot out.png`
 saves a picture of a page, which is how CI checks the UI.
+
+### Launcher updates
+
+A release carries, for each system, the program alone and a package that `infinity-updater` installs:
+`infinity-launcher-windows-x64.zip` and `infinity-launcher-linux-x86_64.zip`, made by CI from a version tag. The
+updater waits for the launcher to close, unpacks the package, puts each file in its place (keeping the old ones until
+it is done), runs the release's post-install steps and starts the launcher again; a failure puts every file back.
+
+The steps come from `packaging/update.json`, when a release needs them:
+
+```json
+{"format": 1, "version": "0.2.0", "post_install": [
+  {"op": "mkdir", "path": "{data}/profiles"},
+  {"op": "move", "from": "{data}/cache/old", "to": "{data}/cache/new", "optional": true, "replace": true},
+  {"op": "copy", "from": "{install}/defaults", "to": "{data}/defaults"},
+  {"op": "remove", "path": "{install}/old.dll"}
+]}
+```
+
+`{install}` is the launcher's folder and `{data}` its data folder; nothing else can be reached. Steps may run twice
+(an update installed again after a failure), so each must do no harm the second time.
 
 Third-party code and its licenses: [third_party/README.md](third_party/README.md).
 

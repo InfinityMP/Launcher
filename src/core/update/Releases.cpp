@@ -119,7 +119,14 @@ int CompareVersions(std::string_view a, std::string_view b) {
     return sa ? a.substr(da).compare(b.substr(db)) : 0;
 }
 
-const ReleaseAsset *LauncherAsset(const Release &release, bool windows, bool appimage) {
+const ReleaseAsset *LauncherAsset(const Release &release, bool windows, bool appimage, bool package) {
+    if (package) {
+        const std::string_view zip = windows    ? "infinity-launcher-windows-x64.zip"
+                                     : appimage ? "infinity-launcher-x86_64.AppImage.zip"
+                                                : "infinity-launcher-linux-x86_64.zip";
+        for (const ReleaseAsset &a : release.assets)
+            if (a.name == zip) return &a;
+    }
     const std::string_view want = windows ? "infinity-launcher-windows-x64.exe" : appimage ? "infinity-launcher-x86_64.AppImage" : "infinity-launcher-linux-x86_64";
     for (const ReleaseAsset &a : release.assets)
         if (a.name == want) return &a;

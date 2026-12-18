@@ -16,6 +16,7 @@ add_executable(infinity_tests
     core/OnlineOptionsTest.cpp
     core/PlayerProfilesTest.cpp
     core/UpdateTest.cpp
+    core/UpdaterTest.cpp
     core/PlayPreparationTest.cpp
     core/SignInServiceTest.cpp
     core/SystemTest.cpp

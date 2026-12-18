@@ -507,9 +507,9 @@ float GamePage::Soon(kit::Ui &ui, const TabDef &t, uint32_t accent, float x0, fl
     return h;
 }
 
-// What it takes to play at the left; at the right, the player's place and who is online, each opening its tab.// What it takes to play (each missing piece fixed from its row) beside where its files are.
+// What it takes to play (each missing piece fixed from its row) and where its files are, beside the recomp and its
+// online mod, each with its version and updates.
 float GamePage::Install(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1) {
-    const auto &pal = ui.theme.pal;
     const float mid = (x0 + x1) / 2, top = y;
     // the left: what it takes to play, and where its files are
     float left = y;

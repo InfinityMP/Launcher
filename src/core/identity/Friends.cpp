@@ -86,6 +86,7 @@ struct FriendsService::Shared {
         if (s.status == 404 && s.code == "PROFILE_NOT_FOUND") return "ACCOUNT_GONE"; // deleted (Discord, or unused)
         if ((s.status == 401 || s.status == 403) && s.code == "PIN_WRONG") return "PIN_CHANGED";
         if (s.status == 403 && s.code == "BANNED") return "BANNED";
+        if (s.status == 403 && s.code == "ACCOUNT_DELETED") return "ACCOUNT_DELETED"; // soft-deleted: Discord restores it
         return "";
     }
     void Lose(const std::string &why) {

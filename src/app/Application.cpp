@@ -276,7 +276,7 @@ int Application::Run() {
                  : core::update::LatestReleases::SourceFor(),
         shooting ? fs::path() : data_dir_ / "cache" / "releases");
     update_downloader_ = std::make_unique<core::system::HttpDownloader>();
-    updates_ = std::make_unique<core::update::SelfUpdater>(*releases_, *update_downloader_, INFINITY_VERSION);
+    updates_ = std::make_unique<core::update::SelfUpdater>(*releases_, *update_downloader_, INFINITY_VERSION, shooting ? fs::path() : data_dir_);
     pictures_ = std::make_unique<RemotePictures>(host_.Renderer(), data_dir_ / "cache" / "avatars", data_dir_ / "cache" / "mods");
     media_devices_ = std::make_unique<ui::media::SdlMediaDevices>();
     microphone_test_ = std::make_unique<ui::media::SdlMicrophoneTest>();

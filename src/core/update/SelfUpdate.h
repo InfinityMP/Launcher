@@ -7,6 +7,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <vector>
 
 #include "core/system/Download.h"
 #include "core/update/Releases.h"
@@ -28,8 +29,12 @@ class IUpdates {
   public:
     virtual ~IUpdates() = default;
     virtual UpdateSnapshot Snapshot() const = 0;
-    // Downloads the new version, checks it and puts it in this one's place (Ready: a restart starts it).
+    // Downloads the new version and checks it (Ready: a restart installs it).
     virtual void Install() = 0;
+    // As the launcher ends: a Ready update handed to infinity-updater, which waits for this process to end, installs it
+    // and, with relaunch, starts the launcher again with args. true when it was started (the launcher must not restart
+    // itself then).
+    virtual bool HandOff(bool relaunch, const std::vector<std::string> &args) = 0;
 };
 
 // Where this launcher runs from, and whether it can replace itself there.
@@ -47,17 +52,23 @@ bool SwapInPlace(const std::filesystem::path &file, const std::filesystem::path 
 // The ".old" an update left beside the program, taken away at the next start.
 void RemoveLeftover(const std::filesystem::path &file);
 
+// infinity-updater as this launcher carries it: beside the program (Windows, a Linux binary), in the AppImage's
+// usr/bin. Empty when there is none (an older layout: the launcher then replaces itself, without post-install steps).
+std::filesystem::path FindUpdater(const SelfLocation &self);
+
 // The launcher's own updates: GitHub's latest release of its repository, asked at the start and every six hours on
-// a thread of its own; installed when the player says so; RECOMPLAUNCHER=1 or a launcher it cannot replace: never.
+// a thread of its own; downloaded when the player says so (into data/updates), then installed by infinity-updater
+// once the launcher ends; RECOMPLAUNCHER=1 or a launcher it cannot replace: never.
 class SelfUpdater final : public IUpdates {
   public:
-    SelfUpdater(IReleaseSource &releases, system::IDownloader &downloader, std::string current_version);
+    SelfUpdater(IReleaseSource &releases, system::IDownloader &downloader, std::string current_version, std::filesystem::path data_dir);
     ~SelfUpdater() override;
     SelfUpdater(const SelfUpdater &) = delete;
     SelfUpdater &operator=(const SelfUpdater &) = delete;
 
     UpdateSnapshot Snapshot() const override;
     void Install() override;
+    bool HandOff(bool relaunch, const std::vector<std::string> &args) override;
 
   private:
     void Work();
@@ -68,7 +79,10 @@ class SelfUpdater final : public IUpdates {
     IReleaseSource &releases_;
     system::IDownloader &downloader_;
     std::string current_;
+    std::filesystem::path data_dir_;
     SelfLocation self_;
+    std::filesystem::path updater_;   // infinity-updater, when this launcher carries one
+    std::filesystem::path package_;   // Ready with the updater: the download it installs
     std::optional<Release> release_;
     mutable std::mutex mutex_;
     std::condition_variable wake_;

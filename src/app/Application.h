@@ -57,6 +57,9 @@ class Application final : public ui::IAppControl {
     void RequestRestart() override { quit_ = restart_ = true; }
     // The launcher asked to start again once this one is gone (main does it, after the window closed).
     bool WantsRestart() const { return restart_; }
+    // As it ends: a downloaded update of the launcher handed to infinity-updater (true: started; it starts the launcher
+    // again when relaunch, so this one must not).
+    bool HandOffUpdate(bool relaunch, const std::vector<std::string> &args) { return updates_ && updates_->HandOff(relaunch, args); }
     void ToggleFullscreen() override;
     bool IsFullscreen() const override;
     bool FullscreenOnly() const override;

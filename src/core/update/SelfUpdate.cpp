@@ -5,10 +5,13 @@
 
 #include <chrono>
 #include <cstdlib>
+#include <fstream>
 #include <system_error>
 
 #include "core/log/Log.h"
 #include "core/platform/Paths.h"
+#include "core/system/NativeProcessLauncher.h"
+#include "core/update/UpdatePackage.h"
 
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
@@ -77,6 +80,20 @@ void RemoveLeftover(const fs::path &file) {
     if (!file.empty() && fs::exists(Aside(file), ec)) fs::remove(Aside(file), ec);
 }
 
+fs::path FindUpdater(const SelfLocation &self) {
+    if (self.file.empty()) return {};
+    fs::path candidate;
+#if defined(_WIN32)
+    candidate = self.file.parent_path() / "infinity-updater.exe";
+#else
+    const char *appdir = std::getenv("APPDIR");
+    candidate = self.appimage && appdir && *appdir ? fs::path(appdir) / "usr" / "bin" / "infinity-updater"
+                                                   : self.file.parent_path() / "infinity-updater";
+#endif
+    std::error_code ec;
+    return fs::is_regular_file(candidate, ec) ? candidate : fs::path();
+}
+
 bool SwapInPlace(const fs::path &file, const fs::path &fresh, std::string &error) {
     std::error_code ec;
     const fs::path old = Aside(file);
@@ -99,9 +116,11 @@ bool SwapInPlace(const fs::path &file, const fs::path &fresh, std::string &error
     return true;
 }
 
-SelfUpdater::SelfUpdater(IReleaseSource &releases, system::IDownloader &downloader, std::string current_version)
-    : releases_(releases), downloader_(downloader), current_(std::move(current_version)), self_(FindSelf()) {
+SelfUpdater::SelfUpdater(IReleaseSource &releases, system::IDownloader &downloader, std::string current_version, fs::path data_dir)
+    : releases_(releases), downloader_(downloader), current_(std::move(current_version)), data_dir_(std::move(data_dir)), self_(FindSelf()),
+      updater_(data_dir_.empty() ? fs::path() : FindUpdater(self_)) {
     RemoveLeftover(self_.file);
+    if (!updater_.empty()) log::Info("update: infinity-updater at {}", platform::ToUtf8(updater_));
     worker_ = std::thread([this] { Work(); });
 }
 
@@ -163,7 +182,7 @@ void SelfUpdater::Check() {
     auto latest = releases_.Latest();
     if (!latest) return; // offline, rate-limited, or no release yet: asked again later
     const bool newer = CompareVersions(latest->version, current_) > 0;
-    const ReleaseAsset *asset = LauncherAsset(*latest, self_.windows, self_.appimage);
+    const ReleaseAsset *asset = LauncherAsset(*latest, self_.windows, self_.appimage, !updater_.empty());
     Set([&](UpdateSnapshot &s) {
         if (!newer) {
             s.phase = Phase::UpToDate;
@@ -178,11 +197,15 @@ void SelfUpdater::Check() {
 }
 
 void SelfUpdater::Download() {
-    const ReleaseAsset *asset = release_ ? LauncherAsset(*release_, self_.windows, self_.appimage) : nullptr;
+    const ReleaseAsset *asset = release_ ? LauncherAsset(*release_, self_.windows, self_.appimage, !updater_.empty()) : nullptr;
     if (!asset || asset->sha256.empty()) return;
     Set([](UpdateSnapshot &s) { s.phase = Phase::Downloading, s.progress = 0, s.error.clear(); });
-    // beside the program: the swap is a rename in one folder
-    const fs::path fresh = fs::path(self_.file.string() + ".new");
+    // for infinity-updater: in the data folder, installed once the launcher ends; else beside the program, where the
+    // swap is a rename in one folder
+    const bool handed = !updater_.empty();
+    std::error_code made;
+    if (handed) fs::create_directories(data_dir_ / "updates", made);
+    const fs::path fresh = handed ? data_dir_ / "updates" / platform::FromUtf8(asset->name) : fs::path(self_.file.native() + fs::path(".new").native());
     system::DownloadRequest request;
     request.url = asset->url;
     request.destination = fresh;
@@ -196,7 +219,12 @@ void SelfUpdater::Download() {
         cancel_);
     std::string error;
     if (!result.Ok()) error = "the download failed: " + result.error;
-    else if (!SwapInPlace(self_.file, fresh, error)) {
+    else if (handed) {
+        package_ = fresh;
+        log::Info("update: {} downloaded; infinity-updater installs it when the launcher ends", release_->version);
+        Set([](UpdateSnapshot &s) { s.phase = Phase::Ready, s.progress = 1; });
+        return;
+    } else if (!SwapInPlace(self_.file, fresh, error)) {
         std::error_code ec;
         fs::remove(fresh, ec);
     }
@@ -207,6 +235,61 @@ void SelfUpdater::Download() {
     }
     log::Info("update: {} installed; it starts at the restart", release_->version);
     Set([](UpdateSnapshot &s) { s.phase = Phase::Ready, s.progress = 1; });
+}
+
+
+bool SelfUpdater::HandOff(bool relaunch, const std::vector<std::string> &args) {
+    fs::path package;
+    std::string version;
+    {
+        std::lock_guard lock(mutex_);
+        if (snapshot_.phase != Phase::Ready || package_.empty()) return false;
+        package = package_, version = snapshot_.version;
+    }
+    // the updater runs from a copy in the data folder: the one beside the launcher (or in its AppImage, unmounted once
+    // the launcher ends) is among the files it replaces
+    const fs::path dir = data_dir_ / "updates";
+    const fs::path copy = dir / updater_.filename();
+    std::error_code ec;
+    fs::copy_file(updater_, copy, fs::copy_options::overwrite_existing, ec);
+    if (ec) {
+        log::Error("update: infinity-updater could not be copied to {}: {}", platform::ToUtf8(copy), ec.message());
+        return false;
+    }
+    platform::MakeExecutable(copy);
+    UpdateJob job;
+#if defined(_WIN32)
+    job.pid = static_cast<int64_t>(GetCurrentProcessId());
+#else
+    job.pid = static_cast<int64_t>(getpid());
+#endif
+    job.package = package;
+    job.launcher = self_.file;
+    job.roots = {self_.file.parent_path(), data_dir_};
+    job.from_version = current_, job.version = version;
+    job.relaunch = relaunch;
+    job.relaunch_args = args;
+    const fs::path job_file = dir / "job.json";
+    {
+        std::ofstream out(job_file, std::ios::binary | std::ios::trunc);
+        out << WriteUpdateJob(job);
+        if (!out) {
+            log::Error("update: the job for infinity-updater could not be written");
+            return false;
+        }
+    }
+    system::ProcessSpec spec;
+    spec.program = platform::ToUtf8(copy);
+    spec.args = {"--job", platform::ToUtf8(job_file)};
+    spec.cwd = platform::ToUtf8(dir);
+    std::string error;
+    system::NativeProcessLauncher launcher;
+    if (!launcher.Start(spec, {}, &error)) { // not captured: it outlives the launcher
+        log::Error("update: infinity-updater did not start: {}", error);
+        return false;
+    }
+    log::Info("update: infinity-updater installs {} once the launcher ends{}", version, relaunch ? ", then starts it" : "");
+    return true;
 }
 
 } // namespace infinity::core::update
