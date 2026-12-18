@@ -217,6 +217,10 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
             read_key("identity_key", o.identity_key);
             read_key("beholder_key", o.beholder_key);
             read_key("store_key", o.store_key);
+            read_key("name_key", o.name_key);
+            read_key("secret_key", o.secret_key);
+            read_key("consent_key", o.consent_key);
+            read_key("discord_key", o.discord_key);
             if (!o.settings.empty()) m.online = std::move(o);
         }
         p.mod = std::move(m);
@@ -233,6 +237,14 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
             InstallLayout layout{Strings(l, "proof"), Strings(l, "done"), Str(l, "version_file"), Str(l, "data")};
             if (!layout.proof.empty()) p.layouts.push_back(std::move(layout));
         }
+    }
+    if (yyjson_val *player = Get(root, "player_folder"); yyjson_is_obj(player)) {
+        PlayerFolder f{Str(player, "file"), Str(player, "key"), Str(player, "folder"), Str(player, "first")};
+        if (f.file.empty() || f.key.empty() || f.folder.empty() || f.first.empty()) {
+            if (error) *error = "player_folder: file, key, folder and first are all needed";
+            return std::nullopt;
+        }
+        p.player_folder = std::move(f);
     }
     if (yyjson_val *defaults = Get(root, "setting_defaults"); yyjson_is_arr(defaults)) {
         size_t di, dn;

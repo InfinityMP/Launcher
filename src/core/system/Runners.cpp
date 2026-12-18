@@ -85,6 +85,7 @@ bool NativeRunner::CanRun(const std::string &executable) const {
 }
 
 ProcessSpec NativeRunner::Wrap(const ProcessSpec &spec, const std::string &) const { return spec; }
+std::string NativeRunner::AppData(const std::string &) const { return {}; }
 
 ProtonRunner::ProtonRunner(RunnerInfo info, std::string steam_root) : info_(std::move(info)), steam_root_(std::move(steam_root)) {}
 
@@ -104,6 +105,8 @@ ProcessSpec ProtonRunner::Wrap(const ProcessSpec &spec, const std::string &prefi
     return out;
 }
 
+std::string ProtonRunner::AppData(const std::string &prefix_dir) const { return prefix_dir + "/pfx/drive_c/users/steamuser/AppData/Roaming"; }
+
 WineRunner::WineRunner(RunnerInfo info) : info_(std::move(info)) {}
 
 bool WineRunner::CanRun(const std::string &executable) const { return EndsWithExe(executable); }
@@ -118,6 +121,11 @@ ProcessSpec WineRunner::Wrap(const ProcessSpec &spec, const std::string &prefix_
     out.env["WINEPREFIX"] = prefix_dir;
     out.env["WINEDEBUG"] = "-all";
     return out;
+}
+
+std::string WineRunner::AppData(const std::string &prefix_dir) const {
+    const char *user = std::getenv("USER"); // the Windows user Wine makes
+    return prefix_dir + "/drive_c/users/" + (user && *user ? user : "user") + "/AppData/Roaming";
 }
 
 // ---- the scan

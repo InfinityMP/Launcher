@@ -42,6 +42,13 @@ TEST_CASE("servers: the Beholder's listings read; the automatic pick is the offi
 
 namespace {
 
+std::string ReadAll(const fs::path &p) {
+    std::ifstream in(p, std::ios::binary);
+    std::ostringstream s;
+    s << in.rdbuf();
+    return s.str();
+}
+
 struct FakeDirectory final : online::IServerDirectory {
     std::vector<online::ServerListing> list;
     std::vector<online::ServerListing> Servers(const std::string &) override { return list; }
@@ -58,14 +65,56 @@ struct FakeChoice final : online::IServerChoice {
     std::string chosen;
     std::string Chosen(const std::string &) const override { return chosen; }
     void Choose(const std::string &, const std::string &a) override { chosen = a; }
+    Known last;
+    Known LastKnown(const std::string &) const override { return last; }
+    void Remember(const std::string &, const Known &server) override { last = server; }
+};
+struct FakeAccounts final : identity::IAccountStore {
+    std::map<std::string, identity::Account> kept; // by origin
+    std::string signed_out;
+    Read Load(const std::string &origin, identity::Account *out) override {
+        const auto it = kept.find(origin);
+        *out = it == kept.end() ? identity::Account{} : it->second;
+        out->signed_out = it == kept.end() ? signed_out : "";
+        return it == kept.end() ? Read::None : Read::Found;
+    }
+    bool Save(const std::string &origin, const identity::Account &a) override { return kept[origin] = a, true; }
+    bool Remove(const std::string &origin, const std::string &) override { return kept.erase(origin) > 0; }
 };
 
-std::string ReadAll(const fs::path &p) {
-    std::ifstream in(p, std::ios::binary);
-    std::ostringstream s;
-    s << in.rdbuf();
-    return s.str();
+void WriteAll(const fs::path &p, const std::string &text) {
+    fs::create_directories(p.parent_path());
+    std::ofstream(p, std::ios::binary) << text;
 }
+
+// A game with a mod of its own accounts, on one server listed with Infinity's provider.
+struct ModGame {
+    FakeDirectory dir;
+    FakeEndpoints endpoints;
+    FakeChoice choice;
+    FakeAccounts accounts;
+    online::PlayerOnlineChoice online{choice, dir, endpoints};
+    games::ModSettingsPreparation prepare{online, accounts};
+    games::GameDescriptor game;
+    games::InstallFacts facts;
+    fs::path ini;
+    explicit ModGame(const char *folder) {
+        dir.list = online::ParseListings(R"({"items":[{"endpoint":"https://official.example","official":true,"identity":"https://id.infinitymp.dev"},
+            {"endpoint":"https://own.example","name":"Own accounts"}]})");
+        game.infinity.id = "mkw";
+        game.infinity.server_game = "mkwmp";
+        game.infinity.mod.emplace();
+        game.infinity.mod->online = games::ModSpec::Online{"{install}/mod.ini"};
+        facts.install = fs::temp_directory_path() / folder;
+        facts.game = &game;
+        fs::remove_all(facts.install);
+        ini = facts.install / "mod.ini";
+        accounts.kept["https://id.infinitymp.dev"] = {"Rafa", "d.key", true, true, "1", ""};
+    }
+    ~ModGame() { std::error_code ec; fs::remove_all(facts.install, ec); }
+    std::string Play() { return prepare.BeforePlay(facts, {}), ReadAll(ini); }
+    std::string Value(const char *key) { return settings::IniValue(ReadAll(ini), key).value_or("-"); }
+};
 
 } // namespace
 
@@ -89,7 +138,8 @@ TEST_CASE("play: the mod pointed at the chosen server and the shared account; th
     games::InstallFacts facts;
     facts.install = install;
     facts.game = &game;
-    games::ModSettingsPreparation prepare(online);
+    FakeAccounts accounts;
+    games::ModSettingsPreparation prepare(online, accounts);
     games::LaunchContext context;
 
     prepare.BeforePlay(facts, context); // automatic: the official server, its provider
@@ -134,8 +184,112 @@ TEST_CASE("play: a recomp online on its own gets the server picked, where it kee
     games::InstallFacts facts;
     facts.install = install;
     facts.game = &game;
-    games::ModSettingsPreparation prepare(online);
+    FakeAccounts accounts;
+    games::ModSettingsPreparation prepare(online, accounts);
     prepare.BeforePlay(facts, games::LaunchContext{});
     CHECK(ReadAll(install / "recompdata/infinity-server.json") == "\"https://deluxekartmp.example\"");
     fs::remove_all(install);
+}
+
+TEST_CASE("play: the player's account is in the mod's settings, whole, before the game starts") {
+    ModGame g("infinity-play-account");
+    g.Play();
+    CHECK(g.Value("pin_name") == "Rafa");
+    CHECK(g.Value("pin") == "d.key");
+    CHECK(g.Value("consent18") == "1");
+    CHECK(g.Value("pin_discord") == "1");
+    // another sign-in in the launcher: the next start is theirs
+    g.accounts.kept["https://id.infinitymp.dev"] = {"Bia", "d.other", true, false, "", ""};
+    g.Play();
+    CHECK(g.Value("pin_name") == "Bia");
+    CHECK(g.Value("consent18") == "0");
+    // a name without its key is never written: a mod would register it
+    g.accounts.kept["https://id.infinitymp.dev"].secret.clear();
+    WriteAll(g.ini, "");
+    g.Play();
+    CHECK(g.Value("pin_name") == "-");
+}
+
+TEST_CASE("play: an account is never left for another origin's server, and a sign-out reaches the mod") {
+    ModGame g("infinity-play-origin");
+    g.Play();
+    g.choice.chosen = "https://own.example"; // its own accounts, none kept there
+    g.Play();
+    CHECK(g.Value("server") == "https://own.example");
+    CHECK(g.Value("pin") == "-");
+    CHECK(g.Value("pin_name") == "-");
+    // one made in the game, on that server, stays
+    WriteAll(g.ini, "server=https://own.example\npin_name=Kart\npin=123456\n");
+    g.Play();
+    CHECK(g.Value("pin") == "123456");
+    // settings that name no server were for Infinity's: nothing of them is left for another's
+    WriteAll(g.ini, "pin_name=Rafa\npin=d.key\n");
+    g.Play();
+    CHECK(g.Value("pin") == "-");
+    // signed out in the launcher
+    g.choice.chosen.clear();
+    g.Play();
+    CHECK(g.Value("pin_name") == "Rafa");
+    g.accounts.kept.clear();
+    g.accounts.signed_out = "Rafa";
+    g.Play();
+    CHECK(g.Value("pin_name") == "-");
+    CHECK(g.Value("pin") == "-");
+}
+
+TEST_CASE("play: while the directory has not answered, the server and its provider are the last known") {
+    ModGame g("infinity-play-last");
+    g.dir.list.clear();
+    g.Play();
+    CHECK(g.Value("server") == "-");
+    g.dir.list = online::ParseListings(R"({"items":[{"endpoint":"https://official.example","official":true,"identity":"https://id.infinitymp.dev"}]})");
+    g.Play();
+    g.dir.list.clear();
+    WriteAll(g.ini, "");
+    g.Play();
+    CHECK(g.Value("server") == "https://official.example");
+    CHECK(g.Value("identity") == "https://id.infinitymp.dev");
+    CHECK(g.Value("pin_name") == "Rafa");
+}
+
+TEST_CASE("play: in a Wine prefix the settings are the prefix's, and an old account does not come back from its copies") {
+    ModGame g("infinity-play-prefix");
+    g.game.infinity.mod->online->settings = "{appdata}/Game/mod.ini";
+    g.facts.windows_appdata = g.facts.install / "pfx/drive_c/users/steamuser/AppData/Roaming";
+    g.ini = g.facts.windows_appdata / "Game/mod.ini";
+    const fs::path store = g.facts.windows_appdata / "Infinity/accounts.dat";
+    const std::string other = "acct.bbbbbbbbbbbbbbbb.server=https://own.example\nacct.bbbbbbbbbbbbbbbb.name=Kart\nacct.bbbbbbbbbbbbbbbb.pin=123456\n";
+    WriteAll(g.ini, "acct.list=aaaaaaaaaaaaaaaa,bbbbbbbbbbbbbbbb\nacct.aaaaaaaaaaaaaaaa.server=https://id.anarqz.dev#identity\n"
+                    "acct.aaaaaaaaaaaaaaaa.name=Rafa\nacct.aaaaaaaaaaaaaaaa.pin=d.key\n" + other);
+    WriteAll(store, "x");
+    g.Play();
+    CHECK(fs::exists(store)); // the same account: nothing to take away
+    g.accounts.kept["https://id.infinitymp.dev"] = {"Bia", "d.other", true, true, "", ""};
+    g.Play();
+    CHECK_FALSE(fs::exists(store));
+    CHECK(g.Value("acct.list") == "bbbbbbbbbbbbbbbb");
+    CHECK(g.Value("acct.aaaaaaaaaaaaaaaa.pin") == "-");
+    CHECK(g.Value("acct.bbbbbbbbbbbbbbbb.pin") == "123456");
+    CHECK(g.Value("pin_name") == "Bia");
+}
+
+TEST_CASE("play: a mod that only shows a name gets the gamertag, never over the player's own") {
+    ModGame g("infinity-play-name");
+    g.game.infinity.mod->online = games::ModSpec::Online{"{install}/mod.ini", "", "", "beholder_url", "", "name", "", "", ""};
+    CHECK(g.Play() == "name=Rafa\n");
+    WriteAll(g.ini, "name=Samus\n");
+    CHECK(g.Play() == "name=Samus\n");
+}
+
+TEST_CASE("play: a recomp with players of its own: the mod's settings are the one's it plays as") {
+    ModGame g("infinity-play-players");
+    g.game.infinity.player_folder = games::PlayerFolder{"{install}/mkw.ini", "player", "{install}/profile/players/{player}", "{install}/profile"};
+    const auto settings = [&] { return g.facts.Places().Path("{player_folder}/mod.ini"); };
+    CHECK(settings() == g.facts.Places().Path("{install}/profile/mod.ini"));
+    WriteAll(g.facts.install / "mkw.ini", "[launcher]\nplayer = 2\n");
+    CHECK(settings() == g.facts.Places().Path("{install}/profile/mod.ini")); // its folder is gone: the first plays
+    fs::create_directories(g.facts.install / "profile/players/2");
+    CHECK(settings() == g.facts.Places().Path("{install}/profile/players/2/mod.ini"));
+    WriteAll(g.facts.install / "mkw.ini", "[launcher]\nplayer = ../2\n");
+    CHECK(settings() == g.facts.Places().Path("{install}/profile/mod.ini"));
 }

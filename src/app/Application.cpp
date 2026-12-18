@@ -90,7 +90,7 @@ Application::Application(Options options) : options_(std::move(options)) {
     servers_ = std::make_unique<core::online::BeholderDirectory>(*endpoints_);
     server_choice_ = std::make_unique<core::online::SettingsServerChoice>(*settings_);
     online_choice_ = std::make_unique<core::online::PlayerOnlineChoice>(*server_choice_, *servers_, *endpoints_);
-    preparation_ = std::make_unique<core::games::ModSettingsPreparation>(*online_choice_);
+    preparation_ = std::make_unique<core::games::ModSettingsPreparation>(*online_choice_, *accounts_);
     portal_ = std::make_unique<core::online::PortalApi>(*friends_);
     community_ = std::make_unique<core::online::PortalCommunity>(*portal_);
     // profiles from the Identity Provider in use, behind the player's sign-in (the social part of the network)
@@ -105,7 +105,7 @@ Application::Application(Options options) : options_(std::move(options)) {
     adapters_ = std::make_unique<core::games::LaunchAdapters>();
     adapters_->Add("mk8-online", std::make_unique<core::games::Mk8OnlineStart>(
                                       *online_choice_, *seats_,
-                                      [this] { return friends_->Snapshot().phase != core::identity::FriendsSnapshot::Phase::Off; },
+                                      [this] { return friends_->Snapshot().phase != core::identity::FriendsSnapshot::Phase::Off ? signin_->Snapshot().name : std::string(); },
                                       [this] { return localization_->Current(); }));
     composition_->UseAdapters(*adapters_);
     // a screenshot run asks GameBanana nothing either (unless INFINITY_SHOT_ONLINE)
@@ -133,7 +133,7 @@ void Application::RegisterPages() {
                     [this] { return std::make_unique<ui::AddGamePage>(stack_, *this, *games_, *art_, selection_, Text()); });
     pages_.Register(std::string(ui::GamePage::kId),
                     [this] { return std::make_unique<ui::GamePage>(stack_, *this, *games_, *art_, selection_, *servers_, *server_choice_, *community_, *recomp_releases_, *pictures_,
-                                                composition_->Mods(), *mod_source_, Text());
+                                                composition_->Mods(), *mod_source_, *friends_, Text());
     });
     pages_.Register(std::string(ui::GameSettingsPage::kId),
                     [this] { return std::make_unique<ui::GameSettingsPage>(*games_, selection_, Text(), localization_->GameTexts()); });

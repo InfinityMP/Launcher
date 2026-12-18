@@ -234,6 +234,9 @@ void SignInService::Apply(const SignInProgress &p) {
         account.name = p.name;
         account.secret = p.secret;
         account.discord = true;
+        // the same gamertag again: what it accepted stands (the provider's word comes with the next presence)
+        if (Account kept; store_.Load(api_.Origin(), &kept) == IAccountStore::Read::Found && kept.name == p.name)
+            account.consent = kept.consent, account.privacy_version = kept.privacy_version;
         if (!store_.Save(api_.Origin(), account)) log::Warning("sign-in: the account could not be kept on this computer");
         state_.phase = Phase::SignedIn;
         state_.name = p.name;

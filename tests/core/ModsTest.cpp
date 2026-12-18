@@ -910,7 +910,12 @@ TEST_CASE("play: the online mod is put in the recomp's list of mods when the lis
     games::InstallFacts facts;
     facts.install = dir;
     facts.game = &game;
-    games::ModSettingsPreparation prepare(choice);
+    struct NoAccounts final : identity::IAccountStore {
+        Read Load(const std::string &, identity::Account *) override { return Read::None; }
+        bool Save(const std::string &, const identity::Account &) override { return false; }
+        bool Remove(const std::string &, const std::string &) override { return false; }
+    } accounts;
+    games::ModSettingsPreparation prepare(choice, accounts);
 
     prepare.BeforePlay(facts, {});
     CHECK_FALSE(fs::exists(file)); // no list: every mod loads

@@ -351,8 +351,10 @@ bool GameService::Play(std::string_view game_id, const LaunchContext &context, s
         if (error) *error = "busy";
         return false;
     }
-    if (preparation_) preparation_->BeforePlay(g->facts, context);
-    if (!play_.Play(g->facts, context, runner, PrefixDir(game_id))) {
+    InstallFacts facts = g->facts;
+    if (runner) facts.windows_appdata = platform::FromUtf8(runner->AppData(PrefixDir(game_id)));
+    if (preparation_) preparation_->BeforePlay(facts, context);
+    if (!play_.Play(facts, context, runner, PrefixDir(game_id))) {
         if (error) *error = "busy";
         return false;
     }

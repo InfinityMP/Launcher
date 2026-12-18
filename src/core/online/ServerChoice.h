@@ -16,14 +16,23 @@ class IServerChoice {
     virtual ~IServerChoice() = default;
     virtual std::string Chosen(const std::string &game_id) const = 0;
     virtual void Choose(const std::string &game_id, const std::string &address) = 0;
+    // The server a game was last pointed at, as its listing said: what holds while the directory has not answered.
+    struct Known {
+        std::string address, identity; // identity "": the server's own accounts
+        bool operator==(const Known &) const = default;
+    };
+    virtual Known LastKnown(const std::string &game_id) const = 0; // address "": none yet
+    virtual void Remember(const std::string &game_id, const Known &server) = 0;
 };
 
-// Kept in settings as "server.<game id>".
+// Kept in settings as "server.<game id>", the last one known as "server_last.<game id>" ("<address> <identity>").
 class SettingsServerChoice final : public IServerChoice {
   public:
     explicit SettingsServerChoice(settings::ISettings &settings) : settings_(settings) {}
     std::string Chosen(const std::string &game_id) const override { return settings_.Get("server." + game_id); }
     void Choose(const std::string &game_id, const std::string &address) override { settings_.Set("server." + game_id, address); }
+    Known LastKnown(const std::string &game_id) const override;
+    void Remember(const std::string &game_id, const Known &server) override;
 
   private:
     settings::ISettings &settings_;

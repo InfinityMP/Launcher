@@ -3,6 +3,7 @@
 #include <fstream>
 #include <sstream>
 #include <system_error>
+#include <utility>
 
 #include "core/games/JsonRead.h"
 
@@ -70,6 +71,20 @@ Placeholders &Placeholders::Set(const std::string &name, const std::string &valu
     return *this;
 }
 
+Placeholders &Placeholders::SetLazy(const std::string &name, std::function<std::string(const Placeholders &)> value) {
+    lazy_[name] = std::move(value);
+    return *this;
+}
+
+Placeholders &Placeholders::WindowsUser(const fs::path &appdata) {
+    const fs::path user = appdata.parent_path().parent_path(); // <user>/AppData/Roaming
+    values_["appdata"] = values_["config"] = platform::ToUtf8(appdata);
+    values_["local"] = platform::ToUtf8(appdata.parent_path() / "Local");
+    values_["documents"] = platform::ToUtf8(user / "Documents");
+    values_["home"] = platform::ToUtf8(user);
+    return *this;
+}
+
 std::string Placeholders::Expand(const std::string &text) const {
     std::string out;
     size_t i = 0;
@@ -82,6 +97,7 @@ std::string Placeholders::Expand(const std::string &text) const {
         const std::string name = text.substr(open + 1, close - open - 1);
         const auto it = values_.find(name);
         if (it != values_.end()) out += it->second;
+        else if (const auto lazy = lazy_.find(name); lazy != lazy_.end()) out += lazy->second(*this);
         else if (const auto value = JsonValue(install_, name)) out += *value;
         else out.append(text, open, close - open + 1);
         i = close + 1;

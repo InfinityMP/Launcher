@@ -191,7 +191,11 @@ IAccountStore::Read SharedAccountStore::Load(const std::string &origin, Account 
     StoreAccount a{};
     const int got = store_get(origin.c_str(), &a);
     if (got < 0) return Read::Unreadable;
-    if (got == 0) return Read::None;
+    if (got == 0) {
+        *out = Account{};
+        out->signed_out = a.out ? a.out_name : "";
+        return Read::None;
+    }
     out->name = a.name;
     out->secret = a.pin;
     out->discord = a.discord != 0;

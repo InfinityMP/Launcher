@@ -62,10 +62,10 @@
     "mods_dir": "{data}/mods",
     "launch_args": ["--mod", "mkwmp"],
     "needs_rebuild": false,
-    "online": { "settings": "{data}/profile/mod-settings/mkwmp.ini", "server_key": "server" }
+    "online": { "settings": "{player_folder}/mod-settings/mkwmp.ini", "server_key": "server" }
   },
   "online_options": {
-    "config": [ { "id": "mod", "format": "ini", "file": "{data}/profile/mod-settings/mkwmp.ini" } ],
+    "config": [ { "id": "mod", "format": "ini", "file": "{player_folder}/mod-settings/mkwmp.ini" } ],
     "groups": [ { "id": "online.group.voice", "icon": "mic" }, { "id": "online.group.camera", "icon": "camera" },
                 { "id": "online.group.anticheat", "icon": "shield" } ],
     "settings": [
@@ -116,6 +116,7 @@
       ]
     }
   },
+  "player_folder": { "file": "{data}/mkw.ini", "key": "player", "folder": "{data}/profile/players/{player}", "first": "{data}/profile" },
   "setting_defaults": [
     { "file": "{data}/mkw.ini", "section": "ui", "key": "shell", "value": "native" }
   ]

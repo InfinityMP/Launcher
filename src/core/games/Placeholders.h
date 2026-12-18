@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
@@ -26,6 +27,11 @@ class Placeholders {
 
     Placeholders &Input(const std::string &id, const std::filesystem::path &path);
     Placeholders &Set(const std::string &name, const std::string &value); // any other {name}
+    // A {name} worked out only when a text has it (it reads a file).
+    Placeholders &SetLazy(const std::string &name, std::function<std::string(const Placeholders &)> value);
+    // The system folders ({appdata}, {config}, {local}, {documents}, {home}) of a Windows user whose %APPDATA% is this
+    // one: a Windows build through Proton or Wine has its own.
+    Placeholders &WindowsUser(const std::filesystem::path &appdata);
 
     // text with every placeholder it knows replaced; one it does not know stays as written.
     std::string Expand(const std::string &text) const;
@@ -45,6 +51,7 @@ class Placeholders {
     std::filesystem::path install_, data_;
     RecompPaths own_;
     std::map<std::string, std::string> values_;
+    std::map<std::string, std::function<std::string(const Placeholders &)>> lazy_;
 };
 
 } // namespace infinity::core::games

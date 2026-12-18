@@ -8,6 +8,8 @@
 
 #include "core/games/JsonRead.h"
 #include "core/games/Placeholders.h"
+#include "core/platform/Paths.h"
+#include "core/settings/Ini.h"
 
 namespace infinity::core::games {
 
@@ -144,6 +146,35 @@ bool ModNeedsInstall(const InstallFacts &facts) {
     if (!facts.mod_installed) return true;
     const std::string &pinned = facts.game->infinity.mod->version;
     return facts.mod_version.empty() || VersionNewer(pinned, facts.mod_version);
+}
+
+namespace {
+
+// The folder of the player the recomp plays as: the one its ini names while its folder is there, else the first's.
+fs::path PlayerFolderOf(const PlayerFolder &folder, const Placeholders &places) {
+    std::ifstream in(places.Path(folder.file), std::ios::binary);
+    std::ostringstream text;
+    if (in) text << in.rdbuf();
+    const std::string player = settings::IniValue(text.str(), folder.key).value_or("");
+    const bool number = !player.empty() && player.size() < 12 && std::all_of(player.begin(), player.end(), [](unsigned char c) { return std::isdigit(c); });
+    if (number) {
+        const fs::path own = Placeholders(places).Set("player", player).Path(folder.folder);
+        std::error_code ec;
+        if (fs::is_directory(own, ec)) return own;
+    }
+    return places.Path(folder.first);
+}
+
+} // namespace
+
+Placeholders InstallFacts::Places() const {
+    Placeholders places(install, Paths());
+    if (!windows_appdata.empty()) places.WindowsUser(windows_appdata);
+    if (game && game->infinity.player_folder)
+        places.SetLazy("player_folder", [folder = *game->infinity.player_folder](const Placeholders &p) {
+            return platform::ToUtf8(PlayerFolderOf(folder, p));
+        });
+    return places;
 }
 
 fs::path InstallFacts::Program() const { return Places().Program(Manifest().start.program); }

@@ -4,6 +4,7 @@
 #include <atomic>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <vector>
 
 #include <yyjson.h>
@@ -145,6 +146,45 @@ TEST_CASE("mk8: what its data folder says of a start online") {
     data = ReadMk8Data(local);
     CHECK_FALSE(data.candidate);
     CHECK(data.refusal == "build-without-infinity");
+}
+
+TEST_CASE("start: every online mod has what the launcher fills in for it") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    for (const GameDescriptor &g : catalog.All()) {
+        if (!g.infinity.mod) continue;
+        CAPTURE(g.Id());
+        REQUIRE(g.infinity.mod->online);
+        CHECK_FALSE(g.infinity.mod->online->name_key.empty());
+        // a mod that signs in needs its server's key and its secret's together; one that only shows a name has neither
+        CHECK(g.infinity.mod->online->server_key.empty() == g.infinity.mod->online->secret_key.empty());
+    }
+    REQUIRE(catalog.Find("mkw"));
+    CHECK(catalog.Find("mkw")->infinity.player_folder.has_value());
+}
+
+TEST_CASE("mk8: a player without a Mii gets one named as they are; one there is never replaced") {
+    const fs::path local = Fresh("mk8-first-mii");
+    Touch(local / "candidate.json", kCandidate);
+    Mk8Data data = ReadMk8Data(local, "InfinityPlayer");
+    CHECK(data.refusal.empty());
+    CHECK(data.new_mii);
+    CHECK(data.mii_name == "InfinityPl");
+    REQUIRE(WriteMk8Mii(local, data.mii_name));
+    data = ReadMk8Data(local, "Another");
+    CHECK_FALSE(data.new_mii);
+    CHECK(data.mii_name == "InfinityPl");
+    CHECK_FALSE(WriteMk8Mii(local, "Another"));
+    std::ifstream in(local / "mii-profile.json", std::ios::binary);
+    const std::string text{std::istreambuf_iterator<char>(in), {}};
+    yyjson_doc *doc = yyjson_read(text.data(), text.size(), 0);
+    REQUIRE(doc);
+    yyjson_val *id = json::Get(yyjson_doc_get_root(doc), "id");
+    REQUIRE(yyjson_arr_size(id) == 16);
+    CHECK((yyjson_get_int(yyjson_arr_get(id, 8)) & 0xC0) == 0x80); // what mii.rs checks
+    yyjson_doc_free(doc);
+    in.close();
+    Touch(local / "mii-profile.json", "broken"); // MK8-online keeps a damaged one aside itself
+    CHECK(ReadMk8Data(local, "Rafa").refusal == "no-mii");
 }
 
 TEST_CASE("mk8: the game server the runtime is sent to, and the ticket it takes") {

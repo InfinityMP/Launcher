@@ -82,6 +82,11 @@ struct ModSpec {
         std::string identity_key = "identity";
         std::string beholder_key = "beholder";
         std::string store_key = "infinity.store"; // "1": the account from the shared store (the launcher's sign-in)
+        // the account itself, there from the game's first moment (the store is read a moment later)
+        std::string name_key = "pin_name";        // the gamertag
+        std::string secret_key = "pin";           // this device's key; "": the mod only shows the name (no account)
+        std::string consent_key = "consent18";    // "1": the privacy policy is accepted
+        std::string discord_key = "pin_discord";  // "1": signed in with Discord
     };
     std::optional<Online> online;
 };
@@ -150,6 +155,13 @@ struct ModLoading {
     std::optional<ModImporter> importer;     // null: the archive is unpacked into a folder of its own
 };
 
+// Where a recomp with players of its own keeps the one it plays as: the player's number is an ini key's value.
+struct PlayerFolder {
+    std::string file, key;                   // "{data}/mkw.ini", "player"
+    std::string folder;                      // "{data}/profile/players/{player}", when it is there
+    std::string first;                       // "{data}/profile": the first player's (the key empty), or a missing one
+};
+
 // A tab the game page shows before what it holds is ready, with a "coming soon" badge: its label is the text
 // "game.tab.<id>".
 struct SoonTab {
@@ -203,6 +215,7 @@ struct InfinityProfile {
     std::optional<RecompManifest> online_options;
     std::optional<ModLoading> mods;          // the player's own mods (null: the recomp loads none)
     std::vector<SettingDefault> setting_defaults;
+    std::optional<PlayerFolder> player_folder; // {player_folder} in its paths (null: it has no players)
     std::vector<InstallLayout> layouts;      // besides the manifest's own (proof, prepare.done, version_file)
     std::optional<InPlaceSetup> in_place;    // the copy may stay where it is (null: always copied, or never needed)
     uint64_t disk_bytes = 0;                 // free space the setup needs

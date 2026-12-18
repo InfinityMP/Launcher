@@ -10,8 +10,21 @@ const ServerListing *AutomaticServer(const std::vector<ServerListing> &servers) 
     return servers.empty() ? nullptr : &servers.front();
 }
 
+IServerChoice::Known SettingsServerChoice::LastKnown(const std::string &game_id) const {
+    const std::string kept = settings_.Get("server_last." + game_id);
+    const size_t space = kept.find(' ');
+    if (space == std::string::npos) return {kept, ""};
+    return {kept.substr(0, space), kept.substr(space + 1)};
+}
+
+void SettingsServerChoice::Remember(const std::string &game_id, const Known &server) {
+    if (LastKnown(game_id) == server) return;
+    settings_.Set("server_last." + game_id, server.identity.empty() ? server.address : server.address + " " + server.identity);
+}
+
 games::OnlineEndpoints PlayerOnlineChoice::For(const games::InfinityProfile &game) {
     games::OnlineEndpoints to;
+    to.player_identity = endpoints_.Identity();
     const std::vector<ServerListing> servers = game.server_game.empty() ? std::vector<ServerListing>{} : directory_.Servers(game.server_game);
     const std::string chosen = choice_.Chosen(game.id);
     const ServerListing *listing = nullptr;
@@ -22,8 +35,12 @@ games::OnlineEndpoints PlayerOnlineChoice::For(const games::InfinityProfile &gam
     } else if ((listing = AutomaticServer(servers))) {
         to.server = listing->address;
     }
-    // the server's own accounts ("" in its listing) or its provider's; one not listed: the launcher's
-    if (!to.server.empty()) to.identity = listing ? listing->identity : endpoints_.Identity();
+    const IServerChoice::Known last = choice_.LastKnown(game.id);
+    if (to.server.empty()) to.server = last.address; // the directory has not answered: the last one it gave
+    // the server's own accounts ("" in its listing) or its provider's; one not listed: as it was, else the launcher's
+    if (listing) to.identity = listing->identity;
+    else if (!to.server.empty()) to.identity = to.server == last.address ? last.identity : endpoints_.Identity();
+    if (listing) choice_.Remember(game.id, {listing->address, listing->identity});
     if (const std::string beholder = endpoints_.Beholder(); !IsOfficialBeholder(beholder)) to.beholder = beholder;
     return to;
 }

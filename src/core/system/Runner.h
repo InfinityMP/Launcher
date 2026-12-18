@@ -28,6 +28,8 @@ class IRunner {
     // STEAM_COMPAT_DATA_PATH = prefix_dir and STEAM_COMPAT_CLIENT_INSTALL_PATH set; on Wine WINEPREFIX = prefix_dir.
     // prefix_dir: the game's own prefix folder (made when missing).
     virtual ProcessSpec Wrap(const ProcessSpec &spec, const std::string &prefix_dir) const = 0;
+    // The %APPDATA% a program it starts has, as a folder of this computer ("" the computer's own: nothing is wrapped).
+    virtual std::string AppData(const std::string &prefix_dir) const = 0;
 };
 
 // What the machine scan found: the runners there are, best first, and the facts the checklist needs.

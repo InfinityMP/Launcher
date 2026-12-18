@@ -30,10 +30,14 @@ struct Mk8Data {
     std::string install_json; // active.json (a verified build) or candidate.json, as it is
     bool candidate = false;
     std::string mii_name;     // the Mii's name: the player's name in the game
+    bool new_mii = false;     // there is no Mii yet: the start makes one with that name
     std::string refusal;      // why it can't play online ("" it can)
 };
-// Reads it from local (the --data-dir). Pure but for the files.
-Mk8Data ReadMk8Data(const std::filesystem::path &local);
+// Reads it from local (the --data-dir). Pure but for the files. gamertag: who a player without a Mii is ("": none is made).
+Mk8Data ReadMk8Data(const std::filesystem::path &local, const std::string &gamertag = {});
+// The player's first Mii, as MK8-online's own page makes it (mii.rs store: a new id, its default face), so the game
+// starts online without asking for one; the player changes it in MK8-online. Never over one that is there.
+bool WriteMk8Mii(const std::filesystem::path &local, const std::string &name);
 
 // Where MK8-online unpacked this version's sources (its project_root), for the program at program; "" not found.
 std::filesystem::path FindMk8Root(const std::filesystem::path &program);
@@ -52,9 +56,9 @@ std::string Mk8SupervisorRequest(const std::filesystem::path &root, const std::f
 
 class Mk8OnlineStart final : public ILaunchAdapter {
   public:
-    Mk8OnlineStart(IOnlineChoice &choice, online::SeatTaker &seats, std::function<bool()> signed_in,
+    Mk8OnlineStart(IOnlineChoice &choice, online::SeatTaker &seats, std::function<std::string()> gamertag,
                    std::function<std::string()> language)
-        : choice_(choice), seats_(seats), signed_in_(std::move(signed_in)), language_(std::move(language)) {}
+        : choice_(choice), seats_(seats), gamertag_(std::move(gamertag)), language_(std::move(language)) {}
 
     bool Applies(const InstallFacts &facts, const LaunchContext &context, std::string *why) const override;
     std::optional<AdapterStart> Prepare(const InstallFacts &facts, const LaunchContext &context, const AdapterProgress &progress,
@@ -63,7 +67,7 @@ class Mk8OnlineStart final : public ILaunchAdapter {
   private:
     IOnlineChoice &choice_;
     online::SeatTaker &seats_;
-    std::function<bool()> signed_in_;
+    std::function<std::string()> gamertag_; // the player signed in ("" nobody)
     std::function<std::string()> language_;
 };
 

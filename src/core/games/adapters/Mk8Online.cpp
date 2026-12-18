@@ -8,6 +8,7 @@
 #include <chrono>
 #include <cstdlib>
 #include <fstream>
+#include <random>
 #include <sstream>
 #include <system_error>
 #include <thread>
@@ -154,7 +155,7 @@ std::string MenuLanguage(std::string code) {
 
 } // namespace
 
-Mk8Data ReadMk8Data(const fs::path &local) {
+Mk8Data ReadMk8Data(const fs::path &local, const std::string &gamertag) {
     Mk8Data data;
     data.install_json = BuildRecord(local / "active.json", "mk8d-smm2-qualified", true);
     if (data.install_json.empty()) {
@@ -172,7 +173,11 @@ Mk8Data ReadMk8Data(const fs::path &local) {
     const Doc mii(ReadText(local / "mii-profile.json"));
     yyjson_val *profile = mii.Root();
     data.mii_name = Str(Get(profile, "appearance"), "name");
-    if (!yyjson_is_obj(profile) || Num(profile, "schema") != 1 || !UsableMiiName(data.mii_name)) {
+    std::error_code ec;
+    if (const std::string name = gamertag.substr(0, 10); !fs::exists(local / "mii-profile.json", ec) && UsableMiiName(name)) {
+        data.mii_name = name; // gamertags are plain ASCII: a cut is a whole character
+        data.new_mii = true;
+    } else if (!yyjson_is_obj(profile) || Num(profile, "schema") != 1 || !UsableMiiName(data.mii_name)) {
         data.mii_name.clear();
         if (data.refusal.empty()) data.refusal = "no-mii";
         return data;
@@ -194,6 +199,40 @@ Mk8Data ReadMk8Data(const fs::path &local) {
     const Doc head(ReadText(local / "profiles" / id / "native-head.json"));
     if (!id.empty() && Bool(head.Root(), "enabled") && data.refusal.empty()) data.refusal = "mii-head";
     return data;
+}
+
+bool WriteMk8Mii(const fs::path &local, const std::string &name) {
+    const fs::path file = local / "mii-profile.json";
+    std::error_code ec;
+    if (fs::exists(file, ec) || !UsableMiiName(name)) return false;
+    std::random_device random;
+    std::array<int, 16> id{};
+    for (int &b : id) b = static_cast<int>(random() & 0xFF);
+    id[6] = (id[6] & 0x0F) | 0x40; // a version 4 UUID, as mii.rs makes it
+    id[8] = (id[8] & 0x3F) | 0x80;
+    yyjson_mut_doc *doc = yyjson_mut_doc_new(nullptr);
+    yyjson_mut_val *r = yyjson_mut_obj(doc);
+    yyjson_mut_doc_set_root(doc, r);
+    yyjson_mut_obj_add_int(doc, r, "schema", 1);
+    yyjson_mut_val *bytes = yyjson_mut_arr(doc);
+    for (const int b : id) yyjson_mut_arr_add_int(doc, bytes, b);
+    yyjson_mut_obj_add_val(doc, r, "id", bytes);
+    yyjson_mut_val *appearance = yyjson_mut_obj(doc); // its face left out: MK8-online's default
+    yyjson_mut_obj_add_strcpy(doc, appearance, "name", name.c_str());
+    yyjson_mut_obj_add_int(doc, appearance, "color", 0);
+    yyjson_mut_obj_add_int(doc, appearance, "gender", 0);
+    yyjson_mut_obj_add_val(doc, r, "appearance", appearance);
+    char *text = yyjson_mut_write(doc, YYJSON_WRITE_PRETTY, nullptr);
+    const std::string out = text ? text : "";
+    std::free(text);
+    yyjson_mut_doc_free(doc);
+    const fs::path temp = local / "mii-profile.json.infinity-new";
+    {
+        std::ofstream to(temp, std::ios::binary | std::ios::trunc);
+        if (out.empty() || !(to << out) || !to.flush()) return false;
+    }
+    fs::rename(temp, file, ec);
+    return !ec;
 }
 
 fs::path FindMk8Root(const fs::path &program) {
@@ -281,12 +320,13 @@ bool Mk8OnlineStart::Applies(const InstallFacts &facts, const LaunchContext &con
     };
     if (context.front_end) return no("its own launcher was asked for");
     if (!context.with_mod) return no("offline");
-    if (!signed_in_()) return no("not signed in");
+    const std::string gamertag = gamertag_();
+    if (gamertag.empty()) return no("not signed in");
     const fs::path program = facts.Program();
 #ifndef _WIN32
     if (program.extension() == ".exe") return no("the Windows build (through Proton)");
 #endif
-    const Mk8Data data = ReadMk8Data(facts.Places().Path("{data}"));
+    const Mk8Data data = ReadMk8Data(facts.Places().Path("{data}"), gamertag);
     if (!data.refusal.empty()) return no(data.refusal.c_str()); // MK8-online's own start says what is missing
     if (FindMk8Root(program).empty()) return no("its sources are not unpacked");
     return true;
@@ -299,9 +339,13 @@ std::optional<AdapterStart> Mk8OnlineStart::Prepare(const InstallFacts &facts, c
         return std::nullopt;
     };
     const fs::path local = facts.Places().Path("{data}");
-    const Mk8Data data = ReadMk8Data(local);
+    const Mk8Data data = ReadMk8Data(local, gamertag_());
     const fs::path root = FindMk8Root(facts.Program());
     if (!data.refusal.empty() || root.empty()) return fail(data.refusal.empty() ? "no-sources" : data.refusal);
+    if (data.new_mii) {
+        if (!WriteMk8Mii(local, data.mii_name)) return fail("no-mii");
+        log::Info("mk8: a first Mii made, named {}", data.mii_name);
+    }
     // the server the player chose, or the automatic one once the directory has answered
     std::string server;
     for (int tries = 0; tries < 50 && server.empty() && !progress.cancelled; ++tries) {

@@ -7,6 +7,7 @@
 
 #include "core/games/GameService.h"
 #include "core/i18n/TextCatalog.h"
+#include "core/identity/Session.h"
 #include "core/online/GameCommunity.h"
 #include "core/online/ServerChoice.h"
 #include "core/update/LatestReleases.h"
@@ -36,7 +37,7 @@ class GamePage final : public IPage {
     GamePage(INavigator &navigator, IAppControl &app, core::games::IGameService &games, IGameArt &art, GameSelection &selection,
              core::online::IServerDirectory &servers, core::online::IServerChoice &server_choice, core::online::IGameCommunity &community,
              core::update::ILatestReleases &releases, IRemotePictures &pictures, core::mods::IModManager &mods, core::mods::IModSource &mod_source,
-             const core::i18n::ITextCatalog &text);
+             core::identity::IPrivacyConsent &consent, const core::i18n::ITextCatalog &text);
 
     std::string_view Id() const override { return kId; }
     void OnEnter() override;
@@ -84,6 +85,7 @@ class GamePage final : public IPage {
     GameSelection &selection_;
     core::online::IGameCommunity &community_;
     core::update::ILatestReleases &releases_;
+    core::identity::IPrivacyConsent &consent_;
     const core::i18n::ITextCatalog &text_;
     std::optional<core::games::ReleaseAsset> offered_; // the release the update's question is about (none: no file for this computer)
     std::string offered_page_;                         // its page on GitHub
@@ -110,6 +112,7 @@ class GamePage final : public IPage {
     core::games::InputPaths other_inputs_;  // the setup's other files the player gave
     std::vector<std::string> skipped_inputs_; // the optional ones the player went without
     std::string asking_input_;              // the input being asked for
+    std::optional<bool> play_after_privacy_; // Play waits for the privacy policy (true: the recomp's own front end asked for)
     std::string error_code_, error_detail_; // why Set up or Play did not start
 };
 

@@ -26,10 +26,13 @@ struct InstallFacts {
     RecompPaths paths;                     // the parts the player keeps elsewhere (empty: the recomp's own places)
     std::filesystem::path layout_data;     // {data} where this install's layout keeps it (\"\": {install}/recompdata)
 
+    std::filesystem::path windows_appdata; // %APPDATA% of the Wine prefix it runs in (Proton, Wine); empty: this computer's
+
     // The manifest to use: the install's own, else the built-in one.
     const RecompManifest &Manifest() const { return manifest ? *manifest : game->manifest; }
     // Its placeholders, with the player's own places: what every path of the game is read through.
-    Placeholders Places() const { return Placeholders(install, Paths()); }
+    // {player_folder}: the folder of the player the recomp plays as (InfinityProfile::player_folder).
+    Placeholders Places() const;
     // The player's own places, with {data} where the install's layout keeps it when the player chose none.
     RecompPaths Paths() const {
         RecompPaths p = paths;

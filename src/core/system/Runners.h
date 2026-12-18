@@ -16,6 +16,7 @@ class NativeRunner final : public IRunner {
     const RunnerInfo &Info() const override { return info_; }
     bool CanRun(const std::string &executable) const override;
     ProcessSpec Wrap(const ProcessSpec &spec, const std::string &prefix_dir) const override;
+    std::string AppData(const std::string &prefix_dir) const override;
 
   private:
     RunnerInfo info_;
@@ -28,6 +29,7 @@ class ProtonRunner final : public IRunner {
     const RunnerInfo &Info() const override { return info_; }
     bool CanRun(const std::string &executable) const override;
     ProcessSpec Wrap(const ProcessSpec &spec, const std::string &prefix_dir) const override;
+    std::string AppData(const std::string &prefix_dir) const override;
 
   private:
     RunnerInfo info_;
@@ -41,6 +43,7 @@ class WineRunner final : public IRunner {
     const RunnerInfo &Info() const override { return info_; }
     bool CanRun(const std::string &executable) const override;
     ProcessSpec Wrap(const ProcessSpec &spec, const std::string &prefix_dir) const override;
+    std::string AppData(const std::string &prefix_dir) const override;
 
   private:
     RunnerInfo info_;

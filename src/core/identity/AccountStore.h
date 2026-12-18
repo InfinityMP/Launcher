@@ -12,6 +12,7 @@ struct Account {
     bool discord = false;        // made or signed in with Discord
     bool consent = false;        // the privacy policy is accepted
     std::string privacy_version;
+    std::string signed_out = ""; // no account (Read::None): the gamertag last signed out or deleted there, if known
 };
 
 // Where accounts are kept. The shared store is one file per user that the launcher and every mod read and write, so

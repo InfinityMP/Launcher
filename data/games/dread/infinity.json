@@ -34,8 +34,12 @@
     "launch_args": [],
     "needs_rebuild": true,
     "online": { "settings": "{install}/Metroid Dread_data/mods/coop/settings.ini", "server_key": "", "identity_key": "",
-                "beholder_key": "beholder_url", "store_key": "" }
+                "beholder_key": "beholder_url", "store_key": "",
+                "name_key": "name", "secret_key": "", "consent_key": "", "discord_key": "" }
   },
+  "setting_defaults": [
+    { "file": "{install}/Metroid Dread_data/mods/coop/settings.ini", "key": "online", "value": "1" }
+  ],
   "mods": {
     "gamebanana": 14275,
     "markers": ["romfs", "plugin"],

@@ -58,8 +58,8 @@ const TabDef kTabs[] = {
 GamePage::GamePage(INavigator &navigator, IAppControl &app, core::games::IGameService &games, IGameArt &art, GameSelection &selection,
                    core::online::IServerDirectory &servers, core::online::IServerChoice &server_choice, core::online::IGameCommunity &community,
                    core::update::ILatestReleases &releases, IRemotePictures &pictures, core::mods::IModManager &mods,
-                   core::mods::IModSource &mod_source, const core::i18n::ITextCatalog &text)
-    : navigator_(navigator), app_(app), games_(games), art_(art), selection_(selection), community_(community), releases_(releases), text_(text),
+                   core::mods::IModSource &mod_source, core::identity::IPrivacyConsent &consent, const core::i18n::ITextCatalog &text)
+    : navigator_(navigator), app_(app), games_(games), art_(art), selection_(selection), community_(community), releases_(releases), consent_(consent), text_(text),
       view_(pictures, servers, server_choice, text), mods_(app, games, mods, mod_source, pictures, text) {
     // a leaderboard's or a lobby's player: their profile
     view_.on_player = [this](const std::string &name) {
@@ -273,12 +273,25 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
     }
     auto start = [&](bool front_end) {
         error_code_.clear();
+        // its online needs the privacy policy accepted: asked here, once a run, rather than inside the game
+        if (!g.facts.game->infinity.server_game.empty() && !selection_.privacy_asked &&
+            consent_.Consent().phase == core::identity::ConsentSnapshot::Phase::Needed) {
+            selection_.privacy_asked = true;
+            play_after_privacy_ = front_end;
+            navigator_.Push("privacy");
+            return;
+        }
         core::games::LaunchContext context;
         context.big_picture = app_.IsFullscreen() || games_.System().steam_deck;
         context.front_end = front_end;
         std::string error;
         if (!games_.Play(id, context, &error)) error_code_ = error;
     };
+    if (play_after_privacy_) { // back from the policy: accepted, the game starts as asked
+        const bool front_end = *play_after_privacy_;
+        play_after_privacy_.reset();
+        if (main == Main::Play && consent_.Consent().phase == core::identity::ConsentSnapshot::Phase::NotNeeded) start(front_end);
+    }
     if (more.activated) {
         kit::ModalSpec modal;
         modal.id = "game.start.modal";

@@ -4,6 +4,16 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- **Nothing to set up inside the game.** Every online mod now starts with your gamertag, your sign-in and your server already filled in, so you never need to choose a gamertag or a server in the game's own menus.
+- **Sign out, or switch to another gamertag**, in the launcher, and the games follow at their next start.
+- **Your sign-in stays where it belongs.** On a server with accounts of its own, your Infinity account is not left in the game's settings.
+- **The privacy policy is asked before you play**, not inside the game.
+- **Mario Kart 8 Deluxe** makes your first Mii, named after your gamertag, if you have none. You can change it in MK8-online.
+- **Mario Kart World** with more than one player profile: the online settings now go to the profile you play as.
+- **Metroid Dread** uses your gamertag, and a server you open in the game is listed online. You can turn that off in its ONLINE tab.
+- **Steam Deck and Linux:** Star Fox now gets your account and server when it runs through Proton.
+- **If the server list can't be reached**, the game uses the last server it knew.
+
 ## 0.1.2 (2026-12-18)
 
 - **What's new, under the bell.** A bell on Home opens this changelog. When a new version is out, the bell has a red dot, and its page opens with the new version on top: update now, or not now.
