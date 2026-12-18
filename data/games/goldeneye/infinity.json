@@ -29,9 +29,9 @@
   "mod": {
     "id": "spyagentmp",
     "name": "SpyAgentMP",
-    "version": "2.1.0",
-    "asset": { "repo": "InfinityMP/SpyAgentMP", "tag": "v2.1.0", "name": "spyagentmp-mod-2.1.0.zip",
-               "size": 498752, "sha256": "c960ba8ec67c45cf4a58bb8865149ab9d6e6d5c25648933f298c40aa677641a5" },
+    "version": "2.3.0",
+    "asset": { "repo": "InfinityMP/SpyAgentMP", "tag": "v2.3.0", "name": "spyagentmp-mod-2.3.0.zip",
+               "size": 502233, "sha256": "6fba8558471160fc5353ee9bc7520e74842ef1fe9380b607d1086aad3d6c1a17" },
     "mods_dir": "{install}/resources/mods",
     "launch_args": [],
     "needs_rebuild": false,

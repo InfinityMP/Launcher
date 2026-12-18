@@ -30,9 +30,9 @@
   "mod": {
     "id": "mtfmp",
     "name": "MTFRecompMP",
-    "version": "0.2.0",
-    "asset": { "repo": "InfinityMP/MTFRecompMP", "tag": "v0.2.0", "name": "mtfmp-mod-0.2.0.zip",
-               "size": 546606, "sha256": "b2e6159be715d2bae331b90fd73c29cd2075d682e61b8123df11306745216668" },
+    "version": "0.2.2",
+    "asset": { "repo": "InfinityMP/MTFRecompMP", "tag": "v0.2.2", "name": "mtfmp-mod-0.2.2.zip",
+               "size": 549255, "sha256": "a7ae451b42f32fa29b3eb2b6abf4b8ad5a9b1d81d6f5577edc6ab5be57ac27b9" },
     "mods_dir": "{install}/mods",
     "launch_args": ["--mod", "mtfmp"],
     "needs_rebuild": false,

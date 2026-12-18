@@ -55,9 +55,9 @@
   "mod": {
     "id": "mkwmp",
     "name": "MKWMP",
-    "version": "2.0.15",
-    "asset": { "repo": "InfinityMP/MKWRecompMP", "tag": "v2.0.15", "name": "mkwmp-mod-2.0.15.zip",
-               "size": 12359383, "sha256": "b59c46b8581d95909fcb88f9dc98bd05b356ffe9bf2568baaee54d7da8acad60" },
+    "version": "2.0.17",
+    "asset": { "repo": "InfinityMP/MKWRecompMP", "tag": "v2.0.17", "name": "mkwmp-mod-2.0.17.zip",
+               "size": 12362583, "sha256": "d57915463715b82066072b77145c3931cc740e1314fdc73acac2bafb9be61737" },
     "mods_dir": "{data}/mods",
     "launch_args": ["--mod", "mkwmp"],
     "needs_rebuild": false,
