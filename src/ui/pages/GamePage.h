@@ -67,6 +67,11 @@ class GamePage final : public IPage {
     float Failure(kit::Ui &ui, const core::games::SetupSnapshot &s, float x0, float y, float x1);
     void BeginSetup(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan);
     void AskForCopy(kit::Ui &ui, const core::games::LibraryGame &g);
+    enum class CopyKind { Nsp, File, Folder }; // NSP files the launcher extracts, or what the recomp's setup takes
+    std::filesystem::path LastCopy(const core::games::LibraryGame &g) const;
+    void UseLastCopy(kit::Ui &ui, const core::games::LibraryGame &g);
+    void UseNsp();
+    std::vector<core::games::ManifestInput> Inputs(const core::games::LibraryGame &g) const;
     void PickCopy(const core::games::LibraryGame &g, bool file);
     // The copy is chosen: the setup's other files are asked in turn (the update, the keys), then it starts. in_place:
     // how the copy is read when that is known already (else the player is asked).
@@ -107,6 +112,8 @@ class GamePage final : public IPage {
     std::string shown_game_;                // the game the tab and the board are for
     uint64_t seen_setup_ = 0, seen_play_ = 0;
     bool swap_agreed_ = false;
+    std::vector<CopyKind> copy_kinds_;      // the choices "what is your copy" offered
+    bool from_nsp_ = false;                 // the copy comes as NSP files: no copy picked, they are among the other files
     std::string picked_copy_;               // the copy picked, while the player says how to use it
     std::optional<bool> picked_in_place_;   // how it is read, when the player was not to be asked
     core::games::InputPaths other_inputs_;  // the setup's other files the player gave

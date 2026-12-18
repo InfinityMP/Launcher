@@ -46,7 +46,15 @@ ParseResult ParseCommandLine(const std::vector<std::string> &args) {
             if (!value(&o.setup)) return result;
         } else if (arg == "--copy") {
             if (!value(&v)) return result;
-            o.copy = v;
+            o.copy = infinity::core::platform::FromUtf8(v);
+        } else if (arg == "--input") {
+            if (!value(&v)) return result;
+            const size_t eq = v.find('=');
+            if (eq == 0 || eq == std::string::npos || eq + 1 == v.size()) {
+                result.error = "--input needs <id>=<file>, as nsp.keys=prod.keys";
+                return result;
+            }
+            o.inputs[v.substr(0, eq)] = infinity::core::platform::FromUtf8(v.substr(eq + 1));
         } else if (arg == "--install") {
             if (!value(&v)) return result;
             o.install = v;
@@ -87,6 +95,7 @@ std::string Usage() {
            "  --fullscreen          start full screen\n"
            "  --setup <game>        set up a game (mkw, starfox, mtf, mk8, dread, goldeneye) without a window, then quit\n"
            "  --copy <path>         your copy of the game, for --setup\n"
+           "  --input <id>=<file>   another file --setup needs, repeated (nsp.keys, nsp.game and nsp.update: the copy as NSP files)\n"
            "  --in-place            read the copy where it is (a .nup on a share) instead of copying it\n"
            "  --install <folder>    where --setup installs a new game\n"
            "  --play                start the game once --setup made it ready\n"

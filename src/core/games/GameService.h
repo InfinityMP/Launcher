@@ -61,6 +61,11 @@ class IGameService {
     // others: the other files the recomp's setup asks for, by input id (the update, the keys)
     virtual bool StartSetup(std::string_view game_id, const std::filesystem::path &copy, const InputPaths &others, bool in_place,
                             std::string *error) = 0;
+    // Whether the player's copy may be the game's NSP files, extracted by the launcher (others: NspExtractor.h's ids, with
+    // no copy).
+    virtual bool TakesNsp(std::string_view game_id) const = 0;
+    // A file every game that names it shares ("switch.prod-keys"), as a game already set up was given it; "" none.
+    virtual std::filesystem::path SharedInput(std::string_view shared) const = 0;
     // A release of the recomp to install over the game's (its update, or any other the player picked): Plan has it as
     // its package until a setup starts with it. Forget drops it.
     // A release of the recomp for the next setup. held: the player chose it (an older one, a rollback): it stays, and no
@@ -116,6 +121,8 @@ class GameService final : public IGameService {
 
     bool StartSetup(std::string_view game_id, const std::filesystem::path &copy, const InputPaths &others, bool in_place,
                     std::string *error) override;
+    bool TakesNsp(std::string_view game_id) const override;
+    std::filesystem::path SharedInput(std::string_view shared) const override;
     void ChooseRelease(std::string_view game_id, const ReleaseAsset &asset, bool held) override;
     void ForgetRelease(std::string_view game_id) override;
     void ChooseModRelease(std::string_view game_id, const ReleaseAsset &asset) override;

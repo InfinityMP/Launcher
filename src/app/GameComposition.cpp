@@ -45,6 +45,7 @@ const char *StageName(SetupSnapshot::Stage s) {
     case SetupSnapshot::Stage::Download: return "download";
     case SetupSnapshot::Stage::Unpack: return "unpack";
     case SetupSnapshot::Stage::Mod: return "mod";
+    case SetupSnapshot::Stage::Extract: return "extract";
     case SetupSnapshot::Stage::Build: return "build";
     case SetupSnapshot::Stage::None: break;
     }
@@ -54,7 +55,7 @@ const char *StageName(SetupSnapshot::Stage s) {
 } // namespace
 
 int RunHeadlessSetup(core::games::IGameService &games, const std::string &game_id, const fs::path &install, const fs::path &copy,
-                     bool in_place, bool play_after) {
+                     const core::games::InputPaths &inputs, bool in_place, bool play_after) {
     std::string error;
     if (!games.Find(game_id) && !games.AddNew(game_id, install, &error)) {
         std::fprintf(stderr, "setup: %s\n", error.c_str());
@@ -64,7 +65,7 @@ int RunHeadlessSetup(core::games::IGameService &games, const std::string &game_i
     std::printf("setup %s: package %s, mod %s, build %s%s\n", game_id.c_str(), plan.package ? plan.package->name.c_str() : "-",
                 plan.install_mod ? "yes" : "no", plan.build ? "yes" : "no", plan.needs_copy ? " (needs the copy)" : "");
     if (!plan.Empty()) {
-        if (!games.StartSetup(game_id, copy, {}, in_place, &error)) {
+        if (!games.StartSetup(game_id, copy, inputs, in_place, &error)) {
             std::fprintf(stderr, "setup: %s\n", error.c_str());
             return 3;
         }

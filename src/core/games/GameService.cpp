@@ -3,6 +3,7 @@
 #include <optional>
 #include <system_error>
 
+#include "core/games/NspExtractor.h"
 #include "core/games/RecompSupport.h"
 #include "core/log/Log.h"
 #include "core/platform/Paths.h"
@@ -287,6 +288,8 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
     req.mod = plan.mod;
     req.build = plan.build;
     req.downloads = data_dir_ / "downloads";
+    req.tools = data_dir_ / "tools";
+    req.host = host_.platform;
     req.runner = RunnerFor(g->entry, plan.platform);
     req.prefix = PrefixDir(game_id);
     if (plan.needs_compat_runner && !req.runner) {
@@ -300,7 +303,7 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
     setup_game_ = std::string(game_id);
     // remember the copy and the package: a later rebuild uses the same copy
     LibraryEntry entry = g->entry;
-    if (!copy.empty()) entry.copy = copy;
+    if (!copy.empty() || !others.empty()) entry.copy = copy, entry.inputs = others;
     if (plan.package) entry.package = plan.package->name, entry.package_sha256 = plan.package->sha256, entry.package_version = TagVersion(plan.package->tag);
     if (plan.update) { // a version the player chose is held; the latest, or one the launcher chose, lets updates come again
         const auto chosen = chosen_.find(game_id);
@@ -310,6 +313,26 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
     library_.Update(entry);
     if (plan.update || plan.mod || rebuilds_.contains(game_id)) ForgetRelease(game_id); // a chosen release, or the supported one an unfinished setup takes
     return true;
+}
+
+bool GameService::TakesNsp(std::string_view game_id) const {
+    const GameDescriptor *game = Catalog().Find(game_id);
+    return game && game->infinity.nsp_copy && NspToolAvailable(host_.platform);
+}
+
+fs::path GameService::SharedInput(std::string_view shared) const {
+    std::error_code ec;
+    for (const LibraryGame &g : library_.Games()) {
+        if (!g.facts.game || !g.facts.set_up) continue; // only a file a setup went through with
+        std::vector<ManifestInput> inputs = g.facts.Manifest().inputs;
+        if (const auto &nsp = g.facts.game->infinity.nsp_copy)
+            for (ManifestInput &in : NspInputs(*nsp)) inputs.push_back(std::move(in));
+        for (const ManifestInput &in : inputs) {
+            if (in.shared != shared) continue;
+            if (const auto it = g.entry.inputs.find(in.id); it != g.entry.inputs.end() && fs::is_regular_file(it->second, ec)) return it->second;
+        }
+    }
+    return {};
 }
 
 void GameService::ChooseRelease(std::string_view game_id, const ReleaseAsset &asset, bool held) {

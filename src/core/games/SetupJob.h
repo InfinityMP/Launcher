@@ -24,7 +24,7 @@ struct SetupRequest {
     std::filesystem::path install;        // {install}
     RecompPaths paths;                    // the parts the player keeps elsewhere (empty: the recomp's own places)
     std::filesystem::path copy;         // the player's copy ("" when not needed)
-    InputPaths others;                    // the other files the setup asks for (the game's update, keys)
+    InputPaths others;                    // the other files the setup asks for (the game's update, keys; the copy's NSPs)
     bool in_place = false;                // the copy is read where it is (the game's InPlaceSetup)
     const ReleaseAsset *package = nullptr; // unpack this package into install first (null: keep what is there)
     bool install_mod = true;
@@ -32,13 +32,15 @@ struct SetupRequest {
     bool build = true;                    // run the recomp's setup (prepare)
     int jobs = 0;                         // CPU threads for the build (0: the recomp's own choice)
     std::filesystem::path downloads;      // where downloads are kept (resumed, checked, deleted once used)
+    std::filesystem::path tools;          // where the launcher's own tools are (nstool)
+    Platform host = Platform::WindowsX64; // this computer, for them
     const system::IRunner *runner = nullptr; // the setup through Proton/Wine (null: natively)
     std::string prefix;                   // the runner's prefix folder
 };
 
 struct SetupSnapshot {
     enum class Phase { Idle, Running, Done, Failed, Cancelled };
-    enum class Stage { None, Download, Unpack, Mod, Build };
+    enum class Stage { None, Download, Unpack, Mod, Extract, Build };
     Phase phase = Phase::Idle;
     Stage stage = Stage::None;
     double overall = 0;                   // 0..1, the whole job
@@ -67,12 +69,16 @@ class SetupJob {
 
   private:
     void Run(SetupRequest request);
+    bool Steps(SetupRequest &request, const std::filesystem::path &extracted);
+    // The copy given as NSP files (NspExtractor.h), extracted into a folder that then is the copy.
+    bool ExtractCopy(SetupRequest &request, const std::filesystem::path &extracted);
     bool Fetch(const ReleaseAsset &asset, const std::filesystem::path &dir, std::filesystem::path *file);
     void PointManifestAtOurs(const SetupRequest &request);
     bool UnpackPackage(const SetupRequest &request, const std::filesystem::path &file);
     bool InstallMod(const SetupRequest &request);
     bool Build(const SetupRequest &request);
     void Update(const std::function<void(SetupSnapshot &)> &change);
+    // Why it ends; Run says that it did, once all is cleared.
     void Fail(const std::string &code, const std::string &detail);
     void Progress(double stage_fraction);
 

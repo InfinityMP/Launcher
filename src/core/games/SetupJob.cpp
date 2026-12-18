@@ -9,6 +9,7 @@
 #include "core/games/GameCatalog.h"
 #include "core/games/GameCommands.h"
 #include "core/games/InstallInspector.h"
+#include "core/games/NspExtractor.h"
 #include "core/games/Placeholders.h"
 #include "core/games/SetupEvents.h"
 #include "core/log/Log.h"
@@ -31,11 +32,15 @@ double Weight(Stage s) {
     case Stage::Download: return 0.15;
     case Stage::Unpack: return 0.05;
     case Stage::Mod: return 0.02;
+    case Stage::Extract: return 0.35;
     case Stage::Build: return 0.78;
     case Stage::None: return 0;
     }
     return 0;
 }
+
+// The copy comes as NSP files, to extract before the build.
+bool FromNsp(const SetupRequest &r) { return r.build && r.copy.empty() && r.game->infinity.nsp_copy && r.others.contains(kNspGame); }
 
 } // namespace
 
@@ -56,6 +61,7 @@ bool SetupJob::Start(SetupRequest request) {
         stages_.clear();
         if (request.package) stages_.push_back(Stage::Download), stages_.push_back(Stage::Unpack);
         if (request.install_mod && request.game->infinity.mod) stages_.push_back(Stage::Mod);
+        if (FromNsp(request)) stages_.push_back(Stage::Extract);
         if (request.build) stages_.push_back(Stage::Build);
     }
     if (worker_.joinable()) worker_.join();
@@ -84,7 +90,6 @@ void SetupJob::Update(const std::function<void(SetupSnapshot &)> &change) {
 void SetupJob::Fail(const std::string &code, const std::string &detail) {
     log::Warning("setup: {} {}", code, detail);
     Update([&](SetupSnapshot &s) {
-        s.phase = cancel_ ? Phase::Cancelled : Phase::Failed;
         s.error_code = code;
         s.error = detail;
     });
@@ -105,23 +110,64 @@ void SetupJob::Progress(double fraction) {
 
 void SetupJob::Run(SetupRequest request) {
     log::Info("setup: {} in {}", request.game->Id(), platform::ToUtf8(request.install));
+    const fs::path extracted = request.install / ".infinity-copy"; // the same disk: its setup may link the files
+    const bool extracts = FromNsp(request), ok = Steps(request, extracted);
     std::error_code ec;
-    fs::create_directories(request.install, ec);
-    if (request.package) {
-        fs::path file;
-        if (!Fetch(*request.package, request.downloads, &file)) return;
-        if (!UnpackPackage(request, file)) return;
-        fs::remove(file, ec); // unpacked: no need to keep hundreds of MB
-        PointManifestAtOurs(request);
+    if (extracts) fs::remove_all(extracted, ec); // the recomp has its own files now; the NSPs are the player's
+    // told last, with nothing of it left to clear: a retry may start at once
+    if (!ok) {
+        Update([&](SetupSnapshot &s) { s.phase = cancel_ ? Phase::Cancelled : Phase::Failed; });
+        return;
     }
-    if (request.install_mod && request.game->infinity.mod && !InstallMod(request)) return;
-    if (request.build && !Build(request)) return;
     Update([](SetupSnapshot &s) {
         s.phase = Phase::Done;
         s.overall = 1;
         s.stage_fraction = 1;
     });
     log::Info("setup: {} ready", request.game->Id());
+}
+
+bool SetupJob::ExtractCopy(SetupRequest &request, const fs::path &extracted) {
+    Update([](SetupSnapshot &s) { s.stage = Stage::Extract; });
+    Progress(0);
+    NspExtractor::Request what;
+    for (const char *id : {kNspKeys, kNspGame, kNspUpdate})
+        if (const auto it = request.others.find(id); it != request.others.end()) what.files[id] = it->second;
+    what.title_id = request.game->infinity.nsp_copy->title_id;
+    what.work = extracted;
+    what.tools = request.tools;
+    what.downloads = request.downloads;
+    what.host = request.host;
+    NspExtractor::Fault fault;
+    const auto copy = NspExtractor(downloader_, processes_).Extract(
+        what,
+        [this](double fraction, const std::string &step) {
+            Update([&](SetupSnapshot &s) { s.label = step; });
+            Progress(fraction);
+        },
+        cancel_, &fault);
+    Update([](SetupSnapshot &s) { s.label.clear(); });
+    if (!copy) {
+        Fail(fault.code, fault.detail);
+        return false;
+    }
+    request.copy = *copy;
+    return true;
+}
+
+bool SetupJob::Steps(SetupRequest &request, const fs::path &extracted) {
+    std::error_code ec;
+    fs::create_directories(request.install, ec);
+    if (request.package) {
+        fs::path file;
+        if (!Fetch(*request.package, request.downloads, &file)) return false;
+        if (!UnpackPackage(request, file)) return false;
+        fs::remove(file, ec); // unpacked: no need to keep hundreds of MB
+        PointManifestAtOurs(request);
+    }
+    if (request.install_mod && request.game->infinity.mod && !InstallMod(request)) return false;
+    if (FromNsp(request) && !ExtractCopy(request, extracted)) return false;
+    return !request.build || Build(request);
 }
 
 bool SetupJob::Fetch(const ReleaseAsset &asset, const fs::path &dir, fs::path *file) {

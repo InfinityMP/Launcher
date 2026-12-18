@@ -30,6 +30,9 @@ TEST_CASE("mistakes are refused with a reason") {
     CHECK_FALSE(ParseCommandLine({"--size", "0x10"}).Ok());
     CHECK_FALSE(ParseCommandLine({"--shot-frame", "0"}).Ok());
     CHECK_FALSE(ParseCommandLine({"--shot-frame", "5x"}).Ok());
+    CHECK_FALSE(ParseCommandLine({"--input", "nsp.keys"}).Ok());
+    CHECK_FALSE(ParseCommandLine({"--input", "=a.keys"}).Ok());
+    CHECK(ParseCommandLine({"--input", "nsp.keys=a.keys", "--input", "nsp.game=b.nsp"}).options.inputs.size() == 2);
     const auto unknown = ParseCommandLine({"--nope"});
     CHECK(unknown.error == "unknown option --nope");
 }

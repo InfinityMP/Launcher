@@ -64,6 +64,13 @@ struct InPlaceSetup {
     std::map<std::string, std::string> env; // with that program: set for it ("LD_LIBRARY_PATH": "{install}/lib", as AppRun does)
 };
 
+// The player's copy may be the game's NSP files, which the launcher extracts first (NspExtractor.h) into the folder the
+// recomp's setup takes (exefs/ and romfs/).
+struct NspCopy {
+    std::string title_id;                    // "010093801237C000": what the NSPs must be of
+    std::string update;                      // the update the recomp is for, as the player knows it ("2.1.0"); "" none
+};
+
 // The Infinity multiplayer mod for the game: a zip that is its folder, or holds it as <id>/, unpacked as
 // <mods folder>/<id>/ (an update keeps the files its mod.json lists in "keep", and its online settings).
 struct ModSpec {
@@ -218,6 +225,7 @@ struct InfinityProfile {
     std::optional<PlayerFolder> player_folder; // {player_folder} in its paths (null: it has no players)
     std::vector<InstallLayout> layouts;      // besides the manifest's own (proof, prepare.done, version_file)
     std::optional<InPlaceSetup> in_place;    // the copy may stay where it is (null: always copied, or never needed)
+    std::optional<NspCopy> nsp_copy;         // the copy may be given as NSP files (null: only what its setup takes)
     uint64_t disk_bytes = 0;                 // free space the setup needs
     uint64_t memory_bytes = 0;               // RAM the game needs to run well
     int setup_minutes = 0;                   // about how long the first build takes (0 unknown)

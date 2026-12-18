@@ -13,6 +13,7 @@
 | libarchive | fetched at configure time, linked statically | 3.8.11, SHA-256 pinned: reads the ZIP, RAR 4/5 and 7z archives of mods and games (no writing, crypto, iconv, ACL or xattr) | BSD-2-Clause |
 | zlib | fetched at configure time, linked statically | 1.4, SHA-256 pinned: libarchive's Deflate | zlib |
 | liblzma (xz) | fetched at configure time, linked statically | 5.8.5, SHA-256 pinned: libarchive's LZMA, LZMA2 and XZ | 0BSD |
+| nstool | downloaded by the launcher the first time a player gives NSP files (`src/core/games/NspExtractor.cpp`), run as a program of its own | 1.9.2 from [jakcron/nstool](https://github.com/jakcron/nstool), SHA-256 pinned: opens the NSP files with the player's own keys | MIT |
 | RAR 4 test archives | `tests/fixtures/archives/rar4*.rar` | libarchive 3.8.11 `libarchive/test/test_read_format_rar*.rar.uu`, decoded (`tools/fixtures/make_archives.py`) | BSD-2-Clause |
 
 Files taken from elsewhere say so in their header. Changes to vendored code stay small and are marked.

@@ -14,6 +14,7 @@
   "protocol": "percent-lines",
   "play": { "args": ["--play"] },
   "proof": ["Metroid Dread.exe", "recompiler/dread_setup.py"],
+  "nsp_copy": { "title_id": "010093801237C000", "update": "2.1.0" },
   "disk_bytes": 10737418240,
   "memory_bytes": 8589934592,
   "setup_minutes": 15,

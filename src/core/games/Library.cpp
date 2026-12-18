@@ -48,6 +48,12 @@ std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries, const fs:
         own("program", e.paths.program);
         own("mods", e.paths.mods);
         own("data", e.paths.data);
+        if (!e.inputs.empty()) {
+            yyjson_mut_val *inputs = yyjson_mut_obj(doc);
+            for (const auto &[id, path] : e.inputs)
+                yyjson_mut_obj_add(inputs, yyjson_mut_strcpy(doc, id.c_str()), yyjson_mut_strcpy(doc, platform::ToUtf8(path).c_str()));
+            yyjson_mut_obj_add_val(doc, g, "inputs", inputs);
+        }
         yyjson_mut_arr_append(games, g);
     }
     yyjson_mut_obj_add_val(doc, root, "games", games);
@@ -85,6 +91,12 @@ std::vector<LibraryEntry> ReadLibraryJson(std::string_view text) {
         e.paths.program = platform::FromUtf8(Str(g, "program"));
         e.paths.mods = platform::FromUtf8(Str(g, "mods"));
         e.paths.data = platform::FromUtf8(Str(g, "data"));
+        if (yyjson_val *inputs = Get(g, "inputs"); yyjson_is_obj(inputs)) {
+            size_t k, count;
+            yyjson_val *id, *path;
+            yyjson_obj_foreach(inputs, k, count, id, path)
+                if (yyjson_is_str(path)) e.inputs[yyjson_get_str(id)] = platform::FromUtf8(yyjson_get_str(path));
+        }
         if (!e.game_id.empty() && !e.install.empty()) out.push_back(std::move(e));
     }
     return out;

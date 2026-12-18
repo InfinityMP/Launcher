@@ -64,6 +64,7 @@ add_library(infinity_core STATIC
     core/games/adapters/Mk8Online.cpp
     core/games/RecompLauncherLibrary.cpp
     core/games/RecompManifest.cpp
+    core/games/NspExtractor.cpp
     core/games/SetupJob.cpp
     core/games/SetupPlanner.cpp
     core/games/RecompSupport.cpp
