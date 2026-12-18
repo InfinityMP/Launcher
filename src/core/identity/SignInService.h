@@ -33,8 +33,10 @@ class SignInService final : public ISignIn {
     void ChooseGamertag(const std::string &name) override;  // Choosing -> Finishing
     void Cancel() override;                                 // back to SignedOut, from any sign-in step
     void SignOut() override;                                // the account goes (in every game)
+    void Lost(const std::string &why) override;
 
   private:
+    void End(const std::string &why); // signed out: the account kept here goes; why, when given, is the error code
     enum class Job { None, Begin, Poll, Finish };
 
     void Run(std::stop_token stop);

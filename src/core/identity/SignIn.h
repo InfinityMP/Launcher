@@ -15,6 +15,9 @@ class ISignIn {
     virtual void ChooseGamertag(const std::string &name) = 0;
     virtual void Cancel() = 0;
     virtual void SignOut() = 0;
+    // The provider no longer takes the account kept here: signed out as SignOut does, error_code saying why
+    // (ACCOUNT_GONE: the gamertag was deleted; PIN_CHANGED: its PIN was changed elsewhere; BANNED).
+    virtual void Lost(const std::string &why) = 0;
 };
 
 } // namespace infinity::core::identity

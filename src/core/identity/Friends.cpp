@@ -80,6 +80,19 @@ struct FriendsService::Shared {
     }
 
     // what signs in: the account kept for the provider, while the launcher is signed in
+    // The kept account refused for good (by the provider's own codes, never a status alone: a route missing answers 404
+    // too): "" when a retry may still work.
+    static std::string LostWhy(const ApiStatus &s) {
+        if (s.status == 404 && s.code == "PROFILE_NOT_FOUND") return "ACCOUNT_GONE"; // deleted (Discord, or unused)
+        if ((s.status == 401 || s.status == 403) && s.code == "PIN_WRONG") return "PIN_CHANGED";
+        if (s.status == 403 && s.code == "BANNED") return "BANNED";
+        return "";
+    }
+    void Lose(const std::string &why) {
+        const std::lock_guard lock(life);
+        if (!stopped) signin->Lost(why);
+    }
+
     bool Credentials(Account *account) {
         const std::lock_guard lock(life);
         if (stopped) return false;
@@ -123,6 +136,10 @@ struct FriendsService::Shared {
                 if (stop) return;
                 if (!presence.status.Ok()) {
                     log::Warning("friends: sign-in {} {}", presence.status.status, presence.status.code);
+                    if (const std::string why = LostWhy(presence.status); !why.empty()) {
+                        Lose(why); // no retry brings the account back: signed out, saying why
+                        continue;
+                    }
                     Set([](FriendsSnapshot &s) { s.phase = Phase::Offline; });
                     Pause(backoff);
                     backoff = std::min(backoff * 2, 60000);

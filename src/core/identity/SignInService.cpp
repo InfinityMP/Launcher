@@ -76,7 +76,11 @@ void SignInService::Cancel() {
     Changed();
 }
 
-void SignInService::SignOut() {
+void SignInService::SignOut() { End(""); }
+
+void SignInService::Lost(const std::string &why) { End(why); }
+
+void SignInService::End(const std::string &why) {
     std::string name;
     {
         const std::lock_guard lock(mutex_);
@@ -89,8 +93,8 @@ void SignInService::SignOut() {
     const uint64_t revision = state_.revision;
     state_ = SignInSnapshot{};
     state_.revision = revision;
-    if (!removed) state_.error_code = "STORE_WRITE";
-    log::Info("sign-in: {} signed out{}", name, removed ? "" : " (the store could not be written)");
+    state_.error_code = !why.empty() ? why : removed ? "" : "STORE_WRITE";
+    log::Info("sign-in: {} signed out{}{}", name, why.empty() ? "" : " (" + why + ")", removed ? "" : " (the store could not be written)");
     Changed();
 }
 

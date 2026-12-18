@@ -219,5 +219,15 @@ TEST_CASE("cancel and sign out") {
     REQUIRE(again.Snapshot().phase == Phase::SignedIn);
     again.SignOut();
     CHECK(again.Snapshot().phase == Phase::SignedOut);
+    CHECK(again.Snapshot().error_code.empty());
+    CHECK(store.accounts.empty());
+
+    store.accounts[api.origin] = {"anarqz", "d.secret", true, true, ""};
+    SignInService lost(api, store, "test");
+    lost.Start();
+    REQUIRE(lost.Snapshot().phase == Phase::SignedIn);
+    lost.Lost("ACCOUNT_GONE"); // deleted elsewhere: signed out, saying why
+    CHECK(lost.Snapshot().phase == Phase::SignedOut);
+    CHECK(lost.Snapshot().error_code == "ACCOUNT_GONE");
     CHECK(store.accounts.empty());
 }

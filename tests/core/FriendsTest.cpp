@@ -16,6 +16,7 @@ class FakeApi final : public IIdentityApi {
     std::mutex m;
     int sign_ins = 0;
     bool expire_next = false;        // the next Friends answers 401 once
+    ApiStatus refuse_sign_in;        // StartPresence answers it when set
     std::vector<std::pair<FriendAction, std::string>> acts;
     std::string refuse_code;         // ActOnFriend refuses with it
 
@@ -27,6 +28,7 @@ class FakeApi final : public IIdentityApi {
         const std::lock_guard lock(m);
         ++sign_ins;
         ApiResult<Presence> r;
+        if (refuse_sign_in.status) return r.status = refuse_sign_in, r;
         r.status.status = 200;
         r.value.token = "token-" + std::to_string(sign_ins), r.value.name = name;
         return r;
@@ -108,6 +110,11 @@ class FakeSignIn final : public ISignIn {
     void ChooseGamertag(const std::string &) override {}
     void Cancel() override {}
     void SignOut() override {}
+    void Lost(const std::string &why) override {
+        lost = why;
+        signed_in = false;
+    }
+    std::string lost;
 };
 
 template <typename F> bool WaitFor(F condition) {
@@ -175,4 +182,26 @@ TEST_CASE("friends: signed in, the list comes, an expired presence signs in agai
     }
     // the service is gone; its threads end on their own and hold only the shared api
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
+}
+
+TEST_CASE("friends: a gamertag deleted elsewhere signs out, saying so; a route answering 404 alone keeps trying") {
+    auto api = std::make_shared<FakeApi>();
+    FakeStore store;
+    FakeSignIn signin;
+    api->refuse_sign_in.status = 404; // no code: a route missing, not the account
+    {
+        FriendsService friends(api, store, signin);
+        friends.Start();
+        REQUIRE(WaitFor([&] { return friends.Snapshot().phase == FriendsSnapshot::Phase::Offline; }));
+        CHECK(signin.signed_in);
+    }
+    {
+        const std::lock_guard lock(api->m);
+        api->refuse_sign_in.code = "PROFILE_NOT_FOUND";
+    }
+    FriendsService friends(api, store, signin);
+    friends.Start();
+    REQUIRE(WaitFor([&] { return !signin.signed_in; }));
+    CHECK(signin.lost == "ACCOUNT_GONE");
+    CHECK(WaitFor([&] { return friends.Snapshot().phase == FriendsSnapshot::Phase::Off; }));
 }
