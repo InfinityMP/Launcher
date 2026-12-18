@@ -74,6 +74,8 @@ class SelfUpdater final : public IUpdates {
     void Work();
     void Check();
     void Download();
+    // infinity-updater can install this release: one is here, or the release carries one (checked)
+    bool CanHandOff(const Release &release) const;
     template <typename F> void Set(F &&change);
 
     IReleaseSource &releases_;

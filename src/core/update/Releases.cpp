@@ -133,6 +133,13 @@ const ReleaseAsset *LauncherAsset(const Release &release, bool windows, bool app
     return nullptr;
 }
 
+const ReleaseAsset *UpdaterAsset(const Release &release, bool windows) {
+    const std::string_view want = windows ? "infinity-updater-windows-x64.exe" : "infinity-updater-linux-x86_64";
+    for (const ReleaseAsset &a : release.assets)
+        if (a.name == want) return &a;
+    return nullptr;
+}
+
 std::optional<std::string> GitHubReleases::Get(const std::string &url) const {
     std::string body;
     int status = 0;

@@ -59,5 +59,8 @@ int CompareVersions(std::string_view a, std::string_view b);
 // "infinity-launcher-x86_64.AppImage" when this one runs as an AppImage, else "infinity-launcher-linux-x86_64".
 // package: infinity-updater can install a ZIP (the files and the release's update.json): one is taken first.
 const ReleaseAsset *LauncherAsset(const Release &release, bool windows, bool appimage, bool package = false);
+// infinity-updater alone (infinity-updater-windows-x64.exe, infinity-updater-linux-x86_64): what a launcher without one
+// beside it fetches to install the release's package.
+const ReleaseAsset *UpdaterAsset(const Release &release, bool windows);
 
 } // namespace infinity::core::update

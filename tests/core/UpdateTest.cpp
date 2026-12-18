@@ -1,7 +1,13 @@
 #include <doctest/doctest.h>
 
+#include <atomic>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <vector>
 
 #include "core/update/Releases.h"
 #include "core/update/SelfUpdate.h"
@@ -57,4 +63,81 @@ TEST_CASE("update: the new file put in the old one's place, the old one kept asi
     CHECK_FALSE(SwapInPlace(app, dir / "missing", error)); // nothing to put in: the old one back
     CHECK(fs::exists(app));
     fs::remove_all(dir);
+}
+namespace {
+
+class OneRelease final : public IReleaseSource {
+  public:
+    std::optional<Release> Latest() override {
+        Release r;
+        r.version = "99.0.0";
+        auto asset = [](const char *name) {
+            ReleaseAsset a;
+            a.name = name, a.url = std::string("https://github.com/x/") + name, a.size = 4, a.sha256 = std::string(64, 'a');
+            return a;
+        };
+        r.assets = {asset("infinity-launcher-windows-x64.exe"), asset("infinity-launcher-windows-x64.zip"),
+                    asset("infinity-updater-windows-x64.exe"), asset("infinity-launcher-linux-x86_64"),
+                    asset("infinity-launcher-linux-x86_64.zip"), asset("infinity-updater-linux-x86_64"),
+                    asset("infinity-launcher-x86_64.AppImage"), asset("infinity-launcher-x86_64.AppImage.zip")};
+        return r;
+    }
+};
+
+class Fetched final : public infinity::core::system::IDownloader {
+  public:
+    std::mutex m;
+    std::vector<std::string> urls;
+    infinity::core::system::DownloadResult Download(const infinity::core::system::DownloadRequest &request, const ProgressHandler &,
+                                                    const std::atomic<bool> &) override {
+        {
+            const std::lock_guard lock(m);
+            urls.push_back(request.url);
+        }
+        std::filesystem::create_directories(request.destination.parent_path());
+        std::ofstream(request.destination, std::ios::binary) << "data";
+        infinity::core::system::DownloadResult r;
+        r.status = infinity::core::system::DownloadResult::Status::Done;
+        return r;
+    }
+};
+
+} // namespace
+
+TEST_CASE("update: every release file has its updater; a launcher without one beside it fetches the release's first") {
+    OneRelease source;
+    const Release r = *source.Latest();
+    CHECK(LauncherAsset(r, true, false, true)->name == "infinity-launcher-windows-x64.zip");
+    CHECK(LauncherAsset(r, false, true, true)->name == "infinity-launcher-x86_64.AppImage.zip");
+    CHECK(LauncherAsset(r, false, false, true)->name == "infinity-launcher-linux-x86_64.zip");
+    CHECK(LauncherAsset(r, true, false, false)->name == "infinity-launcher-windows-x64.exe");
+    CHECK(UpdaterAsset(r, true)->name == "infinity-updater-windows-x64.exe");
+    CHECK(UpdaterAsset(r, false)->name == "infinity-updater-linux-x86_64");
+
+    // the tests' program has no infinity-updater beside it: the release's comes first, then the package
+    const std::filesystem::path data = std::filesystem::temp_directory_path() / "infinity-tests" / "self-update";
+    std::filesystem::remove_all(data);
+    Fetched downloads;
+    {
+        SelfUpdater updater(source, downloads, "0.1.0", data);
+        for (int i = 0; i < 300 && updater.Snapshot().phase != UpdateSnapshot::Phase::Available &&
+                        updater.Snapshot().phase != UpdateSnapshot::Phase::Unsupported; ++i)
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        if (updater.Snapshot().phase == UpdateSnapshot::Phase::Unsupported) return; // a read-only build folder
+        REQUIRE(updater.Snapshot().phase == UpdateSnapshot::Phase::Available);
+        updater.Install();
+        for (int i = 0; i < 300 && updater.Snapshot().phase != UpdateSnapshot::Phase::Ready; ++i)
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        REQUIRE(updater.Snapshot().phase == UpdateSnapshot::Phase::Ready);
+    }
+    const std::lock_guard lock(downloads.m);
+    REQUIRE(downloads.urls.size() == 2);
+#if defined(_WIN32)
+    CHECK(downloads.urls[0].ends_with("infinity-updater-windows-x64.exe"));
+    CHECK(downloads.urls[1].ends_with("infinity-launcher-windows-x64.zip"));
+    CHECK(std::filesystem::exists(data / "updates" / "infinity-updater.exe"));
+#else
+    CHECK(downloads.urls[0].ends_with("infinity-updater-linux-x86_64"));
+    CHECK(std::filesystem::exists(data / "updates" / "infinity-updater"));
+#endif
 }

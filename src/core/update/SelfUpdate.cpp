@@ -182,7 +182,7 @@ void SelfUpdater::Check() {
     auto latest = releases_.Latest();
     if (!latest) return; // offline, rate-limited, or no release yet: asked again later
     const bool newer = CompareVersions(latest->version, current_) > 0;
-    const ReleaseAsset *asset = LauncherAsset(*latest, self_.windows, self_.appimage, !updater_.empty());
+    const ReleaseAsset *asset = LauncherAsset(*latest, self_.windows, self_.appimage, CanHandOff(*latest));
     Set([&](UpdateSnapshot &s) {
         if (!newer) {
             s.phase = Phase::UpToDate;
@@ -196,15 +196,41 @@ void SelfUpdater::Check() {
     release_ = std::move(latest);
 }
 
+bool SelfUpdater::CanHandOff(const Release &release) const {
+    if (data_dir_.empty()) return false;
+    if (!updater_.empty()) return true;
+    const ReleaseAsset *tool = UpdaterAsset(release, self_.windows);
+    return tool && !tool->sha256.empty();
+}
+
 void SelfUpdater::Download() {
-    const ReleaseAsset *asset = release_ ? LauncherAsset(*release_, self_.windows, self_.appimage, !updater_.empty()) : nullptr;
+    const bool handed = release_ && CanHandOff(*release_);
+    const ReleaseAsset *asset = release_ ? LauncherAsset(*release_, self_.windows, self_.appimage, handed) : nullptr;
     if (!asset || asset->sha256.empty()) return;
     Set([](UpdateSnapshot &s) { s.phase = Phase::Downloading, s.progress = 0, s.error.clear(); });
     // for infinity-updater: in the data folder, installed once the launcher ends; else beside the program, where the
     // swap is a rename in one folder
-    const bool handed = !updater_.empty();
     std::error_code made;
     if (handed) fs::create_directories(data_dir_ / "updates", made);
+    // a launcher downloaded alone (no infinity-updater beside it) fetches the release's own first, checked as the
+    // package is; the package then puts one beside it
+    if (handed && updater_.empty()) {
+        const ReleaseAsset *tool = UpdaterAsset(*release_, self_.windows);
+        system::DownloadRequest get;
+        get.url = tool->url;
+        get.destination = data_dir_ / "updates" / (self_.windows ? "infinity-updater.exe" : "infinity-updater");
+        get.expected_size = tool->size;
+        get.expected_sha256 = tool->sha256;
+        const auto got = downloader_.Download(get, [](const system::DownloadProgress &) {}, cancel_);
+        if (!got.Ok()) {
+            log::Error("update: infinity-updater could not be downloaded: {}", got.error);
+            Set([&](UpdateSnapshot &s) { s.phase = Phase::Failed, s.error = "the download failed: " + got.error; });
+            return;
+        }
+        platform::MakeExecutable(get.destination);
+        updater_ = get.destination;
+        log::Info("update: infinity-updater downloaded to {}", platform::ToUtf8(updater_));
+    }
     const fs::path fresh = handed ? data_dir_ / "updates" / platform::FromUtf8(asset->name) : fs::path(self_.file.native() + fs::path(".new").native());
     system::DownloadRequest request;
     request.url = asset->url;
@@ -251,7 +277,8 @@ bool SelfUpdater::HandOff(bool relaunch, const std::vector<std::string> &args) {
     const fs::path dir = data_dir_ / "updates";
     const fs::path copy = dir / updater_.filename();
     std::error_code ec;
-    fs::copy_file(updater_, copy, fs::copy_options::overwrite_existing, ec);
+    if (!fs::equivalent(updater_, copy, ec)) fs::copy_file(updater_, copy, fs::copy_options::overwrite_existing, ec);
+    else ec.clear(); // downloaded there already
     if (ec) {
         log::Error("update: infinity-updater could not be copied to {}: {}", platform::ToUtf8(copy), ec.message());
         return false;
