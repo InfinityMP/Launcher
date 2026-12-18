@@ -9,6 +9,10 @@ namespace {
 
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wc23-extensions"
+// the launcher's history, shown under the bell on Home (CHANGELOG.md)
+constexpr char kChangelog[] = {
+#embed "../../CHANGELOG.md"
+    , '\0'};
 constexpr char kEnglish[] = {
 #embed "../../data/i18n/en.lang"
     , '\0'};
@@ -217,6 +221,7 @@ template <size_t N> constexpr std::string_view View(const char (&text)[N]) { ret
 } // namespace
 
 std::string_view EmbeddedEnglishText() { return View(kEnglish); }
+std::string_view EmbeddedChangelog() { return View(kChangelog); }
 
 std::vector<EmbeddedLanguage> EmbeddedLanguages() {
     return {

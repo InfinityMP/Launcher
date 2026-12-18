@@ -182,6 +182,7 @@ struct DockSpec {
     bool dot = false;            // the accent dot at the top right
     bool enabled = true, is_default = false;
     std::string badge = {};      // a count in a pill at the top right, instead of the dot
+    std::string tip = {};        // shown while the pointer is over it
     uint32_t badge_colour = 0;   // the pill and the dot (0: the accent)
     Art art = {};                // in the icon's place
 };

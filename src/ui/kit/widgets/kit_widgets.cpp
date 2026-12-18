@@ -498,6 +498,7 @@ Reply Ui::DockButton(const DockSpec &d, float x, float y) {
     const float keep = SetAlpha(Alpha() * (!d.enabled ? 0.35f : down ? 0.8f : 1.0f));
     if (focused) FocusRing(x, y, x + size, y + size, 60, p.focus_fill, theme.m.ring);
     else if (d.enabled && Hovered(d.id)) Disc(cx, cy, size / 2, p.hover);
+    if (d.enabled && !d.tip.empty() && Hovered(d.id)) ShowTip(d.tip, Rect{x, y, x + size, y + size});
     if (d.fill) Disc(cx, cy, size / 2 - 9, d.fill);
     const uint32_t tint = d.tint ? d.tint : p.text;
     if (d.art.Set()) DrawArt(d.art, cx - 33, cy - 33, 66);

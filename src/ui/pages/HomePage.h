@@ -48,6 +48,7 @@ class HomePage final : public IPage {
     float Device(kit::Ui &ui, float x1, float cy); // the network and the battery, right to left from x1: their left
     float Mode(kit::Ui &ui, float x1, float cy);   // the layout's switch, right to left from x1: its left
     float Update(kit::Ui &ui, float x1, float cy); // the launcher's update, when there is one: its left (x1 when none)
+    void Offer(kit::Ui &ui, const core::update::UpdateSnapshot &u); // a newer version, asked about once
     void ComingSoon(kit::Ui &ui, std::string_view what);
     void OpenProfile(const std::string &player); // "" the player's own
 
@@ -62,6 +63,7 @@ class HomePage final : public IPage {
     FriendsPanel friends_;
     AccountMenu account_;       // the account button's modal
     bool show_friends_ = false; // the sidebar, opened from its hint (Y)
+    std::string offered_;       // the version the start offer asked about
     uint64_t seen_setup_ = 0;
     int row_focus_ = 0; // the game the row last had the focus on: where it stays while the focus is elsewhere
     IHomeLayout &layout_;

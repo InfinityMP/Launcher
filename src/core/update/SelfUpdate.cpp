@@ -138,7 +138,15 @@ SelfUpdater::~SelfUpdater() {
 
 UpdateSnapshot SelfUpdater::Snapshot() const {
     std::lock_guard lock(mutex_);
-    return snapshot_;
+    UpdateSnapshot s = snapshot_;
+    s.dismissed = !s.version.empty() && s.version == dismissed_;
+    return s;
+}
+
+void SelfUpdater::Dismiss() {
+    std::lock_guard lock(mutex_);
+    dismissed_ = snapshot_.version;
+    ++snapshot_.revision;
 }
 
 void SelfUpdater::Install() {

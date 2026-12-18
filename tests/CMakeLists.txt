@@ -35,7 +35,9 @@ add_executable(infinity_tests
     core/RecompUpdateTest.cpp
     core/RecompLauncherAdoptTest.cpp
     core/UninstallTest.cpp
-    ui/PageStackTest.cpp)
+    ui/PageStackTest.cpp
+    ui/ChangelogTest.cpp)
+target_compile_definitions(infinity_tests PRIVATE INFINITY_VERSION="${PROJECT_VERSION}")
 target_link_libraries(infinity_tests PRIVATE infinity_core infinity_ui infinity_app_logic doctest::doctest miniz_amalgamated)
 infinity_warnings(infinity_tests)
 infinity_static_runtime(infinity_tests)

@@ -181,10 +181,8 @@ float HomePage::Update(kit::Ui &ui, float x1, float cy) {
     }
     kit::Ui::BadgeSpec b;
     b.id = "home.update";
-    switch (u.phase) {
-    case Phase::Available:
-        b.icon = "download", b.text = Fill(text_, "home.update.available", {{"version", u.version}});
-        break;
+    Offer(ui, u);
+    switch (u.phase) { // a newer version out: the offer and the bell's dot say it
     case Phase::Downloading:
         b.busy = true, b.progress = static_cast<float>(u.progress);
         b.text = Fill(text_, "home.update.downloading", {{"percent", std::to_string(static_cast<int>(u.progress * 100))}});
@@ -202,23 +200,32 @@ float HomePage::Update(kit::Ui &ui, float x1, float cy) {
     }
     const kit::Reply r = ui.Badge(b, x1, cy);
     if (r.activated) {
-        if (u.phase == Phase::Ready) {
-            app_.RequestRestart();
-        } else if (u.phase == Phase::Available || u.phase == Phase::Failed) {
-            kit::ModalSpec modal;
-            modal.id = "home.update.modal";
-            modal.title = Fill(text_, "home.update.title", {{"version", u.version}});
-            modal.body = u.phase == Phase::Failed ? u.error : (u.notes.empty() ? Fill(text_, "home.update.body") : u.notes);
-            kit::ModalAction install;
-            install.label = Fill(text_, "home.update.install");
-            install.kind = kit::ButtonKind::Primary;
-            modal.actions = {install};
-            modal.bottom = Fill(text_, "common.cancel");
-            ui.OpenModal(modal);
-        }
+        if (u.phase == Phase::Ready) app_.RequestRestart();
+        else navigator_.Push("whatsnew"); // a failure: what's new says it, and tries again
     }
-    if (const auto m = ui.PollModal("home.update.modal"); m.state == kit::ModalResult::Action && m.index == 0) shell_.updates.Install();
     return x1 - r.w - 20;
+}
+
+// A newer version out: asked once, as the launcher starts or when it is found: update now, or not now (then the
+// bell's dot and its page's banner keep it at hand).
+void HomePage::Offer(kit::Ui &ui, const core::update::UpdateSnapshot &u) {
+    using Phase = core::update::UpdateSnapshot::Phase;
+    if (u.phase == Phase::Available && !u.dismissed && offered_ != u.version && !ui.AnyModal()) {
+        offered_ = u.version;
+        kit::ModalSpec modal;
+        modal.id = "home.update.offer";
+        modal.title = Fill(text_, "whatsnew.update.available", {{"version", u.version}});
+        modal.body = Fill(text_, "whatsnew.update.body", {{"current", shell_.updates.Current()}});
+        kit::ModalAction install;
+        install.label = Fill(text_, "home.update.install");
+        install.kind = kit::ButtonKind::Primary;
+        modal.actions = {install};
+        modal.bottom = Fill(text_, "whatsnew.update.later");
+        ui.OpenModal(modal);
+    }
+    const auto m = ui.PollModal("home.update.offer");
+    if (m.state == kit::ModalResult::Action && m.index == 0) shell_.updates.Install();
+    else if (m.state == kit::ModalResult::Dismissed) shell_.updates.Dismiss();
 }
 
 void HomePage::Account(kit::Ui &ui, float x1, float cy) {
@@ -385,6 +392,15 @@ void HomePage::Grid(kit::Ui &ui, const std::vector<Shelved> &shelf, float top, f
 }
 void HomePage::Dock(kit::Ui &ui, float y) {
     std::vector<kit::DockSpec> buttons;
+    // what's new: the launcher's changelog; the red dot while a newer version is out
+    const auto update = shell_.updates.Snapshot();
+    const bool newer = update.phase == core::update::UpdateSnapshot::Phase::Available;
+    kit::DockSpec bell;
+    bell.id = "dock.whatsnew", bell.icon = "bell";
+    bell.label = Str(text_.Get(newer ? "home.whatsnew.update" : "home.whatsnew"));
+    bell.tip = bell.label;
+    bell.dot = newer, bell.badge_colour = ui.theme.pal.bad;
+    buttons.push_back(bell);
     kit::DockSpec settings;
     settings.id = "dock.settings", settings.icon = "settings", settings.label = Str(text_.Get("home.settings"));
     buttons.push_back(settings);
@@ -402,7 +418,8 @@ void HomePage::Dock(kit::Ui &ui, float y) {
     const int pressed = ui.Dock("home.dock", buttons, ui.W() / 2, y);
     if (pressed < 0 || static_cast<size_t>(pressed) >= buttons.size()) return;
     const std::string &id = buttons[static_cast<size_t>(pressed)].id;
-    if (id == "dock.settings") navigator_.Push("settings");
+    if (id == "dock.whatsnew") navigator_.Push("whatsnew");
+    else if (id == "dock.settings") navigator_.Push("settings");
     else if (id == "dock.fullscreen") app_.ToggleFullscreen();
     else if (id == "dock.quit") app_.RequestQuit();
 }

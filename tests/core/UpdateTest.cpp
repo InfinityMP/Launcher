@@ -140,6 +140,11 @@ TEST_CASE("update: every release file has its updater; a launcher without one be
         SelfUpdater updater(source, downloads, "0.1.0", data, self);
         REQUIRE(wait([&] { return std::filesystem::exists(beside); }));
         REQUIRE(wait([&] { return updater.Snapshot().phase == UpdateSnapshot::Phase::Available; }));
+        CHECK(updater.Current() == "0.1.0");
+        CHECK_FALSE(updater.Snapshot().dismissed);
+        updater.Dismiss(); // "Not now": not offered again in this run, still there to install
+        CHECK(updater.Snapshot().dismissed);
+        CHECK(updater.Snapshot().phase == UpdateSnapshot::Phase::Available);
         updater.Install();
         REQUIRE(wait([&] { return updater.Snapshot().phase == UpdateSnapshot::Phase::Ready; }));
     }

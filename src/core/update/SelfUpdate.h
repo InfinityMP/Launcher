@@ -23,6 +23,7 @@ struct UpdateSnapshot {
     std::string notes;     // its release notes
     double progress = 0;   // Downloading: 0..1
     std::string error;     // Failed: for the log and the modal
+    bool dismissed = false; // the player said "Not now" to this version in this run: it is not offered again by itself
     uint64_t revision = 0;
 };
 
@@ -34,6 +35,8 @@ class IUpdates {
     virtual const std::string &Current() const = 0;
     // Downloads the new version and checks it (Ready: a restart installs it).
     virtual void Install() = 0;
+    // "Not now" to the version offered: not offered again by itself in this run (a newer one is).
+    virtual void Dismiss() = 0;
     // As the launcher ends: a Ready update handed to infinity-updater, which waits for this process to end, installs it
     // and, with relaunch, starts the launcher again with args. true when it was started (the launcher must not restart
     // itself then).
@@ -74,6 +77,7 @@ class SelfUpdater final : public IUpdates {
     UpdateSnapshot Snapshot() const override;
     const std::string &Current() const override { return current_; }
     void Install() override;
+    void Dismiss() override;
     bool HandOff(bool relaunch, const std::vector<std::string> &args) override;
 
   private:
@@ -95,6 +99,7 @@ class SelfUpdater final : public IUpdates {
     std::filesystem::path updater_;   // infinity-updater, when this launcher carries one
     std::filesystem::path package_;   // Ready with the updater: the download it installs
     std::optional<Release> release_;
+    std::string dismissed_;           // the version the player said "Not now" to
     mutable std::mutex mutex_;
     std::condition_variable wake_;
     UpdateSnapshot snapshot_;

@@ -11,6 +11,7 @@ namespace infinity::app {
 
 // Data built into the executable, so the launcher is one file.
 std::string_view EmbeddedEnglishText(); // data/i18n/en.lang
+std::string_view EmbeddedChangelog();   // CHANGELOG.md
 
 // Every language the launcher speaks: its code (as the file is named: "pt-BR", "zh-Hans") and its catalog.
 struct EmbeddedLanguage {

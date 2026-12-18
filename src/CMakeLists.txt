@@ -126,6 +126,7 @@ add_library(infinity_ui STATIC
     ui/pages/AddGamePage.cpp
     ui/pages/LauncherSettingsPage.cpp
     ui/pages/PrivacyPage.cpp
+    ui/pages/ChangelogPage.cpp
     ui/pages/FriendsPanel.cpp
     ui/pages/GalleryPage.cpp
     ui/pages/Cards.cpp
@@ -164,6 +165,7 @@ target_include_directories(infinity_app_logic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
 target_link_libraries(infinity_app_logic PUBLIC infinity_core)
 # #embed: a change to the data builds the file that embeds it again
 file(GLOB_RECURSE INFINITY_EMBEDDED_DATA CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/data/*)
+list(APPEND INFINITY_EMBEDDED_DATA ${PROJECT_SOURCE_DIR}/CHANGELOG.md)
 set_source_files_properties(app/EmbeddedData.cpp PROPERTIES OBJECT_DEPENDS "${INFINITY_EMBEDDED_DATA}")
 # Each game's own texts (data/games/<id>/i18n/<language>.lang), as many as there are: a file dropped there is embedded
 # at the next build, its #embed written here into generated/EmbeddedGameTexts.inc (EmbeddedData.cpp includes it).

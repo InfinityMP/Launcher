@@ -17,6 +17,7 @@
 #include "ui/explorer/MachineFiles.h"
 #include "ui/host/DesktopLinks.h"
 #include "ui/pages/AddGamePage.h"
+#include "ui/pages/ChangelogPage.h"
 #include "ui/pages/GalleryPage.h"
 #include "ui/pages/GamePage.h"
 #include "ui/pages/GameFoldersPage.h"
@@ -36,8 +37,9 @@ namespace fs = std::filesystem;
 
 namespace {
 
-// A screenshot run's releases: none, or INFINITY_SHOT_RELEASE's versions ("1.2.0,1.1.0-rc1,1.0.2", newest first; no
-// files; one with a "-" is a pre-release).
+// A screenshot run's releases: none, or INFINITY_SHOT_RELEASE's versions ("1.2.0,1.1.0-rc1,1.0.2", newest first; one
+// with a "-" is a pre-release), each with the launcher's files by name only (no address: a screenshot run downloads
+// nothing, but shows the launcher's own update as offered).
 class ShotReleases final : public core::update::IReleaseSource {
   public:
     std::optional<core::update::Release> Latest() override {
@@ -55,6 +57,9 @@ class ShotReleases final : public core::update::IReleaseSource {
             const size_t end = std::min(list.find(',', at), list.size());
             core::update::Release r;
             r.version = list.substr(at, end - at), r.tag = "v" + r.version, r.prerelease = r.version.find('-') != std::string::npos;
+            for (const char *name : {"infinity-launcher-windows-x64.zip", "infinity-launcher-linux-x86_64.zip", "infinity-launcher-x86_64.AppImage.zip",
+                                     "infinity-launcher-windows-x64.exe", "infinity-launcher-linux-x86_64", "infinity-launcher-x86_64.AppImage"})
+                r.assets.push_back({name, "", 0, std::string(64, '0')});
             if (!r.version.empty()) out.push_back(std::move(r));
             at = end + 1;
         }
@@ -142,6 +147,8 @@ void Application::RegisterPages() {
     pages_.Register(std::string(ui::ProfilePage::kId),
                     [this] { return std::make_unique<ui::ProfilePage>(stack_, *profiles_, *reports_, *friends_, *signin_, *games_, *art_, *art_, *pictures_, selection_, Text()); });
     pages_.Register(std::string(ui::GalleryPage::kId), [] { return std::make_unique<ui::GalleryPage>(); });
+    pages_.Register(std::string(ui::ChangelogPage::kId),
+                    [this] { return std::make_unique<ui::ChangelogPage>(*updates_, *this, EmbeddedChangelog(), Text()); });
 }
 
 std::string_view Application::FirstPage() const {
