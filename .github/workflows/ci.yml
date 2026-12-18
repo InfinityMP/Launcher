@@ -54,6 +54,17 @@ jobs:
             build/windows/bin/infinity-launcher.exe --page $page --size 1600x900 --shot "shots/windows-$page.png"
           }
 
+      - name: Strip (the debug info stays out of what players download)
+        shell: pwsh
+        run: |
+          & "$env:LLVM_MINGW/bin/llvm-strip.exe" build/windows/bin/infinity-launcher.exe build/windows/bin/infinity-updater.exe
+          if ($LASTEXITCODE) { throw "llvm-strip failed" }
+          # both still start once stripped
+          $l = Start-Process build/windows/bin/infinity-launcher.exe -ArgumentList '--version' -Wait -PassThru
+          $u = Start-Process build/windows/bin/infinity-updater.exe -ArgumentList '--demo', 'done', '--shot', 'shots/windows-updater.png', '--shot-frame', '5' -Wait -PassThru
+          if ($l.ExitCode -or $u.ExitCode) { throw "a stripped program did not start ($($l.ExitCode), $($u.ExitCode))" }
+          Get-ChildItem build/windows/bin/*.exe | ForEach-Object { "{0} {1:N1} MB" -f $_.Name, ($_.Length / 1MB) }
+
       - uses: actions/upload-artifact@v4
         with:
           name: infinity-launcher-windows
@@ -107,6 +118,12 @@ jobs:
           for page in home gallery; do
             xvfb-run -a -s "-screen 0 1920x1080x24" build/linux/bin/infinity-launcher --page "$page" --size 1600x900 --shot "shots/linux-$page.png"
           done
+
+      - name: Strip (the debug info stays out of what players download)
+        run: |
+          strip build/linux/bin/infinity-launcher build/linux/bin/infinity-updater
+          build/linux/bin/infinity-launcher --version
+          ls -la build/linux/bin/infinity-launcher build/linux/bin/infinity-updater
 
       - uses: actions/upload-artifact@v4
         with:
