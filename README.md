@@ -51,9 +51,15 @@ You always supply your own copy of each game. The launcher never downloads games
 
 Every download is checked against a SHA-256: a pinned one, or the one GitHub records for each release file.
 
-## Status
+## Download
 
-Early development. Nothing to download yet.
+From [Releases](https://github.com/InfinityMP/Launcher/releases/latest):
+
+- **Windows**: `infinity-launcher-windows-x64.exe`. Put it in a folder of its own and run it.
+- **Linux and Steam Deck**: `infinity-launcher-x86_64.AppImage`. Make it executable and run it; on the Deck, add it to
+  Steam as a non-Steam game to play from Game Mode.
+
+After that it keeps itself up to date. Early development: expect rough edges.
 
 ## Building
 
