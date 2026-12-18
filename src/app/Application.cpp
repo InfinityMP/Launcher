@@ -1,5 +1,7 @@
 #include "app/Application.h"
 
+#include "core/games/adapters/Mk8Online.h"
+
 #include "core/system/HttpDownloader.h"
 
 #include "app/EmbeddedArt.h"
@@ -93,6 +95,14 @@ Application::Application(Options options) : options_(std::move(options)) {
     profiles_ = std::make_unique<core::online::ProfileCache>(*profile_source_);
     reports_ = std::make_unique<core::online::PortalReports>(*portal_);
     composition_->UsePreparation(*preparation_);
+    seat_api_ = std::make_unique<core::online::NplnSeatApi>();
+    seats_ = std::make_unique<core::online::SeatTaker>(*seat_api_, *friends_);
+    adapters_ = std::make_unique<core::games::LaunchAdapters>();
+    adapters_->Add("mk8-online", std::make_unique<core::games::Mk8OnlineStart>(
+                                      *online_choice_, *seats_,
+                                      [this] { return friends_->Snapshot().phase != core::identity::FriendsSnapshot::Phase::Off; },
+                                      [this] { return localization_->Current(); }));
+    composition_->UseAdapters(*adapters_);
     // a screenshot run asks GameBanana nothing either (unless INFINITY_SHOT_ONLINE)
     if (options_.screenshot.empty() || SDL_getenv("INFINITY_SHOT_ONLINE")) mod_source_ = std::make_unique<core::mods::GameBananaSource>();
     else mod_source_ = std::make_unique<core::mods::GameBananaSource>([](const std::string &) { return std::optional<std::string>(); });

@@ -19,6 +19,8 @@ struct ProcessSpec {
     std::string cwd;
     bool capture_output = false;                // stdout and stderr come to the line callback
     bool new_console = false;                   // Windows: never a console window for the child
+    bool outlives_launcher = false;             // goes on when the launcher closes, even while its output is read
+    std::string input;                          // written to the child's input, which then ends ("": the launcher's own)
 };
 
 // A started program.
@@ -30,7 +32,7 @@ class IProcess {
     virtual std::optional<int> ExitCode() = 0;
     // Waits until it ends or timeout_ms passes (-1 forever). The exit code, or nullopt on timeout.
     virtual std::optional<int> Wait(int timeout_ms) = 0;
-    // Asks it to stop (closes its window / SIGTERM); kills it when force.
+    // Asks it to stop (closes its windows and those of the programs it started / SIGTERM); kills it when force.
     virtual void Stop(bool force) = 0;
 };
 

@@ -13,6 +13,8 @@
   "accepted_repos": ["Vnnc1/MK8-online", "InfinityMP/MK8-online"],
   "known_repos": [],
   "protocol": "recomplauncher",
+  "play_args": ["--play"],
+  "launch_adapter": "mk8-online",
   "proof": ["Launcher.exe", "portable.txt"],
   "layouts": [
     { "proof": ["Launcher.exe", "mk8-online.json"], "data": "{json:mk8-online.json:home}/data" }

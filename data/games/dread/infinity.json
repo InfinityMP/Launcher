@@ -12,6 +12,7 @@
   "accepted_repos": ["anarqz/bounty-hunter-recomp"],
   "known_repos": ["anarqz/Metroid-Dread-Recomp", "yozander2009-stack/Metroid-Dread-Recomp"],
   "protocol": "percent-lines",
+  "play_args": ["--play"],
   "proof": ["Metroid Dread.exe", "recompiler/dread_setup.py"],
   "disk_bytes": 10737418240,
   "memory_bytes": 8589934592,

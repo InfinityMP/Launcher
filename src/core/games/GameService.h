@@ -135,6 +135,8 @@ class GameService final : public IGameService {
 
     // What runs right before each start (the mod's settings); none by default.
     void SetPreparation(IPlayPreparation *preparation) { preparation_ = preparation; }
+    // The recomps' additional setups for Play (launch adapters).
+    void SetAdapters(const LaunchAdapters &adapters) { play_.UseAdapters(adapters); }
 
   private:
     // The runner for a game's package (null: natively), made once per runner id.

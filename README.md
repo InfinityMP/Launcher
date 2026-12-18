@@ -33,6 +33,9 @@ Mario Kart World comes first; the others follow.
   their own; when one needs the Infinity build of its recomp to play online, the launcher says so and swaps it for you.
 - **Each game's own page, as a game client's.** Its art, Play in the game's colour, then tabs for the live lobbies,
   the leaderboard (a ranked game's monthly boards too) and its servers, kept fresh while you look.
+- **Play goes straight into the game.** Past the recomp's own launcher, online as you on your server: for Mario Kart 8
+  Deluxe the launcher takes your seat (waiting in line if the server is full) and hands it to MK8-online's game. The
+  caret beside Play opens the recomp's own launcher instead.
 - **Recomps and mods up to date.** Infinity's own recomps (InfinityMP on GitHub) and every online mod take their
   latest release; another author's recomp offers its newer ones, marked *support unknown*. Any earlier release can be
   installed again from the game's page, and stays until you take the latest. Every download is checked against

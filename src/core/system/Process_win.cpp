@@ -6,6 +6,8 @@
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+// after windows.h
+#include <tlhelp32.h>
 
 namespace infinity::core::system {
 
@@ -105,15 +107,18 @@ class WinProcess final : public IProcess {
 
     void Stop(bool force) override {
         if (!force) {
-            // a window to close: the game saves and quits as when the player closes it
+            // a window to close: the game saves and quits as when the player closes it. The game may be a program
+            // this one started (a recomp's own launcher starting its game), so its descendants' windows close too.
+            std::vector<DWORD> family = Descendants(pid_);
             EnumWindows(
                 [](HWND w, LPARAM p) -> BOOL {
                     DWORD owner = 0;
                     GetWindowThreadProcessId(w, &owner);
-                    if (owner == static_cast<DWORD>(p) && IsWindowVisible(w)) PostMessageW(w, WM_CLOSE, 0, 0);
+                    const auto &pids = *reinterpret_cast<const std::vector<DWORD> *>(p);
+                    if (std::find(pids.begin(), pids.end(), owner) != pids.end() && IsWindowVisible(w)) PostMessageW(w, WM_CLOSE, 0, 0);
                     return TRUE;
                 },
-                static_cast<LPARAM>(pid_));
+                reinterpret_cast<LPARAM>(&family));
             return;
         }
         if (job_) TerminateJobObject(job_, 1);
@@ -121,6 +126,24 @@ class WinProcess final : public IProcess {
     }
 
   private:
+    // pid and every process started under it, as the system lists them now.
+    static std::vector<DWORD> Descendants(DWORD pid) {
+        std::vector<DWORD> family{pid};
+        std::vector<std::pair<DWORD, DWORD>> all; // (process, parent)
+        HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if (snapshot == INVALID_HANDLE_VALUE) return family;
+        PROCESSENTRY32W entry{};
+        entry.dwSize = sizeof entry;
+        for (BOOL found = Process32FirstW(snapshot, &entry); found; found = Process32NextW(snapshot, &entry))
+            all.emplace_back(entry.th32ProcessID, entry.th32ParentProcessID);
+        CloseHandle(snapshot);
+        for (size_t i = 0; i < family.size(); ++i)
+            for (const auto &[process, parent] : all)
+                if (parent == family[i] && process != pid && std::find(family.begin(), family.end(), process) == family.end())
+                    family.push_back(process);
+        return family;
+    }
+
     static void ReadLines(HANDLE pipe, const IProcessLauncher::LineHandler &on_line) {
         std::string pending;
         char buffer[4096];
@@ -170,10 +193,27 @@ std::unique_ptr<IProcess> NativeProcessLauncher::Start(const ProcessSpec &spec, 
         si.hStdError = out_write;
         si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
     }
+    HANDLE in_read = nullptr, in_write = nullptr;
+    if (!spec.input.empty()) {
+        SECURITY_ATTRIBUTES sa{sizeof sa, nullptr, TRUE};
+        if (!CreatePipe(&in_read, &in_write, &sa, 0)) {
+            if (out_read) CloseHandle(out_read), CloseHandle(out_write);
+            if (error) *error = "CreatePipe failed";
+            return nullptr;
+        }
+        SetHandleInformation(in_write, HANDLE_FLAG_INHERIT, 0);
+        if (!spec.capture_output) {
+            si.hStdOutput = GetStdHandle(STD_OUTPUT_HANDLE);
+            si.hStdError = GetStdHandle(STD_ERROR_HANDLE);
+        }
+        si.dwFlags = STARTF_USESTDHANDLES;
+        si.hStdInput = in_read;
+    }
+    const BOOL inherit = spec.capture_output || in_read;
 
     // the job ends what the process started with it when Stop(force) is asked, or when the launcher dies
     HANDLE job = CreateJobObjectW(nullptr, nullptr);
-    if (job && spec.capture_output) {
+    if (job && spec.capture_output && !spec.outlives_launcher) {
         JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
         limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
         SetInformationJobObject(job, JobObjectExtendedLimitInformation, &limits, sizeof limits);
@@ -181,11 +221,13 @@ std::unique_ptr<IProcess> NativeProcessLauncher::Start(const ProcessSpec &spec, 
 
     PROCESS_INFORMATION pi{};
     const DWORD flags = CREATE_UNICODE_ENVIRONMENT | CREATE_SUSPENDED | (spec.new_console ? CREATE_NO_WINDOW : 0);
-    const BOOL ok = CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, spec.capture_output, flags, env.data(),
+    const BOOL ok = CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, inherit, flags, env.data(),
                                    cwd.empty() ? nullptr : cwd.c_str(), &si, &pi);
     if (out_write) CloseHandle(out_write);
+    if (in_read) CloseHandle(in_read);
     if (!ok) {
         const DWORD code = GetLastError();
+        if (in_write) CloseHandle(in_write);
         if (out_read) CloseHandle(out_read);
         if (job) CloseHandle(job);
         if (error) {
@@ -198,6 +240,13 @@ std::unique_ptr<IProcess> NativeProcessLauncher::Start(const ProcessSpec &spec, 
     if (job && !AssignProcessToJobObject(job, pi.hProcess)) CloseHandle(job), job = nullptr;
     ResumeThread(pi.hThread);
     CloseHandle(pi.hThread);
+    if (in_write) {
+        // what it reads, then the end of it
+        DWORD wrote = 0;
+        for (size_t at = 0; at < spec.input.size(); at += wrote)
+            if (!WriteFile(in_write, spec.input.data() + at, static_cast<DWORD>(spec.input.size() - at), &wrote, nullptr) || !wrote) break;
+        CloseHandle(in_write);
+    }
     return std::make_unique<WinProcess>(pi.hProcess, job, pi.dwProcessId, out_read, std::move(on_line));
 }
 

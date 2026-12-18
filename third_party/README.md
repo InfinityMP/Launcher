@@ -16,3 +16,13 @@
 | RAR 4 test archives | `tests/fixtures/archives/rar4*.rar` | libarchive 3.8.11 `libarchive/test/test_read_format_rar*.rar.uu`, decoded (`tools/fixtures/make_archives.py`) | BSD-2-Clause |
 
 Files taken from elsewhere say so in their header. Changes to vendored code stay small and are marked.
+
+## Behaviour replicated from other projects
+
+A recomp whose own launcher does something only from its window gets an additional setup in this launcher that does
+the same (`src/core/games/adapters`). No code is copied; each one follows its project's behaviour, says so in its header
+and names the files it follows.
+
+| What | Where | Follows | License |
+|---|---|---|---|
+| MK8-online's "Play on Infinity": the seat on the chosen server, the game server's address and ticket checks, which build plays and what keeps it offline, the game supervisor's request | `src/core/games/adapters/Mk8Online.{h,cpp}` | [MK8-online](https://github.com/Vnnc1/MK8-online) branch `fix-chore` (Infinity online by anarqz/InfinityMP and contributors): `apps/launcher/src/infinity/seat.rs`, `server.rs`, `game_session.rs`, `main.rs`, `installer_linux.rs`, `crates/installer/src/{mii,ctgp,mii_native}.rs`, `crates/build-manager/src/supervisor.rs` | GPL-3.0-or-later |

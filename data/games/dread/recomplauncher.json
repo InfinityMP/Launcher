@@ -14,7 +14,7 @@
   ],
   "start": {
     "program": ["Metroid Dread.exe", "Metroid_Dread-x86_64.AppImage"],
-    "args": ["--play"]
+    "args": []
   },
   "prepare": {
     "program": ["recompiler/python/python.exe"],

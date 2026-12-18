@@ -15,7 +15,9 @@
 #include "app/InterfaceSize.h"
 #include "app/Localization.h"
 #include "core/games/GameService.h"
+#include "core/games/LaunchAdapter.h"
 #include "core/i18n/TextCatalog.h"
+#include "core/online/Seats.h"
 #include "core/identity/AccountStore.h"
 #include "core/identity/Friends.h"
 #include "core/identity/IdentityApi.h"
@@ -106,6 +108,9 @@ class Application final : public ui::IAppControl, public ui::IDataFolder {
     std::unique_ptr<core::online::IServerChoice> server_choice_;   // the one the player picked for each
     std::unique_ptr<core::games::IOnlineChoice> online_choice_;
     std::unique_ptr<core::games::IPlayPreparation> preparation_;   // the mod's settings before each start
+    std::unique_ptr<core::online::ISeatApi> seat_api_;
+    std::unique_ptr<core::online::SeatTaker> seats_;                // seats the launcher takes for a game (MK8-online's)
+    std::unique_ptr<core::games::LaunchAdapters> adapters_;         // the recomps' additional setups for Play
     std::unique_ptr<core::online::IPortalApi> portal_;             // the portal's launcher API, as the player
     std::unique_ptr<core::online::IGameCommunity> community_;      // each game's leaderboard and lobbies
     std::unique_ptr<core::online::IProfileSource> social_profiles_; // their social part: the Identity Provider

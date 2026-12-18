@@ -1,0 +1,59 @@
+#pragma once
+
+#include <atomic>
+#include <functional>
+#include <map>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+
+#include "core/games/GameCommands.h"
+#include "core/system/Process.h"
+
+namespace infinity::core::games {
+
+// How a launch adapter's start reports while it gets ready (on the play thread).
+struct AdapterProgress {
+    std::function<void(int position)> in_line; // waiting for a seat: the place in line (0: being seated)
+    const std::atomic<bool> &cancelled;        // the player stopped waiting
+};
+
+// What a launch adapter starts, and what it holds until the start is through.
+struct AdapterStart {
+    system::ProcessSpec spec;
+    // Each line the program prints: true once it says the start went through (what was held is its own then).
+    std::function<bool(const std::string &line)> started;
+    // The program ended before that: what was taken for it goes back.
+    std::function<void()> abandon;
+};
+
+// A recomp's additional setup for Play: how the launcher starts its game straight into online play when the recomp's
+// own launcher does that only from its window. Pre-shipped in the launcher (the list of games is the launcher's),
+// named by a game's infinity.json "launch_adapter". Every adapter credits the project whose behaviour it replicates.
+class ILaunchAdapter {
+  public:
+    virtual ~ILaunchAdapter() = default;
+    // Whether this start goes through the adapter (online, signed in, the install able to); false: the manifest's
+    // start, with why set for the log.
+    virtual bool Applies(const InstallFacts &facts, const LaunchContext &context, std::string *why) const = 0;
+    // Blocking: gets the start ready (a seat, in line if need be). nullopt with error set when it cannot
+    // ("CANCELLED" when the player stopped waiting).
+    virtual std::optional<AdapterStart> Prepare(const InstallFacts &facts, const LaunchContext &context,
+                                                const AdapterProgress &progress, std::string *error) = 0;
+};
+
+// The launcher's adapters, by id.
+class LaunchAdapters {
+  public:
+    void Add(std::string id, std::unique_ptr<ILaunchAdapter> adapter) { adapters_[std::move(id)] = std::move(adapter); }
+    ILaunchAdapter *Find(std::string_view id) const {
+        const auto it = adapters_.find(std::string(id));
+        return it == adapters_.end() ? nullptr : it->second.get();
+    }
+
+  private:
+    std::map<std::string, std::unique_ptr<ILaunchAdapter>> adapters_;
+};
+
+} // namespace infinity::core::games

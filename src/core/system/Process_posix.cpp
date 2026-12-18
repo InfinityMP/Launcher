@@ -104,6 +104,11 @@ std::unique_ptr<IProcess> NativeProcessLauncher::Start(const ProcessSpec &spec, 
         if (error) *error = std::string("pipe: ") + std::strerror(errno);
         return nullptr;
     }
+    int in_fds[2] = {-1, -1};
+    if (!spec.input.empty() && pipe2(in_fds, O_CLOEXEC) != 0) {
+        if (error) *error = std::string("pipe: ") + std::strerror(errno);
+        return nullptr;
+    }
     int status_fds[2]; // the child writes errno here when exec fails; closed on a good exec
     if (pipe2(status_fds, O_CLOEXEC) != 0) {
         if (error) *error = std::string("pipe: ") + std::strerror(errno);
@@ -117,6 +122,7 @@ std::unique_ptr<IProcess> NativeProcessLauncher::Start(const ProcessSpec &spec, 
     }
     if (pid == 0) {
         setpgid(0, 0);
+        if (in_fds[0] >= 0) dup2(in_fds[0], STDIN_FILENO);
         if (pipe_fds[1] >= 0) {
             dup2(pipe_fds[1], STDOUT_FILENO);
             dup2(pipe_fds[1], STDERR_FILENO);
@@ -133,10 +139,22 @@ std::unique_ptr<IProcess> NativeProcessLauncher::Start(const ProcessSpec &spec, 
     }
     setpgid(pid, pid);
     close(status_fds[1]);
+    if (in_fds[0] >= 0) close(in_fds[0]);
     if (pipe_fds[1] >= 0) close(pipe_fds[1]);
     int child_errno = 0;
     const ssize_t got = read(status_fds[0], &child_errno, sizeof child_errno);
     close(status_fds[0]);
+    if (in_fds[1] >= 0) {
+        // what it reads, then the end of it (a child that stops reading early ends the writing: no SIGPIPE)
+        signal(SIGPIPE, SIG_IGN);
+        for (size_t at = 0; at < spec.input.size();) {
+            const ssize_t n = write(in_fds[1], spec.input.data() + at, spec.input.size() - at);
+            if (n < 0 && errno == EINTR) continue;
+            if (n <= 0) break;
+            at += static_cast<size_t>(n);
+        }
+        close(in_fds[1]);
+    }
     if (got == sizeof child_errno) {
         waitpid(pid, nullptr, 0);
         if (pipe_fds[0] >= 0) close(pipe_fds[0]);

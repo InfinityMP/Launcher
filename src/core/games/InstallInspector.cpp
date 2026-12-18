@@ -160,7 +160,15 @@ InstallFacts InspectInstall(const GameDescriptor &game, const fs::path &folder, 
     std::string error;
     if (const std::string text = ReadText(facts.install / "recomplauncher.json"); !text.empty())
         facts.manifest = ParseRecompManifest(text, &error);
-    if (facts.manifest) AdoptSettings(*facts.manifest, game.manifest), GiveGroupIcons(*facts.manifest, game.infinity.group_icons);
+    if (facts.manifest) {
+        AdoptSettings(*facts.manifest, game.manifest), GiveGroupIcons(*facts.manifest, game.infinity.group_icons);
+        // a build we support starts as our manifest says now (straight into the game), not as a copy an earlier setup
+        // left in the folder says
+        const auto &accepted = game.infinity.accepted_repos;
+        if (!game.manifest.start.program.empty() &&
+            std::any_of(accepted.begin(), accepted.end(), [&](const std::string &r) { return SameRepo(r, facts.manifest->repo); }))
+            facts.manifest->start = game.manifest.start;
+    }
     else facts.repo = repo;
     Fill(facts);
     return facts;

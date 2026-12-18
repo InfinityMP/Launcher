@@ -178,6 +178,12 @@ struct InfinityProfile {
     SetupProtocol protocol = SetupProtocol::RecompLauncher;
     std::vector<std::string> prepare_args;   // added to prepare.args when Infinity runs it
     std::vector<std::string> before_start_args; // start.program runs with these first, each time, and must end with 0
+    // Put before start.args when Play goes straight into the game ("--play": past the recomp's own launcher). The Play
+    // button's caret, "Open <recomp>", starts without them: the recomp's own front end.
+    std::vector<std::string> play_args;
+    // A launch adapter of the launcher's (LaunchAdapter.h), by id: the recomp's additional setup that starts the game
+    // straight into online play when the recomp's own launcher does that only from its window. "" none.
+    std::string launch_adapter;
     std::vector<std::string> proof;          // files every install of it has, relative to {install}
     std::string version_file;                // relative to {install}: holds the recomp's version ("" unknown)
     std::optional<ModSpec> mod;

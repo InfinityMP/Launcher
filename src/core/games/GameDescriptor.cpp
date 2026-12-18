@@ -139,6 +139,8 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
     p.known_repos = Strings(root, "known_repos");
     p.prepare_args = Strings(root, "prepare_args");
     p.before_start_args = Strings(root, "before_start_args");
+    p.play_args = Strings(root, "play_args");
+    p.launch_adapter = Str(root, "launch_adapter");
     p.proof = Strings(root, "proof");
     p.version_file = Str(root, "version_file");
     p.protocol = ParseProtocol(Str(root, "protocol"));

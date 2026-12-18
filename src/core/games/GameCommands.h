@@ -18,6 +18,7 @@ struct LaunchContext {
     bool big_picture = false;           // the Steam Deck, gamescope or the launcher in full screen
     std::string pad;                    // "xbox" | "playstation" | "" unknown
     bool with_mod = true;               // online: the Infinity mod on
+    bool front_end = false;             // the recomp's own launcher (the Play caret's "Open <recomp>"), not the game
 };
 
 // The setup (prepare) of an install. copy: the player's copy ("" when the manifest keeps one: arguments naming it

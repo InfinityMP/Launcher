@@ -1,5 +1,6 @@
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 
@@ -108,6 +109,20 @@ TEST_CASE("inspect: MK8-online put by its own installer, its data where its mk8-
     CHECK(p.Places().Data() == (portable / "recompdata").lexically_normal());
     CHECK(Placeholders(app).Expand("{json:mk8-online.json:home}|{json:none.json:home}") ==
           infinity::core::platform::ToUtf8(fs::path(home.generic_u8string())) + "|{json:none.json:home}");
+}
+
+TEST_CASE("inspect: a supported build starts as our manifest says now, whatever an earlier setup left in its folder") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const fs::path dir = Fresh("inspect-mk8-stale");
+    Touch(dir / "Launcher.exe");
+    Touch(dir / "portable.txt");
+    Touch(dir / "recomplauncher.json", R"({"format":1,"repo":"Vnnc1/MK8-online","start":{"program":["Launcher.exe"],"args":["--an-old-flag"]}})");
+    const InstallFacts facts = InspectInstall(catalog, dir);
+    REQUIRE(facts.game);
+    CHECK(facts.game->Id() == "mk8");
+    const auto &args = facts.Manifest().start.args;
+    CHECK(std::find(args.begin(), args.end(), "--an-old-flag") == args.end());
+    CHECK(std::find(args.begin(), args.end(), "--data-dir") != args.end());
 }
 
 TEST_CASE("the library file, written and read back") {

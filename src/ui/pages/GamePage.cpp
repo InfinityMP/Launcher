@@ -242,30 +242,60 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
     if (main == Main::Stop) icon = "stop", label = Fill(text_, "game.stop"), fill = pal.bad;
     if (main == Main::Cancel) icon = "close", label = Fill(text_, "setup.cancel"), fill = Mix(pal.surface_alt, pal.text, 0.12f);
     const uint32_t fg = cards::OnColour(fill);
-    const float bw = std::max(340.0f, ui.TextWidth(kit::Weight::ExtraBold, 36, label) + 150), bh = 100;
-    const kit::Rect b{x0 + 20, cy - bh / 2, x0 + 20 + bw, cy + bh / 2};
+    // Play's caret: the other way to start it, the recomp's own launcher (Play goes past it, straight into the game)
+    const auto &profile = g.facts.game->infinity;
+    const bool caret = main == Main::Play && (!profile.play_args.empty() || !profile.launch_adapter.empty());
+    const float caret_w = caret ? 86.0f : 0.0f;
+    const float bw = std::max(340.0f, ui.TextWidth(kit::Weight::ExtraBold, 36, label) + 150) + caret_w, bh = 100;
+    const kit::Rect whole{x0 + 20, cy - bh / 2, x0 + 20 + bw, cy + bh / 2};
+    const kit::Rect b{whole.x0, whole.y0, whole.x1 - caret_w, whole.y1};
+    const kit::Rect cr{b.x1, whole.y0, whole.x1, whole.y1};
     const kit::Reply r = ui.Stop("game.main", b, kit::kStopDefault | (enabled ? 0u : kit::kStopInert));
-    if (r.focused) {
-        ui.RectFill(b.x0 - 14, b.y0 - 14, b.x1 + 14, b.y1 + 14, WithAlpha(fill, 0.22f), 30);
-        ui.FocusRing(b.x0 - 8, b.y0 - 8, b.x1 + 8, b.y1 + 8, 24, 0, ui.theme.m.ring);
+    const kit::Reply more = caret ? ui.Stop("game.main.more", cr, 0) : kit::Reply{};
+    if (r.focused || more.focused) {
+        const kit::Rect f = r.focused ? b : cr;
+        ui.RectFill(f.x0 - 14, f.y0 - 14, f.x1 + 14, f.y1 + 14, WithAlpha(fill, 0.22f), 30);
+        ui.FocusRing(f.x0 - 8, f.y0 - 8, f.x1 + 8, f.y1 + 8, 24, 0, ui.theme.m.ring);
     }
     {
         const float keep = ui.SetAlpha(ui.Alpha() * (enabled ? 1.0f : 0.45f));
-        ui.RectGradient(b.x0, b.y0, b.x1, b.y1, Mix(fill, 0xFFFFFFFF, 0.12f), fill, 18);
+        ui.RectGradient(whole.x0, whole.y0, whole.x1, whole.y1, Mix(fill, 0xFFFFFFFF, 0.12f), fill, 18);
         ui.HoverFill("game.main", b.x0, b.y0, b.x1, b.y1, 18);
+        if (caret) {
+            ui.HoverFill("game.main.more", cr.x0, cr.y0, cr.x1, cr.y1, 18);
+            ui.RectFill(cr.x0 - 1, cr.y0 + 18, cr.x0 + 1, cr.y1 - 18, WithAlpha(fg, 0.35f), 0);
+            ui.Icon("chevronDown", (cr.x0 + cr.x1) / 2 - 18, cy - 18, 36, fg, 2.8f);
+        }
         const float tw = ui.TextWidth(kit::Weight::ExtraBold, 36, label), total = 44 + 18 + tw, ix = (b.x0 + b.x1 - total) / 2;
         if (icon.starts_with("fill.")) ui.IconFill(icon, ix, cy - 22, 44, fg, fill);
         else ui.Icon(icon, ix, cy - 22, 44, fg, 2.6f);
         ui.Text(kit::Weight::ExtraBold, 36, ix + 44 + 18, cy - 36 * kit::kLine / 2, fg, label);
         ui.SetAlpha(keep);
     }
+    auto start = [&](bool front_end) {
+        error_code_.clear();
+        core::games::LaunchContext context;
+        context.big_picture = app_.IsFullscreen() || games_.System().steam_deck;
+        context.front_end = front_end;
+        std::string error;
+        if (!games_.Play(id, context, &error)) error_code_ = error;
+    };
+    if (more.activated) {
+        kit::ModalSpec modal;
+        modal.id = "game.start.modal";
+        modal.title = Fill(text_, "game.start.title", {{"game", g.facts.game->Name()}});
+        const std::string recomp = g.facts.Manifest().name.empty() ? g.facts.game->Name() : g.facts.Manifest().name;
+        modal.choices = {{Fill(text_, "game.start.direct"), Fill(text_, "game.start.direct.caption"), true},
+                         {Fill(text_, "game.start.front", {{"recomp", recomp}}), Fill(text_, "game.start.front.caption"), false}};
+        modal.bottom = Fill(text_, "common.cancel");
+        ui.OpenModal(modal);
+    }
+    if (const kit::ModalResult picked = ui.PollModal("game.start.modal"); picked.state == kit::ModalResult::Choice && main == Main::Play)
+        start(picked.index == 1);
     if (r.activated && enabled) {
         error_code_.clear();
         if (main == Main::Play) {
-            core::games::LaunchContext context;
-            context.big_picture = app_.IsFullscreen() || games_.System().steam_deck;
-            std::string error;
-            if (!games_.Play(id, context, &error)) error_code_ = error;
+            start(false);
         } else if (main == Main::Stop) {
             games_.StopPlaying();
         } else if (main == Main::Cancel) {
@@ -348,7 +378,13 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         cards::Chip chip = {}; // beside the value (text "": none)
     };
     std::vector<Stat> stats;
-    if (playing) stats.push_back({Fill(text_, "game.stat.state"), Fill(text_, "game.playing"), 0, true});
+    if (playing) {
+        // waiting for a seat on the server (a launch adapter's start), then playing
+        const std::string state = play.in_line > 0    ? Fill(text_, "game.seat.line", {{"position", std::to_string(play.in_line)}})
+                                  : play.in_line == 0 ? Fill(text_, "game.seat.waiting")
+                                                      : Fill(text_, "game.playing");
+        stats.push_back({Fill(text_, "game.stat.state"), state, 0, true});
+    }
     if (facts.installed && !facts.version.empty()) {
         Stat version{Fill(text_, "game.stat.version"), facts.version, 0, false};
         if (core::games::SupportOf(facts, g.entry) == core::games::RecompSupport::Unknown) {
@@ -434,6 +470,12 @@ float GamePage::Notes(kit::Ui &ui, const core::games::LibraryGame &g, const core
     }
     const bool bad = !plan.blocker.empty() || !error_code_.empty();
     if (!note.empty()) y += ui.TextWrap(kit::Weight::Regular, type.caption, x0, y, bad ? pal.bad : pal.text_muted, note, w, type.caption_line) + 8;
+    if (play.phase == PlaySnapshot::Phase::Failed && play.game_id == id && error_code_.empty()) {
+        // why it did not start: a known refusal in the player's words, else what the program said
+        const auto known = text_.Find("game.start.error." + play.message);
+        const std::string why = known ? Fill(text_, "game.start.error." + play.message) : Fill(text_, "game.start.failed", {{"detail", play.message}});
+        y += ui.TextWrap(kit::Weight::Regular, type.caption, x0, y, pal.bad, why, w, type.caption_line) + 8;
+    }
     if (play.phase == PlaySnapshot::Phase::Ended && play.game_id == id && play.crashed && g.facts.installed) {
         std::string crash = play.message.empty() ? Fill(text_, "game.crashed", {{"code", std::to_string(play.exit_code)}}) : play.message;
         if (!play.fatal_line.empty()) crash += "\n" + Fill(text_, "game.ended.fatal", {{"line", play.fatal_line}});

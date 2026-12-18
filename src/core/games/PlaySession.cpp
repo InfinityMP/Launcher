@@ -2,6 +2,8 @@
 
 #include <fstream>
 #include <functional>
+#include <memory>
+#include <mutex>
 #include <system_error>
 
 #include "core/games/GameSettings.h"
@@ -67,6 +69,7 @@ bool PlaySession::Play(const InstallFacts &facts, const LaunchContext &context, 
         state_.phase = Phase::Preparing;
         state_.game_id = facts.game->Id();
         state_.revision = revision;
+        cancelled_ = false;
     }
     if (worker_.joinable()) worker_.join();
     worker_ = std::thread([this, facts, context, runner, prefix = std::move(prefix)] { Run(facts, context, runner, prefix); });
@@ -80,7 +83,33 @@ PlaySnapshot PlaySession::Snapshot() const {
 
 void PlaySession::Stop() {
     const std::lock_guard lock(mutex_);
+    if (state_.phase == Phase::Preparing) cancelled_ = true;
     if (process_) process_->Stop(false);
+}
+
+std::optional<AdapterStart> PlaySession::AdapterStartFor(const InstallFacts &facts, const LaunchContext &context, bool *failed) {
+    *failed = false;
+    ILaunchAdapter *adapter = adapters_ ? adapters_->Find(facts.game->infinity.launch_adapter) : nullptr;
+    if (!adapter) return std::nullopt;
+    std::string why;
+    if (!adapter->Applies(facts, context, &why)) {
+        log::Info("play: {} starts as its manifest says ({})", facts.game->Id(), why);
+        return std::nullopt;
+    }
+    const AdapterProgress progress{[this](int position) { Set([&](PlaySnapshot &s) { s.in_line = position; }); }, cancelled_};
+    Set([](PlaySnapshot &s) { s.in_line = 0; });
+    std::string error;
+    auto start = adapter->Prepare(facts, context, progress, &error);
+    if (start) return start;
+    *failed = true;
+    log::Info("play: {} did not start: {}", facts.game->Id(), error);
+    Set([&](PlaySnapshot &s) {
+        s.in_line = -1;
+        // stopping the wait is the player's choice, not a failure
+        s.phase = error == "CANCELLED" ? Phase::Ended : Phase::Failed;
+        s.message = error == "CANCELLED" ? std::string() : error;
+    });
+    return std::nullopt;
 }
 
 void PlaySession::Run(InstallFacts facts, LaunchContext context, const system::IRunner *runner, std::string prefix) {
@@ -101,7 +130,10 @@ void PlaySession::Run(InstallFacts facts, LaunchContext context, const system::I
             return;
         }
     }
-    auto spec = BuildStartCommand(facts, context, &error);
+    bool adapter_failed = false;
+    std::optional<AdapterStart> adapted = AdapterStartFor(facts, context, &adapter_failed);
+    if (adapter_failed) return;
+    auto spec = adapted ? std::optional<system::ProcessSpec>(adapted->spec) : BuildStartCommand(facts, context, &error);
     if (!spec) {
         Set([&](PlaySnapshot &s) {
             s.phase = Phase::Failed;
@@ -109,11 +141,26 @@ void PlaySession::Run(InstallFacts facts, LaunchContext context, const system::I
         });
         return;
     }
+    // an adapter's program says when the start went through; until then what it was handed goes back if it ends
+    auto handed = std::make_shared<std::atomic<bool>>(!adapted);
+    auto last_line = std::make_shared<std::string>();
+    auto last_mutex = std::make_shared<std::mutex>();
+    system::IProcessLauncher::LineHandler on_line;
+    if (adapted) {
+        on_line = [handed, last_line, last_mutex, started = adapted->started](const std::string &line) {
+            log::Debug("play: {}", line);
+            if (!*handed && started && started(line)) *handed = true;
+            const std::lock_guard lock(*last_mutex);
+            if (!line.empty()) *last_line = line;
+        };
+    }
     log::Info("play: {} {}", facts.game->Id(), spec->program);
-    auto process = processes_.Start(wrap(*spec), {}, &error);
+    auto process = processes_.Start(wrap(*spec), on_line, &error);
     if (!process) {
+        if (adapted && adapted->abandon) adapted->abandon();
         Set([&](PlaySnapshot &s) {
             s.phase = Phase::Failed;
+            s.in_line = -1;
             s.message = error;
         });
         return;
@@ -123,9 +170,27 @@ void PlaySession::Run(InstallFacts facts, LaunchContext context, const system::I
         const std::lock_guard lock(mutex_);
         process_ = std::move(process);
         state_.phase = Phase::Running;
+        state_.in_line = -1;
         ++state_.revision;
     }
     const int code = running->Wait(-1).value_or(-1);
+    if (adapted && !*handed) {
+        // it ended before the game started: what it was handed goes back, and what it said is why
+        if (adapted->abandon) adapted->abandon();
+        std::string said;
+        {
+            const std::lock_guard lock(*last_mutex);
+            said = *last_line;
+        }
+        log::Info("play: {} did not start ({}): {}", facts.game->Id(), code, said);
+        const std::lock_guard lock(mutex_);
+        process_.reset();
+        state_.phase = Phase::Failed;
+        state_.exit_code = code;
+        state_.message = said;
+        ++state_.revision;
+        return;
+    }
     const bool normal = IsNormalExit(facts, code);
     log::Info("play: {} ended with {}", facts.game->Id(), code);
     const std::string fatal = normal ? std::string() : FatalLine(facts);

@@ -28,6 +28,7 @@ add_library(infinity_core STATIC
     core/online/Endpoints.cpp
     core/online/ServerDirectory.cpp
     core/online/ServerChoice.cpp
+    core/online/Seats.cpp
     core/online/PortalApi.cpp
     core/online/GameCommunity.cpp
     core/online/PlayerProfiles.cpp
@@ -60,6 +61,7 @@ add_library(infinity_core STATIC
     core/games/Library.cpp
     core/games/Placeholders.cpp
     core/games/PlaySession.cpp
+    core/games/adapters/Mk8Online.cpp
     core/games/RecompLauncherLibrary.cpp
     core/games/RecompManifest.cpp
     core/games/SetupJob.cpp
@@ -93,7 +95,7 @@ target_sources(infinity_core PRIVATE core/shares/ShareAddress.cpp core/shares/Se
     core/shares/ShareClient.cpp core/shares/ShareWords.cpp)
 if(WIN32)
     target_sources(infinity_core PRIVATE core/shares/WindowsShares.cpp)
-    target_link_libraries(infinity_core PRIVATE mpr netapi32) # WNet, NetShareEnum
+    target_link_libraries(infinity_core PRIVATE mpr netapi32 ws2_32) # WNet, NetShareEnum; getaddrinfo
 else()
     target_sources(infinity_core PRIVATE core/shares/LinuxShares.cpp core/shares/Smb2Client.cpp)
     target_link_libraries(infinity_core PRIVATE infinity_smb2)

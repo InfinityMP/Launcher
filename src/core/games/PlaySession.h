@@ -4,11 +4,13 @@
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
 
 #include "core/games/GameCommands.h"
+#include "core/games/LaunchAdapter.h"
 #include "core/system/Process.h"
 #include "core/system/Runner.h"
 
@@ -22,6 +24,7 @@ struct PlaySnapshot {
     bool crashed = false;          // an exit the manifest does not call normal
     std::string message;           // the manifest's words for the exit code, or why it did not start
     std::string fatal_line;        // the last log line starting with the fatal prefix, when one is found
+    int in_line = -1;              // waiting for a seat on the server: the place in line (0: being seated); -1 not
     uint64_t revision = 0;
 };
 
@@ -30,6 +33,8 @@ struct PlaySnapshot {
 class PlaySession {
   public:
     explicit PlaySession(system::IProcessLauncher &processes);
+    // The recomps' additional setups (launch adapters), when the launcher has them.
+    void UseAdapters(const LaunchAdapters &adapters) { adapters_ = &adapters; }
     ~PlaySession();
     PlaySession(const PlaySession &) = delete;
     PlaySession &operator=(const PlaySession &) = delete;
@@ -37,13 +42,18 @@ class PlaySession {
     // false when a game is running already.
     bool Play(const InstallFacts &facts, const LaunchContext &context, const system::IRunner *runner, std::string prefix);
     PlaySnapshot Snapshot() const;
-    void Stop(); // asks the game to close (its window), as the player would
+    void Stop(); // asks the game to close (its window), as the player would; while waiting for a seat, stops waiting
 
   private:
     void Run(InstallFacts facts, LaunchContext context, const system::IRunner *runner, std::string prefix);
     void Set(const std::function<void(PlaySnapshot &)> &change);
 
+    // The start a launch adapter gives, when the game has one that applies; nullopt: the manifest's (or it failed: done).
+    std::optional<AdapterStart> AdapterStartFor(const InstallFacts &facts, const LaunchContext &context, bool *failed);
+
     system::IProcessLauncher &processes_;
+    const LaunchAdapters *adapters_ = nullptr;
+    std::atomic<bool> cancelled_{false};
     mutable std::mutex mutex_;
     PlaySnapshot state_;
     std::unique_ptr<system::IProcess> process_;

@@ -22,6 +22,7 @@ class GameComposition {
     // The player's own mods: each game's, and the one install at a time (downloads kept in <data>/downloads/mods).
     core::mods::IModManager &Mods() { return *mods_; }
     void UsePreparation(core::games::IPlayPreparation &preparation) { service_->SetPreparation(&preparation); }
+    void UseAdapters(const core::games::LaunchAdapters &adapters) { service_->SetAdapters(adapters); }
 
   private:
     std::unique_ptr<core::games::IGameCatalog> catalog_;
