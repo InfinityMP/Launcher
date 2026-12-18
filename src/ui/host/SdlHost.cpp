@@ -81,7 +81,8 @@ bool SdlHost::Open(const HostOptions &options) {
         }
     }
     never_show_ = options.hidden;
-    const bool fullscreen = options.fullscreen || (SteamConsole() && !options.hidden);
+    // Game Mode (or Big Picture): always full screen; a desktop, the Deck's Desktop Mode too: a window
+    const bool fullscreen = options.fullscreen || (FullscreenOnly() && !options.hidden);
     // hidden until its first frame is drawn: shown at creation it would be black for as long as the start takes
     const SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN | (fullscreen ? SDL_WINDOW_FULLSCREEN : 0);
     window_ = SDL_CreateWindow(options.title.c_str(), w, h, flags);
@@ -186,7 +187,10 @@ void SdlHost::ToRenderCoordinates(SDL_Event *event) const { SDL_ConvertEventToRe
 
 bool SdlHost::IsFullscreen() const { return window_ && (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0; }
 
+bool SdlHost::FullscreenOnly() const { return core::platform::CurrentSteamSession().Console(); }
+
 void SdlHost::SetFullscreen(bool on) {
+    if (!on && FullscreenOnly()) return; // Game Mode has no windows
     if (window_) SDL_SetWindowFullscreen(window_, on);
 }
 

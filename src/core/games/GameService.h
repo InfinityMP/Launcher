@@ -62,7 +62,9 @@ class IGameService {
     // A release of the recomp to install over the game's (its update, or any other the player picked): Plan has it as
     // its package until a setup starts with it. Forget drops it.
     virtual void ChooseRelease(std::string_view game_id, const ReleaseAsset &asset) = 0;
-    virtual void ForgetRelease(std::string_view game_id) = 0;
+    virtual void ForgetRelease(std::string_view game_id) = 0; // and the chosen mod release
+    // A release of the online mod for the next setup (it installs only the mod, unless more is needed).
+    virtual void ChooseModRelease(std::string_view game_id, const ReleaseAsset &asset) = 0;
     virtual SetupSnapshot Setup() const = 0;
     virtual std::string SetupGame() const = 0; // the game the setup is (or was last) for
     virtual void CancelSetup() = 0;
@@ -101,6 +103,7 @@ class GameService final : public IGameService {
                     std::string *error) override;
     void ChooseRelease(std::string_view game_id, const ReleaseAsset &asset) override;
     void ForgetRelease(std::string_view game_id) override;
+    void ChooseModRelease(std::string_view game_id, const ReleaseAsset &asset) override;
     SetupSnapshot Setup() const override { return setup_.Snapshot(); }
     std::string SetupGame() const override { return setup_game_; }
     void CancelSetup() override { setup_.Cancel(); }
@@ -130,6 +133,8 @@ class GameService final : public IGameService {
     std::string setup_game_;
     std::map<std::string, ReleaseAsset, std::less<>> chosen_; // ChooseRelease's, until a setup starts with it
     std::optional<ReleaseAsset> installing_;                   // the chosen release the setup runs with (it points here)
+    std::map<std::string, ReleaseAsset, std::less<>> chosen_mods_; // ChooseModRelease's, until a setup starts with it
+    std::optional<ReleaseAsset> installing_mod_;               // the chosen mod release the setup runs with
     std::vector<std::unique_ptr<system::IRunner>> runners_;
 };
 

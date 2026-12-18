@@ -60,6 +60,32 @@ std::optional<ReleaseAsset> UpdateAsset(const InfinityProfile &profile, const Ho
     return std::nullopt;
 }
 
+std::string TagVersion(const std::string &tag) {
+    return !tag.empty() && (tag[0] == 'v' || tag[0] == 'V') ? tag.substr(1) : tag;
+}
+
+std::string RecordedVersion(const LibraryEntry &entry, const InfinityProfile &profile) {
+    if (!entry.package_version.empty()) return entry.package_version;
+    const bool pinned = !entry.package_sha256.empty() ? Pinned(profile, [&](const ReleaseAsset &a) { return a.sha256 == entry.package_sha256; })
+                        : !entry.package.empty()      ? Pinned(profile, [&](const ReleaseAsset &a) { return a.name == entry.package; })
+                                                      : false;
+    return pinned ? profile.version : std::string();
+}
+
+std::optional<ReleaseAsset> ModUpdateAsset(const ModSpec &mod, const update::Release &release) {
+    if (mod.version.empty() || release.version.empty() || mod.asset.name.find(mod.version) == std::string::npos) return std::nullopt;
+    const std::string name = Replace(mod.asset.name, mod.version, release.version);
+    for (const update::ReleaseAsset &a : release.assets) {
+        if (a.name != name) continue;
+        if (a.sha256.empty()) return std::nullopt;
+        ReleaseAsset out = mod.asset;
+        out.tag = release.tag, out.name = a.name, out.size = a.size, out.sha256 = a.sha256;
+        out.strip = Replace(mod.asset.strip, mod.version, release.version);
+        return out;
+    }
+    return std::nullopt;
+}
+
 bool IsNewer(const update::Release &latest, const InstallFacts &facts) {
     if (!facts.game || latest.version.empty()) return false;
     const std::string &have = facts.version.empty() ? facts.game->infinity.version : facts.version;

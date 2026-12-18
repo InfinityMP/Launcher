@@ -28,6 +28,18 @@ std::string RecompRepo(const InfinityProfile &profile);
 // same way. Nothing when the release has no such file, or GitHub gave it no SHA-256 (it is never installed unchecked).
 std::optional<ReleaseAsset> UpdateAsset(const InfinityProfile &profile, const HostFacts &host, const update::Release &release);
 
+// A release's version from its tag ("v0.1.26" -> "0.1.26").
+std::string TagVersion(const std::string &tag);
+
+// The version of the recomp the launcher installed in an entry's folder, for a recomp that does not write it: the one
+// recorded with its package, else the pinned one when the package is a pinned build. "" when it is not known.
+std::string RecordedVersion(const LibraryEntry &entry, const InfinityProfile &profile);
+
+// The online mod's file in `release` of its repository, as the pinned one names it with the release's version in place
+// of the pinned one ("mkwmp-mod-2.0.15.zip" in 2.0.17: "mkwmp-mod-2.0.17.zip"). Nothing without such a file or its
+// SHA-256 from GitHub.
+std::optional<ReleaseAsset> ModUpdateAsset(const ModSpec &mod, const update::Release &release);
+
 // Whether `latest` is newer than the folder's recomp (one that does not say its version: than the pinned one).
 bool IsNewer(const update::Release &latest, const InstallFacts &facts);
 

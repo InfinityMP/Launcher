@@ -226,17 +226,18 @@ bool SetupJob::UnpackPackage(const SetupRequest &request, const fs::path &file) 
 
 bool SetupJob::InstallMod(const SetupRequest &request) {
     const ModSpec &mod = *request.game->infinity.mod;
+    const ReleaseAsset &asset = request.mod ? *request.mod : mod.asset;
     Update([](SetupSnapshot &s) { s.stage = Stage::Mod; });
     Progress(0);
-    const fs::path file = request.downloads / mod.asset.name;
+    const fs::path file = request.downloads / asset.name;
     system::DownloadRequest req;
-    req.url = mod.asset.Url();
+    req.url = asset.Url();
     req.destination = file;
-    req.expected_size = mod.asset.size;
-    req.expected_sha256 = mod.asset.sha256;
+    req.expected_size = asset.size;
+    req.expected_sha256 = asset.sha256;
     const auto got = downloader_.Download(req, {}, cancel_);
     if (!got.Ok()) {
-        Fail(got.status == system::DownloadResult::Status::HashMismatch ? "hash" : "download", mod.asset.name + ": " + got.error);
+        Fail(got.status == system::DownloadResult::Status::HashMismatch ? "hash" : "download", asset.name + ": " + got.error);
         return false;
     }
     Progress(0.5);
@@ -255,7 +256,7 @@ bool SetupJob::InstallMod(const SetupRequest &request) {
     }
     std::error_code ec;
     fs::remove(file, ec);
-    log::Info("setup: {} {} installed in {}", mod.name, mod.version, platform::ToUtf8(mods_dir));
+    log::Info("setup: {} {} installed in {}", mod.name, asset.name, platform::ToUtf8(mods_dir));
     Progress(1);
     return true;
 }

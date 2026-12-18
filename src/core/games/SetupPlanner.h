@@ -15,6 +15,7 @@ struct SetupPlan {
     bool swap = false;                     // the folder holds another build of the recomp: ours replaces its program
     bool update = false;                   // the package is a release the player chose (an update of the recomp)
     bool install_mod = false;
+    const ReleaseAsset *mod = nullptr;     // the online mod's release the player chose (null: the pinned one)
     bool build = false;                    // the recomp's setup must run (not set up, or the mod changes its code)
     bool needs_copy = false;               // the build needs the player's copy of the game
     Platform platform = Platform::WindowsX64; // the package's platform (Windows on Linux: through Proton/Wine)
@@ -38,6 +39,7 @@ const ReleaseAsset *ChoosePackage(const InfinityProfile &profile, const HostFact
 
 // fresh: the folder is new (Install it for me). chosen: a release of the recomp the player chose to install over it
 // (null: the pinned package, when one is needed).
-SetupPlan PlanSetup(const InstallFacts &facts, const HostFacts &host, bool fresh, const ReleaseAsset *chosen = nullptr);
+SetupPlan PlanSetup(const InstallFacts &facts, const HostFacts &host, bool fresh, const ReleaseAsset *chosen = nullptr,
+                    const ReleaseAsset *chosen_mod = nullptr);
 
 } // namespace infinity::core::games

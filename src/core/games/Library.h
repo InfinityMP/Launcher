@@ -19,6 +19,7 @@ struct LibraryEntry {
     std::filesystem::path copy;           // the player's copy the setup used ("" not known)
     std::string package;                  // the asset Infinity installed ("" not ours)
     std::string package_sha256;           // its SHA-256 ("" not ours, or installed before it was kept)
+    std::string package_version;          // its release's version ("0.1.26"; "" not ours, or installed before it was kept)
     std::string runner;                   // RunnerInfo::id chosen for it ("" the best there is)
     bool in_place = false;                // the setup reads the copy where it is (it must stay there)
     bool hidden = false;                  // a Recomp Launcher install the player took off Home: not listed again

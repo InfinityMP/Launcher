@@ -2,6 +2,7 @@
 
 #include <system_error>
 
+#include "core/games/RecompSupport.h"
 #include "core/log/Log.h"
 #include "core/platform/Paths.h"
 
@@ -54,7 +55,9 @@ SetupPlan GameService::Plan(std::string_view game_id) const {
     // no program yet (a new install, or one stopped before its package was unpacked): a fresh one
     const bool fresh = !g->facts.installed;
     const auto chosen = chosen_.find(game_id);
-    SetupPlan plan = PlanSetup(g->facts, host_, fresh, chosen == chosen_.end() ? nullptr : &chosen->second);
+    const auto chosen_mod = chosen_mods_.find(game_id);
+    SetupPlan plan = PlanSetup(g->facts, host_, fresh, chosen == chosen_.end() ? nullptr : &chosen->second,
+                               chosen_mod == chosen_mods_.end() ? nullptr : &chosen_mod->second);
     if (plan.blocker.empty() && plan.package && FreeBytes(g->facts.install) < DiskNeed(*g->facts.game, true)) plan.blocker = "disk-space";
     return plan;
 }
@@ -240,8 +243,13 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
         installing_ = *plan.package;
         plan.package = &*installing_;
     }
+    if (plan.mod) { // the chosen mod release: kept here while the job installs it
+        installing_mod_ = *plan.mod;
+        plan.mod = &*installing_mod_;
+    }
     req.package = plan.package;
     req.install_mod = plan.install_mod;
+    req.mod = plan.mod;
     req.build = plan.build;
     req.downloads = data_dir_ / "downloads";
     req.runner = RunnerFor(g->entry, plan.platform);
@@ -258,17 +266,20 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
     // remember the copy and the package: a later rebuild uses the same copy
     LibraryEntry entry = g->entry;
     if (!copy.empty()) entry.copy = copy;
-    if (plan.package) entry.package = plan.package->name, entry.package_sha256 = plan.package->sha256;
+    if (plan.package) entry.package = plan.package->name, entry.package_sha256 = plan.package->sha256, entry.package_version = TagVersion(plan.package->tag);
     entry.in_place = in_place;
     library_.Update(entry);
-    if (plan.update) ForgetRelease(game_id); // a chosen release, or the supported one an unfinished setup takes
+    if (plan.update || plan.mod) ForgetRelease(game_id); // a chosen release, or the supported one an unfinished setup takes
     return true;
 }
 
 void GameService::ChooseRelease(std::string_view game_id, const ReleaseAsset &asset) { chosen_.insert_or_assign(std::string(game_id), asset); }
 
+void GameService::ChooseModRelease(std::string_view game_id, const ReleaseAsset &asset) { chosen_mods_.insert_or_assign(std::string(game_id), asset); }
+
 void GameService::ForgetRelease(std::string_view game_id) {
     if (const auto it = chosen_.find(game_id); it != chosen_.end()) chosen_.erase(it);
+    if (const auto it = chosen_mods_.find(game_id); it != chosen_mods_.end()) chosen_mods_.erase(it);
 }
 
 bool GameService::Play(std::string_view game_id, const LaunchContext &context, std::string *error) {

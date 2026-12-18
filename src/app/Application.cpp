@@ -156,6 +156,8 @@ void Application::ToggleFullscreen() { host_.SetFullscreen(!host_.IsFullscreen()
 
 bool Application::IsFullscreen() const { return host_.IsFullscreen(); }
 
+bool Application::FullscreenOnly() const { return host_.FullscreenOnly(); }
+
 bool Application::OpenUrl(const std::string &url) {
     if (!options_.screenshot.empty()) return true; // a screenshot run opens nothing
     return ui::OpenInDesktop(url);

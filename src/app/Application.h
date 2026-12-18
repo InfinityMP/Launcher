@@ -59,6 +59,7 @@ class Application final : public ui::IAppControl {
     bool WantsRestart() const { return restart_; }
     void ToggleFullscreen() override;
     bool IsFullscreen() const override;
+    bool FullscreenOnly() const override;
     bool OpenUrl(const std::string &url) override;
     void OpenFolder(const std::string &folder) override;
     void PickFolder(const std::string &id, const std::string &title) override;

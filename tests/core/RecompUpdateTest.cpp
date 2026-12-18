@@ -97,6 +97,55 @@ TEST_CASE("recomp update: a chosen release is the plan's package; the setup runs
     CHECK_FALSE(PlanSetup(Installed(*catalog.Find("mtf"), "1.1.0"), HostFacts{}, false).update);
 }
 
+TEST_CASE("recomp version: recorded with the package the launcher installed, else the pin's for a pinned package") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const InfinityProfile &mkw = catalog.Find("mkw")->infinity;
+    LibraryEntry entry;
+    CHECK(RecordedVersion(entry, mkw).empty()); // not installed by the launcher: not known
+    entry.package = mkw.packages.front().assets.front().name;
+    entry.package_sha256 = mkw.packages.front().assets.front().sha256;
+    CHECK(RecordedVersion(entry, mkw) == mkw.version); // installed before the version was kept: the pinned one's
+    entry.package_sha256 = "0123";
+    CHECK(RecordedVersion(entry, mkw).empty());
+    entry.package_version = "0.1.27";
+    CHECK(RecordedVersion(entry, mkw) == "0.1.27");
+    CHECK(TagVersion("v0.1.27") == "0.1.27");
+    CHECK(TagVersion("1.0") == "1.0");
+
+    entry.game_id = "mkw", entry.install = "games/mkw";
+    const std::vector<LibraryEntry> back = ReadLibraryJson(WriteLibraryJson({entry}));
+    REQUIRE(back.size() == 1);
+    CHECK(back[0].package_version == "0.1.27");
+}
+
+TEST_CASE("mod update: the release's file is the pinned one's name with its version, checked by GitHub's SHA-256") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const ModSpec &mod = *catalog.Find("mkw")->infinity.mod;
+    const std::string name = "mkwmp-mod-" + mod.version + ".zip";
+    REQUIRE(mod.asset.name == name);
+    const update::Release release = ReleaseOf("9.0.1", {{"mkwmp-mod-9.0.1.zip", "u", 12, "dd"}, {"mkwmp-server-9.0.1.zip", "s", 20, "ee"}});
+    const auto asset = ModUpdateAsset(mod, release);
+    REQUIRE(asset);
+    CHECK(asset->name == "mkwmp-mod-9.0.1.zip");
+    CHECK(asset->tag == "v9.0.1");
+    CHECK(asset->sha256 == "dd");
+    CHECK(asset->repo == mod.asset.repo);
+    CHECK_FALSE(ModUpdateAsset(mod, ReleaseOf("9.0.1", {{"mkwmp-mod-9.0.1.zip", "u", 12, ""}}))); // never unchecked
+
+    // chosen: the plan installs that release of the mod alone (the recomp is set up, the mod changes no code)
+    InstallFacts facts = Installed(*catalog.Find("mkw"), "0.1.26");
+    facts.mod_installed = true, facts.mod_version = mod.version;
+    CHECK_FALSE(PlanSetup(facts, HostFacts{}, false).install_mod);
+    const SetupPlan plan = PlanSetup(facts, HostFacts{}, false, nullptr, &*asset);
+    CHECK(plan.install_mod);
+    CHECK(plan.mod == &*asset);
+    CHECK_FALSE(plan.package);
+    CHECK_FALSE(plan.build);
+    CHECK_FALSE(plan.needs_copy);
+    facts.mod_version = "9.0.1"; // newer than the pin: kept, never put back to the pinned one
+    CHECK_FALSE(PlanSetup(facts, HostFacts{}, false).install_mod);
+}
+
 TEST_CASE("recomp update: a setup that never finished, with an older recomp than Infinity's, gets the supported release first") {
     const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
     const GameDescriptor &goldeneye = *catalog.Find("goldeneye");

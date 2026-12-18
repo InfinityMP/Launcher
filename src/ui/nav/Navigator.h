@@ -27,6 +27,7 @@ class IAppControl {
     virtual void RequestRestart() = 0;
     virtual void ToggleFullscreen() = 0;
     virtual bool IsFullscreen() const = 0;
+    virtual bool FullscreenOnly() const = 0; // Game Mode: full screen always, no button to leave it
     // Opens a web page in the system's browser. false when none could open it.
     virtual bool OpenUrl(const std::string &url) = 0;
     // Shows a folder: in the system's file manager, or in the launcher's own explorer where there is none (Steam's

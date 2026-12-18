@@ -47,6 +47,9 @@ class SdlHost {
     void SetFontFallbacks(std::vector<kit::FontFallback> fallbacks);
 
     bool IsFullscreen() const;
+    // Steam's Game Mode or Big Picture is in front: full screen, never a window (SteamDeck=1 alone is not it: Steam sets
+    // it in the Deck's Desktop Mode too).
+    bool FullscreenOnly() const;
     void SetFullscreen(bool on);
     SDL_Window *Window() const { return window_; }
     SDL_Renderer *Renderer() const { return renderer_; }

@@ -28,6 +28,7 @@ struct SetupRequest {
     bool in_place = false;                // the copy is read where it is (the game's InPlaceSetup)
     const ReleaseAsset *package = nullptr; // unpack this package into install first (null: keep what is there)
     bool install_mod = true;
+    const ReleaseAsset *mod = nullptr;    // the online mod's release to install (null: the pinned one)
     bool build = true;                    // run the recomp's setup (prepare)
     int jobs = 0;                         // CPU threads for the build (0: the recomp's own choice)
     std::filesystem::path downloads;      // where downloads are kept (resumed, checked, deleted once used)

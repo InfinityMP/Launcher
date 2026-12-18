@@ -384,19 +384,27 @@ void HomePage::Grid(kit::Ui &ui, const std::vector<Shelved> &shelf, float top, f
     ui.EndScroll(20 + static_cast<float>(lines) * (ch + gap) - gap + 16); // the focus ring's room above and below
 }
 void HomePage::Dock(kit::Ui &ui, float y) {
-    std::vector<kit::DockSpec> buttons(3);
-    buttons[0].id = "dock.settings", buttons[0].icon = "settings", buttons[0].label = Str(text_.Get("home.settings"));
-    buttons[1].id = "dock.fullscreen", buttons[1].icon = app_.IsFullscreen() ? "window" : "fullscreen";
-    buttons[1].label = Str(text_.Get(app_.IsFullscreen() ? "home.window" : "home.fullscreen"));
-    buttons[1].tint = kit::kTintFullscreen;
-    buttons[2].id = "dock.quit", buttons[2].icon = "exit", buttons[2].label = Str(text_.Get("home.quit")), buttons[2].tint = kit::kTintQuit;
-
-    switch (ui.Dock("home.dock", buttons, ui.W() / 2, y)) {
-    case 0: navigator_.Push("settings"); break;
-    case 1: app_.ToggleFullscreen(); break;
-    case 2: app_.RequestQuit(); break;
-    default: break;
+    std::vector<kit::DockSpec> buttons;
+    kit::DockSpec settings;
+    settings.id = "dock.settings", settings.icon = "settings", settings.label = Str(text_.Get("home.settings"));
+    buttons.push_back(settings);
+    if (!app_.FullscreenOnly()) { // Game Mode is full screen, with nothing to switch
+        kit::DockSpec screen;
+        screen.id = "dock.fullscreen", screen.icon = app_.IsFullscreen() ? "window" : "fullscreen";
+        screen.label = Str(text_.Get(app_.IsFullscreen() ? "home.window" : "home.fullscreen"));
+        screen.tint = kit::kTintFullscreen;
+        buttons.push_back(screen);
     }
+    kit::DockSpec quit;
+    quit.id = "dock.quit", quit.icon = "exit", quit.label = Str(text_.Get("home.quit")), quit.tint = kit::kTintQuit;
+    buttons.push_back(quit);
+
+    const int pressed = ui.Dock("home.dock", buttons, ui.W() / 2, y);
+    if (pressed < 0 || static_cast<size_t>(pressed) >= buttons.size()) return;
+    const std::string &id = buttons[static_cast<size_t>(pressed)].id;
+    if (id == "dock.settings") navigator_.Push("settings");
+    else if (id == "dock.fullscreen") app_.ToggleFullscreen();
+    else if (id == "dock.quit") app_.RequestQuit();
 }
 
 void HomePage::ComingSoon(kit::Ui &ui, std::string_view what) {
