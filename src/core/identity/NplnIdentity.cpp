@@ -163,6 +163,26 @@ ApiStatus NplnIdentityApi::ActOnFriend(const std::string &token, FriendAction ac
     return ToStatus(seatapi_friend_remove(accounts_.c_str(), token.c_str(), name.c_str()));
 }
 
+ApiResult<PlayerCard> NplnIdentityApi::Player(const std::string &token, const std::string &name) {
+    auto out = std::make_unique<SeatApiPlayer>(); // about 50 KB: on the heap
+    ApiResult<PlayerCard> result;
+    result.status = ToStatus(seatapi_player(accounts_.c_str(), token.c_str(), name.empty() ? nullptr : name.c_str(), out.get()));
+    if (!result.status.Ok()) return result;
+    PlayerCard &card = result.value;
+    card.name = out->name, card.avatar_url = out->avatar_url, card.relation = out->relation;
+    card.online = out->online;
+    card.playing = out->playing != 0;
+    card.game = out->game, card.game_name = out->game_name;
+    card.friends_visibility = out->friends_visibility;
+    card.friends_shown = out->friends_shown != 0;
+    for (int i = 0; i < out->nfriends; ++i) card.friends.push_back(ToEntry(out->friends[i]));
+    return result;
+}
+
+ApiStatus NplnIdentityApi::SetFriendsVisibility(const std::string &token, const std::string &visibility) {
+    return ToStatus(seatapi_friends_visibility(accounts_.c_str(), token.c_str(), visibility.c_str()));
+}
+
 SharedAccountStore::SharedAccountStore(const std::string &dir) {
     if (!dir.empty()) store_set_dir(dir.c_str());
 }

@@ -18,6 +18,44 @@ std::string Key(const std::string &name) {
 
 } // namespace
 
+PortalResult<Profile> IdentityProfileSource::PlayerProfile(const std::string &name) {
+    const identity::ApiResult<identity::PlayerCard> r = players_.Player(name);
+    PortalResult<Profile> out;
+    out.status = r.status.status;
+    out.error = r.status.code;
+    if (r.status.Ok()) out.value = FromCard(r.value);
+    return out;
+}
+
+PortalResult<Profile> ProfileWithNumbers::PlayerProfile(const std::string &name) {
+    PortalResult<Profile> r = social_.PlayerProfile(name);
+    if (!r.value) return r;
+    // the player's own numbers by their name as registered, so the portal is never asked for its own profile
+    const PortalResult<Profile> numbers = portal_.PlayerProfile(name.empty() ? r.value->name : name);
+    if (numbers.value) r.value->stats = numbers.value->stats, r.value->ranked = numbers.value->ranked;
+    return r;
+}
+
+Profile IdentityProfileSource::FromCard(const identity::PlayerCard &card) {
+    using State = identity::FriendEntry::State;
+    Profile p;
+    p.name = card.name, p.avatar = card.avatar_url, p.relation = card.relation;
+    p.online = card.online == 1;
+    if (card.playing) p.playing_game = card.game, p.playing_title = card.game_name.empty() ? card.game : card.game_name;
+    p.friends_visible = card.friends_shown;
+    const bool own = card.relation == "owner";
+    for (const identity::FriendEntry &f : card.friends) {
+        ProfileFriend pf;
+        pf.name = f.name, pf.avatar = f.avatar_url;
+        if (own) { // only the player's own list says where each friend is
+            pf.state = f.state == State::Playing ? "playing" : f.state == State::Online ? "online" : "offline";
+            pf.game = f.game, pf.game_name = f.game_name;
+        }
+        p.friends.push_back(std::move(pf));
+    }
+    return p;
+}
+
 ProfileSnapshot::Problem ProfileProblem(int status, const std::string &error) {
     using Problem = ProfileSnapshot::Problem;
     if (error == "NOT_SIGNED_IN" || status == 401) return Problem::SignedOut;
@@ -40,9 +78,9 @@ std::vector<GameNumbers> NumbersByGame(const Profile &p) {
     return out;
 }
 
-PortalProfiles::PortalProfiles(IPortalApi &api) : api_(api) { worker_ = std::thread([this] { Work(); }); }
+ProfileCache::ProfileCache(IProfileSource &source) : source_(source) { worker_ = std::thread([this] { Work(); }); }
 
-PortalProfiles::~PortalProfiles() {
+ProfileCache::~ProfileCache() {
     {
         std::lock_guard lock(mutex_);
         stop_ = true;
@@ -51,18 +89,18 @@ PortalProfiles::~PortalProfiles() {
     worker_.join();
 }
 
-PortalProfiles::Entry &PortalProfiles::Find(const std::string &name) {
+ProfileCache::Entry &ProfileCache::Find(const std::string &name) {
     const auto [it, added] = players_.try_emplace(Key(name));
     if (added) kick_ = true, wake_.notify_all();
     return it->second;
 }
 
-ProfileSnapshot PortalProfiles::Snapshot(const std::string &name) {
+ProfileSnapshot ProfileCache::Snapshot(const std::string &name) {
     std::lock_guard lock(mutex_);
     return Find(name).snap;
 }
 
-void PortalProfiles::Refresh(const std::string &name) {
+void ProfileCache::Refresh(const std::string &name) {
     std::lock_guard lock(mutex_);
     Entry &e = Find(name);
     if (e.due || Clock::now() - e.fetched_at < kRefreshAfter) return;
@@ -71,7 +109,7 @@ void PortalProfiles::Refresh(const std::string &name) {
     wake_.notify_all();
 }
 
-void PortalProfiles::Work() {
+void ProfileCache::Work() {
     for (;;) {
         std::string name;
         {
@@ -91,13 +129,14 @@ void PortalProfiles::Work() {
             }
             if (!kick_) continue;
         }
-        PortalResult<Profile> r = api_.PlayerProfile(name);
+        PortalResult<Profile> r = source_.PlayerProfile(name);
         std::lock_guard lock(mutex_);
         if (stop_) return;
         Entry &e = players_[name];
         const auto now = Clock::now();
         e.fetched_at = now;
-        if (r.status == 429) { // over the portal's limit: again in a moment, still loading
+        // over the limit, or the sign-in ended and is being made again: again in a moment, still loading
+        if (r.status == 429 || (r.status == 401 && r.error == "PRESENCE_NOT_FOUND")) {
             e.due = true;
             e.retry_at = now + kBusyRetry;
             continue;

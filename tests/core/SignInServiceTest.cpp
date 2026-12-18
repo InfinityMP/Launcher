@@ -60,6 +60,8 @@ class FakeApi final : public IIdentityApi {
         return r;
     }
     ApiStatus EndPresence(const std::string &) override { return {}; }
+    ApiResult<PlayerCard> Player(const std::string &, const std::string &) override { return {}; }
+    ApiStatus SetFriendsVisibility(const std::string &, const std::string &) override { return {}; }
     ApiResult<FriendList> Friends(const std::string &, const std::string &) override { return {}; }
     ApiStatus ActOnFriend(const std::string &, FriendAction, const std::string &) override { return {}; }
 

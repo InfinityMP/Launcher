@@ -35,7 +35,7 @@ class IFriends {
 // Signs the account in for presence (it shows online to friends) and long-polls the list; actions run on a second
 // thread so they never wait for a poll. A refused token signs in again; no answer retries with a growing pause. The
 // session it holds also answers for the privacy consent and for identity tokens.
-class FriendsService final : public IFriends, public IPrivacyConsent, public IIdentityTokens {
+class FriendsService final : public IFriends, public IPrivacyConsent, public IIdentityTokens, public IPlayers {
   public:
     FriendsService(std::shared_ptr<IIdentityApi> api, IAccountStore &store, ISignIn &signin);
     ~FriendsService() override; // returns at once: a poll in flight ends on its own
@@ -48,6 +48,8 @@ class FriendsService final : public IFriends, public IPrivacyConsent, public IId
     ConsentSnapshot Consent() const override;
     void AcceptPrivacy() override;
     ApiResult<std::string> IdentityToken(const std::string &aud) override;
+    ApiResult<PlayerCard> Player(const std::string &name) override;
+    ApiStatus SetFriendsVisibility(const std::string &visibility) override;
 
     // The order the sidebar lists friends in. Pure.
     static void Sort(std::vector<FriendEntry> &friends);

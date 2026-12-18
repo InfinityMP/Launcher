@@ -87,7 +87,11 @@ Application::Application(Options options) : options_(std::move(options)) {
     preparation_ = std::make_unique<core::games::ModSettingsPreparation>(*online_choice_);
     portal_ = std::make_unique<core::online::PortalApi>(*friends_);
     community_ = std::make_unique<core::online::PortalCommunity>(*portal_);
-    profiles_ = std::make_unique<core::online::PortalProfiles>(*portal_);
+    // profiles from the Identity Provider in use, behind the player's sign-in (the social part of the network)
+    // (its game numbers from the portal's leaderboards)
+    social_profiles_ = std::make_unique<core::online::IdentityProfileSource>(*friends_);
+    profile_source_ = std::make_unique<core::online::ProfileWithNumbers>(*social_profiles_, *portal_);
+    profiles_ = std::make_unique<core::online::ProfileCache>(*profile_source_);
     reports_ = std::make_unique<core::online::PortalReports>(*portal_);
     composition_->UsePreparation(*preparation_);
     // a screenshot run asks GameBanana nothing either (unless INFINITY_SHOT_ONLINE)

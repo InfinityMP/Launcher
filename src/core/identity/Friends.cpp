@@ -8,6 +8,7 @@
 #include <functional>
 #include <mutex>
 #include <thread>
+#include <type_traits>
 #include <utility>
 
 #include "core/log/Log.h"
@@ -260,24 +261,46 @@ void FriendsService::AcceptPrivacy() {
     shared_->cv.notify_all();
 }
 
-ApiResult<std::string> FriendsService::IdentityToken(const std::string &aud) {
+namespace {
+
+// A call with the session's presence token on the caller's thread: NOT_SIGNED_IN without one; a 401 ends the token,
+// and the poll signs in again.
+template <typename Call> auto WithToken(FriendsService::Shared &shared, Call &&call) -> decltype(call(std::string())) {
     std::string token;
     {
-        const std::lock_guard lock(shared_->m);
-        token = shared_->token;
+        const std::lock_guard lock(shared.m);
+        token = shared.token;
     }
     if (token.empty()) {
-        ApiResult<std::string> none;
-        none.status.code = "NOT_SIGNED_IN";
+        decltype(call(std::string())) none;
+        if constexpr (std::is_same_v<decltype(none), ApiStatus>) none.code = "NOT_SIGNED_IN";
+        else none.status.code = "NOT_SIGNED_IN";
         return none;
     }
-    auto r = shared_->api->IdentityToken(token, aud);
-    if (r.status.status == 401) { // the presence ended: the poll signs in again
-        const std::lock_guard lock(shared_->m);
-        if (shared_->token == token) shared_->token.clear();
-        shared_->cv.notify_all();
+    auto r = call(token);
+    int status = 0;
+    if constexpr (std::is_same_v<decltype(r), ApiStatus>) status = r.status;
+    else status = r.status.status;
+    if (status == 401) {
+        const std::lock_guard lock(shared.m);
+        if (shared.token == token) shared.token.clear();
+        shared.cv.notify_all();
     }
     return r;
+}
+
+} // namespace
+
+ApiResult<std::string> FriendsService::IdentityToken(const std::string &aud) {
+    return WithToken(*shared_, [&](const std::string &token) { return shared_->api->IdentityToken(token, aud); });
+}
+
+ApiResult<PlayerCard> FriendsService::Player(const std::string &name) {
+    return WithToken(*shared_, [&](const std::string &token) { return shared_->api->Player(token, name); });
+}
+
+ApiStatus FriendsService::SetFriendsVisibility(const std::string &visibility) {
+    return WithToken(*shared_, [&](const std::string &token) { return shared_->api->SetFriendsVisibility(token, visibility); });
 }
 
 void FriendsService::Sort(std::vector<FriendEntry> &friends) {

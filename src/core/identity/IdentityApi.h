@@ -70,6 +70,19 @@ struct FriendList {
     std::string my_avatar_url;    // the signed-in player's own avatar (myAvatarUrl): Discord's CDN only; "" none
 };
 
+// A player's profile as the provider shows it to the signed-in player (its social part: no game numbers). Presence is
+// shown only to the owner and their friends.
+struct PlayerCard {
+    std::string name, avatar_url;       // as registered; Discord's CDN only, "" none
+    std::string relation;               // "owner", "friend", "member"
+    int online = -1;                    // -1: not shown to this player; else 0 or 1
+    bool playing = false;
+    std::string game, game_name;        // playing: the game's id and the provider's name for it
+    std::string friends_visibility;     // "everyone", "members", "me"
+    bool friends_shown = false;         // the owner lets this player see the list
+    std::vector<FriendEntry> friends;   // in the owner's own list, each one's state and game too
+};
+
 template <typename T> struct ApiResult {
     ApiStatus status;
     T value{};
@@ -99,6 +112,10 @@ class IIdentityApi {
     virtual ApiResult<FriendList> Friends(const std::string &token, const std::string &since) = 0;
     enum class FriendAction { Request, Accept, Remove }; // Remove: reject, cancel or end
     virtual ApiStatus ActOnFriend(const std::string &token, FriendAction action, const std::string &name) = 0;
+    // GET /players/{name} ("": the signed-in player's own). 404 PROFILE_NOT_FOUND, 401 PRESENCE_NOT_FOUND, 429.
+    virtual ApiResult<PlayerCard> Player(const std::string &token, const std::string &name) = 0;
+    // PUT /players/me/friends-visibility: who sees the player's friends list ("everyone", "members", "me").
+    virtual ApiStatus SetFriendsVisibility(const std::string &token, const std::string &visibility) = 0;
 };
 
 } // namespace infinity::core::identity

@@ -53,6 +53,8 @@ class FakeApi final : public IIdentityApi {
         s.status = 204;
         return s;
     }
+    ApiResult<PlayerCard> Player(const std::string &, const std::string &) override { return {}; }
+    ApiStatus SetFriendsVisibility(const std::string &, const std::string &) override { return {}; }
     ApiResult<FriendList> Friends(const std::string &, const std::string &since) override {
         if (!since.empty()) std::this_thread::sleep_for(std::chrono::milliseconds(20)); // a long poll, shortened
         const std::lock_guard lock(m);

@@ -34,6 +34,18 @@ constexpr const char *kAna = R"({
                { "name": "Cy", "avatarUrl": null, "state": "playing", "game": "mkwmp", "gameName": "Mario Kart World" } ]
 })";
 
+class FakeSource final : public IProfileSource {
+  public:
+    PortalResult<Profile> PlayerProfile(const std::string &name) override {
+        ++calls;
+        PortalResult<Profile> r;
+        if (name.empty()) r.status = 200, r.value = ParseProfile(kAna);
+        else r.status = 404, r.error = "PROFILE_NOT_FOUND";
+        return r;
+    }
+    std::atomic<int> calls{0};
+};
+
 class FakePortal final : public IPortalApi {
   public:
     PortalResult<Leaderboard> Board(const std::string &, const std::string &, int) override { return {}; }
@@ -126,8 +138,8 @@ TEST_CASE("profile: why one did not come") {
 }
 
 TEST_CASE("profile: the worker fetches each player once, by gamertag in any case") {
-    FakePortal api;
-    PortalProfiles profiles(api);
+    FakeSource api;
+    ProfileCache profiles(api);
     CHECK(profiles.Snapshot("").loading);
     REQUIRE(Eventually([&] { return !profiles.Snapshot("").loading; }));
     const ProfileSnapshot mine = profiles.Snapshot("");
@@ -169,4 +181,83 @@ TEST_CASE("report: each ticket's outcome, once, after the portal answered") {
     CHECK(b->status == 429);
     CHECK(b->error == "TOO_MANY_REPORTS");
     CHECK_FALSE(reports.Take(filed)); // given once
+}
+
+TEST_CASE("profile: the Identity Provider's card is the profile's social part; only the owner's list says where friends are") {
+    namespace id = infinity::core::identity;
+    id::PlayerCard card;
+    card.name = "Ana", card.avatar_url = "https://cdn.discordapp.com/avatars/1/a.png", card.relation = "owner";
+    card.online = 1, card.playing = true, card.game = "mkwmp", card.game_name = "Mario Kart World";
+    card.friends_visibility = "members", card.friends_shown = true;
+    id::FriendEntry bo;
+    bo.name = "Bo", bo.state = id::FriendEntry::State::Playing, bo.game = "mkwmp", bo.game_name = "Mario Kart World";
+    card.friends.push_back(bo);
+    Profile p = IdentityProfileSource::FromCard(card);
+    CHECK(p.name == "Ana");
+    CHECK(p.relation == "owner");
+    CHECK(p.online);
+    CHECK(p.playing_game == "mkwmp");
+    CHECK(p.playing_title == "Mario Kart World");
+    CHECK_FALSE(p.in_lobby);
+    CHECK(p.stats.empty());
+    CHECK(p.friends_visible);
+    REQUIRE(p.friends.size() == 1);
+    CHECK(p.friends[0].state == "playing");
+
+    card.relation = "member", card.online = -1, card.playing = false; // a stranger's: no presence, no friends' places
+    p = IdentityProfileSource::FromCard(card);
+    CHECK_FALSE(p.online);
+    CHECK(p.playing_game.empty());
+    CHECK(p.friends[0].state.empty());
+    CHECK(ProfileProblem(404, "PROFILE_NOT_FOUND") == ProfileSnapshot::Problem::NotFound);
+}
+TEST_CASE("profile: the social part decides; the portal adds only the game numbers, by the registered name") {
+    class Social final : public IProfileSource {
+      public:
+        bool answer = true;
+        PortalResult<Profile> PlayerProfile(const std::string &) override {
+            PortalResult<Profile> r;
+            if (!answer) return r.status = 0, r;
+            r.status = 200;
+            Profile p;
+            p.name = "Ana", p.relation = "owner", p.online = true;
+            r.value = p;
+            return r;
+        }
+    } social;
+    class Numbers final : public IPortalApi {
+      public:
+        std::string asked;
+        bool answer = true;
+        PortalResult<Leaderboard> Board(const std::string &, const std::string &, int) override { return {}; }
+        PortalResult<Lobbies> LiveLobbies(const std::string &) override { return {}; }
+        PortalResult<Profile> PlayerProfile(const std::string &name) override {
+            asked = name;
+            PortalResult<Profile> r;
+            if (!answer) return r.status = 503, r;
+            r.status = 200, r.value = ParseProfile(kAna);
+            r.value->online = false, r.value->relation = "friend"; // the portal's view of these never counts
+            return r;
+        }
+        PortalResult<bool> ReportPlayer(const std::string &, ReportReason) override { return {}; }
+    } portal;
+    ProfileWithNumbers source(social, portal);
+    PortalResult<Profile> r = source.PlayerProfile("");
+    REQUIRE(r.value);
+    CHECK(portal.asked == "Ana");
+    CHECK(r.value->relation == "owner");
+    CHECK(r.value->online);
+    CHECK_FALSE(r.value->stats.empty());
+    CHECK_FALSE(r.value->ranked.empty());
+
+    portal.answer = false; // no numbers: the profile still comes
+    r = source.PlayerProfile("");
+    REQUIRE(r.value);
+    CHECK(r.value->stats.empty());
+
+    social.answer = false; // no social part: no profile, and the portal is not asked
+    portal.asked.clear();
+    r = source.PlayerProfile("Bo");
+    CHECK_FALSE(r.value);
+    CHECK(portal.asked.empty());
 }

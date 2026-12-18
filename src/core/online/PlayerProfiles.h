@@ -10,6 +10,7 @@
 #include <thread>
 #include <vector>
 
+#include "core/identity/Session.h"
 #include "core/online/PortalApi.h"
 
 namespace infinity::core::online {
@@ -43,14 +44,46 @@ struct GameNumbers {
 };
 std::vector<GameNumbers> NumbersByGame(const Profile &p);
 
-// The profiles from the portal's launcher API, on a worker of their own. Another player's profile is asked at most once
-// every 3 seconds (the portal's limit for them); the player's own goes first.
-class PortalProfiles final : public IPlayerProfiles {
+// Where a profile comes from: blocking, any thread. status 0 with an error when there was no answer.
+class IProfileSource {
   public:
-    explicit PortalProfiles(IPortalApi &api);
-    ~PortalProfiles() override;
-    PortalProfiles(const PortalProfiles &) = delete;
-    PortalProfiles &operator=(const PortalProfiles &) = delete;
+    virtual ~IProfileSource() = default;
+    virtual PortalResult<Profile> PlayerProfile(const std::string &name) = 0; // "" the signed-in player's own
+};
+
+// The social part of profiles from the Identity Provider in use (/identity/v1/players, behind the player's sign-in):
+// name, avatar, relation, presence (to friends only) and the friends list. No game numbers: those are not social.
+class IdentityProfileSource final : public IProfileSource {
+  public:
+    explicit IdentityProfileSource(identity::IPlayers &players) : players_(players) {}
+    PortalResult<Profile> PlayerProfile(const std::string &name) override;
+    static Profile FromCard(const identity::PlayerCard &card); // pure
+
+  private:
+    identity::IPlayers &players_;
+};
+
+// A profile's social part from one source, with the player's game numbers (leaderboard places, ranked months) from the
+// portal, the leaderboards' home. The social part decides: without it there is no profile; without the numbers the
+// profile still comes, with none.
+class ProfileWithNumbers final : public IProfileSource {
+  public:
+    ProfileWithNumbers(IProfileSource &social, IPortalApi &portal) : social_(social), portal_(portal) {}
+    PortalResult<Profile> PlayerProfile(const std::string &name) override;
+
+  private:
+    IProfileSource &social_;
+    IPortalApi &portal_;
+};
+
+// The profiles kept for the profile page, asked on a worker of their own. Another player's profile is asked at most
+// once every 3 seconds (the provider's limit for them: 20 a minute); the player's own goes first.
+class ProfileCache final : public IPlayerProfiles {
+  public:
+    explicit ProfileCache(IProfileSource &source);
+    ~ProfileCache() override;
+    ProfileCache(const ProfileCache &) = delete;
+    ProfileCache &operator=(const ProfileCache &) = delete;
 
     ProfileSnapshot Snapshot(const std::string &name) override;
     void Refresh(const std::string &name) override;
@@ -65,7 +98,7 @@ class PortalProfiles final : public IPlayerProfiles {
     Entry &Find(const std::string &name); // under the lock: made (and due) the first time
     void Work();
 
-    IPortalApi &api_;
+    IProfileSource &source_;
     std::mutex mutex_;
     std::condition_variable wake_;
     std::map<std::string, Entry> players_; // by the gamertag in lower case

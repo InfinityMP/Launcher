@@ -27,6 +27,8 @@ class NplnIdentityApi final : public IIdentityApi {
     ApiResult<std::string> IdentityToken(const std::string &presence_token, const std::string &aud) override;
     ApiResult<FriendList> Friends(const std::string &token, const std::string &since) override;
     ApiStatus ActOnFriend(const std::string &token, FriendAction action, const std::string &name) override;
+    ApiResult<PlayerCard> Player(const std::string &token, const std::string &name) override;
+    ApiStatus SetFriendsVisibility(const std::string &token, const std::string &visibility) override;
 
   private:
     std::string origin_;   // as seatapi_base spells it: the key accounts are kept under

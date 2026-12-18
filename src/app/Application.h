@@ -97,6 +97,8 @@ class Application final : public ui::IAppControl {
     std::unique_ptr<core::games::IPlayPreparation> preparation_;   // the mod's settings before each start
     std::unique_ptr<core::online::IPortalApi> portal_;             // the portal's launcher API, as the player
     std::unique_ptr<core::online::IGameCommunity> community_;      // each game's leaderboard and lobbies
+    std::unique_ptr<core::online::IProfileSource> social_profiles_; // their social part: the Identity Provider
+    std::unique_ptr<core::online::IProfileSource> profile_source_;  // with the portal's game numbers
     std::unique_ptr<core::online::IPlayerProfiles> profiles_;      // the players' profiles
     std::unique_ptr<core::online::IPlayerReports> reports_;        // the reports on them
     core::games::IGameService *games_ = nullptr;
