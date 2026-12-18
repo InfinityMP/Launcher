@@ -6,6 +6,7 @@
 #include "kit.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 
 namespace kit {
@@ -291,7 +292,14 @@ void Ui::OpenKeyboard(const KeyboardSpec &k) {
     kb_.spec = k;
     kb_.text = k.text;
     kb_.cursor = kb_.text.size();
+    kb_.select = kb_.cursor;
     kb_.shift = 0;
+    kb_.in_place = hands_ == Hands::Keyboard || hands_ == Hands::Mouse; // a controller or a finger: the sheet
+    kb_.dragging = false;
+    kb_.slide = 0;
+    kb_.undo.clear(), kb_.redo.clear();
+    kb_.edit = 0;
+    kb_.typed_at = now_;
     kb_.open = true;
     kb_.at = now_ ? now_ : 1;
     kb_result_ = KeyboardResult();
@@ -318,9 +326,10 @@ void Ui::CloseKeyboard() {
     DropLayer(KeyboardUid());
 }
 
-KeyboardResult Ui::PollKeyboard(const std::string &owner) {
+KeyboardResult Ui::PollKeyboard(const std::string &owner, const Rect *anchor) {
     KeyboardResult r;
     if (kb_.open && kb_.spec.owner == owner) {
+        if (anchor) kb_.spec.anchor = *anchor;
         r.state = KeyboardResult::Open;
         r.text = kb_.text;
     } else if (kb_result_.state != KeyboardResult::None && kb_result_owner_ == owner) {
@@ -351,6 +360,7 @@ void Ui::KbType(const std::string &typed) {
     kb_.cursor = std::min(kb_.cursor, kb_.text.size());
     kb_.text.insert(kb_.cursor, c);
     kb_.cursor += c.size();
+    kb_.select = kb_.cursor;
     if (kb_.shift == 1) kb_.shift = 0;
 }
 
@@ -374,15 +384,17 @@ size_t CharAfter(const std::string &t, size_t at) {
 void Ui::KbBackspace() {
     std::string &t = kb_.text;
     kb_.cursor = std::min(kb_.cursor, t.size());
+    if (KbEraseSelection()) return;
     if (kb_.cursor == 0) return;
     const size_t from = CharBefore(t, kb_.cursor);
     t.erase(from, kb_.cursor - from);
-    kb_.cursor = from;
+    kb_.cursor = kb_.select = from;
 }
 
 void Ui::KbDelete() {
     std::string &t = kb_.text;
-    kb_.cursor = std::min(kb_.cursor, t.size());
+    if (KbEraseSelection()) return;
+    kb_.cursor = kb_.select = std::min(kb_.cursor, t.size());
     t.erase(kb_.cursor, CharAfter(t, kb_.cursor) - kb_.cursor);
 }
 
@@ -390,9 +402,10 @@ void Ui::KbMove(int by) {
     kb_.cursor = std::min(kb_.cursor, kb_.text.size());
     for (; by < 0; ++by) kb_.cursor = CharBefore(kb_.text, kb_.cursor);
     for (; by > 0; --by) kb_.cursor = CharAfter(kb_.text, kb_.cursor);
+    kb_.select = kb_.cursor;
 }
 
-void Ui::KbMoveTo(bool end) { kb_.cursor = end ? kb_.text.size() : 0; }
+void Ui::KbMoveTo(bool end) { kb_.cursor = kb_.select = end ? kb_.text.size() : 0; }
 
 void Ui::KbShift() {
     if (kb_.spec.charset != Charset::Digits && kb_.spec.charset != Charset::Code) kb_.shift = (kb_.shift + 1) % 3;
@@ -409,6 +422,10 @@ void Ui::KbAccept() {
 // A physical keyboard types into the field while the sheet is up, each character as if its key were pressed (so the
 // field's rules and limit hold).
 void Ui::KbKey(const KeyPress &key) {
+    if (kb_.in_place) {
+        KbKeyInPlace(key);
+        return;
+    }
     const uint32_t code = key.hid;
     const bool shift = key.shift;
     if (code >= 4 && code <= 29) KbType(std::string(1, static_cast<char>((shift ? 'A' : 'a') + static_cast<int>(code - 4))));
@@ -432,6 +449,10 @@ void Ui::KbKey(const KeyPress &key) {
 // the middle of the stage (radius 30, coming in as a modal does) with its hints in its own footer.
 void Ui::DrawKeyboard() {
     if (!kb_.at) return;
+    if (kb_.in_place) {
+        DrawKeyboardInPlace();
+        return;
+    }
     const Palette &p = theme.pal;
     const Motion &mo = theme.motion;
     const bool keypad = kb_.spec.charset == Charset::Digits;
@@ -609,6 +630,248 @@ void Ui::DrawKeyboard() {
     case kOk: KbAccept(); break;
     default: break;
     }
+}
+
+// ================================================================ a field edited in place
+// With the keyboard or the mouse in hand a field is edited where it is: the system's typed text (any language, its
+// IME), a caret and a selection (Shift with the arrows, Home and End, Ctrl for words; the pointer pressed and dragged),
+// Ctrl+A, C, X, V, Z and Y. Enter keeps it, Esc leaves it as it was, a click beside it keeps it.
+
+bool Ui::KbEraseSelection() {
+    if (kb_.select == kb_.cursor) return false;
+    const size_t lo = std::min(kb_.select, kb_.cursor), hi = std::min(std::max(kb_.select, kb_.cursor), kb_.text.size());
+    kb_.text.erase(lo, hi - lo);
+    kb_.cursor = kb_.select = lo;
+    return true;
+}
+
+std::string Ui::KbSelected() const {
+    const size_t lo = std::min(kb_.select, kb_.cursor), hi = std::min(std::max(kb_.select, kb_.cursor), kb_.text.size());
+    return lo < hi ? kb_.text.substr(lo, hi - lo) : std::string();
+}
+
+void Ui::KbRemember(int kind) {
+    // a run of typing (or of erasing) within a second is one step back
+    if (kind != 0 && kind == kb_.edit && now_ - kb_.edit_at < 1000) {
+        kb_.edit_at = now_;
+        return;
+    }
+    kb_.edit = kind, kb_.edit_at = now_;
+    if (!kb_.undo.empty() && kb_.undo.back().first == kb_.text) return;
+    kb_.undo.emplace_back(kb_.text, kb_.cursor);
+    if (kb_.undo.size() > 100) kb_.undo.erase(kb_.undo.begin());
+    kb_.redo.clear();
+}
+
+void Ui::KbText(const std::string &utf8) {
+    bool first = true;
+    for (size_t i = 0; i < utf8.size();) {
+        const size_t next = CharAfter(utf8, i);
+        std::string c = utf8.substr(i, next - i);
+        i = next;
+        if (c == "\n" || c == "\r" || c == "\t") c = " "; // one line
+        if (static_cast<unsigned char>(c[0]) < 0x20) continue;
+        if (first) {
+            KbRemember(1);
+            KbEraseSelection();
+            first = false;
+        }
+        KbType(c);
+    }
+    kb_.typed_at = now_;
+}
+
+namespace {
+bool WordChar(const std::string &t, size_t at) {
+    const unsigned char c = static_cast<unsigned char>(t[at]);
+    return c >= 0x80 || std::isalnum(c) || c == '_';
+}
+} // namespace
+
+void Ui::KbWord(int dir, bool select) {
+    const std::string &t = kb_.text;
+    size_t at = std::min(kb_.cursor, t.size());
+    if (dir < 0) { // back over the spaces, then over the word
+        while (at > 0 && !WordChar(t, CharBefore(t, at))) at = CharBefore(t, at);
+        while (at > 0 && WordChar(t, CharBefore(t, at))) at = CharBefore(t, at);
+    } else { // over the word, then over the spaces
+        while (at < t.size() && WordChar(t, at)) at = CharAfter(t, at);
+        while (at < t.size() && !WordChar(t, at)) at = CharAfter(t, at);
+    }
+    kb_.cursor = at;
+    if (!select) kb_.select = at;
+}
+
+void Ui::KbKeyInPlace(const KeyPress &key) {
+    const uint32_t code = key.hid;
+    std::string &t = kb_.text;
+    kb_.cursor = std::min(kb_.cursor, t.size()), kb_.select = std::min(kb_.select, t.size());
+    kb_.typed_at = now_;
+    auto restore = [&](std::vector<std::pair<std::string, size_t>> &from, std::vector<std::pair<std::string, size_t>> &to) {
+        if (from.empty()) return;
+        to.emplace_back(t, kb_.cursor);
+        t = from.back().first;
+        kb_.cursor = kb_.select = std::min(from.back().second, t.size());
+        from.pop_back();
+        kb_.edit = 0;
+    };
+    if (key.ctrl) {
+        switch (code) {
+        case 4: kb_.select = 0, kb_.cursor = t.size(); break; // A
+        case 6:                                                // C
+            if (clipboard_ && !kb_.spec.password && kb_.select != kb_.cursor) clipboard_->Set(KbSelected());
+            break;
+        case 27: // X
+            if (clipboard_ && !kb_.spec.password && kb_.select != kb_.cursor) {
+                clipboard_->Set(KbSelected());
+                KbRemember();
+                KbEraseSelection();
+            }
+            break;
+        case 25: // V
+            if (clipboard_) {
+                KbRemember();
+                kb_.edit = 0;
+                KbText(clipboard_->Get());
+            }
+            break;
+        case 29: key.shift ? restore(kb_.redo, kb_.undo) : restore(kb_.undo, kb_.redo); break; // Z, Shift+Z
+        case 28: restore(kb_.redo, kb_.undo); break;                                         // Y
+        case 80: KbWord(-1, key.shift); break;
+        case 79: KbWord(1, key.shift); break;
+        case 42: // the word before
+            KbRemember(2);
+            if (kb_.select == kb_.cursor) KbWord(-1, true);
+            KbEraseSelection();
+            break;
+        case 76: // the word after
+            KbRemember(2);
+            if (kb_.select == kb_.cursor) KbWord(1, true);
+            KbEraseSelection();
+            break;
+        default: break;
+        }
+        return;
+    }
+    switch (code) {
+    case 42: KbRemember(2), KbBackspace(); break;
+    case 76: KbRemember(2), KbDelete(); break;
+    case 80: // left: a selection collapses to its start
+        if (kb_.select != kb_.cursor && !key.shift) kb_.cursor = std::min(kb_.cursor, kb_.select);
+        else kb_.cursor = CharBefore(t, kb_.cursor);
+        if (!key.shift) kb_.select = kb_.cursor;
+        break;
+    case 79:
+        if (kb_.select != kb_.cursor && !key.shift) kb_.cursor = std::max(kb_.cursor, kb_.select);
+        else kb_.cursor = CharAfter(t, kb_.cursor);
+        if (!key.shift) kb_.select = kb_.cursor;
+        break;
+    case 74: case 82: // Home, Up
+        kb_.cursor = 0;
+        if (!key.shift) kb_.select = 0;
+        break;
+    case 77: case 81: // End, Down
+        kb_.cursor = t.size();
+        if (!key.shift) kb_.select = kb_.cursor;
+        break;
+    case 40: case 88:
+        if (KbCanAccept()) KbAccept();
+        break;
+    case 41: CloseKeyboard(); break;
+    default: break; // the characters come as text
+    }
+}
+
+size_t Ui::KbIndexAt(float x) const {
+    const std::string &t = kb_.text;
+    const float local = x - (kb_.box.x0 + kb_.inset) + kb_.slide;
+    size_t best = 0;
+    float best_d = std::fabs(local);
+    for (size_t at = 0; at < t.size();) {
+        at = CharAfter(t, at);
+        const std::string shown = kb_.spec.password ? std::string() : t.substr(0, at);
+        float w = 0;
+        if (kb_.spec.password) {
+            std::string dots;
+            for (size_t n = Utf8Length(t.substr(0, at)); n > 0; --n) dots += "\xE2\x80\xA2";
+            w = TextWidth(Weight::Regular, kb_.em, dots);
+        } else {
+            w = TextWidth(Weight::Regular, kb_.em, shown);
+        }
+        if (std::fabs(local - w) < best_d) best_d = std::fabs(local - w), best = at;
+    }
+    return best;
+}
+
+// The field's box in the accent, the text with the selection under it and the caret (blinking, steady while typing).
+// Without a box of its own (a link that asks for text) it is drawn in the middle of the dimmed page under its title.
+void Ui::DrawKeyboardInPlace() {
+    if (!kb_.open) {
+        kb_.at = 0;
+        return;
+    }
+    const Palette &p = theme.pal;
+    const KeyboardSpec &k = kb_.spec;
+    Rect b = k.anchor;
+    const bool floating = b.W() <= 1 || b.H() <= 1;
+    if (floating) {
+        const float w = std::min(1100.0f, W() - 160);
+        b = Rect{(W() - w) / 2, H() / 2 - 44, (W() + w) / 2, H() / 2 + 44};
+    }
+    PushLayer("", floating ? Rect{b.x0, b.y0 - 60, b.x1, b.y1} : b, true, 2);
+    if (floating) {
+        RectFill(0, 0, W(), H(), p.dim);
+        const std::string &title = k.title.empty() ? k.rule : k.title;
+        TextFit(Weight::SemiBold, 24, b.x0 + 6, b.y0 - 24 * kLine - 10, p.text, title, b.W() - 12);
+    }
+    const float em = k.anchor_em > 0 ? k.anchor_em : std::clamp(b.H() * 0.4f, 20.0f, 38.0f);
+    const float inset = floating ? 26 : k.anchor_inset, cy = (b.y0 + b.y1) / 2;
+    kb_.box = b, kb_.em = em, kb_.inset = inset;
+    RectFill(b.x0, b.y0, b.x1, b.y1, p.surface, theme.m.radius_control);
+    RectLine(b.x0, b.y0, b.x1, b.y1, p.accent, theme.m.radius_control, theme.m.outline);
+    const std::string &t = kb_.text;
+    auto shown_of = [&](size_t bytes) { // what is drawn for the text up to bytes
+        if (!k.password) return t.substr(0, bytes);
+        std::string dots;
+        for (size_t n = Utf8Length(t.substr(0, bytes)); n > 0; --n) dots += "\xE2\x80\xA2";
+        return dots;
+    };
+    const std::string shown = shown_of(t.size());
+    const size_t cursor = std::min(kb_.cursor, t.size()), select = std::min(kb_.select, t.size());
+    const float room = std::max(10.0f, b.W() - 2 * inset), full_w = TextWidth(Weight::Regular, em, shown);
+    const float caret_w = TextWidth(Weight::Regular, em, shown_of(cursor));
+    // the text moves only as far as the caret needs to stay in the box
+    float slide = kb_.slide;
+    if (caret_w - slide > room) slide = caret_w - room;
+    if (caret_w - slide < 0) slide = caret_w;
+    kb_.slide = slide = std::clamp(slide, 0.0f, std::max(0.0f, full_w - room + 4));
+    const float tx = b.x0 + inset - slide;
+    dl_->PushClipRect(P(b.x0 + inset - 4, b.y0), P(b.x1 - inset + 4, b.y1), true);
+    if (select != cursor) {
+        const float sx0 = TextWidth(Weight::Regular, em, shown_of(std::min(select, cursor)));
+        const float sx1 = TextWidth(Weight::Regular, em, shown_of(std::max(select, cursor)));
+        RectFill(tx + sx0, cy - em * 0.72f, tx + sx1, cy + em * 0.72f, p.accent_soft, 4);
+    }
+    Text(Weight::Regular, em, tx, cy - em * kLine / 2, p.text, shown);
+    dl_->PopClipRect();
+    const bool steady = now_ - kb_.typed_at < 600;
+    if (steady || ((now_ - kb_.typed_at) / 530) % 2 == 1) {
+        const float cx = tx + caret_w;
+        RectFill(cx - 1, cy - em * 0.62f, cx + 2, cy + em * 0.62f, p.accent, 1.5f);
+    }
+    animating_ = true; // the caret blinks
+    const Reply r = Stop("kb.inplace", b, kStopTap | kStopDefault);
+    if (r.tapped) { // a press places the caret; dragging selects from there
+        const size_t at = KbIndexAt(r.tap_x);
+        if (!kb_.dragging) kb_.select = at;
+        kb_.cursor = at;
+        kb_.dragging = true;
+        kb_.typed_at = now_;
+    } else {
+        kb_.dragging = false;
+    }
+    PopLayer();
+    if (r.activated && KbCanAccept()) KbAccept(); // a controller's A
 }
 
 // ================================================================ toasts

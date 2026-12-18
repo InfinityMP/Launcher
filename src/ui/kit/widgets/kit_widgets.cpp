@@ -278,7 +278,8 @@ Reply Ui::TextRow(const TextSpec &t, std::string *value, float x0, float y, floa
     if (focused) FocusRing(x0 - grow, y - 3, x1 + grow, y + h0 + 3, theme.m.radius_control, p.focus_fill, theme.m.ring);
     if (t.dot) Disc(x0 + 2 + 5, y + 47 + 5, 5, p.accent);
     const float fw = std::min(t.field_width, std::max(120.0f, (x1 - x0) * 0.6f)), fx1 = x1 - pad, fx0 = fx1 - fw, fh = 72;
-    const KeyboardResult res = PollKeyboard(t.id);
+    const Rect field{fx0, cy - fh / 2, fx1, cy + fh / 2};
+    const KeyboardResult res = PollKeyboard(t.id, &field);
     Reply reply = Stop(t.id, Rect{x0, y, x1, y + h0}, t.enabled ? 0u : kStopInert);
     if (res.state == KeyboardResult::Accepted && value && *value != res.text) {
         *value = res.text;
@@ -305,6 +306,7 @@ Reply Ui::TextRow(const TextSpec &t, std::string *value, float x0, float y, floa
         k.max_length = t.max_length;
         k.min_length = t.min_length;
         k.password = t.password;
+        k.anchor = field, k.anchor_em = theme.type.body, k.anchor_inset = 22;
         OpenKeyboard(k);
     }
     reply.w = x1 - x0, reply.h = Captions(t.captions, x0, y, x1);

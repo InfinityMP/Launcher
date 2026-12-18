@@ -47,8 +47,9 @@ kit::Reply Switch(kit::Ui &ui, const std::string &id, const std::string &label, 
 kit::Reply SearchField(kit::Ui &ui, const kit::TextSpec &t, std::string *value, float x0, float y, float x1) {
     const auto &p = ui.theme.pal;
     const float h = kHeight, a = t.enabled ? 1.0f : kOff, radius = ui.theme.m.radius_control;
-    const kit::KeyboardResult res = ui.PollKeyboard(t.id);
-    kit::Reply reply = ui.Stop(t.id, kit::Rect{x0, y, x1, y + h}, t.enabled ? 0u : kit::kStopInert);
+    const kit::Rect box{x0, y, x1, y + h};
+    const kit::KeyboardResult res = ui.PollKeyboard(t.id, &box);
+    kit::Reply reply = ui.Stop(t.id, box, t.enabled ? 0u : kit::kStopInert);
     if (res.state == kit::KeyboardResult::Accepted && value && *value != res.text) {
         *value = res.text;
         reply.changed = true;
@@ -71,6 +72,7 @@ kit::Reply SearchField(kit::Ui &ui, const kit::TextSpec &t, std::string *value, 
         k.charset = t.charset;
         k.max_length = t.max_length;
         k.min_length = t.min_length;
+        k.anchor = box, k.anchor_em = kEm, k.anchor_inset = tx - x0;
         ui.OpenKeyboard(k);
     }
     reply.w = x1 - x0, reply.h = h;

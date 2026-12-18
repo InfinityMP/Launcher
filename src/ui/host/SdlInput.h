@@ -13,6 +13,13 @@ namespace infinity::ui {
 // SDL's events and controllers as one kit::Input per frame: every connected controller by its own button labels
 // (a pad whose east button reads A, as Nintendo's, accepts with it), the keyboard, the mouse and one finger as the
 // pointer. Adapted from mkw-recomp's runtime/ui/shell/host/shell_input.cpp (MIT).
+// The system clipboard, for a field edited in place.
+class SdlClipboard final : public kit::IClipboard {
+  public:
+    std::string Get() override;
+    void Set(const std::string &text) override;
+};
+
 class SdlInput {
   public:
     SdlInput();
@@ -23,8 +30,9 @@ class SdlInput {
     // (Re)opens the controllers; call on SDL_EVENT_GAMEPAD_ADDED / REMOVED.
     void RefreshPads();
     void Event(const SDL_Event &e);
-    // The frame's input. `typing`: the on-screen keyboard is up (letters go to its field, not to buttons).
-    kit::Input Take(bool typing);
+    // The frame's input. `typing`: the on-screen keyboard is up (letters go to its field, not to buttons);
+    // `in_place`: a field is edited in place (every key goes to it, with Ctrl and Shift, and the typed text).
+    kit::Input Take(bool typing, bool in_place = false);
 
     // The controller in use (its glyphs in the hint bar) and which face button accepts on it.
     kit::PadFamily Family() const;
@@ -39,7 +47,8 @@ class SdlInput {
     int last_pad_ = -1;
     uint32_t pad_held_ = 0, key_pressed_ = 0, key_held_ = 0;
     std::vector<kit::KeyPress> keys_;
-    bool typing_ = false;
+    bool typing_ = false, in_place_ = false;
+    std::string text_;
     bool pointer_valid_ = false, pointer_down_ = false, pressed_ = false, released_ = false, touch_ = false, back_ = false;
     bool finger_down_ = false, finger_gone_ = false;
     SDL_FingerID finger_ = 0;

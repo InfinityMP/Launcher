@@ -299,13 +299,20 @@ int Application::Run() {
     ApplyTheme();
     LanguageChanged();
 
+    ui_.SetClipboard(&clipboard_);
     stack_.Reset(FirstPage());
     stack_.Commit(&ui_, SDL_GetTicks());
 
     int exit_code = 0;
     for (int frame = 1; !quit_; ++frame) {
         HandleEvents();
-        kit::Input in = input_->Take(ui_.KeyboardOpen());
+        // a field edited in place gets the system's text input (its layout, its IME) while it is open
+        if (const bool in_place = ui_.KeyboardInPlace(); in_place != text_input_) {
+            text_input_ = in_place;
+            if (in_place) SDL_StartTextInput(host_.Window());
+            else SDL_StopTextInput(host_.Window());
+        }
+        kit::Input in = input_->Take(ui_.KeyboardOpen(), text_input_);
         ui_.SetPadFamily(input_->Family(), input_->Layout());
         float pw = 0, ph = 0;
         ImDrawList *draw_list = host_.BeginFrame(ui_, in.now_ms, &pw, &ph);

@@ -593,7 +593,7 @@ struct Explorer {
         const float gw = ui.ButtonWidth(go);
         const Reply g = ui.Button(go, x1 - gw, y);
         const Rect box{x0 + u.w + 14, y, x1 - gw - 14, y + h};
-        const KeyboardResult typed = ui.PollKeyboard("ex.path");
+        const KeyboardResult typed = ui.PollKeyboard("ex.path", &box);
         ui.RectFill(box.x0, box.y0, box.x1, box.y1, p.surface, ui.theme.m.radius_control);
         ui.HoverFill("ex.path.box", box.x0, box.y0, box.x1, box.y1, ui.theme.m.radius_control);
         ui.RectLine(box.x0, box.y0, box.x1, box.y1, typed.state == KeyboardResult::Open ? p.accent : p.outline, ui.theme.m.radius_control, ui.theme.m.outline);
@@ -603,6 +603,7 @@ struct Explorer {
         if (ui.Stop("ex.path.box", box).activated) {
             KeyboardSpec k;
             k.owner = "ex.path", k.title = text.path_title, k.text = st.path, k.max_length = 1000;
+            k.anchor = box, k.anchor_em = 25, k.anchor_inset = 22;
             ui.OpenKeyboard(k);
         }
         if (typed.state == KeyboardResult::Accepted) Go(typed.text);

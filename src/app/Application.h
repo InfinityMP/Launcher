@@ -124,6 +124,8 @@ class Application final : public ui::IAppControl {
     ui::PageRegistry pages_;
     ui::PageStack stack_{pages_};
     bool quit_ = false, restart_ = false;
+    bool text_input_ = false;           // the system's text input is on (a field edited in place)
+    ui::SdlClipboard clipboard_;
 
     // the launcher's own file explorer (a drawer over the page), for every pick: never the system's dialog
     void Explore();

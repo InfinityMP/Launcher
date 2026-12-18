@@ -46,6 +46,8 @@ bool HidKeyForField(uint32_t hid) { return (hid >= 4 && hid <= 42) || hid == 44 
 SdlInput::SdlInput() {
     // a finger is the pointer through its own events: SDL's mouse copies of them would press twice
     SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+    // the kit has its own keyboard: the system's (Steam's) never comes up for a field
+    SDL_SetHint(SDL_HINT_ENABLE_SCREEN_KEYBOARD, "0");
     RefreshPads();
 }
 
@@ -75,6 +77,10 @@ void SdlInput::Event(const SDL_Event &e) {
     switch (e.type) {
     case SDL_EVENT_KEY_DOWN: {
         const auto hid = static_cast<uint32_t>(e.key.scancode);
+        if (in_place_) { // the field takes every key, held ones repeating; none is a button
+            keys_.push_back({hid, (e.key.mod & SDL_KMOD_SHIFT) != 0, (e.key.mod & (SDL_KMOD_CTRL | SDL_KMOD_GUI)) != 0});
+            break;
+        }
         if (typing_ && !e.key.repeat && HidKeyForField(hid)) keys_.push_back({hid, (e.key.mod & SDL_KMOD_SHIFT) != 0});
         else if (typing_ && e.key.scancode == SDL_SCANCODE_BACKSPACE) keys_.push_back({42, false}); // held: it repeats
         const uint32_t button = KeyButton(e.key.scancode, typing_);
@@ -83,6 +89,9 @@ void SdlInput::Event(const SDL_Event &e) {
         break;
     }
     case SDL_EVENT_KEY_UP: key_held_ &= ~KeyButton(e.key.scancode, false); break;
+    case SDL_EVENT_TEXT_INPUT:
+        if (in_place_ && e.text.text) text_ += e.text.text;
+        break;
     case SDL_EVENT_WINDOW_FOCUS_LOST: key_held_ = 0; break; // the key ups went to another window
     case SDL_EVENT_MOUSE_MOTION:
         if (finger_down_) break;
@@ -132,7 +141,7 @@ void SdlInput::Event(const SDL_Event &e) {
     }
 }
 
-kit::Input SdlInput::Take(bool typing) {
+kit::Input SdlInput::Take(bool typing, bool in_place) {
     kit::Input in;
     in.now_ms = SDL_GetTicks();
     if (last_ms_ && in.now_ms > last_ms_) in.dt = std::min(0.1f, static_cast<float>(in.now_ms - last_ms_) / 1000.0f);
@@ -173,6 +182,7 @@ kit::Input SdlInput::Take(bool typing) {
     in.stick_x = stick_x, in.stick_y = stick_y;
     in.scroll_y = scroll * scroll > 0.04f ? scroll : 0; // a stick at rest is not exactly 0
     in.keys.swap(keys_);
+    in.text.swap(text_);
 
     in.pointer_valid = pointer_valid_;
     in.pointer_x = x_, in.pointer_y = y_;
@@ -184,13 +194,24 @@ kit::Input SdlInput::Take(bool typing) {
 
     key_pressed_ = 0;
     keys_.clear();
+    text_.clear();
     pressed_ = released_ = back_ = false;
     wheel_ = 0;
     if (finger_gone_) pointer_valid_ = false, finger_gone_ = false; // this frame had its release; the finger is gone
-    if (typing != typing_) key_held_ = 0;                            // a key held across the change is not a button
+    if (typing != typing_ || in_place != in_place_) key_held_ = 0; // a key held across the change is not a button
     typing_ = typing;
+    in_place_ = in_place;
     return in;
 }
+
+std::string SdlClipboard::Get() {
+    char *text = SDL_GetClipboardText();
+    std::string out = text ? text : "";
+    SDL_free(text);
+    return out;
+}
+
+void SdlClipboard::Set(const std::string &text) { SDL_SetClipboardText(text.c_str()); }
 
 int SdlInput::PadInUse() const {
     if (last_pad_ >= 0 && last_pad_ < kPads && pads_[static_cast<std::size_t>(last_pad_)]) return last_pad_;

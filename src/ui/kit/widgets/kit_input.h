@@ -22,6 +22,15 @@ enum class Hands : uint8_t { Gamepad, Keyboard, Mouse, Touch };
 struct KeyPress {
     uint32_t hid = 0;
     bool shift = false;
+    bool ctrl = false; // Ctrl (Command on a Mac): Ctrl+A, C, X, V, Z, Y and the word jumps of a field edited in place
+};
+
+// The system's clipboard, for a field edited in place (the kit knows no SDL).
+class IClipboard {
+  public:
+    virtual ~IClipboard() = default;
+    virtual std::string Get() = 0;
+    virtual void Set(const std::string &text) = 0;
 };
 
 struct Input {
@@ -47,6 +56,7 @@ struct Input {
     float wheel = 0;                                          // notches, away from the user positive
 
     std::vector<KeyPress> keys; // typed on a physical keyboard, for the on-screen keyboard's field
+    std::string text;           // what was typed as text (UTF-8, the system's layout and IME), for a field edited in place
 };
 
 } // namespace kit

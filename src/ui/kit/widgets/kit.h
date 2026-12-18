@@ -266,6 +266,11 @@ struct KeyboardSpec {
     Charset charset = Charset::Any;
     int max_length = 32, min_length = 0;
     bool password = false; // the field shows a dot per character
+    // The field's box on the page. With the keyboard or the mouse in hand it is edited there, in place (typed text,
+    // a caret and a selection, the clipboard): no sheet, no number pad. Empty: a box in the middle of the page.
+    Rect anchor{};
+    float anchor_em = 0;      // the text's size in it (0: from its height)
+    float anchor_inset = 22;  // where the text starts in it
 };
 struct KeyboardResult {
     enum State : uint8_t { None, Open, Accepted, Cancelled } state = None;
@@ -462,7 +467,11 @@ class Ui {
     void CloseKeyboard();
     bool KeyboardOpen() const { return kb_.open; }
     bool KeyboardShown() const { return kb_.at != 0; } // open, or its sheet still sliding away
-    KeyboardResult PollKeyboard(const std::string &owner);
+    // anchor: where the owner's field is this frame (a field edited in place follows it).
+    KeyboardResult PollKeyboard(const std::string &owner, const Rect *anchor = nullptr);
+    // Edited in place (the keyboard or the mouse in hand): the host gives typed text (Input::text) and the clipboard.
+    bool KeyboardInPlace() const { return kb_.open && kb_.in_place; }
+    void SetClipboard(IClipboard *clipboard) { clipboard_ = clipboard; }
 
     // ---- toasts (drawn in EndFrame at the top right; Add is safe from any thread)
     ToastStack toasts;
@@ -541,6 +550,16 @@ class Ui {
         std::string text;
         size_t cursor = 0; // where typing goes: a byte of text, between two whole characters
         int shift = 0;     // 0 off, 1 the next letter, 2 locked
+        bool in_place = false;   // edited in its field, no sheet
+        size_t select = 0;       // the selection's other end (== cursor: none)
+        bool dragging = false;   // the pointer is selecting
+        float slide = 0;         // how far the text is moved left to keep the caret in the box
+        uint64_t typed_at = 0;   // the caret shows steadily for a moment after typing
+        std::vector<std::pair<std::string, size_t>> undo, redo;
+        int edit = 0;            // what the last change was (typing, erasing): a run of one kind is one undo
+        uint64_t edit_at = 0;
+        Rect box{};              // where it was drawn in place, its text's size and inset
+        float em = 0, inset = 0;
     };
     struct TweenSlot {
         Tween tween;
@@ -604,6 +623,14 @@ class Ui {
     void KbDelete();          // the character after the cursor
     void KbAccept();
     void KbKey(const KeyPress &key);
+    void KbKeyInPlace(const KeyPress &key);
+    void KbText(const std::string &utf8);       // typed text, each character by the field's rules
+    bool KbEraseSelection();                     // false: nothing was selected
+    std::string KbSelected() const;
+    void KbRemember(int kind = 0);               // the text as it is, for Ctrl+Z (a run of one kind of change: once)
+    void KbWord(int dir, bool select);           // the cursor to the next word's start (+) or this one's (-)
+    void DrawKeyboardInPlace();
+    size_t KbIndexAt(float x) const;             // the cursor place nearest x in the field edited in place
 
     const FontSet *fonts_ = nullptr;
     ImDrawList *dl_ = nullptr;
@@ -658,6 +685,7 @@ class Ui {
     std::vector<std::pair<std::string, Rect>> toast_boxes_; // the pressable cards the last frame drew, the newest last
     std::string toast_pressed_, press_toast_;               // pressed and not taken yet; the pointer went down on it
     std::string kb_result_owner_;
+    IClipboard *clipboard_ = nullptr;
     KeyboardResult kb_result_;
 };
 

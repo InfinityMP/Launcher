@@ -308,6 +308,10 @@ void Ui::ProcessInput(const Input &in) {
         hands_ = Hands::Keyboard;
         if (kb_.open) KbKey(key);
     }
+    if (!in.text.empty()) {
+        hands_ = Hands::Keyboard;
+        if (kb_.open && kb_.in_place) KbText(in.text);
+    }
     const uint32_t buttons = in.pressed & ~kDirections;
     if (buttons || (in.pressed & kDirections)) hands_ = in.from_keyboard ? Hands::Keyboard : Hands::Gamepad;
     for (int b = 0; b < static_cast<int>(Pad::Count); ++b)
@@ -523,6 +527,7 @@ void Ui::HandlePointer(const Input &in) {
                 else HandleButton(h->button, false);
             } else if (press_scrim_ && !top.body.Has(mx_, my_)) { // beside the layer on top: it is dismissed
                 if (top.kind == 0) dismissed_layer_ = top.id;
+                else if (top.kind == 2 && kb_.open && kb_.in_place && KbCanAccept()) KbAccept(); // a field edited in place keeps what it has
                 else BackOnTop();
             }
         }
