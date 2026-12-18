@@ -147,7 +147,7 @@ float DiscordStep::Choose(kit::Ui &ui, const Snapshot &s, float x0, float y, flo
     return y - top;
 }
 
-// "Signing in with id.anarqz.dev · Change", centred on cx: a community one marked, its tip saying so. Its height.
+// "Signing in with id.infinitymp.dev · Change", centred on cx: a community one marked, its tip saying so. Its height.
 float DiscordStep::Provider(kit::Ui &ui, float cx, float y) {
     const auto &pal = ui.theme.pal;
     const std::string identity = endpoints_.Identity();

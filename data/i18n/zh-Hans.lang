@@ -642,6 +642,7 @@ explorer.hint_system = 文件管理器
 # The on-screen keyboard's keys
 kit.space = 空格
 kit.backspace = 删除
+kit.cursor = 光标
 
 # Online options (a game's online mod: voice, camera, anti-cheat)
 online.button = 在线选项

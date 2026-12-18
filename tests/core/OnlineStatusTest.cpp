@@ -1,6 +1,9 @@
 // The portal's public status, read into the network's games.
 #include <doctest/doctest.h>
 
+#include <map>
+#include <string>
+
 #include "core/online/Endpoints.h"
 #include "core/online/OnlineStatus.h"
 #include "core/online/PortalApi.h"
@@ -80,4 +83,31 @@ TEST_CASE("portal: the launcher API's answers read") {
     // {"exp":1796083800} as base64url
     CHECK(TokenExpiry("nplnid1.eyJleHAiOjE3OTYwODM4MDB9.sig") == 1796083800);
     CHECK(TokenExpiry("garbage") == 0);
+}
+namespace {
+class KeptSettings final : public infinity::core::settings::ISettings {
+  public:
+    std::string Get(std::string_view key) const override {
+        const auto it = values.find(std::string(key));
+        return it == values.end() ? "" : it->second;
+    }
+    void Set(std::string_view key, const std::string &value) override { values[std::string(key)] = value; }
+    std::map<std::string, std::string> values;
+};
+} // namespace
+
+TEST_CASE("endpoints: Infinity's own at infinitymp.dev; its former anarqz.dev addresses kept in settings are read as it") {
+    KeptSettings settings;
+    CHECK(SettingsEndpoints(settings).Identity() == "https://id.infinitymp.dev");
+    CHECK(SettingsEndpoints(settings).Beholder() == "https://beholder.infinitymp.dev");
+    settings.values = {{"identity_url", "https://id.anarqz.dev"}, {"beholder_url", "beholder.anarqz.dev"}};
+    CHECK(SettingsEndpoints(settings).Identity() == "https://id.infinitymp.dev");
+    CHECK(SettingsEndpoints(settings).Beholder() == "https://beholder.infinitymp.dev");
+    CHECK(IsOfficialIdentity("https://id.infinitymp.dev"));
+    CHECK(IsOfficialBeholder("https://beholder.infinitymp.dev/"));
+    SettingsEndpoints endpoints(settings);
+    CHECK(endpoints.SetIdentity("https://id.anarqz.dev"));
+    CHECK(settings.values["identity_url"].empty()); // Infinity's own: no address kept
+    CHECK(endpoints.SetBeholder("https://community.example/beholder"));
+    CHECK(settings.values["beholder_url"] == "https://community.example/beholder");
 }

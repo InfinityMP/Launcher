@@ -49,7 +49,7 @@ struct Rect {
 // The kit's own words (the hosts inject the translated ones) and the names of the keys that stand for each button in
 // the hint bar when the keyboard or the mouse was used last (indexed by Pad).
 struct Strings {
-    std::string ok = "OK", back = "Back", cancel = "Cancel", space = "Space", shift = "Shift", backspace = "Backspace";
+    std::string ok = "OK", back = "Back", cancel = "Cancel", space = "Space", shift = "Shift", backspace = "Backspace", cursor = "Cursor";
     std::string key_names[static_cast<int>(Pad::Count)] = {"Up", "Down", "Left", "Right", "Enter", "Esc", "X", "F", "Q", "E", "F1", "F2"};
 };
 
@@ -539,7 +539,8 @@ class Ui {
         uint64_t at = 0; // its slide (in 240 ms, out 180 ms)
         KeyboardSpec spec;
         std::string text;
-        int shift = 0; // 0 off, 1 the next letter, 2 locked
+        size_t cursor = 0; // where typing goes: a byte of text, between two whole characters
+        int shift = 0;     // 0 off, 1 the next letter, 2 locked
     };
     struct TweenSlot {
         Tween tween;
@@ -598,6 +599,9 @@ class Ui {
     void KbType(const std::string &typed);
     void KbBackspace();
     void KbShift();
+    void KbMove(int by);      // the cursor, by whole characters (- left, + right)
+    void KbMoveTo(bool end);  // the cursor to the text's start or end
+    void KbDelete();          // the character after the cursor
     void KbAccept();
     void KbKey(const KeyPress &key);
 

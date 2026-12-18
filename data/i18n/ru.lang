@@ -641,6 +641,7 @@ explorer.hint_system = Файловый менеджер
 # The on-screen keyboard's keys
 kit.space = Пробел
 kit.backspace = Стереть
+kit.cursor = Курсор
 
 # Online options (a game's online mod: voice, camera, anti-cheat)
 online.button = Онлайн-параметры

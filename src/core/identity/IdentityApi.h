@@ -75,7 +75,7 @@ template <typename T> struct ApiResult {
     T value{};
 };
 
-// The Infinity Identity Provider (id.anarqz.dev, /identity/v1). Blocking calls; any thread.
+// The Infinity Identity Provider (id.infinitymp.dev, /identity/v1). Blocking calls; any thread.
 class IIdentityApi {
   public:
     virtual ~IIdentityApi() = default;

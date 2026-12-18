@@ -366,13 +366,15 @@ void Ui::BackOnTop() {
 }
 
 void Ui::HandleButton(Pad b, bool held) {
-    if (kb_.open) { // the keyboard's own buttons: X backspace, Y space, LB shift, Start OK
+    if (kb_.open) { // the keyboard's own buttons: X backspace, Y space, L3 shift, LB/RB the cursor, Start OK
         switch (b) {
         case Pad::X: KbBackspace(); return;
         case Pad::Y: KbType(" "); return;
-        case Pad::LB: KbShift(); return;
+        case Pad::L3: KbShift(); return;
+        case Pad::LB: KbMove(-1); return;
+        case Pad::RB: KbMove(1); return;
         case Pad::Start: KbAccept(); return;
-        case Pad::RB: case Pad::Select: return;
+        case Pad::Select: return;
         default: break;
         }
     }

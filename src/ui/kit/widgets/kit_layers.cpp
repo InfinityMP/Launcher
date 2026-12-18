@@ -290,6 +290,7 @@ void Ui::DrawModal(const Modal &modal) {
 void Ui::OpenKeyboard(const KeyboardSpec &k) {
     kb_.spec = k;
     kb_.text = k.text;
+    kb_.cursor = kb_.text.size();
     kb_.shift = 0;
     kb_.open = true;
     kb_.at = now_ ? now_ : 1;
@@ -347,17 +348,51 @@ void Ui::KbType(const std::string &typed) {
     std::string c = typed;
     if (kb_.spec.charset == Charset::Code && c.size() == 1 && c[0] >= 'a' && c[0] <= 'z') c[0] = static_cast<char>(c[0] - 'a' + 'A'); // codes are upper case
     if ((kb_.spec.max_length > 0 && static_cast<int>(Utf8Length(kb_.text)) >= kb_.spec.max_length) || !KbAllowed(c)) return;
-    kb_.text += c;
+    kb_.cursor = std::min(kb_.cursor, kb_.text.size());
+    kb_.text.insert(kb_.cursor, c);
+    kb_.cursor += c.size();
     if (kb_.shift == 1) kb_.shift = 0;
 }
 
+namespace {
+// The start of the character before at, and of the one after it (whole UTF-8 characters).
+size_t CharBefore(const std::string &t, size_t at) {
+    if (at == 0) return 0;
+    size_t n = std::min(at, t.size()) - 1;
+    while (n > 0 && (static_cast<unsigned char>(t[n]) & 0xC0) == 0x80) --n;
+    return n;
+}
+size_t CharAfter(const std::string &t, size_t at) {
+    if (at >= t.size()) return t.size();
+    size_t n = at + 1;
+    while (n < t.size() && (static_cast<unsigned char>(t[n]) & 0xC0) == 0x80) ++n;
+    return n;
+}
+} // namespace
+
+// The character before the cursor.
 void Ui::KbBackspace() {
     std::string &t = kb_.text;
-    if (t.empty()) return;
-    size_t n = t.size() - 1;
-    while (n > 0 && (static_cast<unsigned char>(t[n]) & 0xC0) == 0x80) --n; // a whole character
-    t.resize(n);
+    kb_.cursor = std::min(kb_.cursor, t.size());
+    if (kb_.cursor == 0) return;
+    const size_t from = CharBefore(t, kb_.cursor);
+    t.erase(from, kb_.cursor - from);
+    kb_.cursor = from;
 }
+
+void Ui::KbDelete() {
+    std::string &t = kb_.text;
+    kb_.cursor = std::min(kb_.cursor, t.size());
+    t.erase(kb_.cursor, CharAfter(t, kb_.cursor) - kb_.cursor);
+}
+
+void Ui::KbMove(int by) {
+    kb_.cursor = std::min(kb_.cursor, kb_.text.size());
+    for (; by < 0; ++by) kb_.cursor = CharBefore(kb_.text, kb_.cursor);
+    for (; by > 0; --by) kb_.cursor = CharAfter(kb_.text, kb_.cursor);
+}
+
+void Ui::KbMoveTo(bool end) { kb_.cursor = end ? kb_.text.size() : 0; }
 
 void Ui::KbShift() {
     if (kb_.spec.charset != Charset::Digits && kb_.spec.charset != Charset::Code) kb_.shift = (kb_.shift + 1) % 3;
@@ -382,6 +417,11 @@ void Ui::KbKey(const KeyPress &key) {
     else if (code == 45) KbType(shift ? "_" : "-");
     else if (code == 44) KbType(" ");
     else if (code == 42) KbBackspace();
+    else if (code == 76) KbDelete();
+    else if (code == 79) KbMove(1);
+    else if (code == 80) KbMove(-1);
+    else if (code == 74) KbMoveTo(false);
+    else if (code == 77) KbMoveTo(true);
     else if (code == 40 || code == 88) KbAccept();
     else if (code == 41) CloseKeyboard();
 }
@@ -456,9 +496,17 @@ void Ui::DrawKeyboard() {
         shown.clear();
         for (int i = 0; i < count; ++i) shown += "\xE2\x80\xA2";
     }
-    const float tw = std::min(cw - 52 - 7, TextWidth(Weight::Regular, 38, shown));
-    TextFit(Weight::Regular, 38, cx0 + 26, y + 44 - 38 * kLine / 2, p.text, shown, cw - 52 - 7);
-    RectFill(cx0 + 26 + tw + 4, y + 44 - 23, cx0 + 26 + tw + 7, y + 44 + 23, p.accent, 1.5f);
+    // the caret at the cursor; a text wider than the box slides left so the caret stays in it
+    const size_t at = std::min(kb_.cursor, kb_.text.size());
+    const size_t shown_at = k.password ? 3 * Utf8Length(kb_.text.substr(0, at)) : at; // a dot is 3 bytes
+    const float room = cw - 52 - 7, full_w = TextWidth(Weight::Regular, 38, shown);
+    const float caret_w = TextWidth(Weight::Regular, 38, shown.substr(0, shown_at));
+    const float slide = full_w <= room ? 0 : std::clamp(caret_w - room * 0.8f, 0.0f, full_w - room);
+    dl_->PushClipRect(P(cx0 + 20, y), P(cx1 - 20, y + 88), true);
+    Text(Weight::Regular, 38, cx0 + 26 - slide, y + 44 - 38 * kLine / 2, p.text, shown);
+    dl_->PopClipRect();
+    const float caret_x = cx0 + 26 + caret_w - slide + (at == kb_.text.size() ? 4.0f : 0.0f);
+    RectFill(caret_x, y + 44 - 23, caret_x + 3, y + 44 + 23, p.accent, 1.5f);
     y += 88 + 16;
     // the keys: ten columns (132 a column, 8 between; each key with a margin of 4), centred; the number pad's three
     // columns are 232 each
@@ -505,7 +553,7 @@ void Ui::DrawKeyboard() {
                 break;
             case KbKeyDef::Shift:
                 Icon("shift", kx + (w - 42) / 2, cy - 21, 42, lit ? p.accent : p.text, 2, a);
-                shortcut = static_cast<int>(Pad::LB);
+                shortcut = static_cast<int>(Pad::L3);
                 break;
             case KbKeyDef::Backspace:
                 Icon("backspace", kx + (w - 42) / 2, cy - 21, 42, p.text, 2, a);
@@ -536,7 +584,9 @@ void Ui::DrawKeyboard() {
     if (key_caps) {
         hints = {{Pad::Back, strings.cancel}, {Pad::Accept, strings.ok}};
     } else {
-        if (!plain) hints.push_back({Pad::LB, strings.shift});
+        hints.push_back({Pad::LB, ""});
+        hints.push_back({Pad::RB, strings.cursor});
+        if (!plain) hints.push_back({Pad::L3, strings.shift});
         hints.push_back({Pad::X, strings.backspace});
         hints.push_back({Pad::Back, strings.cancel});
         hints.push_back({Pad::Start, strings.ok});

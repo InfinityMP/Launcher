@@ -642,6 +642,7 @@ explorer.hint_system = مدير الملفات
 # The on-screen keyboard's keys
 kit.space = مسافة
 kit.backspace = حذف
+kit.cursor = المؤشر
 
 # Online options (a game's online mod: voice, camera, anti-cheat)
 online.button = خيارات الأونلاين

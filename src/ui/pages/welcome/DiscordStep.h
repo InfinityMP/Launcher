@@ -14,7 +14,7 @@ namespace infinity::ui {
 
 // Sign in with Discord, which the Infinity network needs to play online: the button, then the code and a QR code of
 // the sign-in page, then a new Discord account's gamertag. Under the button, where the player signs in ("Signing in
-// with id.anarqz.dev · Change"): another Identity Provider restarts the launcher there.
+// with id.infinitymp.dev · Change"): another Identity Provider restarts the launcher there.
 class DiscordStep final : public IWelcomeStep {
   public:
     DiscordStep(core::identity::ISignIn &signin, IAppControl &app, core::online::IEndpoints &endpoints, const core::i18n::ITextCatalog &text)

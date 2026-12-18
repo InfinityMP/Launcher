@@ -11,7 +11,7 @@ namespace kit {
 
 // A controller button by what it does. Keyboard equivalents are the host's: arrows, Enter / Space (Accept),
 // Esc / Backspace (Back), and whatever it maps to the others.
-enum class Pad : uint8_t { Up, Down, Left, Right, Accept, Back, X, Y, LB, RB, Start, Select, Count };
+enum class Pad : uint8_t { Up, Down, Left, Right, Accept, Back, X, Y, LB, RB, Start, Select, L3, Count }; // L3: the left stick pressed
 constexpr uint32_t Bit(Pad b) { return 1u << static_cast<unsigned>(b); }
 
 // What the player touched last: decides the hint glyphs, the hover fills and whether the focus follows the pointer.

@@ -643,6 +643,7 @@ explorer.hint_system = Gerenciador de arquivos
 # The on-screen keyboard's keys
 kit.space = Espaço
 kit.backspace = Apagar
+kit.cursor = Cursor
 
 # Online options (a game's online mod: voice, camera, anti-cheat)
 online.button = Opções online

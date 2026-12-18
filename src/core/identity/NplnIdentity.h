@@ -8,12 +8,12 @@
 namespace infinity::core::identity {
 
 // The Infinity network's Identity Provider.
-inline constexpr const char *kInfinityIdentity = "https://id.anarqz.dev";
+inline constexpr const char *kInfinityIdentity = "https://id.infinitymp.dev";
 
 // IIdentityApi over the npln core's seatapi (the same calls the Infinity mods make).
 class NplnIdentityApi final : public IIdentityApi {
   public:
-    // origin: the provider's base URL ("https://id.anarqz.dev").
+    // origin: the provider's base URL ("https://id.infinitymp.dev").
     explicit NplnIdentityApi(const std::string &origin);
 
     const std::string &Origin() const override { return origin_; }

@@ -642,6 +642,7 @@ explorer.hint_system = Pengelola berkas
 # The on-screen keyboard's keys
 kit.space = Spasi
 kit.backspace = Hapus
+kit.cursor = Kursor
 
 # Online options (a game's online mod: voice, camera, anti-cheat)
 online.button = Opsi online

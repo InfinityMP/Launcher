@@ -32,31 +32,38 @@ std::string NormalizeServiceUrl(std::string_view typed) {
     return url.substr(0, host) + Lower(authority) + (end == std::string::npos ? "" : url.substr(end));
 }
 
-bool IsOfficialIdentity(std::string_view url) { return NormalizeServiceUrl(url) == kOfficialIdentity; }
-bool IsOfficialBeholder(std::string_view url) { return NormalizeServiceUrl(url) == kOfficialBeholder; }
+bool IsOfficialIdentity(std::string_view url) {
+    const std::string u = NormalizeServiceUrl(url);
+    return u == kOfficialIdentity || u == kFormerIdentity;
+}
+bool IsOfficialBeholder(std::string_view url) {
+    const std::string u = NormalizeServiceUrl(url);
+    return u == kOfficialBeholder || u == kFormerBeholder;
+}
 
 SettingsEndpoints::SettingsEndpoints(settings::ISettings &settings) : settings_(settings) {
     identity_ = NormalizeServiceUrl(settings_.Get("identity_url"));
+    if (identity_ == kFormerIdentity) identity_.clear(); // Infinity's own, at its former address
     if (const char *forced = std::getenv("INFINITY_IDENTITY"); forced && *forced) identity_ = forced;
     if (identity_.empty()) identity_ = std::string(kOfficialIdentity);
 }
 
 std::string SettingsEndpoints::Beholder() const {
     const std::string chosen = NormalizeServiceUrl(settings_.Get("beholder_url"));
-    return chosen.empty() ? std::string(kOfficialBeholder) : chosen;
+    return chosen.empty() || chosen == kFormerBeholder ? std::string(kOfficialBeholder) : chosen;
 }
 
 bool SettingsEndpoints::SetIdentity(std::string_view url) {
     const std::string normal = url.empty() ? std::string(kOfficialIdentity) : NormalizeServiceUrl(url);
     if (normal.empty()) return false;
-    settings_.Set("identity_url", normal == kOfficialIdentity ? "" : normal);
+    settings_.Set("identity_url", IsOfficialIdentity(normal) ? "" : normal);
     return true;
 }
 
 bool SettingsEndpoints::SetBeholder(std::string_view url) {
     const std::string normal = url.empty() ? std::string(kOfficialBeholder) : NormalizeServiceUrl(url);
     if (normal.empty()) return false;
-    settings_.Set("beholder_url", normal == kOfficialBeholder ? "" : normal);
+    settings_.Set("beholder_url", IsOfficialBeholder(normal) ? "" : normal);
     return true;
 }
 

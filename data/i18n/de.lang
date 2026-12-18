@@ -642,6 +642,7 @@ explorer.hint_system = Dateimanager
 # The on-screen keyboard's keys
 kit.space = Leertaste
 kit.backspace = Löschen
+kit.cursor = Cursor
 
 # Online options (a game's online mod: voice, camera, anti-cheat)
 online.button = Online-Optionen

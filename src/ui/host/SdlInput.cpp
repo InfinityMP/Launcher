@@ -159,6 +159,7 @@ kit::Input SdlInput::Take(bool typing) {
         if (on(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) held |= Bit(Pad::RB);
         if (on(SDL_GAMEPAD_BUTTON_START)) held |= Bit(Pad::Start);
         if (on(SDL_GAMEPAD_BUTTON_BACK)) held |= Bit(Pad::Select);
+        if (on(SDL_GAMEPAD_BUTTON_LEFT_STICK)) held |= Bit(Pad::L3);
         if ((held & ~before) & ~pad_held_) last_pad_ = i; // a new press on this pad: the glyphs follow it
         const float lx = Axis(pad, SDL_GAMEPAD_AXIS_LEFTX), ly = -Axis(pad, SDL_GAMEPAD_AXIS_LEFTY), ry = -Axis(pad, SDL_GAMEPAD_AXIS_RIGHTY);
         if (lx * lx + ly * ly > stick_x * stick_x + stick_y * stick_y) stick_x = lx, stick_y = ly;

@@ -641,6 +641,7 @@ explorer.hint_system = ตัวจัดการไฟล์
 # The on-screen keyboard's keys
 kit.space = เว้นวรรค
 kit.backspace = ลบ
+kit.cursor = เคอร์เซอร์
 
 # Online options (a game's online mod: voice, camera, anti-cheat)
 online.button = ตัวเลือกออนไลน์

@@ -642,6 +642,7 @@ explorer.hint_system = Gestor de fitxers
 # The on-screen keyboard's keys
 kit.space = Espai
 kit.backspace = Esborra
+kit.cursor = Cursor
 
 # Online options (a game's online mod: voice, camera, anti-cheat)
 online.button = Opcions en línia

@@ -642,6 +642,7 @@ explorer.hint_system = Trình quản lý tệp
 # The on-screen keyboard's keys
 kit.space = Dấu cách
 kit.backspace = Xóa
+kit.cursor = Con trỏ
 
 # Online options (a game's online mod: voice, camera, anti-cheat)
 online.button = Tùy chọn trực tuyến

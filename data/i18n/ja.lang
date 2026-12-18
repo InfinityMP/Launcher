@@ -642,6 +642,7 @@ explorer.hint_system = ファイルマネージャー
 # The on-screen keyboard's keys
 kit.space = スペース
 kit.backspace = 削除
+kit.cursor = カーソル
 
 # Online options (a game's online mod: voice, camera, anti-cheat)
 online.button = オンラインオプション

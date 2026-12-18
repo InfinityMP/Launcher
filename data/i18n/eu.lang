@@ -642,6 +642,7 @@ explorer.hint_system = Fitxategi-kudeatzailea
 # The on-screen keyboard's keys
 kit.space = Zuriunea
 kit.backspace = Ezabatu
+kit.cursor = Kurtsorea
 
 # Online options (a game's online mod: voice, camera, anti-cheat)
 online.button = Lineako aukerak

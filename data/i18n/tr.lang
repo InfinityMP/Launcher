@@ -641,6 +641,7 @@ explorer.hint_system = Dosya yöneticisi
 # The on-screen keyboard's keys
 kit.space = Boşluk
 kit.backspace = Sil
+kit.cursor = İmleç
 
 # Online options (a game's online mod: voice, camera, anti-cheat)
 online.button = Çevrim içi seçenekler

@@ -73,6 +73,7 @@ Glyph GlyphFor(Pad role, FaceLayout layout) {
     case Pad::RB: return Glyph::R1;
     case Pad::Start: return Glyph::Start;
     case Pad::Select: return Glyph::Select;
+    case Pad::L3: return Glyph::L3;
     case Pad::Up: return Glyph::Up;
     case Pad::Down: return Glyph::Down;
     case Pad::Left: return Glyph::Left;

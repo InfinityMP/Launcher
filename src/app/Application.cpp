@@ -148,6 +148,7 @@ void Application::LanguageChanged() {
     ui_.strings.cancel = std::string(text.Get("common.cancel"));
     ui_.strings.space = std::string(text.Get("kit.space"));
     ui_.strings.backspace = std::string(text.Get("kit.backspace"));
+    ui_.strings.cursor = std::string(text.Get("kit.cursor"));
     host_.SetFontFallbacks(localization_->Fonts());
 }
 

@@ -643,6 +643,7 @@ explorer.hint_system = 파일 관리자
 # The on-screen keyboard's keys
 kit.space = 스페이스
 kit.backspace = 지우기
+kit.cursor = 커서
 
 # Online options (a game's online mod: voice, camera, anti-cheat)
 online.button = 온라인 옵션

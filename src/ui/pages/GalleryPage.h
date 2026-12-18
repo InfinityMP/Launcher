@@ -15,6 +15,7 @@ class GalleryPage final : public IPage {
 
   private:
     KitGallery state_;
+    bool started_ = false;
 };
 
 } // namespace infinity::ui

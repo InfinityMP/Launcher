@@ -9,13 +9,16 @@ namespace infinity::core::online {
 
 // The services the launcher talks to: the Identity Provider (accounts, friends) and the Beholder (each game's server
 // list). Infinity's own by default; another (a community's) when the player sets one in Settings > Advanced.
-inline constexpr std::string_view kOfficialIdentity = "https://id.anarqz.dev";
-inline constexpr std::string_view kOfficialBeholder = "https://beholder.anarqz.dev";
+inline constexpr std::string_view kOfficialIdentity = "https://id.infinitymp.dev";
+inline constexpr std::string_view kOfficialBeholder = "https://beholder.infinitymp.dev";
+// Their former addresses (the same services): one a setting still holds is Infinity's own, read as today's.
+inline constexpr std::string_view kFormerIdentity = "https://id.anarqz.dev";
+inline constexpr std::string_view kFormerBeholder = "https://beholder.anarqz.dev";
 
 // A service's address as the player typed it, made an origin: "id.example.org/" -> "https://id.example.org"; a path
 // kept ("https://host/beholder"); "" when it is not one (no host, a scheme other than http(s), spaces).
 std::string NormalizeServiceUrl(std::string_view typed);
-// Official: exactly Infinity's own host (https, no other port). A trust statement signed by Infinity's root key will
+// Official: exactly Infinity's own host (https, no other port), today's or its former one. A trust statement signed by Infinity's root key will
 // replace this exact-host check.
 bool IsOfficialIdentity(std::string_view url);
 bool IsOfficialBeholder(std::string_view url);
