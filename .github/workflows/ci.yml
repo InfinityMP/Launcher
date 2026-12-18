@@ -138,7 +138,7 @@ jobs:
   # its updater looks for; GitHub records each file's SHA-256, which the updater checks. Publishing it is by hand.
   # Every download comes with infinity-updater:
   # - the packages (what players download, and what infinity-updater installs): a ZIP for each system with the
-  #   launcher, infinity-updater and, when the release has one, packaging/update.json (its post-install steps); the
+  #   launcher, infinity-updater, infinity.ini (where the data is: an update keeps the player's) and, when the release has one, packaging/update.json (its post-install steps); the
   #   AppImage, which carries infinity-updater inside, and its own package (the AppImage and update.json);
   # - each program alone: a launcher downloaded alone fetches infinity-updater from the release before it updates.
   release:
@@ -160,7 +160,7 @@ jobs:
         run: |
           win=artifacts/infinity-launcher-windows/build/windows/bin lin=artifacts/infinity-launcher-linux/build/linux
           mkdir out
-          extra=(); [ -f packaging/update.json ] && extra=(packaging/update.json)
+          extra=(packaging/infinity.ini); [ -f packaging/update.json ] && extra+=(packaging/update.json)
           # Windows
           cp "$win/infinity-launcher.exe" out/infinity-launcher-windows-x64.exe
           cp "$win/infinity-updater.exe" out/infinity-updater-windows-x64.exe
@@ -177,6 +177,7 @@ jobs:
           unzip -l out/infinity-launcher-windows-x64.zip | grep -q ' infinity-updater.exe$'
           unzip -l out/infinity-launcher-linux-x86_64.zip | grep -q ' infinity-launcher$'
           unzip -l out/infinity-launcher-linux-x86_64.zip | grep -q ' infinity-updater$'
+          for z in out/*.zip; do unzip -l "$z" | grep -q ' infinity.ini$'; done
           out/infinity-launcher-x86_64.AppImage --appimage-extract usr/bin/infinity-updater >/dev/null
           test -x squashfs-root/usr/bin/infinity-updater && rm -rf squashfs-root
           (cd out && sha256sum * > SHA256SUMS && cat SHA256SUMS)

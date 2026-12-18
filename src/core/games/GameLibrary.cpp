@@ -14,7 +14,14 @@ namespace infinity::core::games {
 namespace fs = std::filesystem;
 
 GameLibrary::GameLibrary(const IGameCatalog &catalog, ILibraryStore &store, fs::path recomplauncher_dir)
-    : catalog_(catalog), store_(store), recomplauncher_dir_(std::move(recomplauncher_dir)) {}
+    : catalog_(catalog), store_(store), recomplauncher_dir_(std::move(recomplauncher_dir)) {
+    UseLibraryRoot(store_.Folder());
+}
+
+bool GameLibrary::SetFolder(const fs::path &folder) {
+    UseLibraryRoot(folder);
+    return store_.SaveFolder(folder);
+}
 
 void GameLibrary::Refresh() {
     entries_ = store_.Load();
@@ -131,14 +138,27 @@ bool GameLibrary::Update(const LibraryEntry &entry) {
     return ok;
 }
 
-fs::path GameLibrary::DefaultInstallDir(std::string_view game_id) {
+namespace {
+fs::path &ChosenRoot() {
+    static fs::path root;
+    return root;
+}
+} // namespace
+
+fs::path GameLibrary::DefaultLibraryRoot() {
 #if defined(_WIN32)
     fs::path drive = platform::EnvPath("SystemDrive");
     if (drive.empty()) drive = "C:";
-    return fs::path(platform::ToUtf8(drive) + "\\") / "Infinity Library" / std::string(game_id);
+    return fs::path(platform::ToUtf8(drive) + "\\") / "Infinity Library";
 #else
-    return platform::EnvPath("HOME") / "Games" / "Infinity Library" / std::string(game_id);
+    return platform::EnvPath("HOME") / "Games" / "Infinity Library";
 #endif
 }
+
+fs::path GameLibrary::LibraryRoot() { return ChosenRoot().empty() ? DefaultLibraryRoot() : ChosenRoot(); }
+
+void GameLibrary::UseLibraryRoot(const fs::path &folder) { ChosenRoot() = folder; }
+
+fs::path GameLibrary::DefaultInstallDir(std::string_view game_id) { return LibraryRoot() / std::string(game_id); }
 
 } // namespace infinity::core::games

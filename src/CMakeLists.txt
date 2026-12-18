@@ -46,10 +46,12 @@ add_library(infinity_core STATIC
     core/i18n/Scripts.cpp
     core/i18n/GameTexts.cpp
     core/config/IniFile.cpp
+    core/config/DataLocation.cpp
     core/games/GameCatalog.cpp
     core/games/GameCommands.cpp
     core/games/GameDescriptor.cpp
     core/games/GameLibrary.cpp
+    core/games/LibraryMove.cpp
     core/games/GameService.cpp
     core/games/GameSettings.cpp
     core/games/SettingText.cpp

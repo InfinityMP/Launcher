@@ -15,7 +15,8 @@ namespace infinity::app {
 // downloader and the process launcher, and the service the pages (and --setup) use. Built once; owns them all.
 class GameComposition {
   public:
-    // INFINITY_DATA_DIR and INFINITY_RECOMPLAUNCHER_DIR point elsewhere (tests, screenshots): never the player's own.
+    // The data folder is the one main chose (--data-folder, infinity.ini; INFINITY_DATA_DIR for tests and screenshots);
+// INFINITY_RECOMPLAUNCHER_DIR points Recomp Launcher's library elsewhere (tests, screenshots): never the player's own.
     GameComposition();
     core::games::IGameService &Games() { return *games_; }
     // The player's own mods: each game's, and the one install at a time (downloads kept in <data>/downloads/mods).

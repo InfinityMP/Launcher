@@ -8,6 +8,7 @@
 #include "app/Application.h"
 #include "app/CommandLine.h"
 #include "app/GameComposition.h"
+#include "core/config/DataLocation.h"
 #include "core/log/Log.h"
 #include "core/platform/Paths.h"
 #include "core/platform/Restart.h"
@@ -43,8 +44,21 @@ int main(int argc, char *argv[]) {
         std::printf("Infinity Launcher %s\n", INFINITY_VERSION);
         return 0;
     }
+    // where the data is: --data-folder, INFINITY_DATA_DIR, infinity.ini beside the launcher, else the user's folder; a
+    // move Settings asked for happens now, before anything is opened there
+    namespace config = infinity::core::config;
+    auto options = parsed.options;
+    options.program_dir = infinity::core::platform::ProgramFile().parent_path();
+    options.data = config::ResolveDataFolder(options.data_folder, options.program_dir);
+    std::string move_error;
+    std::filesystem::path stayed;
+    const bool moved = options.data.fixed || config::FinishDataMove(options.program_dir, {}, &move_error, &stayed);
+    if (!moved && !stayed.empty()) options.data.folder = stayed; // this run keeps it where it still is
+    infinity::core::platform::UseLauncherDataDir(options.data.folder);
     SetUpLogging();
     log::Info("Infinity Launcher {} starting", INFINITY_VERSION);
+    log::Info("data: {}{}", infinity::core::platform::ToUtf8(options.data.folder), options.data.from.empty() ? "" : " (" + options.data.from + ")");
+    if (!moved) log::Error("data: the move to its new place failed ({}); it stays where it was", move_error);
     if (!parsed.options.setup.empty()) {
         infinity::app::GameComposition composition;
         const auto &o = parsed.options;
@@ -55,7 +69,7 @@ int main(int argc, char *argv[]) {
     int code = 0;
     bool restart = false;
     {
-        infinity::app::Application app(parsed.options);
+        infinity::app::Application app(options);
         code = app.Run();
         restart = app.WantsRestart();
         // an update downloaded: infinity-updater installs it once this process ends (and starts the launcher again)

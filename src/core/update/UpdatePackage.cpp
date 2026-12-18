@@ -160,6 +160,8 @@ bool RunPostInstallStep(const PostInstallStep &step, const UpdateRoots &roots, s
     return fail("unknown op");
 }
 
+bool IsPlayerFile(const std::string &name) { return Lower(name) == "infinity.ini"; }
+
 bool IsLauncherProgram(std::string_view file_name) {
     const std::string name = Lower(file_name);
     for (const char *known : {"infinity-launcher.exe", "infinity-launcher-windows-x64.exe", "infinity-launcher",

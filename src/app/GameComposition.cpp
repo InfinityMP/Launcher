@@ -21,8 +21,7 @@ using core::games::PlaySnapshot;
 using core::games::SetupSnapshot;
 
 GameComposition::GameComposition() {
-    fs::path data_dir = core::platform::EnvPath("INFINITY_DATA_DIR");
-    if (data_dir.empty()) data_dir = core::platform::LauncherDataDir();
+    const fs::path data_dir = core::platform::LauncherDataDir(); // main chose it
     fs::path rl_dir = core::platform::EnvPath("INFINITY_RECOMPLAUNCHER_DIR");
     if (rl_dir.empty()) rl_dir = core::games::RecompLauncherDataDir();
     auto catalog = std::make_unique<core::games::BuiltInCatalog>(EmbeddedGames());

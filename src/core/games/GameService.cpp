@@ -1,5 +1,6 @@
 #include "core/games/GameService.h"
 
+#include <optional>
 #include <system_error>
 
 #include "core/games/RecompSupport.h"
@@ -20,7 +21,8 @@ uint64_t DiskNeed(const GameDescriptor &game, bool in_place) {
 }
 
 // The free space where folder is (or would be made): its nearest existing parent's disk. UINT64_MAX when unknown.
-uint64_t FreeBytes(fs::path folder) {
+// The disk of folder (or of its nearest existing parent); nothing when it cannot be asked.
+std::optional<fs::space_info> SpaceOf(fs::path folder) {
     std::error_code ec;
     folder = fs::absolute(folder, ec);
     while (!folder.empty() && !fs::exists(folder, ec)) {
@@ -28,11 +30,43 @@ uint64_t FreeBytes(fs::path folder) {
         folder = folder.parent_path();
     }
     const auto space = fs::space(folder, ec);
-    return ec ? UINT64_MAX : space.available;
+    if (ec) return std::nullopt;
+    return space;
+}
+
+uint64_t FreeBytes(fs::path folder) {
+    const auto space = SpaceOf(std::move(folder));
+    return space ? space->available : UINT64_MAX;
+}
+
+fs::path Normal(const fs::path &p) {
+    std::error_code ec;
+    const fs::path abs = fs::absolute(p, ec);
+    return (ec ? p : abs).lexically_normal();
+}
+
+// p inside folder (or folder itself)
+bool Inside(const fs::path &p, const fs::path &folder) {
+    const fs::path rel = Normal(p).lexically_relative(Normal(folder));
+    return !rel.empty() && *rel.begin() != "..";
+}
+
+// p moved with from to to: the same place under to
+fs::path Rebased(const fs::path &p, const fs::path &from, const fs::path &to) {
+    if (p.empty() || !Inside(p, from)) return p;
+    const fs::path rel = Normal(p).lexically_relative(Normal(from));
+    return rel == "." ? to : (to / rel).lexically_normal();
+}
+
+uint64_t FolderBytes(const fs::path &folder) {
+    uint64_t total = 0;
+    std::error_code ec;
+    for (auto it = fs::recursive_directory_iterator(folder, ec); !ec && it != fs::recursive_directory_iterator(); it.increment(ec))
+        if (it->is_regular_file(ec)) total += it->file_size(ec);
+    return total;
 }
 
 } // namespace
-
 GameService::GameService(GameLibrary &library, system::ISystemProbe &probe, system::IDownloader &downloader,
                          system::IProcessLauncher &processes, fs::path data_dir)
     : library_(library), probe_(probe), system_(probe.Scan()), host_(CurrentHost(system_)), data_dir_(std::move(data_dir)),
@@ -323,6 +357,70 @@ bool GameService::Play(std::string_view game_id, const LaunchContext &context, s
         return false;
     }
     return true;
+}
+
+// Every game installed in the library's folder (a Recomp Launcher folder or one the player picked elsewhere stays).
+std::vector<LibraryMoveItem> GameService::LibraryMovePlan(const fs::path &to, uint64_t *bytes) const {
+    std::vector<LibraryMoveItem> items;
+    uint64_t total = 0;
+    const fs::path root = GameLibrary::LibraryRoot();
+    std::error_code ec;
+    for (const LibraryGame &g : library_.Games()) {
+        if (!Inside(g.entry.install, root) || Normal(g.entry.install) == Normal(root) || !fs::is_directory(g.entry.install, ec)) continue;
+        items.push_back({g.entry.game_id, Normal(g.entry.install), Normal(to) / Normal(g.entry.install).filename()});
+        total += FolderBytes(g.entry.install);
+    }
+    if (bytes) *bytes = total;
+    return items;
+}
+
+bool GameService::MoveLibrary(const fs::path &to, std::string *error) {
+    auto fail = [&](const char *why) {
+        if (error) *error = why;
+        return false;
+    };
+    if (library_move_.Snapshot().phase == LibraryMoveSnapshot::Phase::Moving) return fail("busy");
+    const PlaySnapshot play = play_.Snapshot();
+    if (play.phase == PlaySnapshot::Phase::Preparing || play.phase == PlaySnapshot::Phase::Running) return fail("playing");
+    if (setup_.Snapshot().phase == SetupSnapshot::Phase::Running) return fail("setting-up");
+    const fs::path from = Normal(GameLibrary::LibraryRoot()), dest = Normal(to);
+    if (dest == from) return fail("same");
+    if (Inside(dest, from) || Inside(from, dest)) return fail("inside");
+    uint64_t bytes = 0;
+    std::vector<LibraryMoveItem> items = LibraryMovePlan(dest, &bytes);
+    std::error_code ec;
+    for (const LibraryMoveItem &item : items)
+        if (fs::exists(item.to, ec) && !fs::is_empty(item.to, ec)) return fail("exists");
+    // another disk needs room for all of it (the same one only renames)
+    const auto here = SpaceOf(from), there = SpaceOf(dest);
+    const bool same_disk = here && there && from.root_name() == dest.root_name() && here->capacity == there->capacity &&
+                           here->free == there->free;
+    if (!same_disk && FreeBytes(dest) < bytes + (512ull << 20)) return fail("disk-space");
+    library_move_applied_ = false;
+    if (!library_move_.Start(std::move(items), dest, bytes)) return fail("busy");
+    return true;
+}
+
+LibraryMoveSnapshot GameService::LibraryMove() {
+    // each game moved: the list follows it (its install, and the player's places that were inside it)
+    for (const LibraryMoveItem &item : library_move_.TakeMoved()) {
+        const LibraryGame *g = library_.Find(item.game_id);
+        if (!g) continue;
+        LibraryEntry e = g->entry;
+        e.install = item.to;
+        e.copy = Rebased(e.copy, item.from, item.to);
+        e.paths.program = Rebased(e.paths.program, item.from, item.to);
+        e.paths.mods = Rebased(e.paths.mods, item.from, item.to);
+        e.paths.data = Rebased(e.paths.data, item.from, item.to);
+        library_.Update(e);
+    }
+    LibraryMoveSnapshot s = library_move_.Snapshot();
+    if (s.phase == LibraryMoveSnapshot::Phase::Done && !library_move_applied_) {
+        library_move_applied_ = true;
+        library_.SetFolder(s.to);
+        log::Info("library: new games go to {}", platform::ToUtf8(s.to));
+    }
+    return s;
 }
 
 } // namespace infinity::core::games

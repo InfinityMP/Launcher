@@ -24,6 +24,7 @@
 #include "ui/host/SdlHost.h"
 #include "ui/host/SdlInput.h"
 #include "ui/kit/widgets/kit.h"
+#include "ui/nav/DataFolder.h"
 #include "ui/nav/Navigator.h"
 #include "ui/nav/PageRegistry.h"
 #include "ui/nav/PageStack.h"
@@ -46,7 +47,7 @@
 namespace infinity::app {
 
 // The composition root: builds the services, registers the pages, opens the window and runs the frame loop.
-class Application final : public ui::IAppControl {
+class Application final : public ui::IAppControl, public ui::IDataFolder {
   public:
     explicit Application(Options options);
     // The process's exit code.
@@ -55,6 +56,13 @@ class Application final : public ui::IAppControl {
     // ui::IAppControl
     void RequestQuit() override { quit_ = true; }
     void RequestRestart() override { quit_ = restart_ = true; }
+
+    // ui::IDataFolder
+    core::config::DataFolder Data() const override { return options_.data; }
+    bool CanBePortable() const override { return core::config::CanBePortable(options_.program_dir); }
+    bool MoveDataTo(core::config::DataPlace place, std::string *error) override {
+        return core::config::RequestDataMove(options_.program_dir, place, options_.data.folder, error);
+    }
     // The launcher asked to start again once this one is gone (main does it, after the window closed).
     bool WantsRestart() const { return restart_; }
     // As it ends: a downloaded update of the launcher handed to infinity-updater (true: started; it starts the launcher

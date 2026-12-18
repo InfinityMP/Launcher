@@ -31,6 +31,9 @@ struct PostInstallStep {
 
 // update.json: {"format": 1, "version": "0.2.0", "post_install": [{"op": "move", "from": "{data}/a", "to": "{data}/b"},
 // {"op": "mkdir", "path": ...}, {"op": "copy", ...}, {"op": "remove", "path": ...}]}.
+// A file the player changes, beside the launcher (infinity.ini): an update installs it only where it is missing.
+bool IsPlayerFile(const std::string &name);
+
 struct UpdateManifest {
     std::string version;
     std::vector<PostInstallStep> post_install;

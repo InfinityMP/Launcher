@@ -35,6 +35,9 @@ class ILibraryStore {
     virtual ~ILibraryStore() = default;
     virtual std::vector<LibraryEntry> Load() = 0;
     virtual bool Save(const std::vector<LibraryEntry> &entries) = 0;
+    // The library's folder: where new games go ("": the default). Load reads it; Save keeps it.
+    virtual std::filesystem::path Folder() const { return {}; }
+    virtual bool SaveFolder(const std::filesystem::path & /*folder*/) { return false; }
 };
 
 // <launcher data>/library.json, written atomically.
@@ -43,13 +46,17 @@ class JsonLibraryStore final : public ILibraryStore {
     explicit JsonLibraryStore(std::filesystem::path file);
     std::vector<LibraryEntry> Load() override;
     bool Save(const std::vector<LibraryEntry> &entries) override;
+    std::filesystem::path Folder() const override { return folder_; }
+    bool SaveFolder(const std::filesystem::path &folder) override;
 
   private:
     std::filesystem::path file_;
+    std::filesystem::path folder_;
 };
 
 // The text of a library file, and back (tested apart from the disk).
-std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries);
+std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries, const std::filesystem::path &folder = {});
 std::vector<LibraryEntry> ReadLibraryJson(std::string_view json);
+std::filesystem::path ReadLibraryFolder(std::string_view json); // its "folder" ("": the default)
 
 } // namespace infinity::core::games

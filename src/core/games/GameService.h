@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "core/games/GameLibrary.h"
+#include "core/games/LibraryMove.h"
 #include "core/games/PlayPreparation.h"
 #include "core/games/PlaySession.h"
 #include "core/games/SetupJob.h"
@@ -77,6 +78,15 @@ class IGameService {
     virtual bool Play(std::string_view game_id, const LaunchContext &context, std::string *error) = 0;
     virtual PlaySnapshot Playing() const = 0;
     virtual void StopPlaying() = 0;
+
+    // The library: the folder new games go in. MoveLibrary takes every game installed in it to another (each whole,
+    // one after another) and makes that the library; false with error: "busy", "playing", "setting-up", "same",
+    // "inside" (one folder in the other), "exists" (a game's folder is there already), "disk-space".
+    virtual std::filesystem::path LibraryFolder() const = 0;
+    virtual std::vector<LibraryMoveItem> LibraryMovePlan(const std::filesystem::path &to, uint64_t *bytes) const = 0;
+    virtual bool MoveLibrary(const std::filesystem::path &to, std::string *error) = 0;
+    // Where it is; also records what moved (call each frame: the list follows the games to their new folders).
+    virtual LibraryMoveSnapshot LibraryMove() = 0;
 };
 
 class GameService final : public IGameService {
@@ -118,6 +128,11 @@ class GameService final : public IGameService {
     PlaySnapshot Playing() const override { return play_.Snapshot(); }
     void StopPlaying() override { play_.Stop(); }
 
+    std::filesystem::path LibraryFolder() const override { return GameLibrary::LibraryRoot(); }
+    std::vector<LibraryMoveItem> LibraryMovePlan(const std::filesystem::path &to, uint64_t *bytes) const override;
+    bool MoveLibrary(const std::filesystem::path &to, std::string *error) override;
+    LibraryMoveSnapshot LibraryMove() override;
+
     // What runs right before each start (the mod's settings); none by default.
     void SetPreparation(IPlayPreparation *preparation) { preparation_ = preparation; }
 
@@ -147,6 +162,8 @@ class GameService final : public IGameService {
     std::optional<ReleaseAsset> installing_mod_;
     std::set<std::string, std::less<>> rebuilds_;            // RequestRebuild's, until a setup starts               // the chosen mod release the setup runs with
     std::vector<std::unique_ptr<system::IRunner>> runners_;
+    LibraryMoveJob library_move_;
+    bool library_move_applied_ = true; // the finished move's folder is the library's
 };
 
 } // namespace infinity::core::games

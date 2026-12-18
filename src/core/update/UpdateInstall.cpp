@@ -202,6 +202,11 @@ bool UpdateInstaller::Unpack(std::vector<std::pair<fs::path, fs::path>> *files, 
         if (!it->is_regular_file(ec)) continue;
         const fs::path rel = fs::relative(it->path(), staged_, ec);
         const bool program = rel.parent_path().empty() && IsLauncherProgram(Utf8(rel));
+        // the player's choices (infinity.ini): a package brings one only where there is none
+        if (rel.parent_path().empty() && IsPlayerFile(Utf8(rel))) {
+            std::error_code there;
+            if (fs::exists(job_.roots.install / rel, there)) continue;
+        }
         files->emplace_back(it->path(), program ? job_.launcher : job_.roots.install / rel);
     }
     if (ec) return Fail("the unpacked files could not be listed: " + ec.message(), false);

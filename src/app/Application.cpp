@@ -64,8 +64,7 @@ class ShotReleases final : public core::update::IReleaseSource {
 
 Application::Application(Options options) : options_(std::move(options)) {
     // the language: the player's choice (settings.json beside the library), else the computer's
-    data_dir_ = core::platform::EnvPath("INFINITY_DATA_DIR");
-    if (data_dir_.empty()) data_dir_ = core::platform::LauncherDataDir();
+    data_dir_ = core::platform::LauncherDataDir(); // main chose it (--data-folder, infinity.ini, INFINITY_DATA_DIR)
     settings_ = std::make_unique<core::settings::JsonSettingsFile>(data_dir_ / "settings.json");
     localization_ = std::make_unique<Localization>(*settings_);
     localization_->on_change = [this] { LanguageChanged(); };
@@ -124,7 +123,7 @@ void Application::RegisterPages() {
     pages_.Register(std::string(ui::GameFoldersPage::kId),
                     [this] { return std::make_unique<ui::GameFoldersPage>(*this, *games_, selection_, Text()); });
     pages_.Register(std::string(ui::LauncherSettingsPage::kId),
-                    [this] { return std::make_unique<ui::LauncherSettingsPage>(*localization_, *size_, *appearance_, *endpoints_, *updates_, *this, Text()); });
+                    [this] { return std::make_unique<ui::LauncherSettingsPage>(*localization_, *size_, *appearance_, *endpoints_, *updates_, *this, *this, *games_, Text()); });
     pages_.Register(std::string(ui::ProfilePage::kId),
                     [this] { return std::make_unique<ui::ProfilePage>(stack_, *profiles_, *reports_, *friends_, *signin_, *games_, *art_, *art_, *pictures_, selection_, Text()); });
     pages_.Register(std::string(ui::GalleryPage::kId), [] { return std::make_unique<ui::GalleryPage>(); });
@@ -313,6 +312,7 @@ int Application::Run() {
             else SDL_StopTextInput(host_.Window());
         }
         kit::Input in = input_->Take(ui_.KeyboardOpen(), text_input_);
+        games_->LibraryMove(); // a library being moved: the list follows each game to its new folder
         ui_.SetPadFamily(input_->Family(), input_->Layout());
         float pw = 0, ph = 0;
         ImDrawList *draw_list = host_.BeginFrame(ui_, in.now_ms, &pw, &ph);

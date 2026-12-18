@@ -1,6 +1,9 @@
 #include "ui/pages/LauncherSettingsPage.h"
 
 #include <algorithm>
+#include <cstdio>
+
+#include "core/platform/Paths.h"
 
 #include "core/online/Links.h"
 #include "ui/kit/widgets/kit.h"
@@ -13,8 +16,10 @@
 namespace infinity::ui {
 
 LauncherSettingsPage::LauncherSettingsPage(ILanguages &languages, IInterfaceSize &size, IAppearance &appearance, core::online::IEndpoints &endpoints,
-                                           core::update::IUpdates &updates, IAppControl &app, const core::i18n::ITextCatalog &text)
-    : languages_(languages), size_(size), appearance_(appearance), endpoints_(endpoints), updates_(updates), app_(app), text_(text),
+                                           core::update::IUpdates &updates, IAppControl &app, IDataFolder &data, core::games::IGameService &games,
+                                           const core::i18n::ITextCatalog &text)
+    : languages_(languages), size_(size), appearance_(appearance), endpoints_(endpoints), updates_(updates), app_(app), data_(data),
+      games_(games), text_(text),
       identity_(endpoints.Identity()), beholder_(endpoints.Beholder()) {}
 
 void LauncherSettingsPage::Frame(kit::Ui &ui) {
@@ -27,7 +32,8 @@ void LauncherSettingsPage::Frame(kit::Ui &ui) {
         return i;
     };
     const std::vector<kit::SidebarItem> items = {item("general", "launcher.settings.cat.general", "globe"), item("looks", "launcher.settings.cat.appearance", "sun"),
-                                                 item("services", "launcher.settings.cat.online", "server"), item("about", "launcher.settings.cat.about", "info")};
+                                                 item("services", "launcher.settings.cat.online", "server"), item("data", "launcher.settings.cat.data", "folder"),
+                                                 item("about", "launcher.settings.cat.about", "info")};
     const int picked = ui.Sidebar("settings.side", items, category_, kit::Rect{m.margin, top, m.margin + m.sidebar, bottom});
     if (picked >= 0) category_ = picked;
     category_ = std::clamp(category_, 0, static_cast<int>(items.size()) - 1);
@@ -41,6 +47,7 @@ void LauncherSettingsPage::Frame(kit::Ui &ui) {
     case 0: y += General(ui, x0, y, x1); break;
     case 1: y += Looks(ui, x0, y, x1); break;
     case 2: y += Services(ui, x0, y, x1); break;
+    case 3: y += Data(ui, x0, y, x1); break;
     default: y += About(ui, x0, y, x1); break;
     }
     ui.EndScroll(y + off - top + 20);
@@ -231,6 +238,148 @@ float LauncherSettingsPage::Services(kit::Ui &ui, float x0, float y, float x1) {
     if (service("settings.beholder", "launcher.settings.beholder", beholder_, community_beholder)) {
         if (!endpoints_.SetBeholder(beholder_)) Invalid(ui);
         beholder_ = endpoints_.Beholder();
+    }
+    return y - top;
+}
+
+namespace {
+
+std::string Size(uint64_t bytes) {
+    char text[32];
+    if (bytes >= (1ull << 30)) std::snprintf(text, sizeof text, "%.1f GB", static_cast<double>(bytes) / (1ull << 30));
+    else std::snprintf(text, sizeof text, "%.0f MB", static_cast<double>(bytes) / (1ull << 20));
+    return text;
+}
+
+} // namespace
+
+// The launcher's data: its folder (opened in the system's file manager), and a move beside the launcher (portable) or
+// back to the user's folder, done at the next start. Then the library: its folder, and a move of every game in it to
+// another folder (picked in the explorer), as Steam moves a library, with its progress.
+float LauncherSettingsPage::Data(kit::Ui &ui, float x0, float y, float x1) {
+    using core::config::DataPlace;
+    const float top = y;
+    const core::config::DataFolder data = data_.Data();
+    const std::string folder = core::platform::ToUtf8(data.folder);
+
+    kit::RowSpec open;
+    open.id = "settings.data.open";
+    open.icon = "folder";
+    open.label = Fill(text_, "launcher.settings.data.open");
+    open.subtitle = folder;
+    open.kind = kit::RowKind::Chevron;
+    const char *where = data.fixed ? "launcher.settings.data.fixed"
+                        : data.place == DataPlace::Portable ? "launcher.settings.data.portable"
+                        : data.place == DataPlace::Custom   ? "launcher.settings.data.custom"
+                                                            : "launcher.settings.data.user";
+    open.captions.push_back({Fill(text_, where, {{"source", data.from}}), 0});
+    const kit::Reply o = ui.ActionRow(open, x0, y, x1);
+    if (o.activated) app_.OpenFolder(folder);
+    y += o.h;
+
+    // the move: beside the launcher, or back to the user's folder
+    const bool portable = data.place != DataPlace::User;
+    const bool can = !data.fixed && (portable || data_.CanBePortable());
+    kit::RowSpec move;
+    move.id = "settings.data.move";
+    move.icon = portable ? "home" : "package";
+    move.label = Fill(text_, portable ? "launcher.settings.data.to_user" : "launcher.settings.data.to_portable");
+    move.captions.push_back({Fill(text_, portable ? "launcher.settings.data.to_user.caption" : "launcher.settings.data.to_portable.caption"), 0});
+    if (!can && !data.fixed) move.captions.push_back({Fill(text_, "launcher.settings.data.read_only"), ui.theme.pal.warn});
+    move.enabled = can;
+    const kit::Reply m = ui.ActionRow(move, x0, y, x1);
+    y += m.h;
+    if (m.activated && can) {
+        pending_place_ = portable ? DataPlace::User : DataPlace::Portable;
+        kit::ModalSpec modal;
+        modal.id = "settings.data.confirm";
+        modal.title = move.label;
+        modal.body = Fill(text_, "launcher.settings.data.confirm.body");
+        kit::ModalAction go;
+        go.label = Fill(text_, "launcher.settings.restart.confirm");
+        go.kind = kit::ButtonKind::Primary;
+        modal.actions = {go};
+        modal.bottom = Fill(text_, "common.cancel");
+        ui.OpenModal(modal);
+    }
+    if (const auto r = ui.PollModal("settings.data.confirm"); r.state == kit::ModalResult::Action && r.index == 0) {
+        std::string error;
+        if (data_.MoveDataTo(pending_place_, &error)) {
+            app_.RequestRestart();
+        } else {
+            kit::ToastSpec toast;
+            toast.title = Fill(text_, "launcher.settings.data.failed");
+            toast.body = error;
+            toast.icon = "warning";
+            toast.kind = kit::ToastKind::Error;
+            ui.Toast(toast);
+        }
+    }
+
+    // the library
+    y += ui.Section(Fill(text_, "launcher.settings.library"), x0, y, x1);
+    const std::string library = core::platform::ToUtf8(games_.LibraryFolder());
+    kit::RowSpec lib;
+    lib.id = "settings.library.open";
+    lib.icon = "folder";
+    lib.label = Fill(text_, "launcher.settings.library.open");
+    lib.subtitle = library;
+    lib.kind = kit::RowKind::Chevron;
+    lib.captions.push_back({Fill(text_, "launcher.settings.library.caption"), 0});
+    const kit::Reply l = ui.ActionRow(lib, x0, y, x1);
+    if (l.activated) app_.OpenFolder(library);
+    y += l.h;
+
+    using Phase = core::games::LibraryMoveSnapshot::Phase;
+    const core::games::LibraryMoveSnapshot s = games_.LibraryMove();
+    kit::RowSpec mv;
+    mv.id = "settings.library.move";
+    mv.icon = "drive";
+    mv.label = Fill(text_, "launcher.settings.library.move");
+    mv.kind = kit::RowKind::Chevron;
+    mv.enabled = s.phase != Phase::Moving;
+    mv.busy = s.phase == Phase::Moving;
+    if (s.phase == Phase::Moving) {
+        const std::string name = games_.Catalog().Find(s.game) ? games_.Catalog().Find(s.game)->Name() : s.game;
+        mv.captions.push_back({Fill(text_, "launcher.settings.library.moving",
+                                    {{"game", name}, {"index", std::to_string(s.game_index)}, {"count", std::to_string(s.games)},
+                                     {"percent", std::to_string(static_cast<int>(s.Progress() * 100))},
+                                     {"done", Size(s.done)}, {"total", Size(s.total)}}),
+                               ui.theme.pal.accent});
+    } else if (s.phase == Phase::Failed) {
+        mv.captions.push_back({Fill(text_, "launcher.settings.library.failed", {{"error", s.error}}), ui.theme.pal.warn});
+    } else {
+        mv.captions.push_back({Fill(text_, "launcher.settings.library.move.caption"), 0});
+    }
+    const kit::Reply mr = ui.ActionRow(mv, x0, y, x1);
+    y += mr.h;
+    if (mr.activated && s.phase != Phase::Moving) app_.PickFolder("settings.library", Fill(text_, "launcher.settings.library.pick"));
+    if (const auto picked = app_.TakePicked("settings.library"); picked && !picked->empty()) {
+        pending_library_ = *picked;
+        uint64_t bytes = 0;
+        const auto items = games_.LibraryMovePlan(core::platform::FromUtf8(pending_library_), &bytes);
+        kit::ModalSpec modal;
+        modal.id = "settings.library.confirm";
+        modal.title = Fill(text_, "launcher.settings.library.move");
+        modal.body = Fill(text_, items.empty() ? "launcher.settings.library.confirm.none" : "launcher.settings.library.confirm.body",
+                          {{"count", std::to_string(items.size())}, {"size", Size(bytes)}, {"folder", pending_library_}});
+        kit::ModalAction go;
+        go.label = Fill(text_, "launcher.settings.library.confirm");
+        go.kind = kit::ButtonKind::Primary;
+        modal.actions = {go};
+        modal.bottom = Fill(text_, "common.cancel");
+        ui.OpenModal(modal);
+    }
+    if (const auto r = ui.PollModal("settings.library.confirm"); r.state == kit::ModalResult::Action && r.index == 0) {
+        std::string error;
+        if (!games_.MoveLibrary(core::platform::FromUtf8(pending_library_), &error)) {
+            kit::ToastSpec toast;
+            toast.title = Fill(text_, "launcher.settings.library.refused");
+            toast.body = Fill(text_, "launcher.settings.library.why." + error);
+            toast.icon = "warning";
+            toast.kind = kit::ToastKind::Warning;
+            ui.Toast(toast);
+        }
     }
     return y - top;
 }

@@ -21,11 +21,12 @@ std::string_view OriginName(LibraryEntry::Origin o) {
     return "folder";
 }
 
-std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries) {
+std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries, const fs::path &folder) {
     yyjson_mut_doc *doc = yyjson_mut_doc_new(nullptr);
     yyjson_mut_val *root = yyjson_mut_obj(doc);
     yyjson_mut_doc_set_root(doc, root);
     yyjson_mut_obj_add_int(doc, root, "format", 1);
+    if (!folder.empty()) yyjson_mut_obj_add_strcpy(doc, root, "folder", platform::ToUtf8(folder).c_str());
     yyjson_mut_val *games = yyjson_mut_arr(doc);
     for (const LibraryEntry &e : entries) {
         yyjson_mut_val *g = yyjson_mut_obj(doc);
@@ -89,13 +90,31 @@ std::vector<LibraryEntry> ReadLibraryJson(std::string_view text) {
     return out;
 }
 
-JsonLibraryStore::JsonLibraryStore(fs::path file) : file_(std::move(file)) {}
+fs::path ReadLibraryFolder(std::string_view text) {
+    const Doc doc(text);
+    return platform::FromUtf8(Str(doc.Root(), "folder"));
+}
+
+JsonLibraryStore::JsonLibraryStore(fs::path file) : file_(std::move(file)) {
+    std::ifstream in(file_, std::ios::binary);
+    if (!in) return;
+    std::ostringstream s;
+    s << in.rdbuf();
+    folder_ = ReadLibraryFolder(s.str());
+}
+
+bool JsonLibraryStore::SaveFolder(const fs::path &folder) {
+    const std::vector<LibraryEntry> entries = Load();
+    folder_ = folder;
+    return Save(entries);
+}
 
 std::vector<LibraryEntry> JsonLibraryStore::Load() {
     std::ifstream in(file_, std::ios::binary);
     if (!in) return {};
     std::ostringstream s;
     s << in.rdbuf();
+    folder_ = ReadLibraryFolder(s.str());
     return ReadLibraryJson(s.str());
 }
 
@@ -106,7 +125,7 @@ bool JsonLibraryStore::Save(const std::vector<LibraryEntry> &entries) {
     temp += ".tmp";
     {
         std::ofstream out(temp, std::ios::binary | std::ios::trunc);
-        const std::string text = WriteLibraryJson(entries);
+        const std::string text = WriteLibraryJson(entries, folder_);
         out.write(text.data(), static_cast<std::streamsize>(text.size()));
         if (!out.flush()) return false;
     }

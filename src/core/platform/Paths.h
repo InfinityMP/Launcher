@@ -6,11 +6,19 @@
 
 namespace infinity::core::platform {
 
-// The launcher's own data folder (settings, library, logs, caches):
+// The launcher's own data folder (settings, library, logs, caches): the one this process uses (UseLauncherDataDir,
+// config::ResolveDataFolder: --data-folder, infinity.ini), else the user's (UserLauncherDataDir).
+std::filesystem::path LauncherDataDir();
+// Where this process keeps its data from now on (set once, at the start).
+void UseLauncherDataDir(const std::filesystem::path &folder);
+// The user's own place for it:
 //   Windows  %LOCALAPPDATA%\Infinity\Launcher
 //   Linux    $XDG_DATA_HOME/infinity-launcher, else ~/.local/share/infinity-launcher
 // Empty when the environment names no home at all.
-std::filesystem::path LauncherDataDir();
+std::filesystem::path UserLauncherDataDir();
+
+// The running program's file (an AppImage: the AppImage itself, not its mount); empty when it cannot be known.
+std::filesystem::path ProgramFile();
 
 // Reads an environment variable as a path; empty when unset or empty.
 std::filesystem::path EnvPath(const char *name);

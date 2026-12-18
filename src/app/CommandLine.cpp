@@ -2,6 +2,8 @@
 
 #include <charconv>
 
+#include "core/platform/Paths.h"
+
 namespace infinity::app {
 
 namespace {
@@ -48,6 +50,9 @@ ParseResult ParseCommandLine(const std::vector<std::string> &args) {
         } else if (arg == "--install") {
             if (!value(&v)) return result;
             o.install = v;
+        } else if (arg == "--data-folder") {
+            if (!value(&v)) return result;
+            o.data_folder = infinity::core::platform::FromUtf8(v);
         } else if (arg == "--in-place") {
             o.in_place = true;
         } else if (arg == "--play") {
@@ -85,6 +90,7 @@ std::string Usage() {
            "  --in-place            read the copy where it is (a .nup on a share) instead of copying it\n"
            "  --install <folder>    where --setup installs a new game\n"
            "  --play                start the game once --setup made it ready\n"
+           "  --data-folder <dir>   keep the launcher's data there (settings, library, logs; infinity.ini aside)\n"
            "  --page <id>           open this page first\n"
            "  --shot <file.png>     save a frame as a picture and quit\n"
            "  --shot-frame <n>      the frame to save (default 30)\n"

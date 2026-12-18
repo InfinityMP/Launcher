@@ -61,6 +61,18 @@ From [Releases](https://github.com/InfinityMP/Launcher/releases/latest):
 
 After that it keeps itself up to date. Early development: expect rough edges.
 
+### Where it keeps its data
+
+Settings, the games list, logs, caches and downloads go in your user folder (Windows `%LOCALAPPDATA%\Infinity\Launcher`,
+Linux `~/.local/share/infinity-launcher`), or, made portable, in a `data` folder beside the launcher. `infinity.ini`
+beside the launcher says which (`[data] location = user | portable`, or `folder = <a folder>`); Settings › Data changes
+it (the move happens at the next start) and opens the folder, and an update never replaces the file. Started with
+`--data-folder <folder>`, the launcher uses that folder instead.
+
+Games go in the library (`C:\Infinity Library` on Windows, `~/Games/Infinity Library` on Linux). Settings › Data opens
+it, or moves it with every game in it to another folder or drive: on the same drive at once; to another, each game is
+copied whole and only then removed.
+
 ## Building
 
 C++20 with Clang, CMake 3.25+ and Ninja. SDL3 is fetched and checked against its pinned SHA-256 when you configure.

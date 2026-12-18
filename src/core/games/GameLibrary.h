@@ -54,7 +54,14 @@ class GameLibrary {
 
     // Where Infinity installs a game when the player has no preference: a short path, as Recomp Launcher's library
     // (recomps limit their path length): C:\Infinity Library\<id>, ~/Games/Infinity Library/<id>.
-    static std::filesystem::path DefaultInstallDir(std::string_view game_id);
+    static std::filesystem::path DefaultInstallDir(std::string_view game_id); // <LibraryRoot()>/<game_id>
+    // The library's folder, where new games go: the one library.json names, else
+    //   Windows "%SystemDrive%\Infinity Library", Linux "~/Games/Infinity Library".
+    static std::filesystem::path LibraryRoot();
+    static std::filesystem::path DefaultLibraryRoot();
+    static void UseLibraryRoot(const std::filesystem::path &folder); // "": the default
+    // The library's folder from now on, kept in library.json.
+    bool SetFolder(const std::filesystem::path &folder);
 
     const IGameCatalog &Catalog() const { return catalog_; }
 
