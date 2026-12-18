@@ -13,6 +13,11 @@ env:
   LLVM_MINGW_VERSION: "20261020"
   LLVM_MINGW_SHA256: "fd5462b7f5d93b2ff981fcd3f9c7e427e47f3203c64ea91c27bcc444eebd74cd"
   CLANG_VERSION: "20"
+  # the AppImage's tools, pinned and checked as llvm-mingw is
+  APPIMAGETOOL_VERSION: "1.9.1"
+  APPIMAGETOOL_SHA256: "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0"
+  APPIMAGE_RUNTIME_VERSION: "20251108"
+  APPIMAGE_RUNTIME_SHA256: "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d"
 
 jobs:
   windows:
@@ -80,6 +85,19 @@ jobs:
       - name: Test
         run: ctest --preset linux
 
+      - name: AppImage (appimagetool and its runtime pinned, checked)
+        run: |
+          tools="$RUNNER_TEMP/appimage"; mkdir -p "$tools"
+          wget -q -O "$tools/appimagetool" "https://github.com/AppImage/appimagetool/releases/download/$APPIMAGETOOL_VERSION/appimagetool-x86_64.AppImage"
+          wget -q -O "$tools/runtime" "https://github.com/AppImage/type2-runtime/releases/download/$APPIMAGE_RUNTIME_VERSION/runtime-x86_64"
+          echo "$APPIMAGETOOL_SHA256  $tools/appimagetool" | sha256sum -c -
+          echo "$APPIMAGE_RUNTIME_SHA256  $tools/runtime" | sha256sum -c -
+          chmod +x "$tools/appimagetool"
+          APPIMAGETOOL="$tools/appimagetool" APPIMAGE_RUNTIME="$tools/runtime" \
+            packaging/linux/make-appimage.sh build/linux/bin build/linux/Infinity-Launcher-x86_64.AppImage
+          # it starts: its launcher answers --version from inside the AppImage
+          APPIMAGE_EXTRACT_AND_RUN=1 build/linux/Infinity-Launcher-x86_64.AppImage --version
+
       - name: Screenshots
         env:
           SDL_VIDEO_DRIVER: x11
@@ -96,13 +114,15 @@ jobs:
           path: |
             build/linux/bin/infinity-launcher
             build/linux/bin/infinity-updater
+            build/linux/Infinity-Launcher-x86_64.AppImage
             shots/
 
   # A version tag (v0.2.0, the project's VERSION) makes a draft release with the launcher's files under the names
   # its updater looks for; GitHub records each file's SHA-256, which the updater checks. Publishing it is by hand.
   # Each system gets the program alone (a first download, and launchers older than infinity-updater) and a package:
   # a ZIP with the launcher, infinity-updater and, when the release has one, packaging/update.json (its post-install
-  # steps), which infinity-updater installs.
+  # steps), which infinity-updater installs. The AppImage carries its updater inside: its package holds the AppImage
+  # and update.json.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [windows, linux]
@@ -130,4 +150,7 @@ jobs:
           extra=(); [ -f packaging/update.json ] && extra=(packaging/update.json)
           zip -j out/infinity-launcher-windows-x64.zip "$win/infinity-launcher.exe" "$win/infinity-updater.exe" "${extra[@]}"
           zip -j out/infinity-launcher-linux-x86_64.zip "$lin/infinity-launcher" "$lin/infinity-updater" "${extra[@]}"
+          cp artifacts/infinity-launcher-linux/build/linux/Infinity-Launcher-x86_64.AppImage out/infinity-launcher-x86_64.AppImage
+          chmod 755 out/infinity-launcher-x86_64.AppImage
+          zip -j out/infinity-launcher-x86_64.AppImage.zip out/infinity-launcher-x86_64.AppImage "${extra[@]}"
           gh release create "$GITHUB_REF_NAME" --draft --title "Infinity Launcher ${GITHUB_REF_NAME#v}" --generate-notes out/*
