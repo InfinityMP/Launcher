@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+## 0.1.2 (2026-12-18)
+
 - **What's new, under the bell.** A bell on Home opens this changelog. When a new version is out, the bell has a red dot, and its page opens with the new version on top: update now, or not now.
 - **Updates are offered at start.** When a new version is out, the launcher asks once: Update, or Not now.
 - **Your infinity.ini is yours.** The downloads no longer bring one, so copying a new launcher over an old one keeps where your data is. The launcher makes the file when there is none, and adds only what a new version needs to one that's there.
