@@ -9,10 +9,6 @@
 #include "ui/kit/widgets/kit.h"
 #include "ui/pages/PageText.h"
 
-#ifndef INFINITY_VERSION
-#define INFINITY_VERSION "0.0.0"
-#endif
-
 namespace infinity::ui {
 
 LauncherSettingsPage::LauncherSettingsPage(ILanguages &languages, IInterfaceSize &size, IAppearance &appearance, core::online::IEndpoints &endpoints,
@@ -123,7 +119,7 @@ float LauncherSettingsPage::About(kit::Ui &ui, float x0, float y, float x1) {
     version.icon = "info";
     version.label = Fill(text_, "launcher.settings.about.version");
     version.kind = kit::RowKind::Value;
-    version.value = INFINITY_VERSION;
+    version.value = updates_.Current();
     std::string state;
     switch (u.phase) {
     case Phase::UpToDate: state = Fill(text_, "launcher.settings.about.latest"); break;

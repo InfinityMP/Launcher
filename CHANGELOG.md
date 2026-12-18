@@ -1,0 +1,35 @@
+# Changelog
+
+Every version of the Infinity Launcher, newest first. The launcher shows this file under the bell on Home.
+
+## Unreleased
+
+- **What's new, under the bell.** A bell on Home opens this changelog. When a new version is out, the bell has a red dot, and its page opens with the new version on top: update now, or not now.
+- **Updates are offered at start.** When a new version is out, the launcher asks once: Update, or Not now.
+- **Your infinity.ini is yours.** The downloads no longer bring one, so copying a new launcher over an old one keeps where your data is. The launcher makes the file when there is none, and adds only what a new version needs to one that's there.
+- **The downloads bring this changelog, the README and the license** beside the programs.
+- **Settings > About shows the launcher's real version** (it said 0.0.0).
+
+## 0.1.1 (2026-12-18)
+
+- **Play goes straight into the game.** It skips each recomp's own launcher. For Mario Kart 8 Deluxe, the launcher takes your seat on your server, waiting in line if it's full, and the game starts online as you. You don't sign in a second time.
+- **The caret beside Play** opens the recomp's own launcher instead, for every game.
+- **Every online mod at its latest release.** MKWMP 2.0.17, which the official server now asks for; MTFRecompMP 0.2.2; SpaceAnimalsMP 0.3.5, which uses your Infinity sign-in; and SpyAgentMP 2.3.0.
+- **Keyboard and mouse typing.** With a keyboard or mouse in hand, text fields are edited in place, with the usual shortcuts. A controller or touch still brings up the on-screen keyboard.
+- **Settings > Data.** Open the launcher's data folder, or make it portable by keeping its data beside the launcher. You can also open your game library or move it to another folder or drive, with every game in it.
+- **MK8-online installed by its own installer** now shows up in the launcher.
+- **The updater** puts itself back if it goes missing.
+- **Languages.** Hindi is no longer offered. The launcher speaks 24 languages.
+
+## 0.1.0 (2026-12-18)
+
+The first release: one launcher for every game in the Infinity network, on Windows, Linux and the Steam Deck.
+
+- **One sign-in for every game.** Sign in with Discord once; every Infinity mod then plays online as you.
+- **Sets your games up for you.** From your own copy of a game, it downloads the recomp, builds the game, installs the multiplayer mod and sets everything up. Games you already have, from Recomp Launcher or by hand, show up too.
+- **Friends and profiles.** One friends list across every game: who's online, what they're playing, requests and invitations. Players' profiles show their games, places and friends.
+- **Up to date.** Recomps and online mods take their new releases; any earlier release can be installed again from the game's page.
+- **Updates itself.** A new launcher version downloads in the background and installs when the launcher closes, then starts again.
+- **Controller first**, for the Steam Deck and the couch, and just as usable with a mouse and keyboard. 25 languages, light or dark.
+
+You always supply your own copy of each game. The launcher never downloads games or asks for keys.

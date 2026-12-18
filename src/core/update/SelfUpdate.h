@@ -30,6 +30,8 @@ class IUpdates {
   public:
     virtual ~IUpdates() = default;
     virtual UpdateSnapshot Snapshot() const = 0;
+    // The version running now ("0.1.1"), as the build says.
+    virtual const std::string &Current() const = 0;
     // Downloads the new version and checks it (Ready: a restart installs it).
     virtual void Install() = 0;
     // As the launcher ends: a Ready update handed to infinity-updater, which waits for this process to end, installs it
@@ -70,6 +72,7 @@ class SelfUpdater final : public IUpdates {
     SelfUpdater &operator=(const SelfUpdater &) = delete;
 
     UpdateSnapshot Snapshot() const override;
+    const std::string &Current() const override { return current_; }
     void Install() override;
     bool HandOff(bool relaunch, const std::vector<std::string> &args) override;
 
