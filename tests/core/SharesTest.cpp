@@ -435,6 +435,27 @@ TEST_CASE("shares: a refused login and an unknown password ask for the form") {
 }
 
 #if !defined(_WIN32)
+// One real share, with the built-in client: INFINITY_SMB_SHARE="smb://[domain;]user:password@server/share[/folder]"
+// (a user without a password: guest). It must open and list; what it holds is printed.
+TEST_CASE("shares: libsmb2 opens a given share") {
+    const char *url = std::getenv("INFINITY_SMB_SHARE");
+    if (!url || !*url) return;
+    std::string password;
+    const auto parsed = ParseShareAddress(url, &password);
+    REQUIRE(parsed);
+    ShareLogin login;
+    login.domain = parsed->domain, login.user = parsed->user, login.password = password;
+    Smb2Client c;
+    const ShareOpened open = c.Open(*parsed, login);
+    CHECK_MESSAGE(open.error == ShareError::None, open.detail);
+    const RemoteListing l = c.List(*parsed, login);
+    CHECK_MESSAGE(l.error == ShareError::None, l.detail);
+    std::string names;
+    for (size_t i = 0; i < l.entries.size() && i < 12; ++i) names += (i ? ", " : "") + l.entries[i].name;
+    MESSAGE(parsed->share << ": " << l.entries.size() << " entries: " << names);
+    CHECK_FALSE(l.entries.empty());
+}
+
 // A real server, with the built-in client: INFINITY_SMB_TEST=host (a Samba with a guest share "public" holding
 // hello.txt, and a share "private" for user "tester", password "tester-pw", holding dir/big.bin and dir/small.txt).
 TEST_CASE("shares: libsmb2 against a real Samba") {

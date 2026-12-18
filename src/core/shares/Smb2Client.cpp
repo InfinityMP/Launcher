@@ -213,6 +213,14 @@ ShareOpened Smb2Client::Open(const ShareAddress &a, const ShareLogin &login) {
         out.detail = kind == 0 ? "not a folder: " + a.folder : "no folder " + a.folder;
         return out;
     }
+    // A share's root answers a stat even for a guest it will not let list it: opened only when it can be read.
+    if (struct smb2dir *dir = smb2_opendir(conn->c, a.folder.c_str())) {
+        smb2_closedir(conn->c, dir);
+    } else {
+        out.error = ErrorOf(conn->c, -EIO, login.Guest(), false);
+        out.detail = smb2_get_error(conn->c) ? smb2_get_error(conn->c) : "";
+        return out;
+    }
     ShareAddress plain = a;
     plain.user.clear(), plain.domain.clear();
     out.folder = plain.Url();
