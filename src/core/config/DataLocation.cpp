@@ -1,6 +1,7 @@
 #include "core/config/DataLocation.h"
 
 #include <cstdio>
+#include <string_view>
 #include <system_error>
 #include <vector>
 
@@ -109,6 +110,51 @@ struct Mover {
 } // namespace
 
 fs::path PortableDataFolder(const fs::path &program_dir) { return program_dir / "data"; }
+
+namespace {
+
+constexpr std::string_view kDataIniText =
+    "; Infinity Launcher: where it keeps its data (settings, the games list, logs, caches and downloads).\n"
+    "; Settings > Data changes this for you. The launcher makes this file when there is none, and an update never\n"
+    "; replaces it.\n"
+    ";\n"
+    ";   location = user       your user folder (Windows: %LOCALAPPDATA%\\Infinity\\Launcher,\n"
+    ";                         Linux: ~/.local/share/infinity-launcher)\n"
+    ";   location = portable   the \"data\" folder beside the launcher: it travels with it\n"
+    ";   folder = <a folder>   a folder of its own (relative paths start at the launcher's folder)\n"
+    ";\n"
+    "; Starting the launcher with --data-folder <folder> uses that folder instead of this file.\n"
+    "\n"
+    "[data]\n";
+
+// The launcher's data is in the portable folder already: its library or its settings are there.
+bool HasPortableData(const fs::path &program_dir) {
+    std::error_code ec;
+    const fs::path data = PortableDataFolder(program_dir);
+    return fs::is_regular_file(data / "library.json", ec) || fs::is_regular_file(data / "settings.json", ec);
+}
+
+} // namespace
+
+bool EnsureDataIni(const fs::path &program_dir) {
+    if (program_dir.empty()) return false;
+    const fs::path file = program_dir / kDataIni;
+    std::error_code ec;
+    if (!fs::exists(file, ec)) {
+        IniFile ini = IniFile::Parse(kDataIniText);
+        ini.Set("location", HasPortableData(program_dir) ? "portable" : "user", "data");
+        return ini.Save(file);
+    }
+    auto ini = IniFile::Load(file);
+    if (!ini) return false;
+    bool added = false;
+    // where the data is: the default (the user's folder) where the file says nothing of it
+    if (!ini->Get("location") && !ini->Get("folder")) {
+        ini->Set("location", HasPortableData(program_dir) ? "portable" : "user", "data");
+        added = true;
+    }
+    return !added || ini->Save(file);
+}
 
 DataFolder ResolveDataFolder(const fs::path &flag, const fs::path &program_dir) {
     DataFolder d;

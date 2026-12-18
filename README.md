@@ -69,7 +69,8 @@ After that it keeps itself up to date. Early development: expect rough edges.
 Settings, the games list, logs, caches and downloads go in your user folder (Windows `%LOCALAPPDATA%\Infinity\Launcher`,
 Linux `~/.local/share/infinity-launcher`), or, made portable, in a `data` folder beside the launcher. `infinity.ini`
 beside the launcher says which (`[data] location = user | portable`, or `folder = <a folder>`); Settings › Data changes
-it (the move happens at the next start) and opens the folder, and an update never replaces the file. Started with
+it (the move happens at the next start) and opens the folder. The launcher makes the file when there is none, and no
+download brings one: copying a new launcher over an old one keeps yours. Started with
 `--data-folder <folder>`, the launcher uses that folder instead.
 
 Games go in the library (`C:\Infinity Library` on Windows, `~/Games/Infinity Library` on Linux). Settings › Data opens

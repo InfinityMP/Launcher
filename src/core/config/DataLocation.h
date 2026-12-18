@@ -28,6 +28,13 @@ struct DataFolder {
 
 constexpr const char *kDataIni = "infinity.ini";
 
+// infinity.ini beside the launcher, at every start before it is read. None there: a new one, with its choices in
+// comments: the user's folder, or portable when a portable "data" folder already holds the launcher's data (a file
+// lost, the data kept where it is). One there keeps every line, and gets only the options this version adds that it
+// lacks, each at a value that changes nothing. No package brings one, so copying a new launcher over an old one never
+// touches it. false when it cannot be written (a read-only folder: the defaults apply).
+bool EnsureDataIni(const std::filesystem::path &program_dir);
+
 // program_dir: the launcher's folder (an AppImage's: the folder it is in).
 DataFolder ResolveDataFolder(const std::filesystem::path &flag, const std::filesystem::path &program_dir);
 std::filesystem::path PortableDataFolder(const std::filesystem::path &program_dir); // <program_dir>/data

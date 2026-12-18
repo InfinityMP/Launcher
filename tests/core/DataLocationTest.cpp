@@ -133,3 +133,33 @@ TEST_CASE("an update never replaces the player's infinity.ini") {
     CHECK(infinity::core::update::IsPlayerFile("Infinity.INI"));
     CHECK_FALSE(infinity::core::update::IsPlayerFile("infinity-launcher.exe"));
 }
+TEST_CASE("infinity.ini: made at the start when there is none, and a player's own is never reset") {
+    const NoDataEnv env;
+    const fs::path app = Fresh("data-ini-ensure");
+    // none: a new one, the user's folder, its choices in comments
+    REQUIRE(EnsureDataIni(app));
+    const std::string made = Read(app / kDataIni);
+    CHECK(made.find("location = portable") != std::string::npos); // the comment naming the choice
+    CHECK(IniFile::Load(app / kDataIni)->Get("location") == "user");
+    CHECK(ResolveDataFolder({}, app).place == DataPlace::User);
+    // the player's own: every line stays, whatever a newer launcher brings
+    const std::string own = "[data]\r\nlocation = portable ; mine\r\n";
+    Write(app / kDataIni, own);
+    REQUIRE(EnsureDataIni(app));
+    CHECK(Read(app / kDataIni) == own);
+    Write(app / kDataIni, "[data]\nfolder = D:/Games/Infinity\n");
+    REQUIRE(EnsureDataIni(app));
+    CHECK_FALSE(IniFile::Load(app / kDataIni)->Get("location"));
+    // emptied: what it lacks is added back at the default
+    Write(app / kDataIni, "");
+    REQUIRE(EnsureDataIni(app));
+    CHECK(IniFile::Load(app / kDataIni)->Get("location") == "user");
+}
+
+TEST_CASE("infinity.ini: lost beside a portable launcher, made again saying portable (the data stays found)") {
+    const NoDataEnv env;
+    const fs::path app = Fresh("data-ini-portable");
+    Write(app / "data" / "library.json", "{\"format\":1,\"games\":[]}");
+    REQUIRE(EnsureDataIni(app));
+    CHECK(ResolveDataFolder({}, app).place == DataPlace::Portable);
+}

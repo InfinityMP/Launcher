@@ -49,6 +49,7 @@ int main(int argc, char *argv[]) {
     namespace config = infinity::core::config;
     auto options = parsed.options;
     options.program_dir = infinity::core::platform::ProgramFile().parent_path();
+    config::EnsureDataIni(options.program_dir); // made when missing, completed when older: never reset
     options.data = config::ResolveDataFolder(options.data_folder, options.program_dir);
     std::string move_error;
     std::filesystem::path stayed;
