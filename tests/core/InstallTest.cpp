@@ -9,6 +9,7 @@
 #include "core/games/InstallInspector.h"
 #include "core/games/Library.h"
 #include "core/games/Placeholders.h"
+#include "core/platform/Paths.h"
 
 namespace fs = std::filesystem;
 using namespace infinity::core::games;
@@ -81,6 +82,32 @@ TEST_CASE("inspect: Star Fox by its files, and its version; an unknown folder is
     CHECK(facts.accepted);
     CHECK_FALSE(facts.set_up);
     CHECK(InspectInstall(catalog, Fresh("inspect-nothing")).game == nullptr);
+}
+
+TEST_CASE("inspect: MK8-online put by its own installer, its data where its mk8-online.json says") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const fs::path dir = Fresh("inspect-mk8-installed");
+    const fs::path app = dir / "MK8-online", home = dir / "MK8-online-data";
+    Touch(app / "Launcher.exe");
+    Touch(app / "Uninstall.exe");
+    Touch(app / "mk8-online.json", R"({"home":")" + infinity::core::platform::ToUtf8(fs::path(home.generic_u8string())) + R"("})");
+    const InstallFacts half = InspectInstall(catalog, app);
+    REQUIRE(half.game);
+    CHECK(half.game->Id() == "mk8");
+    CHECK(half.installed);
+    CHECK(half.Places().Data() == (home / "data").lexically_normal());
+    CHECK_FALSE(half.set_up);
+    Touch(home / "data" / "candidate.json");
+    CHECK(InspectInstall(catalog, app).set_up);
+    // the portable build keeps {data} in the install
+    const fs::path portable = Fresh("inspect-mk8-portable");
+    Touch(portable / "Launcher.exe");
+    Touch(portable / "portable.txt");
+    const InstallFacts p = InspectInstall(catalog, portable);
+    REQUIRE(p.game);
+    CHECK(p.Places().Data() == (portable / "recompdata").lexically_normal());
+    CHECK(Placeholders(app).Expand("{json:mk8-online.json:home}|{json:none.json:home}") ==
+          infinity::core::platform::ToUtf8(fs::path(home.generic_u8string())) + "|{json:none.json:home}");
 }
 
 TEST_CASE("the library file, written and read back") {

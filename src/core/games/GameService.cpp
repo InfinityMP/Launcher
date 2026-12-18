@@ -236,7 +236,7 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
     SetupRequest req;
     req.game = g->facts.game;
     req.install = g->facts.install;
-    req.paths = g->entry.paths;
+    req.paths = g->facts.Paths();
     req.copy = copy;
     req.others = others;
     req.in_place = in_place;

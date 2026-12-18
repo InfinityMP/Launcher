@@ -92,6 +92,7 @@ struct InstallLayout {
     std::vector<std::string> proof;  // relative to {install}, all there
     std::vector<std::string> done;   // placeholders; in place of the manifest's prepare.done
     std::string version_file;        // relative to {install}
+    std::string data;                // {data} for this layout, in place of {install}/recompdata (\"\": that one)
 };
 
 // A setting the recomp gets when the player has none (the redesigned interface): written before each start, only

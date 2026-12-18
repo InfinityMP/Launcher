@@ -225,7 +225,7 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
         size_t li, ln;
         yyjson_val *l;
         yyjson_arr_foreach(layouts, li, ln, l) {
-            InstallLayout layout{Strings(l, "proof"), Strings(l, "done"), Str(l, "version_file")};
+            InstallLayout layout{Strings(l, "proof"), Strings(l, "done"), Str(l, "version_file"), Str(l, "data")};
             if (!layout.proof.empty()) p.layouts.push_back(std::move(layout));
         }
     }

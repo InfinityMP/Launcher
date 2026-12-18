@@ -1,6 +1,10 @@
 #include "core/games/Placeholders.h"
 
+#include <fstream>
+#include <sstream>
 #include <system_error>
+
+#include "core/games/JsonRead.h"
 
 #include "core/platform/Paths.h"
 
@@ -12,6 +16,20 @@ namespace {
 
 fs::path Normal(const fs::path &p) { return p.empty() ? p : fs::absolute(p).lexically_normal(); }
 
+// {json:<file>:<key>}: the text <key> holds in <install>/<file>; nothing when it is not there.
+std::optional<std::string> JsonValue(const fs::path &install, const std::string &name) {
+    if (!name.starts_with("json:")) return std::nullopt;
+    const size_t colon = name.rfind(':');
+    if (colon <= 5) return std::nullopt;
+    std::ifstream in(install / platform::FromUtf8(name.substr(5, colon - 5)), std::ios::binary);
+    if (!in) return std::nullopt;
+    std::ostringstream text;
+    text << in.rdbuf();
+    const json::Doc doc(text.str());
+    std::string value = json::Str(doc.Root(), name.substr(colon + 1).c_str());
+    if (value.empty()) return std::nullopt;
+    return value;
+}
 } // namespace
 
 Placeholders::Placeholders(const fs::path &install, const RecompPaths &own)
@@ -61,8 +79,10 @@ std::string Placeholders::Expand(const std::string &text) const {
         const size_t close = text.find('}', open);
         if (close == std::string::npos) break;
         out.append(text, i, open - i);
-        const auto it = values_.find(text.substr(open + 1, close - open - 1));
+        const std::string name = text.substr(open + 1, close - open - 1);
+        const auto it = values_.find(name);
         if (it != values_.end()) out += it->second;
+        else if (const auto value = JsonValue(install_, name)) out += *value;
         else out.append(text, open, close - open + 1);
         i = close + 1;
     }
