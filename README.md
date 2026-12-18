@@ -55,7 +55,7 @@ Every download is checked against a SHA-256: a pinned one, or the one GitHub rec
 
 From [Releases](https://github.com/InfinityMP/Launcher/releases/latest):
 
-- **Windows**: `infinity-launcher-windows-x64.exe`. Put it in a folder of its own and run it.
+- **Windows**: `infinity-launcher-windows-x64.zip`. Unpack it into a folder of its own and run `infinity-launcher.exe`.
 - **Linux and Steam Deck**: `infinity-launcher-x86_64.AppImage`. Make it executable and run it; on the Deck, add it to
   Steam as a non-Steam game to play from Game Mode.
 
