@@ -58,6 +58,7 @@ SetupPlan GameService::Plan(std::string_view game_id) const {
     const auto chosen_mod = chosen_mods_.find(game_id);
     SetupPlan plan = PlanSetup(g->facts, host_, fresh, chosen == chosen_.end() ? nullptr : &chosen->second.asset,
                                chosen_mod == chosen_mods_.end() ? nullptr : &chosen_mod->second);
+    if (rebuilds_.contains(game_id) && g->facts.installed) plan.build = plan.needs_copy = true; // from the files given anew
     if (plan.blocker.empty() && plan.package && FreeBytes(g->facts.install) < DiskNeed(*g->facts.game, true)) plan.blocker = "disk-space";
     return plan;
 }
@@ -273,7 +274,7 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
     }
     entry.in_place = in_place;
     library_.Update(entry);
-    if (plan.update || plan.mod) ForgetRelease(game_id); // a chosen release, or the supported one an unfinished setup takes
+    if (plan.update || plan.mod || rebuilds_.contains(game_id)) ForgetRelease(game_id); // a chosen release, or the supported one an unfinished setup takes
     return true;
 }
 
@@ -284,7 +285,10 @@ void GameService::ChooseRelease(std::string_view game_id, const ReleaseAsset &as
 
 void GameService::ChooseModRelease(std::string_view game_id, const ReleaseAsset &asset) { chosen_mods_.insert_or_assign(std::string(game_id), asset); }
 
+void GameService::RequestRebuild(std::string_view game_id) { rebuilds_.emplace(game_id); }
+
 void GameService::ForgetRelease(std::string_view game_id) {
+    if (const auto it = rebuilds_.find(game_id); it != rebuilds_.end()) rebuilds_.erase(it);
     if (const auto it = chosen_.find(game_id); it != chosen_.end()) chosen_.erase(it);
     if (const auto it = chosen_mods_.find(game_id); it != chosen_mods_.end()) chosen_mods_.erase(it);
 }

@@ -4,6 +4,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -67,6 +68,8 @@ class IGameService {
     virtual void ForgetRelease(std::string_view game_id) = 0; // and the chosen mod release
     // A release of the online mod for the next setup (it installs only the mod, unless more is needed).
     virtual void ChooseModRelease(std::string_view game_id, const ReleaseAsset &asset) = 0;
+    // The recomp's setup again for the next setup, from the files the player gives anew (forgotten as ForgetRelease's).
+    virtual void RequestRebuild(std::string_view game_id) = 0;
     virtual SetupSnapshot Setup() const = 0;
     virtual std::string SetupGame() const = 0; // the game the setup is (or was last) for
     virtual void CancelSetup() = 0;
@@ -106,6 +109,7 @@ class GameService final : public IGameService {
     void ChooseRelease(std::string_view game_id, const ReleaseAsset &asset, bool held) override;
     void ForgetRelease(std::string_view game_id) override;
     void ChooseModRelease(std::string_view game_id, const ReleaseAsset &asset) override;
+    void RequestRebuild(std::string_view game_id) override;
     SetupSnapshot Setup() const override { return setup_.Snapshot(); }
     std::string SetupGame() const override { return setup_game_; }
     void CancelSetup() override { setup_.Cancel(); }
@@ -140,7 +144,8 @@ class GameService final : public IGameService {
     std::map<std::string, Chosen, std::less<>> chosen_;       // ChooseRelease's, until a setup starts with it
     std::optional<ReleaseAsset> installing_;                   // the chosen release the setup runs with (it points here)
     std::map<std::string, ReleaseAsset, std::less<>> chosen_mods_; // ChooseModRelease's, until a setup starts with it
-    std::optional<ReleaseAsset> installing_mod_;               // the chosen mod release the setup runs with
+    std::optional<ReleaseAsset> installing_mod_;
+    std::set<std::string, std::less<>> rebuilds_;            // RequestRebuild's, until a setup starts               // the chosen mod release the setup runs with
     std::vector<std::unique_ptr<system::IRunner>> runners_;
 };
 

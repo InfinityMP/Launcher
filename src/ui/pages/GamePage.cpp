@@ -704,8 +704,33 @@ float GamePage::Recomp(kit::Ui &ui, const core::games::LibraryGame &g, float x0,
         releases_.AskList(repo, list.phase == Phase::Failed); // refused before: GitHub again
     }
 
-    // another build: the one Infinity supports, back
-    if (support == RecompSupport::Unknown)
+    // its setup again (a recomp that builds the game from the player's files): the files picked anew
+    if (facts.Manifest().prepare) {
+        kit::RowSpec again;
+        again.id = "game.rebuild";
+        again.label = Fill(text_, "game.rebuild");
+        again.subtitle = Fill(text_, "game.rebuild.caption");
+        again.icon = "settings";
+        again.kind = kit::RowKind::Chevron;
+        again.enabled = !busy;
+        if (const kit::Reply r = ui.Row(again, x0, y, x1); y += r.h, r.activated && !busy) {
+            std::string files;
+            for (const core::games::ManifestInput &in : facts.Manifest().inputs)
+                if (!in.label.empty()) files += "\n• " + in.label;
+            kit::ModalSpec modal;
+            modal.id = "game.rebuild";
+            modal.title = Fill(text_, "game.rebuild.title", {{"game", facts.game->Name()}});
+            modal.paras.push_back({Fill(text_, "game.rebuild.body") + files, kit::ModalPara::Plain});
+            kit::ModalAction choose;
+            choose.label = Fill(text_, "game.rebuild.choose");
+            choose.kind = kit::ButtonKind::Primary;
+            modal.actions = {choose};
+            modal.bottom = Fill(text_, "common.cancel");
+            ui.OpenModal(modal);
+        }
+    }
+
+    // another build: the one Infinity supports, back    if (support == RecompSupport::Unknown)
         if (const core::games::ReleaseAsset *pinned = core::games::ChoosePackage(profile, host, nullptr)) {
             kit::RowSpec back;
             back.id = "game.recomp.pinned";
@@ -1058,6 +1083,11 @@ void GamePage::Modals(kit::Ui &ui, const core::games::LibraryGame &g) {
         } else {
             app_.OpenUrl(offered_page_);
         }
+    }
+    if (const auto r = ui.PollModal("game.rebuild"); r.state == kit::ModalResult::Action && r.index == 0) {
+        games_.RequestRebuild(g.entry.game_id); // the plan builds; the files are asked for anew, the last ones not assumed
+        error_code_.clear(), error_detail_.clear();
+        AskForCopy(ui, g);
     }
     if (const auto r = ui.PollModal("game.mod.update"); r.state == kit::ModalResult::Action) {
         if (mod_offered_ && r.index == 0) {

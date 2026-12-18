@@ -271,3 +271,29 @@ TEST_CASE("uninstall: the game leaves the library; a Recomp Launcher one stays h
     CHECK_FALSE(service.Uninstall("mkw", {}, &error));
     CHECK(error == "unknown game");
 }
+
+TEST_CASE("setup again: a set-up game builds once more, from files asked for anew; forgotten when left") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const MkwInstall mkw;
+    Touch(mkw.install / "mkw.exe"); // the recomp's program
+    MemoryStore store;
+    LibraryEntry e;
+    e.game_id = "mkw";
+    e.install = mkw.install;
+    e.copy = mkw.copy;
+    store.entries.push_back(e);
+    GameLibrary library(catalog, store, mkw.root / "no-rl");
+    NoProbe probe;
+    NoDownloads downloads;
+    NoProcesses processes;
+    GameService service(library, probe, downloads, processes, mkw.root / "data");
+    REQUIRE(service.Find("mkw"));
+    REQUIRE(service.Find("mkw")->facts.installed);
+    const bool built_before = service.Plan("mkw").build;
+    service.RequestRebuild("mkw");
+    CHECK(service.Plan("mkw").build);
+    CHECK(service.Plan("mkw").needs_copy);
+    CHECK_FALSE(service.Plan("mkw").package); // the recomp stays as it is
+    service.ForgetRelease("mkw");
+    CHECK(service.Plan("mkw").build == built_before);
+}
