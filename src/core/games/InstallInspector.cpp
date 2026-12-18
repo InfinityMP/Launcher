@@ -148,6 +148,20 @@ bool ModNeedsInstall(const InstallFacts &facts) {
 
 fs::path InstallFacts::Program() const { return Places().Program(Manifest().start.program); }
 
+fs::path InstallFacts::FrontEndProgram() const {
+    if (!game || game->infinity.front_end.program.empty()) return {};
+    const fs::path program = Places().Program(game->infinity.front_end.program);
+    std::error_code ec;
+    return fs::is_regular_file(program, ec) ? program : fs::path();
+}
+
+bool InstallFacts::HasFrontEnd() const {
+    if (!game) return false;
+    const auto &p = game->infinity;
+    return !FrontEndProgram().empty() || !p.front_end.args.empty() || !p.play.args.empty() || !p.play.env.empty() ||
+           !p.launch_adapter.empty();
+}
+
 fs::path InstallFacts::ModsDir() const {
     return Places().Mods(game ? game->infinity.ModsDir() : ModSpec().mods_dir);
 }

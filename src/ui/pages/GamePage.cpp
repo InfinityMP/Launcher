@@ -242,9 +242,8 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
     if (main == Main::Stop) icon = "stop", label = Fill(text_, "game.stop"), fill = pal.bad;
     if (main == Main::Cancel) icon = "close", label = Fill(text_, "setup.cancel"), fill = Mix(pal.surface_alt, pal.text, 0.12f);
     const uint32_t fg = cards::OnColour(fill);
-    // Play's caret: the other way to start it, the recomp's own launcher (Play goes past it, straight into the game)
-    const auto &profile = g.facts.game->infinity;
-    const bool caret = main == Main::Play && (!profile.play_args.empty() || !profile.launch_adapter.empty());
+    // Play's caret: the other way to start it, the recomp's own front end (Play goes past it, straight into the game)
+    const bool caret = main == Main::Play && g.facts.HasFrontEnd();
     const float caret_w = caret ? 86.0f : 0.0f;
     const float bw = std::max(340.0f, ui.TextWidth(kit::Weight::ExtraBold, 36, label) + 150) + caret_w, bh = 100;
     const kit::Rect whole{x0 + 20, cy - bh / 2, x0 + 20 + bw, cy + bh / 2};
@@ -365,7 +364,7 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
     }
 
     // between them: the setup's progress, or what is known of the game
-    const float sx0 = b.x1 + 56, sx1 = icons_x0 - 48;
+    const float sx0 = whole.x1 + 56, sx1 = icons_x0 - 48; // after the caret too
     if (main == Main::Cancel) {
         Progress(ui, setup, sx0, cy, sx1, accent);
         return h;

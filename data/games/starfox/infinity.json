@@ -11,6 +11,7 @@
   "accepted_repos": ["InfinityMP/SpaceAnimalsRecomp", "anarqz/SpaceAnimalsRecomp"],
   "known_repos": ["SerenityG4K/SpaceAnimalsRecomp"],
   "protocol": "starfox-lines",
+  "front_end": { "program": ["lanceur.exe"] },
   "proof": ["recomp/VERSION", "recomp/launcher/preparer.py"],
   "version_file": "recomp/VERSION",
   "disk_bytes": 8589934592,

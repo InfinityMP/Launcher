@@ -91,7 +91,7 @@ std::string Usage() {
            "  --install <folder>    where --setup installs a new game\n"
            "  --play                start the game once --setup made it ready\n"
            "  --data-folder <dir>   keep the launcher's data there (settings, library, logs; infinity.ini aside)\n"
-           "  --page <id>           open this page first\n"
+           "  --page <id>           open this page first (game:<id>: that game's page)\n"
            "  --shot <file.png>     save a frame as a picture and quit\n"
            "  --shot-frame <n>      the frame to save (default 30)\n"
            "  --size <w>x<h>        the window's size in pixels\n"

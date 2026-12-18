@@ -13,6 +13,7 @@
   "accepted_repos": ["adriadam10/mkw-recomp", "anarqz/mkw-recomp"],
   "known_repos": [],
   "protocol": "recomplauncher",
+  "play": { "env": { "MKW_START_SCREEN": "skip" } },
   "proof": ["setup/src/tools/prepare/prepare.py"],
   "disk_bytes": 32212254720,
   "in_place": {

@@ -38,6 +38,11 @@ struct InstallFacts {
     }
     // The program that starts the game (Placeholders::Program: it may not be there).
     std::filesystem::path Program() const;
+    // The recomp's own front-end program in this install (InfinityProfile::front_end), or empty: none, or the game's own.
+    std::filesystem::path FrontEndProgram() const;
+    // Whether the caret has something else to open: a front end Play goes past (another program here, or the game's
+    // own with other arguments or environment).
+    bool HasFrontEnd() const;
     // The folder mods go in: the player's own, else the game's (InfinityProfile::ModsDir).
     std::filesystem::path ModsDir() const;
 };

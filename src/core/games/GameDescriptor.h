@@ -178,9 +178,20 @@ struct InfinityProfile {
     SetupProtocol protocol = SetupProtocol::RecompLauncher;
     std::vector<std::string> prepare_args;   // added to prepare.args when Infinity runs it
     std::vector<std::string> before_start_args; // start.program runs with these first, each time, and must end with 0
-    // Put before start.args when Play goes straight into the game ("--play": past the recomp's own launcher). The Play
-    // button's caret, "Open <recomp>", starts without them: the recomp's own front end.
-    std::vector<std::string> play_args;
+    // What takes Play straight into the game, past the recomp's own front end: arguments put before start.args ("--play")
+    // and environment (MKW_START_SCREEN=skip). The Play button's caret, "Open <recomp>", starts without them (its
+    // environment unset, whatever the manifest says): the recomp's own front end.
+    struct DirectPlay {
+        std::vector<std::string> args;
+        std::map<std::string, std::string> env;
+    } play;
+    // The recomp's own front end, opened by the caret: another program of the install (its first found: Star Fox's
+    // lanceur.exe, MTF's setup) started with args alone, or, with no program, the game's own started with these args
+    // before start.args (GoldenEye's --ge_show_setup=true).
+    struct FrontEnd {
+        std::vector<std::string> program;
+        std::vector<std::string> args;
+    } front_end;
     // A launch adapter of the launcher's (LaunchAdapter.h), by id: the recomp's additional setup that starts the game
     // straight into online play when the recomp's own launcher does that only from its window. "" none.
     std::string launch_adapter;

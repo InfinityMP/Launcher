@@ -114,7 +114,8 @@ std::optional<ProcessSpec> BuildPrepareCommand(const InstallFacts &facts, const 
 std::optional<ProcessSpec> BuildStartCommand(const InstallFacts &facts, const LaunchContext &context, std::string *error) {
     const RecompManifest &manifest = facts.Manifest();
     const Placeholders places = facts.Places();
-    const fs::path program = facts.Program(); // the player's own, or the manifest's
+    const fs::path front_end = context.front_end ? facts.FrontEndProgram() : fs::path();
+    const fs::path program = front_end.empty() ? facts.Program() : front_end; // the player's own, or the manifest's
     std::error_code ec;
     if (!fs::is_regular_file(program, ec)) {
         if (error) *error = "the game's program is missing: " + platform::ToUtf8(program.empty() ? facts.install : program);
@@ -123,11 +124,26 @@ std::optional<ProcessSpec> BuildStartCommand(const InstallFacts &facts, const La
     RunnableHere(program);
     ProcessSpec spec;
     spec.program = platform::ToUtf8(program);
-    if (!context.front_end) spec.args = places.Expand(facts.game->infinity.play_args);
+    const auto &direct = facts.game->infinity.play;
+    if (!front_end.empty()) { // another program, the recomp's own launcher: it starts the game itself
+        spec.args = places.Expand(facts.game->infinity.front_end.args);
+        RecompLauncherEnvironment(spec, places, context);
+        spec.cwd = platform::ToUtf8(program.parent_path());
+        return spec;
+    }
+    spec.args = places.Expand(context.front_end ? facts.game->infinity.front_end.args : direct.args);
     for (const std::string &arg : manifest.start.args) spec.args.push_back(places.Expand(arg));
     if (context.with_mod && facts.game->infinity.mod)
         for (const std::string &arg : facts.game->infinity.mod->launch_args) spec.args.push_back(places.Expand(arg));
     for (const auto &[k, v] : manifest.start.env) spec.env[k] = places.Expand(v);
+    for (const auto &[k, v] : direct.env) {
+        if (!context.front_end) {
+            spec.env[k] = places.Expand(v);
+            continue;
+        }
+        spec.env.erase(k); // its own front end: what would skip it is gone
+        spec.unset_env.push_back(k);
+    }
     RecompLauncherEnvironment(spec, places, context);
     spec.cwd = platform::ToUtf8(program.parent_path()); // a recomp reads its files beside its program
     return spec;

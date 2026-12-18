@@ -12,6 +12,7 @@
   "accepted_repos": ["InfinityMP/mtf-recompiled"],
   "known_repos": ["rafael-fj/mtf-recompiled"],
   "protocol": "recomplauncher",
+  "front_end": { "program": ["MTF-Recomp-Setup.exe"] },
   "proof": ["installer/__init__.py"],
   "layouts": [
     { "proof": ["mtf-runtime-manifest.json", "mtf-recomp.exe"],

@@ -139,7 +139,10 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
     p.known_repos = Strings(root, "known_repos");
     p.prepare_args = Strings(root, "prepare_args");
     p.before_start_args = Strings(root, "before_start_args");
-    p.play_args = Strings(root, "play_args");
+    p.play.args = Strings(Get(root, "play"), "args");
+    p.play.env = Map(Get(root, "play"), "env");
+    p.front_end.program = Strings(Get(root, "front_end"), "program");
+    p.front_end.args = Strings(Get(root, "front_end"), "args");
     p.launch_adapter = Str(root, "launch_adapter");
     p.proof = Strings(root, "proof");
     p.version_file = Str(root, "version_file");

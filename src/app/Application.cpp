@@ -109,6 +109,11 @@ Application::Application(Options options) : options_(std::move(options)) {
     for (const auto &g : games_->Catalog().All()) // each game's servers asked for now, ready when it starts
         if (!g.infinity.server_game.empty()) servers_->Servers(g.infinity.server_game);
     RegisterPages();
+    // --page game:<id>: that game's page first
+    if (options_.page.starts_with("game:")) {
+        selection_.game_id = options_.page.substr(5);
+        options_.page = std::string(ui::GamePage::kId);
+    }
 }
 
 void Application::RegisterPages() {

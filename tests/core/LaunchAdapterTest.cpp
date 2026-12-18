@@ -226,3 +226,64 @@ TEST_CASE("start: Play goes straight into the game; the caret's start is the rec
     CHECK(std::find(own->args.begin(), own->args.end(), "--play") == own->args.end());
     CHECK(std::find(own->args.begin(), own->args.end(), "--data-dir") != own->args.end());
 }
+
+TEST_CASE("start: a recomp skipped by its environment (MKW's start screen) shows it again from the caret") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const fs::path dir = Fresh("start-env-front-end");
+    // an install whose own manifest still skips the start screen: the caret's start unsets it all the same
+    Touch(dir / "recomplauncher.json", R"({"format":1,"repo":"adriadam10/mkw-recomp","start":{"program":["mkw.exe"],"env":{"MKW_START_SCREEN":"skip"}}})");
+    Touch(dir / "mkw.exe");
+    const InstallFacts facts = InspectInstall(catalog, dir);
+    REQUIRE(facts.game);
+    REQUIRE(facts.game->Id() == "mkw");
+    LaunchContext context;
+    const auto direct = BuildStartCommand(facts, context, nullptr);
+    REQUIRE(direct);
+    CHECK(direct->env.at("MKW_START_SCREEN") == "skip");
+    context.front_end = true;
+    const auto own = BuildStartCommand(facts, context, nullptr);
+    REQUIRE(own);
+    CHECK_FALSE(own->env.contains("MKW_START_SCREEN"));
+    CHECK(std::find(own->unset_env.begin(), own->unset_env.end(), "MKW_START_SCREEN") != own->unset_env.end());
+}
+TEST_CASE("start: the caret opens the recomp's own launcher, another program of the install, with nothing of Play's") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const fs::path dir = Fresh("start-front-end-program");
+    Touch(dir / "recomplauncher.json", R"({"format":1,"repo":"InfinityMP/mtf-recompiled","start":{"program":["mtf-recomp.exe"],"env":{"MTF_UPDATE_CHECK":"0"}}})");
+    Touch(dir / "mtf-recomp.exe");
+    InstallFacts facts = InspectInstall(catalog, dir);
+    REQUIRE(facts.game);
+    REQUIRE(facts.game->Id() == "mtf");
+    CHECK_FALSE(facts.HasFrontEnd()); // its setup is gone: nothing else to open
+    Touch(dir / "MTF-Recomp-Setup.exe");
+    CHECK(facts.HasFrontEnd());
+    LaunchContext context;
+    context.with_mod = true;
+    const auto play = BuildStartCommand(facts, context, nullptr);
+    REQUIRE(play);
+    CHECK(fs::path(play->program).filename() == "mtf-recomp.exe");
+    context.front_end = true;
+    const auto own = BuildStartCommand(facts, context, nullptr);
+    REQUIRE(own);
+    CHECK(fs::path(own->program).filename() == "MTF-Recomp-Setup.exe");
+    CHECK(own->args.empty()); // no --mod: the recomp's launcher starts the game its own way
+}
+
+TEST_CASE("start: GoldenEye's setup window, shown from the caret and skipped by Play") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const fs::path dir = Fresh("start-front-end-args");
+    Touch(dir / "recomplauncher.json", R"({"format":1,"repo":"InfinityMP/GoldenEye-007-XBLA-PC-Recomp","start":{"program":["resources/runtime/GoldenEye 007.exe"]}})");
+    Touch(dir / "resources" / "runtime" / "GoldenEye 007.exe");
+    const InstallFacts facts = InspectInstall(catalog, dir);
+    REQUIRE(facts.game);
+    REQUIRE(facts.game->Id() == "goldeneye");
+    CHECK(facts.HasFrontEnd());
+    LaunchContext context;
+    const auto play = BuildStartCommand(facts, context, nullptr);
+    REQUIRE(play);
+    CHECK(play->args.front() == "--ge_show_setup=false");
+    context.front_end = true;
+    const auto own = BuildStartCommand(facts, context, nullptr);
+    REQUIRE(own);
+    CHECK(own->args.front() == "--ge_show_setup=true");
+}

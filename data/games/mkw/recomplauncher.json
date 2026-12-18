@@ -13,7 +13,7 @@
   ],
   "start": {
     "program": ["mkw.exe"],
-    "env": { "MKW_START_SCREEN": "skip" }
+    "env": {}
   },
   "prepare": {
     "program": ["setup/python/python.exe"],
