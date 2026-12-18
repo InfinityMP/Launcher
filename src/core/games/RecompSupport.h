@@ -20,6 +20,19 @@ enum class RecompSupport {
 
 RecompSupport SupportOf(const InstallFacts &facts, const LibraryEntry &entry);
 
+// Infinity's own recomp: a repository of Infinity's organisation on GitHub (InfinityMP). Every release of one is supported
+// and the launcher keeps it up to date by itself; another author's (adriadam10, Vnnc1) is offered, its other releases of
+// unknown support.
+bool OwnRepo(std::string_view repo);
+bool OwnRecomp(const InstallFacts &facts); // the folder's recomp (its manifest's repo; else the game's)
+
+// The update the launcher takes by itself: Infinity's own recomp's latest release when newer than the folder's (or, not
+// installed yet, than the pinned one), with a file for this computer, and no version the player chose held.
+std::optional<ReleaseAsset> AutoUpdate(const InstallFacts &facts, const LibraryEntry &entry, const HostFacts &host, const update::Release &latest);
+// The online mod's: every release of it is supported, so its latest when newer than the one installed (or, before it
+// is, than the pinned one).
+std::optional<ReleaseAsset> AutoModUpdate(const InstallFacts &facts, const update::Release &latest);
+
 // The repository the game's recomp is released from: the pinned package's.
 std::string RecompRepo(const InfinityProfile &profile);
 

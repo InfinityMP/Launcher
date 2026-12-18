@@ -5,13 +5,13 @@
   "id": "mk8",
   "name": "Mario Kart 8 Deluxe",
   "short_name": "MK8DX",
-  "version": "0.8.0-infinity.2",
+  "version": "0.8.0",
   "server_game": "deluxekartmp",
   "tile_seed": "#6",
   "accent": "#ff4f8b",
-  "repo": "InfinityMP/MK8-online",
-  "accepted_repos": ["InfinityMP/MK8-online"],
-  "known_repos": ["Vnnc1/MK8-online"],
+  "repo": "Vnnc1/MK8-online",
+  "accepted_repos": ["Vnnc1/MK8-online", "InfinityMP/MK8-online"],
+  "known_repos": [],
   "protocol": "recomplauncher",
   "proof": ["Launcher.exe", "portable.txt"],
   "disk_bytes": 34359738368,
@@ -20,13 +20,13 @@
   "update_rebuilds": true,
   "packages": {
     "windows-x64": [
-      { "repo": "InfinityMP/MK8-online", "tag": "v0.8.0-infinity.2", "name": "MK8-online-0.8.0-infinity.2-windows-x64-portable.zip",
-        "size": 54411783, "sha256": "3b7e6c217dd5a8a619b8c802a4ddfcf31cc70bacba54815b96c4a28408fc4c61",
+      { "repo": "Vnnc1/MK8-online", "tag": "v0.8.0", "name": "MK8-online-0.8.0-windows-x64-portable.zip",
+        "size": 54238726, "sha256": "cff4b345739f786de7471d9e30a45808b5f46ac1893eccc6286494c2ccf7958a",
         "kind": "zip", "avx2": false }
     ],
     "linux-x64": [
-      { "repo": "InfinityMP/MK8-online", "tag": "v0.8.0-infinity.2", "name": "MK8-online-0.8.0-infinity.2-linux-x86_64.AppImage",
-        "size": 49793528, "sha256": "40078f4d92cb93f34528fd71c7b053876572d0f9b97bdced1a587a328512ebca",
+      { "repo": "Vnnc1/MK8-online", "tag": "v0.8.0", "name": "MK8-online-0.8.0-linux-x86_64.AppImage",
+        "size": 49637880, "sha256": "ab5d4828e63cc7ead2bd4fd0087439dd1b83c2a02ccf4759ad21fb75b16b11bb",
         "kind": "appimage", "avx2": false }
     ]
   },

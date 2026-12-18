@@ -38,6 +38,7 @@ std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries) {
         if (!e.package_version.empty()) yyjson_mut_obj_add_strcpy(doc, g, "package_version", e.package_version.c_str());
         yyjson_mut_obj_add_strcpy(doc, g, "runner", e.runner.c_str());
         if (e.in_place) yyjson_mut_obj_add_bool(doc, g, "in_place", true);
+        if (e.held) yyjson_mut_obj_add_bool(doc, g, "held", true);
         if (e.hidden) yyjson_mut_obj_add_bool(doc, g, "hidden", true);
         // the player's own places, only those set
         auto own = [&](const char *key, const fs::path &path) {
@@ -78,6 +79,7 @@ std::vector<LibraryEntry> ReadLibraryJson(std::string_view text) {
         e.package_version = Str(g, "package_version");
         e.runner = Str(g, "runner");
         e.in_place = Bool(g, "in_place");
+        e.held = Bool(g, "held");
         e.hidden = Bool(g, "hidden");
         e.paths.program = platform::FromUtf8(Str(g, "program"));
         e.paths.mods = platform::FromUtf8(Str(g, "mods"));

@@ -1,5 +1,9 @@
 #include "core/games/RecompSupport.h"
 
+#include <cctype>
+
+#include "core/games/GameCatalog.h"
+
 namespace infinity::core::games {
 namespace {
 
@@ -18,8 +22,22 @@ bool Pinned(const InfinityProfile &profile, auto &&same) {
 
 } // namespace
 
+bool OwnRepo(std::string_view repo) {
+    constexpr std::string_view kOwn = "infinitymp/"; // Infinity's organisation on GitHub
+    if (repo.size() <= kOwn.size()) return false;
+    for (size_t i = 0; i < kOwn.size(); ++i)
+        if (std::tolower(static_cast<unsigned char>(repo[i])) != kOwn[i]) return false;
+    return true;
+}
+
+bool OwnRecomp(const InstallFacts &facts) {
+    if (!facts.game) return false;
+    return OwnRepo(!facts.repo.empty() ? facts.repo : RecompRepo(facts.game->infinity));
+}
+
 RecompSupport SupportOf(const InstallFacts &facts, const LibraryEntry &entry) {
     if (!facts.game) return RecompSupport::Untold;
+    if (OwnRecomp(facts)) return RecompSupport::Supported; // every release of Infinity's own
     const InfinityProfile &profile = facts.game->infinity;
     // installed by the launcher: what it unpacked, by its SHA-256 (or, from before that was kept, its name)
     if (!entry.package_sha256.empty())
@@ -84,6 +102,19 @@ std::optional<ReleaseAsset> ModUpdateAsset(const ModSpec &mod, const update::Rel
         return out;
     }
     return std::nullopt;
+}
+
+std::optional<ReleaseAsset> AutoUpdate(const InstallFacts &facts, const LibraryEntry &entry, const HostFacts &host, const update::Release &latest) {
+    if (!facts.game || entry.held || !OwnRecomp(facts) || latest.prerelease || !IsNewer(latest, facts)) return std::nullopt;
+    return UpdateAsset(facts.game->infinity, host, latest);
+}
+
+std::optional<ReleaseAsset> AutoModUpdate(const InstallFacts &facts, const update::Release &latest) {
+    if (!facts.game || !facts.game->infinity.mod || latest.prerelease) return std::nullopt;
+    const ModSpec &mod = *facts.game->infinity.mod;
+    const std::string &have = facts.mod_installed && !facts.mod_version.empty() ? facts.mod_version : mod.version;
+    if (have.empty() || update::CompareVersions(latest.version, have) <= 0) return std::nullopt;
+    return ModUpdateAsset(mod, latest);
 }
 
 bool IsNewer(const update::Release &latest, const InstallFacts &facts) {

@@ -101,6 +101,7 @@ void GamePage::Frame(kit::Ui &ui) {
     // a copy: setting up or removing it refreshes the library under this frame
     const core::games::LibraryGame game = *found;
     const core::games::LibraryGame &g = game;
+    AutoQueue(g);
     const core::games::SetupPlan plan = games_.Plan(g.entry.game_id);
     const auto &m = ui.theme.m;
     const auto &profile = g.facts.game->infinity;
@@ -544,6 +545,19 @@ float GamePage::Files(kit::Ui &ui, const core::games::LibraryGame &g, float x0, 
     return h;
 }
 
+void GamePage::AutoQueue(const core::games::LibraryGame &g) {
+    using Phase = core::update::LatestSnapshot::Phase;
+    if (games_.Setup().phase == SetupSnapshot::Phase::Running) return;
+    if (games_.Playing().phase == PlaySnapshot::Phase::Running && games_.Playing().game_id == g.entry.game_id) return;
+    const auto &profile = g.facts.game->infinity;
+    if (const core::update::LatestSnapshot latest = releases_.Snapshot(core::games::RecompRepo(profile)); latest.phase == Phase::Known && latest.release)
+        if (const auto asset = core::games::AutoUpdate(g.facts, g.entry, core::games::CurrentHost(games_.System()), *latest.release))
+            games_.ChooseRelease(g.entry.game_id, *asset, false);
+    if (profile.mod && !profile.mod->asset.repo.empty())
+        if (const core::update::LatestSnapshot latest = releases_.Snapshot(profile.mod->asset.repo); latest.phase == Phase::Known && latest.release)
+            if (const auto asset = core::games::AutoModUpdate(g.facts, *latest.release)) games_.ChooseModRelease(g.entry.game_id, *asset);
+}
+
 std::optional<core::update::Release> GamePage::NewerMod(const core::games::LibraryGame &g) const {
     const auto &mod = g.facts.game->infinity.mod;
     if (!mod || mod->asset.repo.empty() || !g.facts.mod_installed) return std::nullopt;
@@ -664,6 +678,7 @@ float GamePage::Recomp(kit::Ui &ui, const core::games::LibraryGame &g, float x0,
     else if (newer) update.value = Fill(text_, asset ? "game.update.install" : "game.update.nofile", {{"version", latest.release->version}});
     else if (latest.phase == Phase::Known) update.value = Fill(text_, "game.update.latest"), update.value_colour = pal.good;
     else update.value = Fill(text_, "game.update.check");
+    if (g.entry.held && core::games::OwnRecomp(facts)) update.captions.push_back({Fill(text_, "game.update.held"), pal.text_muted});
     if (const kit::Reply r = ui.Row(update, x0, y, x1); y += r.h, r.activated && !busy) {
         if (newer) Offer(ui, g, latest.release->version, latest.release->tag, asset);
         else if (latest.phase != Phase::Checking) releases_.Ask(repo, true); // the player asks: GitHub again
@@ -712,12 +727,13 @@ void GamePage::Versions(kit::Ui &ui, const core::games::LibraryGame &g, const st
     kit::ModalSpec modal;
     modal.id = "game.versions";
     modal.title = Fill(text_, "game.versions.title", {{"game", g.facts.game->Name()}});
-    modal.body = Fill(text_, releases.empty() ? "game.versions.none" : "game.versions.body", {{"version", profile.version}});
+    const bool own = core::games::OwnRecomp(g.facts);
+    modal.body = Fill(text_, releases.empty() ? "game.versions.none" : own ? "game.versions.body.own" : "game.versions.body", {{"version", profile.version}});
     for (const core::update::Release &r : releases) {
         std::string caption;
         auto add = [&](const std::string &said) { caption += (caption.empty() ? "" : " · ") + said; };
         if (!g.facts.version.empty() && core::update::CompareVersions(r.version, g.facts.version) == 0) add(Fill(text_, "game.versions.installed"));
-        if (core::update::CompareVersions(r.version, profile.version) == 0) add(Fill(text_, "game.support.ok"));
+        if (!own && core::update::CompareVersions(r.version, profile.version) == 0) add(Fill(text_, "game.support.ok"));
         if (r.prerelease) add(Fill(text_, "game.versions.pre"));
         if (!core::games::UpdateAsset(profile, host, r)) add(Fill(text_, "game.versions.nofile"));
         modal.choices.push_back({r.version, caption, !g.facts.version.empty() && core::update::CompareVersions(r.version, g.facts.version) == 0});
@@ -732,10 +748,11 @@ void GamePage::Offer(kit::Ui &ui, const core::games::LibraryGame &g, const std::
     const auto &profile = g.facts.game->infinity;
     offered_ = asset;
     offered_page_ = "https://github.com/" + core::games::RecompRepo(profile) + "/releases/tag/" + tag;
+    offered_version_ = version;
     kit::ModalSpec modal;
     modal.id = "game.update";
     modal.title = Fill(text_, "game.update.modal.title", {{"game", g.facts.game->Name()}, {"version", version}});
-    if (version != profile.version)
+    if (version != profile.version && !core::games::OwnRecomp(g.facts))
         modal.paras.push_back({Fill(text_, "game.update.modal.unknown", {{"supported", profile.version}}), kit::ModalPara::Warning});
     if (!asset) modal.paras.push_back({Fill(text_, "game.update.modal.nofile"), kit::ModalPara::Plain});
     else if (profile.update_rebuilds) modal.paras.push_back({Fill(text_, "game.update.modal.rebuild"), kit::ModalPara::Plain});
@@ -1033,7 +1050,10 @@ void GamePage::Modals(kit::Ui &ui, const core::games::LibraryGame &g) {
     }
     if (const auto r = ui.PollModal("game.update"); r.state == kit::ModalResult::Action) {
         if (offered_ && r.index == 0) {
-            games_.ChooseRelease(g.entry.game_id, *offered_);
+            // the latest lets updates come by themselves again; another (a rollback) is held
+            const auto latest = releases_.Snapshot(core::games::RecompRepo(g.facts.game->infinity)).release;
+            const bool held = !latest || core::update::CompareVersions(offered_version_, latest->version) != 0;
+            games_.ChooseRelease(g.entry.game_id, *offered_, held);
             BeginSetup(ui, g, games_.Plan(g.entry.game_id));
         } else {
             app_.OpenUrl(offered_page_);

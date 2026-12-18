@@ -61,7 +61,9 @@ class IGameService {
                             std::string *error) = 0;
     // A release of the recomp to install over the game's (its update, or any other the player picked): Plan has it as
     // its package until a setup starts with it. Forget drops it.
-    virtual void ChooseRelease(std::string_view game_id, const ReleaseAsset &asset) = 0;
+    // A release of the recomp for the next setup. held: the player chose it (an older one, a rollback): it stays, and no
+    // automatic update replaces it, until they take the latest. One the launcher chose never replaces a held one.
+    virtual void ChooseRelease(std::string_view game_id, const ReleaseAsset &asset, bool held) = 0;
     virtual void ForgetRelease(std::string_view game_id) = 0; // and the chosen mod release
     // A release of the online mod for the next setup (it installs only the mod, unless more is needed).
     virtual void ChooseModRelease(std::string_view game_id, const ReleaseAsset &asset) = 0;
@@ -101,7 +103,7 @@ class GameService final : public IGameService {
 
     bool StartSetup(std::string_view game_id, const std::filesystem::path &copy, const InputPaths &others, bool in_place,
                     std::string *error) override;
-    void ChooseRelease(std::string_view game_id, const ReleaseAsset &asset) override;
+    void ChooseRelease(std::string_view game_id, const ReleaseAsset &asset, bool held) override;
     void ForgetRelease(std::string_view game_id) override;
     void ChooseModRelease(std::string_view game_id, const ReleaseAsset &asset) override;
     SetupSnapshot Setup() const override { return setup_.Snapshot(); }
@@ -131,7 +133,11 @@ class GameService final : public IGameService {
     PlaySession play_;
     IPlayPreparation *preparation_ = nullptr;
     std::string setup_game_;
-    std::map<std::string, ReleaseAsset, std::less<>> chosen_; // ChooseRelease's, until a setup starts with it
+    struct Chosen {
+        ReleaseAsset asset;
+        bool held = false;
+    };
+    std::map<std::string, Chosen, std::less<>> chosen_;       // ChooseRelease's, until a setup starts with it
     std::optional<ReleaseAsset> installing_;                   // the chosen release the setup runs with (it points here)
     std::map<std::string, ReleaseAsset, std::less<>> chosen_mods_; // ChooseModRelease's, until a setup starts with it
     std::optional<ReleaseAsset> installing_mod_;               // the chosen mod release the setup runs with

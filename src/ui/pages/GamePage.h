@@ -53,6 +53,9 @@ class GamePage final : public IPage {
     float Install(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1);
     float Recomp(kit::Ui &ui, const core::games::LibraryGame &g, float x0, float y, float x1);
     float OnlineMod(kit::Ui &ui, const core::games::LibraryGame &g, float x0, float y, float x1);
+    // Infinity's own recomp's latest release and the online mod's, queued by themselves for the next setup (the main
+    // button then updates).
+    void AutoQueue(const core::games::LibraryGame &g);
     float Files(kit::Ui &ui, const core::games::LibraryGame &g, float x0, float y, float x1);
     // The online mod's latest release, when it is newer than the one installed (and its file for the update, if any).
     std::optional<core::update::Release> NewerMod(const core::games::LibraryGame &g) const;
@@ -84,6 +87,7 @@ class GamePage final : public IPage {
     const core::i18n::ITextCatalog &text_;
     std::optional<core::games::ReleaseAsset> offered_; // the release the update's question is about (none: no file for this computer)
     std::string offered_page_;                         // its page on GitHub
+    std::string offered_version_;                      // its version (another than the latest: held once installed)
     std::optional<core::games::ReleaseAsset> mod_offered_; // the online mod's release its question is about
     std::string mod_offered_page_;
     std::string versions_wanted_;                      // the game whose releases the player asked to see (shown once known)

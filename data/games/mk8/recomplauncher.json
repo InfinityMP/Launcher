@@ -2,7 +2,7 @@
   "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
   "format": 1,
   "name": "MK8-online",
-  "repo": "InfinityMP/MK8-online",
+  "repo": "Vnnc1/MK8-online",
   "inputs": [
     {
       "id": "game",
@@ -31,7 +31,7 @@
     }
   ],
   "prepare": {
-    "program": ["Launcher.exe", "MK8-online-0.8.0-infinity.2-linux-x86_64.AppImage", "AppRun"],
+    "program": ["Launcher.exe", "MK8-online-0.8.0-linux-x86_64.AppImage", "AppRun"],
     "args": [
       "--prepare", "--data-dir", "{data}",
       "--base={input:game}", "--update={input:update}", "--keys={input:prod_keys}", "--dlc={input:dlc1}"
@@ -41,7 +41,7 @@
     "keeps_copy": true
   },
   "start": {
-    "program": ["Launcher.exe", "MK8-online-0.8.0-infinity.2-linux-x86_64.AppImage", "AppRun"],
+    "program": ["Launcher.exe", "MK8-online-0.8.0-linux-x86_64.AppImage", "AppRun"],
     "args": ["--data-dir", "{data}"]
   },
   "saves": ["{data}/user*/save", "{data}/user*/mk8d.ini", "{data}/mii-profile.json", "{data}/profiles"],

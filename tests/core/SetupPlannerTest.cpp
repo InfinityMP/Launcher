@@ -58,6 +58,22 @@ TEST_CASE("plan: a fresh install downloads the package for this computer, the mo
     CHECK_FALSE(plan.needs_compat_runner);
 }
 
+TEST_CASE("plan: MK8 comes from the official MK8-online, its AppImage on Linux (no Proton)") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const InstallFacts facts = InspectInstall(*catalog.Find("mk8"), Fresh("plan-mk8"));
+    SetupPlan plan = PlanSetup(facts, Linux(false), true);
+    REQUIRE(plan.package);
+    CHECK(plan.package->repo == "Vnnc1/MK8-online");
+    CHECK(plan.package->name == "MK8-online-0.8.0-linux-x86_64.AppImage");
+    CHECK(plan.package->kind == AssetKind::AppImage);
+    CHECK(plan.platform == Platform::LinuxX64);
+    CHECK_FALSE(plan.needs_compat_runner);
+    CHECK(plan.blocker.empty());
+    plan = PlanSetup(facts, Windows(), true);
+    REQUIRE(plan.package);
+    CHECK(plan.package->name == "MK8-online-0.8.0-windows-x64-portable.zip");
+}
+
 TEST_CASE("plan: a Windows-only recomp on Linux runs through Proton, and says so when there is none") {
     const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
     const InstallFacts facts = InspectInstall(*catalog.Find("mtf"), Fresh("plan-proton"));

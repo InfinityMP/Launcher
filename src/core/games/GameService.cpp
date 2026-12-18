@@ -56,7 +56,7 @@ SetupPlan GameService::Plan(std::string_view game_id) const {
     const bool fresh = !g->facts.installed;
     const auto chosen = chosen_.find(game_id);
     const auto chosen_mod = chosen_mods_.find(game_id);
-    SetupPlan plan = PlanSetup(g->facts, host_, fresh, chosen == chosen_.end() ? nullptr : &chosen->second,
+    SetupPlan plan = PlanSetup(g->facts, host_, fresh, chosen == chosen_.end() ? nullptr : &chosen->second.asset,
                                chosen_mod == chosen_mods_.end() ? nullptr : &chosen_mod->second);
     if (plan.blocker.empty() && plan.package && FreeBytes(g->facts.install) < DiskNeed(*g->facts.game, true)) plan.blocker = "disk-space";
     return plan;
@@ -267,13 +267,20 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
     LibraryEntry entry = g->entry;
     if (!copy.empty()) entry.copy = copy;
     if (plan.package) entry.package = plan.package->name, entry.package_sha256 = plan.package->sha256, entry.package_version = TagVersion(plan.package->tag);
+    if (plan.update) { // a version the player chose is held; the latest, or one the launcher chose, lets updates come again
+        const auto chosen = chosen_.find(game_id);
+        entry.held = chosen != chosen_.end() && chosen->second.held;
+    }
     entry.in_place = in_place;
     library_.Update(entry);
     if (plan.update || plan.mod) ForgetRelease(game_id); // a chosen release, or the supported one an unfinished setup takes
     return true;
 }
 
-void GameService::ChooseRelease(std::string_view game_id, const ReleaseAsset &asset) { chosen_.insert_or_assign(std::string(game_id), asset); }
+void GameService::ChooseRelease(std::string_view game_id, const ReleaseAsset &asset, bool held) {
+    if (const auto it = chosen_.find(game_id); it != chosen_.end() && it->second.held && !held) return; // the player's stays
+    chosen_.insert_or_assign(std::string(game_id), Chosen{asset, held});
+}
 
 void GameService::ChooseModRelease(std::string_view game_id, const ReleaseAsset &asset) { chosen_mods_.insert_or_assign(std::string(game_id), asset); }
 

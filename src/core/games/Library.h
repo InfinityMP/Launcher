@@ -22,6 +22,7 @@ struct LibraryEntry {
     std::string package_version;          // its release's version ("0.1.26"; "" not ours, or installed before it was kept)
     std::string runner;                   // RunnerInfo::id chosen for it ("" the best there is)
     bool in_place = false;                // the setup reads the copy where it is (it must stay there)
+    bool held = false;                    // the player chose the recomp's version: no automatic update until they take the latest
     bool hidden = false;                  // a Recomp Launcher install the player took off Home: not listed again
     RecompPaths paths;                    // the parts the player keeps elsewhere (empty: the recomp's own places)
 };

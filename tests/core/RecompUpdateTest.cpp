@@ -56,19 +56,19 @@ TEST_CASE("recomp update: the release's file is the pinned one's name with its v
     CHECK(RecompRepo(mkw) == "adriadam10/mkw-recomp");
 }
 
-TEST_CASE("recomp support: the pinned build by its hash when the launcher installed it, else by its version") {
+TEST_CASE("recomp support: another author's pinned build by its hash when the launcher installed it, else by its version") {
     const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
-    const GameDescriptor &mtf = *catalog.Find("mtf");
+    const GameDescriptor &mkw = *catalog.Find("mkw");
     LibraryEntry entry;
-    CHECK(SupportOf(Installed(mtf, "1.1.0"), entry) == RecompSupport::Supported);
-    CHECK(SupportOf(Installed(mtf, "1.2.0"), entry) == RecompSupport::Unknown);
-    CHECK(SupportOf(Installed(mtf, ""), entry) == RecompSupport::Untold);
+    CHECK(SupportOf(Installed(mkw, "0.1.26"), entry) == RecompSupport::Supported);
+    CHECK(SupportOf(Installed(mkw, "0.1.27"), entry) == RecompSupport::Unknown);
+    CHECK(SupportOf(Installed(mkw, ""), entry) == RecompSupport::Untold);
 
-    entry.package = mtf.infinity.packages.front().assets.front().name;
-    entry.package_sha256 = mtf.infinity.packages.front().assets.front().sha256;
-    CHECK(SupportOf(Installed(mtf, "1.1.0"), entry) == RecompSupport::Supported);
+    entry.package = mkw.infinity.packages.front().assets.front().name;
+    entry.package_sha256 = mkw.infinity.packages.front().assets.front().sha256;
+    CHECK(SupportOf(Installed(mkw, "0.1.26"), entry) == RecompSupport::Supported);
     entry.package_sha256 = "0123"; // another file under the same version: not the one Infinity knows
-    CHECK(SupportOf(Installed(mtf, "1.1.0"), entry) == RecompSupport::Unknown);
+    CHECK(SupportOf(Installed(mkw, "0.1.26"), entry) == RecompSupport::Unknown);
 }
 
 TEST_CASE("recomp update: newer than the folder's version, or than the pin when the folder does not say") {
@@ -116,6 +116,54 @@ TEST_CASE("recomp version: recorded with the package the launcher installed, els
     const std::vector<LibraryEntry> back = ReadLibraryJson(WriteLibraryJson({entry}));
     REQUIRE(back.size() == 1);
     CHECK(back[0].package_version == "0.1.27");
+}
+
+TEST_CASE("recomp policy: Infinity's own recomp is always supported and updates itself; another author's is offered") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    CHECK(OwnRepo("InfinityMP/mtf-recompiled"));
+    CHECK(OwnRepo("infinitymp/x"));
+    CHECK_FALSE(OwnRepo("adriadam10/mkw-recomp"));
+    CHECK_FALSE(OwnRepo("Vnnc1/MK8-online"));
+    CHECK_FALSE(OwnRepo("InfinityMPx/y"));
+
+    const GameDescriptor &mtf = *catalog.Find("mtf");
+    LibraryEntry entry;
+    CHECK(SupportOf(Installed(mtf, "9.9.9"), entry) == RecompSupport::Supported); // any release of our own
+    const ReleaseAsset &pinned = mtf.infinity.packages.front().assets.front();
+    std::string newer_name = pinned.name;
+    newer_name.replace(newer_name.find(mtf.infinity.version), mtf.infinity.version.size(), "9.0.0");
+    const update::Release latest = ReleaseOf("9.0.0", {{newer_name, "u", 1, "ab"}});
+    const auto asset = AutoUpdate(Installed(mtf, mtf.infinity.version), entry, HostFacts{}, latest);
+    REQUIRE(asset);
+    CHECK(asset->name == newer_name);
+    CHECK_FALSE(AutoUpdate(Installed(mtf, "9.0.0"), entry, HostFacts{}, latest)); // up to date
+    entry.held = true; // the player chose an older one: kept
+    CHECK_FALSE(AutoUpdate(Installed(mtf, mtf.infinity.version), entry, HostFacts{}, latest));
+    entry.held = false;
+    update::Release pre = latest;
+    pre.prerelease = true;
+    CHECK_FALSE(AutoUpdate(Installed(mtf, mtf.infinity.version), entry, HostFacts{}, pre));
+
+    const GameDescriptor &mkw = *catalog.Find("mkw"); // adriadam10's: offered, never taken by itself
+    const update::Release mkw_latest = ReleaseOf("0.1.27", {{"mkw-recomp-0.1.27-windows-x64.zip", "u", 1, "aa"}});
+    CHECK_FALSE(AutoUpdate(Installed(mkw, "0.1.26"), entry, HostFacts{}, mkw_latest));
+    CHECK(SupportOf(Installed(mkw, "0.1.27"), entry) == RecompSupport::Unknown);
+    CHECK(SupportOf(Installed(mkw, "0.1.26"), entry) == RecompSupport::Supported);
+}
+
+TEST_CASE("mod policy: every newer release of the online mod is taken, before and after it is installed") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const GameDescriptor &mkw = *catalog.Find("mkw");
+    const std::string &pinned = mkw.infinity.mod->version;
+    const update::Release latest = ReleaseOf("9.0.1", {{"mkwmp-mod-9.0.1.zip", "u", 12, "dd"}});
+    InstallFacts facts = Installed(mkw, "0.1.26");
+    REQUIRE(AutoModUpdate(facts, latest)); // not installed yet: newer than the pin
+    facts.mod_installed = true, facts.mod_version = pinned;
+    REQUIRE(AutoModUpdate(facts, latest));
+    CHECK(AutoModUpdate(facts, latest)->name == "mkwmp-mod-9.0.1.zip");
+    facts.mod_version = "9.0.1";
+    CHECK_FALSE(AutoModUpdate(facts, latest));
+    CHECK_FALSE(AutoModUpdate(Installed(*catalog.Find("mk8"), "0.8.0"), latest)); // no online mod
 }
 
 TEST_CASE("mod update: the release's file is the pinned one's name with its version, checked by GitHub's SHA-256") {
