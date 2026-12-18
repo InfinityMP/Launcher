@@ -1,0 +1,137 @@
+# Basque: GoldenEye 007's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Keyboard & Mouse = Teklatua eta sagua
+group.Gamepad = Kontrolagailua
+group.Gamepad Look = Kontrolagailuarekin begiratzea
+group.Video = Bideoa
+group.Post-Processing = Post-prozesatzea
+group.Other Settings = Beste ezarpen batzuk
+group.Advanced = Aurreratua
+
+invert_y = Alderantzikatu begirada gora/behera
+
+invert_x = Alderantzikatu begirada ezker/eskuin
+
+mouselook = Saguarekin begiratzea
+mouselook.help = Apuntatu saguarekin kontrolagailuarekin batera; kurtsorea jokoan harrapatuta geratzen da.
+
+mouse_sens = Saguaren sentikortasuna
+
+aim_sens = Jomuga zehatzaren sentikortasuna
+aim_sens.help = Saguaren sentikortasuna jomuga zehatzari eusten zaion bitartean.
+
+keyboard = Teklatuko kontrolak
+keyboard.help = Teklatuko teklek kontrolagailuaren botoiak eragiten dituzte.
+
+vibration = Bibrazioa
+vibration.help = Kontrolagailuaren bibrazioa.
+
+pad_modern_look = Palanka bidezko begirada modernoa
+pad_modern_look.help = Begiratzeko palankak kamera zuzenean biratzen du: azeleraziorik gabe, itzulerarik gabe, bere eremu hilarekin. Beheko errenkadek aktibatuta behar dute.
+
+pad_look_curve = Erantzuna
+pad_look_curve.help = Leuna eta Erdigune fina aukerek finago mugitzen dute palankaren erdigunetik gertu.
+pad_look_curve.choice.0 = Lineala
+pad_look_curve.choice.1 = Leuna
+pad_look_curve.choice.2 = Erdigune fina
+
+pad_look_sens = Begiradaren abiadura
+pad_look_sens.help = 1 segundoko 210 gradu da, guztiz okertuta.
+
+pad_look_sens_y = Gora/behera abiadura
+pad_look_sens_y.help = Ezker/eskuin abiaduraren zati bat.
+
+pad_aim_sens = Jomuga zehatzaren abiadura
+pad_aim_sens.help = Begiradaren abiaduraren zati bat jomuga zehatzari eusten zaion bitartean.
+
+pad_deadzone = Eremu hila
+pad_deadzone.help = Okertze osoaren zati bat.
+
+pad_outer_deadzone = Kanpoko eremu hila
+pad_outer_deadzone.help = Okertze osora iritsi baino hainbeste lehenago jada abiadura osotzat hartzen da.
+
+fullscreen = Bistaratze modua
+fullscreen.choice.0 = Leihoan
+fullscreen.choice.1 = Pantaila osoa
+
+window_size = Bereizmena
+window_size.help = Leihoaren tamaina. Pantaila osoak beti pantailaren tamaina erabiltzen du.
+
+screen_ratio = Pantailaren proportzioa
+screen_ratio.help = Jokoaren telebista-forma. Automatikoak leihoaren formari jarraitzen dio (pantailarenari, pantaila osoan).
+screen_ratio.choice.0 = Automatikoa
+
+vsync = V-Sync
+
+render_scale = Errendatze-eskala
+render_scale.help = Berrabiarazi aplikatzeko.
+render_scale.choice.1 = 1.5x (1920x1080, errendatzaile natiboa)
+
+upscaling = Upscaling
+upscaling.help = FSR 1 edo bilineal soila irudia leihora luzatzeko.
+
+texture_filtering = Testuren iragaztea
+texture_filtering.help = Angeluan ikusitako testura zorrotzagoak.
+texture_filtering.choice.0 = Bilineala
+
+msaa = Anti-aliasing
+msaa.help = Errendatzaile natiboaren MSAA; 4x, Xbox 360ak errendatzen duen bezala.
+
+native_fxaa = FXAA
+native_fxaa.help = Errendatzaile natiboaren anti-aliasingaren gainean.
+native_fxaa.choice.2 = Muturrekoa
+
+classic_aa = Anti-aliasing (errendatzaile klasikoa)
+classic_aa.choice.2 = FXAA muturrekoa
+
+show_fps = Erakutsi FPSak
+
+frame_rate = Fotograma-tasa (esperimentala)
+frame_rate.help = Jokoak bere 60etan jarraitzen du; tartean irudi gehigarriak marrazten dira. Pantaila aukerak pantailaren freskatze-tasari jarraitzen dio. Freskatze-tasatik gora, V-Sync desaktibatu egiten da jokoan.
+frame_rate.choice.0 = 60 (lehenetsia)
+frame_rate.choice.5 = Mugagabea
+frame_rate.choice.6 = Pantaila
+
+postfx = Post-prozesatzea
+postfx.help = Beheko errenkadek aktibatuta behar dute.
+
+postfx_brightness = Distira
+
+postfx_contrast = Kontrastea
+
+postfx_saturation = Saturazioa
+
+postfx_vibrance = Bizitasuna
+
+postfx_temperature = Tenperatura
+
+postfx_gamma = Gamma
+
+postfx_vignette = Binieta
+
+postfx_scanlines = Eskaneatze-lerroak
+
+center_dot = Erakutsi mira
+center_dot.help = Puntu zuri bat pantailaren erdian, apuntatzen ari ez zarenean.
+
+view_bob = Kameraren kulunka
+view_bob.help = Desaktibatuta: kamera horizontal eta egonkor geratzen da ibiltzean.
+
+gun_sway = Armaren kulunka
+gun_sway.help = Desaktibatuta: arma, eta tiroak nora doazen, erdian geratzen dira biratzen zaren bitartean. Sagua eta kontrolagailua.
+
+renderer = Errendatzailea
+renderer.help = Klasikoa aurreko bertsioetako Xenos errendatzailea da, grafiko okerrak edo falta direnetarako, edo natiboarekin gertatzen diren hutsegiteetarako. Errendatzaile natiboa Windows-en bakarrik dago. Berrabiarazi aplikatzeko.
+renderer.choice.0 = Natiboa
+renderer.choice.1 = Klasikoa
+
+graphics_api = API grafikoa
+graphics_api.help = Automatikoa: Direct3D 12 NVIDIA txarteletan, Vulkan besteetan. Berrabiarazi aplikatzeko.
+graphics_api.choice.0 = Automatikoa
+
+performance_diagnostics = Errendimendu-diagnostikoa
+performance_diagnostics.help = Denbora xeheak erregistroan, moteltzeen, sakaden edo izozteen berri emateko. Berrabiarazi aplikatzeko.
+
+npc_path_log = Trabatutako pertsonaien erregistroa
+npc_path_log.help = Trabatzen diren pertsonaiak eta exekutatzen dituzten scriptak erregistratzen ditu, akatsen txostenetarako.

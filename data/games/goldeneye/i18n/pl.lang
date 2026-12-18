@@ -1,0 +1,137 @@
+# Polish: GoldenEye 007's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Keyboard & Mouse = Klawiatura i mysz
+group.Gamepad = Kontroler
+group.Gamepad Look = Rozglądanie kontrolerem
+group.Video = Wideo
+group.Post-Processing = Postprocessing
+group.Other Settings = Inne ustawienia
+group.Advanced = Zaawansowane
+
+invert_y = Odwróć rozglądanie góra/dół
+
+invert_x = Odwróć rozglądanie lewo/prawo
+
+mouselook = Rozglądanie myszą
+mouselook.help = Celuj myszą równolegle z kontrolerem; kursor jest przechwytywany w grze.
+
+mouse_sens = Czułość myszy
+
+aim_sens = Czułość precyzyjnego celowania
+aim_sens.help = Czułość myszy przy przytrzymanym precyzyjnym celowaniu.
+
+keyboard = Sterowanie klawiaturą
+keyboard.help = Klawisze klawiatury obsługują przyciski kontrolera.
+
+vibration = Wibracje
+vibration.help = Wibracje kontrolera.
+
+pad_modern_look = Nowoczesne rozglądanie gałką
+pad_modern_look.help = Gałka rozglądania obraca kamerę bezpośrednio: bez przyspieszenia, bez odbicia, z własną martwą strefą. Wiersze poniżej wymagają włączenia tej opcji.
+
+pad_look_curve = Reakcja
+pad_look_curve.help = Płynny i Precyzyjny środek dają dokładniejszy ruch blisko środka gałki.
+pad_look_curve.choice.0 = Liniowy
+pad_look_curve.choice.1 = Płynny
+pad_look_curve.choice.2 = Precyzyjny środek
+
+pad_look_sens = Szybkość rozglądania
+pad_look_sens.help = 1 to 210 stopni na sekundę przy pełnym wychyleniu.
+
+pad_look_sens_y = Szybkość góra/dół
+pad_look_sens_y.help = Część szybkości lewo/prawo.
+
+pad_aim_sens = Szybkość precyzyjnego celowania
+pad_aim_sens.help = Część szybkości rozglądania przy przytrzymanym precyzyjnym celowaniu.
+
+pad_deadzone = Martwa strefa
+pad_deadzone.help = Część pełnego wychylenia.
+
+pad_outer_deadzone = Zewnętrzna martwa strefa
+pad_outer_deadzone.help = Tyle przed pełnym wychyleniem liczy się już jako pełna prędkość.
+
+fullscreen = Tryb wyświetlania
+fullscreen.choice.0 = W oknie
+fullscreen.choice.1 = Pełny ekran
+
+window_size = Rozdzielczość
+window_size.help = Rozmiar okna. Pełny ekran zawsze używa rozmiaru ekranu.
+
+screen_ratio = Proporcje ekranu
+screen_ratio.help = Kształt telewizora w grze. Automatycznie podąża za kształtem okna (ekranu na pełnym ekranie).
+screen_ratio.choice.0 = Automatycznie
+
+vsync = V-Sync
+
+render_scale = Skala renderowania
+render_scale.help = Uruchom ponownie, aby zastosować.
+render_scale.choice.1 = 1.5x (1920x1080, natywny renderer)
+
+upscaling = Upscaling
+upscaling.help = FSR 1 lub zwykłe filtrowanie dwuliniowe do rozciągnięcia obrazu do okna.
+
+texture_filtering = Filtrowanie tekstur
+texture_filtering.help = Ostrzejsze tekstury widziane pod kątem.
+texture_filtering.choice.0 = Dwuliniowe
+
+msaa = Wygładzanie krawędzi
+msaa.help = MSAA natywnego renderera; 4x tak, jak renderuje Xbox 360.
+
+native_fxaa = FXAA
+native_fxaa.help = Dodatkowo do wygładzania krawędzi natywnego renderera.
+native_fxaa.choice.2 = Ekstremalne
+
+classic_aa = Wygładzanie krawędzi (klasyczny renderer)
+classic_aa.choice.2 = FXAA ekstremalne
+
+show_fps = Pokazuj FPS
+
+frame_rate = Liczba klatek (eksperymentalne)
+frame_rate.help = Gra nadal działa we własnych 60; dodatkowe obrazy są rysowane pomiędzy. Ekran podąża za częstotliwością odświeżania ekranu. Powyżej częstotliwości odświeżania V-Sync w grze się wyłącza.
+frame_rate.choice.0 = 60 (domyślnie)
+frame_rate.choice.5 = Bez limitu
+frame_rate.choice.6 = Ekran
+
+postfx = Postprocessing
+postfx.help = Wiersze poniżej wymagają włączenia tej opcji.
+
+postfx_brightness = Jasność
+
+postfx_contrast = Kontrast
+
+postfx_saturation = Nasycenie
+
+postfx_vibrance = Jaskrawość
+
+postfx_temperature = Temperatura
+
+postfx_gamma = Gamma
+
+postfx_vignette = Winieta
+
+postfx_scanlines = Linie skanowania
+
+center_dot = Pokazuj celownik
+center_dot.help = Biała kropka na środku ekranu, gdy nie celujesz.
+
+view_bob = Kołysanie kamery
+view_bob.help = Wyłączone: kamera pozostaje pozioma i stabilna podczas chodzenia.
+
+gun_sway = Kołysanie broni
+gun_sway.help = Wyłączone utrzymuje broń, a z nią kierunek strzałów, na środku podczas obracania się. Mysz i kontroler.
+
+renderer = Renderer
+renderer.help = Klasyczny to renderer Xenos z wcześniejszych wersji, na wypadek błędnej lub brakującej grafiki albo awarii z natywnym. Natywny renderer działa tylko w Windows. Uruchom ponownie, aby zastosować.
+renderer.choice.0 = Natywny
+renderer.choice.1 = Klasyczny
+
+graphics_api = API grafiki
+graphics_api.help = Automatycznie: Direct3D 12 na kartach NVIDIA, Vulkan na pozostałych. Uruchom ponownie, aby zastosować.
+graphics_api.choice.0 = Automatycznie
+
+performance_diagnostics = Diagnostyka wydajności
+performance_diagnostics.help = Szczegółowe czasy w logu, do zgłaszania spowolnień, przycięć lub zawieszeń. Uruchom ponownie, aby zastosować.
+
+npc_path_log = Log postaci, które utknęły
+npc_path_log.help = Zapisuje postacie, które utknęły, i wykonywane przez nie skrypty, do zgłoszeń błędów.

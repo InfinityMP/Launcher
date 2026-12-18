@@ -26,7 +26,7 @@ bool Truthy(const std::optional<std::string> &value) {
 
 OnlineOptionsPage::OnlineOptionsPage(core::games::IGameService &games, GameSelection &selection, const core::i18n::ITextCatalog &text,
                                      media::IMediaDevices &devices, media::IMicrophoneTest &microphone, media::ICameraPreview &camera)
-    : games_(games), selection_(selection), text_(text), devices_(devices), microphone_(microphone), camera_(camera) {}
+    : games_(games), selection_(selection), text_(text), words_(nullptr, text), devices_(devices), microphone_(microphone), camera_(camera) {}
 
 void OnlineOptionsPage::OnEnter() {
     settings_.reset();
@@ -70,7 +70,7 @@ void OnlineOptionsPage::Frame(kit::Ui &ui) {
     for (const core::games::ManifestGroup &g : groups) {
         kit::SidebarItem item;
         item.key = g.name;
-        item.title = g.name.empty() ? Fill(text_, "settings.general") : ManifestWord(text_, g.name);
+        item.title = words_.Group(g);
         item.icon = g.icon.empty() ? "globe" : g.icon;
         items.push_back(std::move(item));
     }
@@ -93,7 +93,7 @@ void OnlineOptionsPage::Frame(kit::Ui &ui) {
     if (!error_.empty()) y += ui.Note(error_, x0, y + 10, x1, ui.theme.pal.warn) + 20;
     for (const core::games::SettingView &view : settings_->Views()) {
         if (view.setting->group != shown.key) continue;
-        y += view.setting->device ? DeviceRow(ui, view, x0, y, x1) : SettingRow(ui, *settings_, view, text_, slides_, "online.", x0, y, x1);
+        y += view.setting->device ? DeviceRow(ui, view, x0, y, x1) : SettingRow(ui, *settings_, view, words_, text_, slides_, "online.", x0, y, x1);
     }
     if (const auto microphone = DeviceView("microphone", &shown.key)) y += MicrophoneTest(ui, *microphone, x0, y, x1);
     if (const auto camera = DeviceView("camera", &shown.key)) y += CameraTest(ui, *camera, x0, y, x1);
@@ -140,10 +140,10 @@ float OnlineOptionsPage::DeviceRow(kit::Ui &ui, const core::games::SettingView &
     }
     kit::RowSpec row;
     row.id = "online." + s.id;
-    row.label = ManifestWord(text_, s.label);
+    row.label = words_.Label(s);
     row.enabled = view.enabled;
     row.dot = view.changed;
-    if (const std::string help = ManifestWord(text_, s.help); !help.empty()) row.captions.push_back({help, 0});
+    if (const std::string help = words_.Help(s); !help.empty()) row.captions.push_back({help, 0});
     const int before = index;
     const kit::Reply r = ui.ChoiceRow(row, options, &index, x0, y, x1);
     if (r.changed && index != before && !(missing && index == static_cast<int>(options.size()) - 1))

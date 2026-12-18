@@ -48,7 +48,7 @@ class ModsView {
     void Details(kit::Ui &ui, bool busy);
     void Switch(const core::mods::InstalledMod &mod, bool on);
     void SwitchAll(bool on);
-    void PickZip();
+    void PickArchive();
     void InstallPicked(const std::string &path);
     // The install under way and how it ended: its progress, then a toast, or a question, or what went wrong.
     void Job(kit::Ui &ui);

@@ -29,12 +29,6 @@ bool Busy(const core::games::IGameService &games, const std::string &id) {
     return playing || setting_up;
 }
 
-std::string FileUrl(const fs::path &folder) {
-    std::string p = core::platform::ToUtf8(folder);
-    std::replace(p.begin(), p.end(), '\\', '/');
-    return p.starts_with('/') ? "file://" + p : "file:///" + p;
-}
-
 // "340 KB", "12.5 MB"
 std::string SizeText(uint64_t bytes) {
     if (bytes < 1024 * 1024) return std::format("{} KB", (bytes + 1023) / 1024);
@@ -119,7 +113,7 @@ float ModsView::Flow(kit::Ui &ui, float x0, float y0, float x1, uint32_t accent,
         y += toolbar::SubTabs(ui, "mods.tabs", tabs, &shown, accent, x0, y);
         pane_ = shown == 0 ? Pane::Search : Pane::Mine;
     }
-    if (*pane_ == Pane::Search) y += get_.Flow(ui, x0, y, x1, !busy && !mods_.Job().Busy(), [this] { PickZip(); });
+    if (*pane_ == Pane::Search) y += get_.Flow(ui, x0, y, x1, !busy && !mods_.Job().Busy(), [this] { PickArchive(); });
     else y += Mine(ui, x0, y, x1, busy, hints);
     return y - y0;
 }
@@ -149,7 +143,7 @@ void ModsView::Overlays(kit::Ui &ui, std::vector<kit::Hint> &hints) {
     Job(ui);
 }
 
-void ModsView::PickZip() {
+void ModsView::PickArchive() {
     if (!game_ || Busy(games_, game_id_) || mods_.Job().Busy()) return;
     app_.PickFile(kPicker, Fill(text_, "mods.install_zip.pick", {{"game", game_name_}}), Joined(game_->installer->Formats(), ";"));
 }
@@ -161,11 +155,11 @@ float ModsView::Bar(kit::Ui &ui, float x0, float y, float x1, bool busy) {
     ui.BeginGroup("mods.bar");
     const kit::ButtonSpec zip = toolbar::Small("mods.install_zip", "plus", Fill(text_, "mods.install_zip"), !busy && !mods_.Job().Busy());
     const kit::ButtonSpec folder = toolbar::Small("mods.open_folder", "folder", Fill(text_, "mods.open_folder"));
-    if (ui.Button(zip, x0, y).activated && zip.enabled) PickZip();
+    if (ui.Button(zip, x0, y).activated && zip.enabled) PickArchive();
     if (ui.Button(folder, x0 + ui.ButtonWidth(zip) + toolbar::kGap, y).activated) {
         std::error_code ec;
         fs::create_directories(store.Folder(), ec);
-        app_.OpenUrl(FileUrl(store.Folder()));
+        app_.OpenFolder(core::platform::ToUtf8(store.Folder()));
     }
     if (store.CanSwitch() && Theirs()) { // both stay pressable (the focus stays where it is), each a no-op when done
         const kit::ButtonSpec on = toolbar::Small("mods.enable_all", "check", Fill(text_, "mods.enable_all"), !busy);
@@ -432,8 +426,8 @@ void ModsView::Failed(kit::Ui &ui, const core::mods::InstallOutcome &outcome) {
         ui.Toast(toast);
         return;
     }
-    static constexpr std::string_view kKnown[] = {"not-a-zip", "not-a-mod", "unsafe", "too-big", "ours", "unpack", "importer",
-                                                  "network", "size", "checksum"};
+    static constexpr std::string_view kKnown[] = {"not-a-zip", "encrypted", "volumes", "damaged", "not-a-mod", "unsafe", "too-big",
+                                                  "ours", "unpack", "importer", "network", "size", "checksum"};
     const bool known = std::find(std::begin(kKnown), std::end(kKnown), outcome.error) != std::end(kKnown);
     kit::ModalSpec modal;
     modal.id = "mods.error";

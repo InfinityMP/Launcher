@@ -1,0 +1,137 @@
+# Japanese: GoldenEye 007's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Keyboard & Mouse = キーボードとマウス
+group.Gamepad = ゲームパッド
+group.Gamepad Look = ゲームパッドの視点操作
+group.Video = 映像
+group.Post-Processing = ポストプロセス
+group.Other Settings = その他の設定
+group.Advanced = 詳細
+
+invert_y = 上下の視点操作を反転
+
+invert_x = 左右の視点操作を反転
+
+mouselook = マウスで視点操作
+mouselook.help = コントローラーと併用してマウスで狙います。ゲーム中はカーソルがキャプチャーされます。
+
+mouse_sens = マウス感度
+
+aim_sens = 精密エイムの感度
+aim_sens.help = 精密エイム中のマウス感度。
+
+keyboard = キーボード操作
+keyboard.help = キーボードのキーでコントローラーのボタンを操作します。
+
+vibration = 振動
+vibration.help = コントローラーの振動。
+
+pad_modern_look = モダンなスティック視点
+pad_modern_look.help = 視点スティックでカメラを直接回します。加速なし、戻りなし、専用のデッドゾーン。下の項目はこれがオンのときに使えます。
+
+pad_look_curve = 反応
+pad_look_curve.help = 「滑らか」と「中心を細かく」は、スティックの中心付近でより細かく動きます。
+pad_look_curve.choice.0 = リニア
+pad_look_curve.choice.1 = 滑らか
+pad_look_curve.choice.2 = 中心を細かく
+
+pad_look_sens = 視点速度
+pad_look_sens.help = 1 は最大まで倒したときに毎秒 210 度です。
+
+pad_look_sens_y = 上下の速度
+pad_look_sens_y.help = 左右の速度に対する割合。
+
+pad_aim_sens = 精密エイムの速度
+pad_aim_sens.help = 精密エイム中の視点速度に対する割合。
+
+pad_deadzone = デッドゾーン
+pad_deadzone.help = 最大まで倒したときに対する割合。
+
+pad_outer_deadzone = 外側のデッドゾーン
+pad_outer_deadzone.help = 最大まで倒す手前のこの範囲で、すでに最高速とみなします。
+
+fullscreen = 表示モード
+fullscreen.choice.0 = ウィンドウ
+fullscreen.choice.1 = フルスクリーン
+
+window_size = 解像度
+window_size.help = ウィンドウのサイズ。フルスクリーンでは常に画面のサイズを使います。
+
+screen_ratio = 画面比率
+screen_ratio.help = ゲームのテレビの形。「自動」はウィンドウの形（フルスクリーンでは画面の形）に合わせます。
+screen_ratio.choice.0 = 自動
+
+vsync = V-Sync
+
+render_scale = レンダースケール
+render_scale.help = 再起動後に反映されます。
+render_scale.choice.1 = 1.5x（1920x1080、ネイティブレンダラー）
+
+upscaling = アップスケーリング
+upscaling.help = 画像をウィンドウに引き伸ばすための FSR 1 または単純なバイリニア。
+
+texture_filtering = テクスチャフィルタリング
+texture_filtering.help = 斜めから見たテクスチャがよりシャープになります。
+texture_filtering.choice.0 = バイリニア
+
+msaa = アンチエイリアス
+msaa.help = ネイティブレンダラーの MSAA。4x は Xbox 360 と同じ描画です。
+
+native_fxaa = FXAA
+native_fxaa.help = ネイティブレンダラーのアンチエイリアスに重ねて適用します。
+native_fxaa.choice.2 = 最強
+
+classic_aa = アンチエイリアス（クラシックレンダラー）
+classic_aa.choice.2 = FXAA 最強
+
+show_fps = FPS を表示
+
+frame_rate = フレームレート（実験的）
+frame_rate.help = ゲーム自体は 60 のまま動き、その間に追加の画像が描かれます。「ディスプレイ」は画面のリフレッシュレートに合わせます。リフレッシュレートを超えると、ゲーム内で V-Sync がオフになります。
+frame_rate.choice.0 = 60（デフォルト）
+frame_rate.choice.5 = 無制限
+frame_rate.choice.6 = ディスプレイ
+
+postfx = ポストプロセス
+postfx.help = 下の項目はこれがオンのときに使えます。
+
+postfx_brightness = 明るさ
+
+postfx_contrast = コントラスト
+
+postfx_saturation = 彩度
+
+postfx_vibrance = 自然な彩度
+
+postfx_temperature = 色温度
+
+postfx_gamma = ガンマ
+
+postfx_vignette = ビネット
+
+postfx_scanlines = 走査線
+
+center_dot = 照準を表示
+center_dot.help = エイムしていないときに画面中央に白い点を表示します。
+
+view_bob = カメラの揺れ
+view_bob.help = オフ：歩いている間もカメラが水平で安定します。
+
+gun_sway = 武器の揺れ
+gun_sway.help = オフにすると、振り向いている間も銃と弾の向かう先が中央に保たれます。マウスとコントローラー。
+
+renderer = レンダラー
+renderer.help = 「クラシック」は以前のバージョンの Xenos レンダラーです。ネイティブで表示がおかしい・欠ける・クラッシュする場合に使います。ネイティブレンダラーは Windows のみです。再起動後に反映されます。
+renderer.choice.0 = ネイティブ
+renderer.choice.1 = クラシック
+
+graphics_api = グラフィックス API
+graphics_api.help = 自動：NVIDIA のカードでは Direct3D 12、それ以外では Vulkan。再起動後に反映されます。
+graphics_api.choice.0 = 自動
+
+performance_diagnostics = パフォーマンス診断
+performance_diagnostics.help = 動作の遅れ、カクつき、フリーズの報告用に、詳しいタイミングをログに記録します。再起動後に反映されます。
+
+npc_path_log = 動けなくなったキャラクターのログ
+npc_path_log.help = バグ報告用に、動けなくなったキャラクターと、それらが実行しているスクリプトを記録します。

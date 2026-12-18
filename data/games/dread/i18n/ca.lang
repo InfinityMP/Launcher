@@ -1,0 +1,294 @@
+# Catalan: Metroid Dread's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Display = Pantalla
+group.Graphics = Gràfics
+group.Gameplay = Jugabilitat
+group.Audio = Àudio
+group.Controls = Controls
+group.Advanced = Avançat
+
+fullscreen = Mode de finestra
+fullscreen.help = F11 o Alt+Retorn també el canvien dins del joc.
+fullscreen.choice.0 = Pantalla completa
+fullscreen.choice.1 = Finestra
+
+docked = Mode a la base (TV)
+docked.help = A la base: el joc renderitza a 1600x900. Portàtil: 1280x720. Reinicia per aplicar-ho.
+
+aspect = Format de la imatge
+aspect.help = 21:9 i 32:9 mostren més pels costats; 16:10 s'adiu amb la Steam Deck. Necessiten el mode a la base i poden retallar una mica alguns menús. Reinicia per aplicar-ho.
+aspect.choice.1 = 21:9 ultrapanoràmica
+aspect.choice.2 = 32:9 superultrapanoràmica
+
+videos_16x9 = Vídeos de la història en 16:9
+videos_16x9.help = Amb una imatge 21:9, 32:9 o 16:10, els vídeos de la història mantenen el format 16:9, amb franges negres. Desactivat: omplen la pantalla i en perden les vores.
+
+resolution = Resolució interna
+resolution.help = La resolució 3D del joc: 1 és 1600x900 a la base, 1.2 és 1080p, 1.6 és 1440p, 2.4 és 4K. Per sobre de la mida de la teva pantalla, es redueix fent-ne la mitjana.
+
+dynamic_resolution = Resolució dinàmica
+dynamic_resolution.help = Abaixa la resolució quan la targeta gràfica no dona l'abast.
+
+dynamic_resolution_min = Resolució dinàmica mínima
+
+game_dynamic_resolution = Resolució dinàmica pròpia del joc
+game_dynamic_resolution.help = Deixa que el joc abaixi la seva pròpia resolució, com a la consola.
+
+language = Idioma
+language.help = Reinicia per aplicar-ho. Primer cal afegir la traducció dels fans al portuguès des de la pantalla Jugar del mateix joc; sense ella, el joc es mostra en anglès.
+language.choice.0 = Japonès
+language.choice.1 = Anglès (EUA)
+language.choice.2 = Francès
+language.choice.3 = Alemany
+language.choice.4 = Italià
+language.choice.5 = Espanyol
+language.choice.6 = Xinès
+language.choice.7 = Coreà
+language.choice.8 = Neerlandès
+language.choice.9 = Portuguès (Brasil): traducció dels fans
+language.choice.10 = Rus
+language.choice.11 = Taiwanès
+language.choice.12 = Anglès (Regne Unit)
+language.choice.13 = Francès (Canadà)
+language.choice.14 = Espanyol (Amèrica Llatina)
+
+renderer = Renderitzador
+renderer.help = Vulkan natiu és el més fluid amb taxes de fotogrames altes; OpenGL va millor amb targetes gràfiques antigues. Sortida Vulkan: OpenGL dibuixa i Vulkan presenta. Amb targetes AMD, el joc s'inicia amb Vulkan natiu tret que es triï OpenGL al menú del mateix joc. Reinicia per aplicar-ho.
+renderer.choice.1 = Sortida Vulkan (Windows)
+renderer.choice.2 = Vulkan natiu
+
+hdr = Sortida HDR (experimental)
+hdr.help = Només amb Vulkan natiu, amb Utilitza HDR activat a la configuració de pantalla de Windows. Reinicia per aplicar-ho.
+
+hdr_paper_white = Blanc de referència HDR (nits)
+hdr_paper_white.help = La brillantor del blanc normal en HDR. Reinicia per aplicar-ho.
+
+taa = Antialiàsing temporal (TAA)
+taa.help = Suavitza les vores i el parpelleig fent servir els fotogrames anteriors. OpenGL i Vulkan natiu; no s'utilitza mentre funciona el DLAA. Reinicia per aplicar-ho.
+
+antialiasing = Antialiàsing (FXAA)
+antialiasing.help = Suavitza les vores dentades de la imatge final. No cal per sobre de la resolució 1x.
+
+dlss = Antialiàsing NVIDIA DLAA
+dlss.help = Vores més netes que amb TAA a les targetes NVIDIA RTX, amb OpenGL o Vulkan natiu. Necessita el DLSS de NVIDIA, que baixa la pantalla Jugar del mateix joc (Gràfics > GET). Reinicia per aplicar-ho.
+
+sharpening = Nitidesa
+sharpening.help = Fa més nítida la imatge final. Ajuda sobretot a la resolució 1x.
+sharpening.choice.1 = Baixa
+sharpening.choice.2 = Mitjana
+sharpening.choice.3 = Alta
+sharpening.choice.4 = Màxima
+
+shadows = Ombres
+
+shadow_resolution = Resolució de les ombres
+shadow_resolution.help = Vores de les ombres més nítides, a més de l'escala de resolució; 4x necessita una targeta gràfica potent. Reinicia per aplicar-ho.
+shadow_resolution.choice.0 = Joc
+
+ambient_occlusion = Oclusió ambiental (XeGTAO)
+ambient_occlusion.help = Ombres suaus als racons, als plecs i on les coses es toquen. OpenGL, i Vulkan natiu després de reiniciar.
+ambient_occlusion.choice.1 = Baixa
+ambient_occlusion.choice.2 = Mitjana
+ambient_occlusion.choice.3 = Alta
+
+bloom_quality = Resplendor i reflexos de lent
+bloom_quality.help = Suau manté la resplendor del joc sense esglaons quadriculats a la resolució 2x o superior. Desactivat treu la resplendor. Reinicia per aplicar-ho.
+bloom_quality.choice.0 = Joc
+bloom_quality.choice.1 = Suau
+
+anisotropy = Filtratge anisotròpic
+anisotropy.help = Terres i parets més nítids vistos en angle. Reinicia per aplicar-ho.
+anisotropy.choice.0 = Predeterminat del joc
+
+colour_filter = Filtre de color
+colour_filter.help = Desplaça els colors que els teus ulls confonen cap a d'altres que distingeixen. Només la imatge del joc: els menús queden com són.
+colour_filter.choice.1 = Protanopia (sense vermell)
+colour_filter.choice.2 = Deuteranopia (sense verd)
+colour_filter.choice.3 = Tritanopia (sense blau)
+
+brightness = Brillantor
+brightness.help = 100 és el joc tal com es dibuixa. Més alt aclareix les zones fosques; el negre i el blanc queden com són.
+
+contrast = Contrast
+contrast.help = 100 és el joc tal com es dibuixa.
+
+flash_damping = Atenuació de flaixos
+flash_damping.help = Limita els flaixos de pantalla completa i les escenes que s'il·luminen de cop: la imatge s'aclareix a poc a poc.
+
+fps_limit = Fotogrames per segon
+fps_limit.help = El joc manté la velocitat a qualsevol taxa que el teu PC aguanti de manera estable; els moments a càmera lenta van a 60. 40 només es veu uniforme en una pantalla de 40 o 120 Hz.
+fps_limit.choice.0 = 30 FPS (estalvia bateria)
+fps_limit.choice.1 = 40 FPS (estalvia bateria)
+fps_limit.choice.2 = 60 FPS (consola)
+fps_limit.choice.7 = Il·limitat
+
+forced_vsync = Força la VSync
+forced_vsync.help = Pot abaixar molt els fotogrames per segon en PC lents.
+
+show_fps = Comptador de FPS
+show_fps.help = Fotogrames per segon que arriben a la pantalla, a l'angle superior esquerre.
+
+cutscenes_60fps = Cinemàtiques al límit de fotogrames
+cutscenes_60fps.help = Pedaç de 60 FPS de theboy181: les cinemàtiques mostren una imatge nova a cada fotograma. Desactivat: els 30 FPS del mateix joc.
+
+loading_60fps = Ascensors i pantalles de càrrega a 60 FPS
+loading_60fps.help = El joc els dibuixa a 30.
+
+skip_cutscenes = Salta qualsevol cinemàtica
+skip_cutscenes.help = Mantén -: mantén premut - per saltar una cinemàtica, fins i tot la primera vegada. Soles: totes les cinemàtiques que es poden saltar, i les pàgines de la història d'una partida nova, se salten sense cap botó.
+skip_cutscenes.choice.1 = Mantén -
+skip_cutscenes.choice.2 = Soles
+
+fast_loading = Càrrega ràpida
+fast_loading.help = Escurça les pauses fixes de 60 ms del joc durant les càrregues (la primera càrrega va aproximadament 1 s més ràpida).
+
+fast_forward = Avançament ràpid (Tab o L3+R3)
+fast_forward.help = Per als trajectes en ascensor i en tren. Torna'l a desactivar abans de jugar.
+
+fast_forward_speed = Velocitat de l'avançament ràpid
+fast_forward_speed.help = Vegades la velocitat normal.
+
+volume = Volum general
+volume.help = Percentatge. Per sobre de 100 amplifica tota la mescla.
+
+audio_channels = Altaveus
+audio_channels.help = Mono: tots dos costats reprodueixen tota la mescla. 5.1: la mescla envoltant del mateix joc a altaveus 5.1. Reinicia per aplicar-ho.
+audio_channels.choice.0 = Estèreo
+audio_channels.choice.1 = Mono
+audio_channels.choice.2 = So envoltant 5.1
+
+audio_surround_downmix = Mescla els sis canals envoltants en estèreo
+audio_surround_downmix.help = Experimental.
+
+music_volume = Música
+music_volume.help = La música de les zones, dels caps finals i de la pantalla de títol, i la de les cinemàtiques. 0: sense música; els efectes, l'ambient i les veus mantenen el volum.
+
+fanfare_volume = Fanfares
+fanfare_volume.help = Les melodies curtes quan trobes un objecte o una millora.
+
+ambience_volume = Ambient
+ambience_volume.help = Sons de l'entorn: vent, màquines, aigua, criatures de fons.
+
+effects_volume = Efectes i veus
+effects_volume.help = Tota la resta: la Samus, les armes, els enemics, les veus i els sons dels menús.
+
+controller_api = Compatibilitat amb comandaments
+controller_api.help = Automàtic: SDL2 (Switch Pro, Joy-Con, DualShock 4, DualSense, 8BitDo, Xbox) quan l'SDL2.dll és al costat del joc; si no, XInput. Windows. Reinicia per aplicar-ho.
+controller_api.choice.0 = Automàtic
+
+controller_index = Comandament del jugador 1
+controller_index.help = 0: qualsevol comandament connectat. 1 o més: aquell comandament, en l'ordre en què es van connectar.
+
+button_icons = Icones dels botons
+button_icons.help = Automàtic: segons el comandament connectat quan s'inicia el joc. Les icones d'Xbox i PlayStation necessiten els paquets d'icones que baixa la pantalla Jugar del mateix joc, o bé Dibuixa les icones dels botons en directe. Reinicia per aplicar-ho.
+button_icons.choice.0 = Automàtic
+button_icons.choice.1 = Switch (original)
+
+live_button_icons = Dibuixa les icones dels botons en directe
+live_button_icons.help = El joc torna a dibuixar les icones dels botons mentre jugues, sense paquet d'icones, segons el comandament que fas servir.
+
+keyboard_icons = Mostra les tecles del teclat a les indicacions
+keyboard_icons.help = Mentre jugues amb el teclat o el ratolí, les indicacions mostren les teves tecles en lloc dels botons del comandament.
+
+stick_deadzone = Zona morta de la palanca
+stick_deadzone.help = Sobre 32767: 7000 és aproximadament el 21%.
+
+stick_sensitivity = Sensibilitat de la palanca
+stick_sensitivity.help = Percentatge. Per sobre de 100, les palanques arriben abans a la inclinació màxima; per sota de 100, es mouen amb més precisió.
+
+stick_deadzone_right = Zona morta de la palanca dreta
+stick_deadzone_right.help = Igual que l'esquerra: Zona morta de la palanca s'aplica a totes dues palanques. Qualsevol altre valor: la de la palanca dreta.
+stick_deadzone_right.choice.0 = Igual que l'esquerra
+
+stick_sensitivity_right = Sensibilitat de la palanca dreta
+stick_sensitivity_right.help = Igual que l'esquerra: Sensibilitat de la palanca s'aplica a totes dues palanques. Qualsevol altre valor: la de la palanca dreta.
+stick_sensitivity_right.choice.0 = Igual que l'esquerra
+
+stick_snapback = Ignora el rebot de la palanca
+stick_snapback.help = Una palanca esquerra que es deixa anar pot passar del centre i fer girar la Samus. Activat: aquest rebot s'ignora durant 60 ms.
+
+dpad_movement = Moviment amb la creu direccional
+dpad_movement.help = La creu direccional també mou la Samus (moviment exacte en 8 direccions), i els botons de la creu passen a la palanca dreta.
+
+rumble = Intensitat de la vibració
+rumble.help = Percentatge. 0 la desactiva; fins a 200 reforça els efectes suaus.
+
+hd_rumble = Vibració HD
+hd_rumble.help = El Switch Pro Controller, els Joy-Con i el DualSense reprodueixen la vibració del mateix joc, a l'esquerra i a la dreta. Reinicia per aplicar-ho.
+
+deck_trackpad_rumble = Vibració dels trackpads de la Steam Deck
+deck_trackpad_rumble.help = Els trackpads de la Steam Deck també reprodueixen la vibració del joc. Reinicia per aplicar-ho.
+
+auto_repeat_rate = Velocitat de repetició automàtica
+auto_repeat_rate.help = Pulsacions per segon mentre es manté premut un botó de repetició automàtica (els botons es trien al menú del mateix joc).
+
+menu_buttons = Confirma / enrere als menús
+menu_buttons.help = Intercanviat: als menús del joc, el botó inferior confirma, com a Xbox i PlayStation. Els botons de joc no canvien.
+menu_buttons.choice.0 = Com al joc
+menu_buttons.choice.1 = Intercanviat (A = inferior)
+
+menu_shortcut = Botó del menú del joc
+menu_shortcut.help = F1 al teclat sempre obre el menú.
+menu_shortcut.choice.0 = Home / Guide / PS
+menu_shortcut.choice.1 = - i + alhora
+menu_shortcut.choice.2 = L3 + R3 premuts 1 s
+
+launcher_nav = Navega pels menús amb un comandament
+launcher_nav.help = La pantalla Jugar i el menú del mateix joc.
+
+launcher_prompts = Indicacions de botons
+launcher_prompts.help = Els botons que mostren la pantalla Jugar i el menú del mateix joc.
+launcher_prompts.choice.0 = Automàtic
+launcher_prompts.choice.4 = Posicions
+
+mouse_aim = Apuntat lliure amb el ratolí
+mouse_aim.help = Mantén premut el botó dret del ratolí i mou el ratolí per apuntar en qualsevol direcció. El clic esquerre dispara i el clic del mig prepara els míssils.
+
+mouse_aim_toggle = El botó d'apuntar commuta (ratolins tàctils)
+mouse_aim_toggle.help = Un clic dret activa l'apuntat lliure i el següent el desactiva, perquè un ratolí tàctil pugui apuntar amb un sol dit.
+
+mouse_sensitivity = Sensibilitat de l'apuntat amb el ratolí
+mouse_sensitivity.help = Percentatge: més alt gira la mira amb menys moviment del ratolí.
+
+wait_for_shaders = Espera els shaders nous
+wait_for_shaders.help = Activat: no falta cap objecte, una petita estrebada la primera vegada que apareix un efecte. Desactivat: sense estrebades, els objectes poden aparèixer de cop. Reinicia per aplicar-ho.
+
+prebuild_shaders = Compila tots els shaders abans de jugar
+prebuild_shaders.help = OpenGL: el primer inici després d'una actualització o d'un canvi de controlador triga fins a uns 30 s. Vulkan natiu: els shaders es preparen en segon pla a la pantalla de títol. Reinicia per aplicar-ho.
+
+low_priority_shader_compiler = Compila els shaders amb prioritat baixa
+low_priority_shader_compiler.help = Menys estrebades en CPU poc potents. Reinicia per aplicar-ho.
+
+sleep_waits = Dorm en lloc de girar en buit mentre espera el controlador
+sleep_waits.help = Allibera temps de CPU en PC de 2 a 4 nuclis.
+
+texture_threads = Fils de descompressió de textures
+texture_threads.help = Reinicia per aplicar-ho.
+texture_threads.choice.0 = Automàtic
+
+memory_gb = Memòria que veu el joc
+memory_gb.help = Els valors més grans només ajuden en jocs amb molts mods. Reinicia per aplicar-ho.
+memory_gb.choice.0 = Automàtic
+
+smooth_recording = Enregistraments F7 fluids
+smooth_recording.help = Càmera lenta durant l'enregistrament si el PC no dona l'abast; el vídeo es reprodueix a velocitat normal. Windows.
+
+recording_fps = FPS de l'enregistrament
+recording_fps.help = Enregistraments F7. Windows.
+
+log = Detall del registre
+log.choice.0 = Normal
+log.choice.1 = Tot (lent)
+
+diag = Bolcats de diagnòstic automàtics
+diag.help = F5 sempre en fa un.
+
+profile = Perfilador de CPU
+profile.help = Escriu profile.txt cada 10 segons. Reinicia per aplicar-ho.
+
+continue = Comença a la partida desada més recent
+continue.help = El joc comença al fitxer que vas desar per últim cop, sense la pantalla de títol ni cap menú. Reinicia per aplicar-ho.
+
+skip_launcher = Inicia el joc directament (salta la pantalla Jugar)
+skip_launcher.help = Quan el joc s'obre fora d'Infinity. Mantén premuda la tecla Maj en iniciar-lo per tornar a veure la pantalla Jugar.

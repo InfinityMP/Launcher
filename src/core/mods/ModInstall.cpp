@@ -54,6 +54,28 @@ std::string IniValueAnyCase(const fs::path &file, const std::string &key) {
     return {};
 }
 
+// The mod's top-level files and folders named like a marker but for letter case ("RomFS", "Plugin") take the
+// marker's spelling: Windows finds them either way, a recomp on Linux only so.
+void SpellMarkers(const fs::path &mod, const std::vector<std::string> &markers) {
+    std::error_code ec;
+    std::vector<fs::path> names;
+    for (auto it = fs::directory_iterator(mod, ec); !ec && it != fs::directory_iterator(); it.increment(ec)) names.push_back(it->path().filename());
+    for (const fs::path &name : names) {
+        const std::string have = platform::ToUtf8(name);
+        for (const std::string &marker : markers) {
+            if (have == marker || Lower(have) != Lower(marker)) continue;
+            if (std::any_of(names.begin(), names.end(), [&](const fs::path &n) { return platform::ToUtf8(n) == marker; })) break;
+            // through a name of its own: on Windows "RomFS" -> "romfs" is the same name
+            const fs::path aside = mod / platform::FromUtf8(".infinity-case-" + marker);
+            std::error_code move_ec;
+            fs::rename(mod / name, aside, move_ec);
+            if (!move_ec) fs::rename(aside, mod / platform::FromUtf8(marker), move_ec);
+            if (move_ec) log::Warning("mods: {} could not be renamed {}: {}", have, marker, move_ec.message());
+            break;
+        }
+    }
+}
+
 // A mod.json's "keep" (none when there is no such file).
 std::vector<std::string> KeepOf(const fs::path &mod_json) {
     std::ifstream in(mod_json, std::ios::binary);
@@ -65,6 +87,21 @@ std::vector<std::string> KeepOf(const fs::path &mod_json) {
 }
 
 } // namespace
+
+std::string ArchiveError(system::ArchiveFault fault) {
+    using F = system::ArchiveFault;
+    switch (fault) {
+    case F::NotArchive: return "not-a-zip";
+    case F::Encrypted: return "encrypted";
+    case F::MultiVolume: return "volumes";
+    case F::Damaged: return "damaged";
+    case F::Unsafe: return "unsafe";
+    case F::Cancelled: return "cancelled";
+    case F::None:
+    case F::Disk: break;
+    }
+    return "unpack";
+}
 
 bool HasFormat(const std::string &file_name, const std::vector<std::string> &formats) {
     const size_t dot = file_name.rfind('.');
@@ -91,7 +128,7 @@ bool InstallModFolder(const fs::path &archive, const fs::path &mods_dir, const s
     std::string list_error;
     const auto entries = system::ListArchive(archive, &list_error);
     if (!entries) return fail(list_error);
-    // the zip holds <id>/ (every entry is in it), or is the mod's folder itself
+    // the archive holds <id>/ (every entry is in it), or is the mod's folder itself
     const std::string top = id + "/";
     const bool foldered = !entries->empty() && std::all_of(entries->begin(), entries->end(), [&](const system::ArchiveEntry &e) {
         return e.name.starts_with(top);
@@ -131,13 +168,15 @@ bool InstallModFolder(const fs::path &archive, const fs::path &mods_dir, const s
     return true;
 }
 
-InstallOutcome UnzipInstaller::Install(const fs::path &archive, const InstallOptions &options, const Progress &progress,
-                                       const std::atomic<bool> &cancel) {
+InstallOutcome ArchiveInstaller::Install(const fs::path &archive, const InstallOptions &options, const Progress &progress,
+                                         const std::atomic<bool> &cancel) {
     std::string error;
-    const auto entries = system::ListArchive(archive, &error);
-    if (!entries) return Failed("not-a-zip", error);
+    system::ArchiveFault fault = system::ArchiveFault::None;
+    const auto entries = system::ListArchive(archive, &error, &fault);
+    if (!entries) return Failed(ArchiveError(fault), error);
     const ArchiveLook look = LookAtArchive(*entries, spec_.markers);
     if (!look.unsafe.empty()) return Failed("unsafe", look.unsafe);
+    if (!look.locked.empty()) return Failed("encrypted", look.locked);
     if (look.TooBig()) return Failed("too-big", std::to_string(look.files) + " files, " + std::to_string(look.bytes >> 20) + " MB");
     if (look.roots.empty()) return Failed("not-a-mod");
     std::string root = look.roots.front();
@@ -172,8 +211,9 @@ InstallOutcome UnzipInstaller::Install(const fs::path &archive, const InstallOpt
     }, cancel);
     if (!r.ok) {
         fs::remove_all(staging, ec);
-        return Failed(cancel.load() ? "cancelled" : "unpack", r.error);
+        return Failed(cancel.load() ? "cancelled" : ArchiveError(r.fault), r.error);
     }
+    SpellMarkers(staging, spec_.markers);
     fs::remove_all(target, ec);
     fs::rename(staging, target, ec);
     if (ec) {
@@ -233,7 +273,16 @@ bool ApplyImporterLine(const std::string &line, InstallOutcome &out) {
     return false;
 }
 
-std::optional<system::ProcessSpec> ImporterInstaller::Command(const fs::path &archive, const std::string &name, const std::string &variant) const {
+std::vector<std::string> ImporterInstaller::Formats() const {
+    std::vector<std::string> formats = importer_.formats.empty() ? std::vector<std::string>{"zip"} : importer_.formats;
+    if (!importer_.folder_args.empty())
+        for (const std::string &f : system::ReadableArchiveFormats())
+            if (!HasFormat("." + f, formats)) formats.push_back(f);
+    return formats;
+}
+
+std::optional<system::ProcessSpec> ImporterInstaller::Command(const fs::path &archive, const std::string &name, const std::string &variant,
+                                                              const fs::path &folder) const {
     fs::path program;
     for (const std::string &candidate : importer_.program) {
         std::error_code ec;
@@ -244,7 +293,7 @@ std::optional<system::ProcessSpec> ImporterInstaller::Command(const fs::path &ar
     }
     if (program.empty()) return std::nullopt;
     games::Placeholders places = places_;
-    places.Set("archive", platform::ToUtf8(archive)).Set("name", name).Set("variant", variant);
+    places.Set("archive", platform::ToUtf8(archive)).Set("folder", platform::ToUtf8(folder)).Set("name", name).Set("variant", variant);
     for (const games::ModImporter::Value &v : importer_.values) {
         std::string value = v.file.empty() ? std::string() : IniValueAnyCase(places_.Path(v.file), v.key);
         if (value.empty()) value = platform::ToUtf8(places_.Path(v.otherwise));
@@ -253,6 +302,7 @@ std::optional<system::ProcessSpec> ImporterInstaller::Command(const fs::path &ar
     system::ProcessSpec spec;
     spec.program = platform::ToUtf8(program);
     spec.args = places.Expand(importer_.args);
+    for (const std::string &a : places.Expand(folder.empty() ? importer_.archive_args : importer_.folder_args)) spec.args.push_back(a);
     if (!name.empty())
         for (const std::string &a : places.Expand(importer_.name_args)) spec.args.push_back(a);
     if (!variant.empty())
@@ -276,7 +326,33 @@ InstallOutcome ImporterInstaller::Install(const fs::path &archive, const Install
         out.folder = name;
         return out;
     }
-    const auto spec = Command(archive, name, options.variant);
+    // a RAR or 7z the tool would need unrar or bsdtar for: unpacked here, the tool given the folder
+    const fs::path unpacked = spec_.mods_dir / platform::FromUtf8(".infinity-unpack-" + name);
+    struct Cleanup {
+        fs::path dir;
+        ~Cleanup() {
+            std::error_code e;
+            if (!dir.empty()) fs::remove_all(dir, e);
+        }
+    } cleanup;
+    if (!importer_.folder_args.empty() && system::SniffArchive(archive) != system::ArchiveFormat::Zip) {
+        std::string error;
+        system::ArchiveFault fault = system::ArchiveFault::None;
+        const auto entries = system::ListArchive(archive, &error, &fault);
+        if (!entries) return Failed(ArchiveError(fault), error);
+        const ArchiveLook look = LookAtArchive(*entries, spec_.markers);
+        if (!look.unsafe.empty()) return Failed("unsafe", look.unsafe);
+        if (!look.locked.empty()) return Failed("encrypted", look.locked);
+        if (look.TooBig()) return Failed("too-big", std::to_string(look.files) + " files, " + std::to_string(look.bytes >> 20) + " MB");
+        fs::remove_all(unpacked, ec);
+        cleanup.dir = unpacked;
+        const double total = look.bytes ? static_cast<double>(look.bytes) : 1.0;
+        const auto r = system::ExtractArchive(archive, unpacked, "", [&](uint64_t bytes) {
+            if (progress) progress(0.5 * std::min(1.0, static_cast<double>(bytes) / total));
+        }, cancel);
+        if (!r.ok) return Failed(cancel.load() ? "cancelled" : ArchiveError(r.fault), r.error);
+    }
+    const auto spec = Command(archive, name, options.variant, cleanup.dir);
     if (!spec) return Failed("importer", "the recomp's mod tool is not there");
     // the tool refuses a folder that is there: the old one waits aside, and comes back when the new one fails
     const fs::path aside = spec_.mods_dir / platform::FromUtf8(".infinity-old-" + name);
@@ -292,7 +368,7 @@ InstallOutcome ImporterInstaller::Install(const fs::path &archive, const Install
         fs::remove_all(target, e);
         fs::rename(aside, target, e);
     };
-    if (progress) progress(0);
+    if (progress && cleanup.dir.empty()) progress(0);
     std::mutex lock;
     InstallOutcome out = Failed("importer", "no answer");
     std::string error;

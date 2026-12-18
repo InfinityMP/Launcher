@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "core/games/GameCatalog.h"
+#include "core/i18n/GameTexts.h"
 
 namespace infinity::app {
 
@@ -21,6 +22,8 @@ std::string_view EmbeddedHindiSyllables();        // data/i18n/hi.syllables.tsv
 
 // The games built into the launcher (data/games/<id>/).
 std::vector<core::games::GameFiles> EmbeddedGames();
+// Their own texts: every data/games/<id>/i18n/<language>.lang (en.lang the translators' source).
+std::vector<core::i18n::GameTextFile> EmbeddedGameTexts();
 
 // A game's art as PNG bytes: the Home tile (square), the game page's banner (hero), its logo, its box art (cover, 2:3,
 // Add a game's card). Empty when it has none.

@@ -1,0 +1,125 @@
+# Korean: Mario Kart 8 Deluxe's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Video = 비디오
+group.Audio = 오디오
+group.Controls and language = 조작 및 언어
+group.Experimental = 실험적
+
+theme = 메뉴 테마
+theme.help = 게임 자체 설정 메뉴의 모양입니다.
+theme.choice.0 = 네이티브
+theme.choice.1 = 네온
+theme.choice.2 = 빙하
+theme.choice.3 = 불씨
+
+aspect = 화면비
+aspect.help = 늘이기는 화면이 왜곡되고, 원본 16:9는 검은 여백이 남습니다. 울트라와이드(실험적)는 솔로 레이스에서 풍경이 더 넓게 보이며 16:9부터 32:9까지 지원합니다.
+aspect.choice.0 = 늘이기
+aspect.choice.1 = 원본 16:9
+aspect.choice.2 = 울트라와이드(실험적)
+
+camera_distance = 주행 카메라 거리
+camera_distance.help = 지원되는 레이스와 배틀에서 로컬 플레이어가 1명일 때 75%~150%. 100%가 원래 거리입니다.
+
+split_screen_60fps = 3~8인 화면 분할에서 60 FPS
+
+bloom = 블룸
+
+fullscreen = 화면 모드
+fullscreen.help = 게임 중에는 F11 또는 Alt+Enter로 전환합니다.
+fullscreen.choice.0 = 창 모드
+fullscreen.choice.1 = 전체 화면
+
+auto_hide_cursor = 커서 자동 숨기기
+auto_hide_cursor.help = 전체 화면에서 2초 동안 움직임이 없으면 마우스 포인터를 숨깁니다.
+
+frame_skipping = 프레임 스킵
+
+show_fps = FPS 표시
+show_fps.help = 게임과 디스플레이의 프레임 레이트를 표시합니다.
+
+show_memory = 메모리 사용량 표시
+show_memory.help = 게임이 사용 중인 메모리 양을 표시합니다.
+
+resolution = 내부 해상도
+resolution.help = 게임이 그리는 해상도입니다. 낮은 값은 디테일이 줄어들며, 동적은 해상도를 자동으로 조절합니다.
+resolution.choice.3 = 디스플레이에 맞춤
+resolution.choice.4 = 동적
+
+upscaler = 업스케일러
+upscaler.help = FSR 3, FSR 4, DLSS는 실험적입니다. FSR 4는 AMD RDNA 4, DLSS는 NVIDIA RTX 카드가 필요하며, 구성 요소는 MK8-online 런처에서 설치됩니다.
+upscaler.choice.0 = 바이리니어
+upscaler.choice.4 = NVIDIA DLSS 슈퍼 해상도
+
+antialias = 안티에일리어싱
+antialias.help = SMAA는 계단 현상을 부드럽게 합니다.
+
+anisotropy = 비등방성 필터링
+anisotropy.choice.0 = 게임 기본값
+
+frame_gen = 프레임 생성
+frame_gen.help = 게임 속도는 그대로 두고 표시 프레임을 추가합니다.
+
+skip_intro = 인트로 건너뛰기
+skip_intro.help = 게임을 시작할 때 인트로를 건너뜁니다.
+
+ahead_fast = 셰이더를 최대 속도로 준비
+ahead_fast.help = 다음 실행 시 모든 CPU 코어를 사용해 셰이더를 준비합니다.
+
+volume = 음량
+volume.help = 0부터 2(200%)까지이며, 1보다 크면 신호를 증폭합니다.
+
+reverb = 리버브
+reverb.help = 게임 오디오의 리버브를 켜거나 끕니다.
+
+movie_audio = 동영상 오디오
+movie_audio.help = 게임 내 동영상의 소리를 재생합니다.
+
+mute_in_background = 백그라운드에서 음소거
+
+course_music = 코스 음악
+course_music.help = 끄면 온라인에서도 코스 음악이 나오지 않습니다. 효과음, 음성, 메뉴 소리는 계속 재생됩니다.
+
+dualsense_hd = DualSense HD 진동(USB)
+dualsense_hd.help = Windows: MK8-online 런처가 게임 시작 시 내려받는 RenHDrum을 통해 USB로 연결된 DualSense의 HD 진동을 사용합니다.
+
+rumble_intensity = 진동 강도
+rumble_intensity.help = 0%는 진동을 끕니다. 설정하지 않으면 USB 연결 DualSense HD는 50%, 다른 컨트롤러는 25%입니다.
+
+home_opens_menu = Home으로 설정 열기
+home_opens_menu.help = 끔: Home은 시스템(Steam)에 맡깁니다. Select+Start, F1, 렌치 아이콘으로는 여전히 설정이 열립니다.
+
+language = 게임 언어
+language.help = 런처와 별개인 게임 언어입니다.
+language.choice.0 = 자동
+language.choice.2 = English
+language.choice.5 = Português (Portugal)
+language.choice.7 = Deutsch
+language.choice.8 = Italiano
+language.choice.9 = Nederlands
+
+prompts = 버튼 아이콘
+prompts.help = 조작에 표시되는 기호입니다. 실제 버튼 배치는 바뀌지 않습니다.
+prompts.choice.0 = 자동
+
+stick_deadzone = 스틱 데드존(%)
+stick_deadzone.help = 두 스틱 모두 중앙 근처의 작은 움직임을 무시합니다. 모든 컨트롤러에 적용됩니다.
+
+eight_players = 5~8인 로컬 화면 분할
+eight_players.help = 다음에 게임을 열 때부터 실험적인 5~8인 로컬 화면 분할을 켭니다.
+
+parallel_record = 멀티스레드 명령 기록
+parallel_record.help = Vulkan 명령을 기록하고 디스크립터 세트를 보조 스레드에서 만듭니다. 5~8인에서는 이미 켜져 있으며, DLSS나 FSR에서는 꺼집니다.
+
+prefetch_thread = 전용 스레드에서 셰이더 미리 가져오기
+prefetch_thread.help = 프레임을 변환하는 동안 셰이더와 파이프라인을 전용 스레드에서 준비합니다. 5~8인에서는 이미 켜져 있습니다.
+
+chunk_submit = 프레임을 나눠서 GPU로 보내기
+chunk_submit.help = 300번 그릴 때마다 프레임을 GPU로 보내 더 일찍 작업을 시작하게 합니다. 5~8인에서는 이미 켜져 있습니다.
+
+occlusion_visible = 대기 중인 오클루전을 기다리지 않고 그리기
+occlusion_visible.help = 오클루전이 아직 측정되지 않은 불투명 물체를 GPU를 기다리지 않고 그립니다. 5~8인에서는 이미 켜져 있습니다.
+
+occlusion_known = 알려진 오클루전을 기다리지 않고 판정
+occlusion_known.help = 오클루전 결과를 이미 알고 있으면 GPU를 기다리지 않고 판정합니다. 5~8인에서는 이미 켜져 있습니다.

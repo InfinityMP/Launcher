@@ -1,0 +1,137 @@
+# Hindi: GoldenEye 007's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Keyboard & Mouse = कीबोर्ड और माउस
+group.Gamepad = गेमपैड
+group.Gamepad Look = गेमपैड से देखना
+group.Video = वीडियो
+group.Post-Processing = पोस्ट-प्रोसेसिंग
+group.Other Settings = अन्य सेटिंग्स
+group.Advanced = उन्नत
+
+invert_y = ऊपर/नीचे देखना उलटें
+
+invert_x = बाएँ/दाएँ देखना उलटें
+
+mouselook = माउस से देखना
+mouselook.help = कंट्रोलर के साथ माउस से भी निशाना लगाएँ; कर्सर गेम में बंध जाता है।
+
+mouse_sens = माउस संवेदनशीलता
+
+aim_sens = सटीक निशाने की संवेदनशीलता
+aim_sens.help = सटीक निशाना दबाए रखते समय माउस की संवेदनशीलता।
+
+keyboard = कीबोर्ड कंट्रोल
+keyboard.help = कीबोर्ड की कुंजियाँ कंट्रोलर के बटन चलाती हैं।
+
+vibration = वाइब्रेशन
+vibration.help = कंट्रोलर का वाइब्रेशन।
+
+pad_modern_look = आधुनिक स्टिक लुक
+pad_modern_look.help = देखने वाली स्टिक कैमरे को सीधे घुमाती है: कोई एक्सेलरेशन नहीं, कोई वापस उछाल नहीं, उसका अपना डेड ज़ोन। नीचे की पंक्तियों के लिए इसे चालू होना चाहिए।
+
+pad_look_curve = प्रतिक्रिया
+pad_look_curve.help = स्मूद और बारीक केंद्र स्टिक के बीच के पास ज़्यादा बारीकी से चलते हैं।
+pad_look_curve.choice.0 = सीधी
+pad_look_curve.choice.1 = स्मूद
+pad_look_curve.choice.2 = बारीक केंद्र
+
+pad_look_sens = देखने की गति
+pad_look_sens.help = पूरे झुकाव पर 1 का मतलब 210 डिग्री प्रति सेकंड।
+
+pad_look_sens_y = ऊपर/नीचे की गति
+pad_look_sens_y.help = बाएँ/दाएँ की गति का हिस्सा।
+
+pad_aim_sens = सटीक निशाने की गति
+pad_aim_sens.help = सटीक निशाना दबाए रखते समय देखने की गति का हिस्सा।
+
+pad_deadzone = डेड ज़ोन
+pad_deadzone.help = पूरे झुकाव का हिस्सा।
+
+pad_outer_deadzone = बाहरी डेड ज़ोन
+pad_outer_deadzone.help = पूरे झुकाव से इतना कम भी पूरी गति गिना जाता है।
+
+fullscreen = डिस्प्ले मोड
+fullscreen.choice.0 = विंडो में
+fullscreen.choice.1 = फ़ुलस्क्रीन
+
+window_size = रिज़ॉल्यूशन
+window_size.help = विंडो का आकार। फ़ुलस्क्रीन हमेशा स्क्रीन का आकार इस्तेमाल करता है।
+
+screen_ratio = स्क्रीन अनुपात
+screen_ratio.help = गेम के TV का आकार। स्वचालित विंडो के आकार का पालन करता है (फ़ुलस्क्रीन में स्क्रीन का)।
+screen_ratio.choice.0 = स्वचालित
+
+vsync = V-Sync
+
+render_scale = रेंडर स्केल
+render_scale.help = लागू करने के लिए रीस्टार्ट करें।
+render_scale.choice.1 = 1.5x (1920x1080, नेटिव रेंडरर)
+
+upscaling = अपस्केलिंग
+upscaling.help = तस्वीर को विंडो तक फैलाने के लिए FSR 1 या साधारण बाइलीनियर।
+
+texture_filtering = टेक्सचर फ़िल्टरिंग
+texture_filtering.help = तिरछे कोण से दिखने वाले टेक्सचर ज़्यादा शार्प।
+texture_filtering.choice.0 = बाइलीनियर
+
+msaa = एंटी-एलियासिंग
+msaa.help = नेटिव रेंडरर का MSAA; 4x जैसा Xbox 360 रेंडर करता है।
+
+native_fxaa = FXAA
+native_fxaa.help = नेटिव रेंडरर के एंटी-एलियासिंग के ऊपर।
+native_fxaa.choice.2 = एक्सट्रीम
+
+classic_aa = एंटी-एलियासिंग (क्लासिक रेंडरर)
+classic_aa.choice.2 = FXAA एक्सट्रीम
+
+show_fps = FPS दिखाएँ
+
+frame_rate = फ़्रेम रेट (प्रयोगात्मक)
+frame_rate.help = गेम फिर भी अपने 60 पर चलता है; बीच में अतिरिक्त तस्वीरें बनाई जाती हैं। डिस्प्ले स्क्रीन के रिफ़्रेश रेट का पालन करता है। रिफ़्रेश रेट से ऊपर, गेम में V-Sync बंद हो जाता है।
+frame_rate.choice.0 = 60 (डिफ़ॉल्ट)
+frame_rate.choice.5 = असीमित
+frame_rate.choice.6 = डिस्प्ले
+
+postfx = पोस्ट-प्रोसेसिंग
+postfx.help = नीचे की पंक्तियों के लिए इसे चालू होना चाहिए।
+
+postfx_brightness = चमक
+
+postfx_contrast = कंट्रास्ट
+
+postfx_saturation = सैचुरेशन
+
+postfx_vibrance = वाइब्रेंस
+
+postfx_temperature = तापमान
+
+postfx_gamma = गामा
+
+postfx_vignette = विनेट
+
+postfx_scanlines = स्कैनलाइन
+
+center_dot = क्रॉसहेयर दिखाएँ
+center_dot.help = निशाना न लगाते समय स्क्रीन के बीच में एक सफ़ेद बिंदु।
+
+view_bob = कैमरा हिलना
+view_bob.help = बंद: चलते समय कैमरा सीधा और स्थिर रहता है।
+
+gun_sway = हथियार का झूलना
+gun_sway.help = बंद होने पर मुड़ते समय बंदूक, और गोलियाँ जहाँ जाती हैं, बीच में रहती हैं। माउस और कंट्रोलर।
+
+renderer = रेंडरर
+renderer.help = क्लासिक पिछले संस्करणों का Xenos रेंडरर है, नेटिव वाले में ग़लत या गायब ग्राफ़िक्स या क्रैश होने पर। नेटिव रेंडरर सिर्फ़ Windows पर है। लागू करने के लिए रीस्टार्ट करें।
+renderer.choice.0 = नेटिव
+renderer.choice.1 = क्लासिक
+
+graphics_api = ग्राफ़िक्स API
+graphics_api.help = स्वचालित: NVIDIA कार्ड पर Direct3D 12, बाक़ी पर Vulkan। लागू करने के लिए रीस्टार्ट करें।
+graphics_api.choice.0 = स्वचालित
+
+performance_diagnostics = परफ़ॉर्मेंस डायग्नोस्टिक्स
+performance_diagnostics.help = लॉग में विस्तृत समय, धीमेपन, अटकन या फ़्रीज़ की रिपोर्ट के लिए। लागू करने के लिए रीस्टार्ट करें।
+
+npc_path_log = अटके किरदारों का लॉग
+npc_path_log.help = अटक जाने वाले किरदारों और उनकी चलाई स्क्रिप्ट को लॉग करता है, बग रिपोर्ट के लिए।

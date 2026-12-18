@@ -4,11 +4,14 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <set>
+#include <span>
 #include <sstream>
 #include <thread>
 
 #include <miniz.h>
 
+#include "ArchiveFixtures.h"
 #include "app/EmbeddedData.h"
 #include "core/games/GameCatalog.h"
 #include "core/games/GameDescriptor.h"
@@ -19,6 +22,7 @@
 #include "core/mods/ModInstall.h"
 #include "core/mods/ModJob.h"
 #include "core/mods/ModStore.h"
+#include "core/platform/Paths.h"
 #include "core/system/Md5.h"
 
 namespace fs = std::filesystem;
@@ -173,7 +177,7 @@ TEST_CASE("A mod's folder name keeps what every recomp reads") {
 
 TEST_CASE("A zip is installed into a folder of its own") {
     const fs::path dir = Fresh("unzip");
-    UnzipInstaller installer(Spec(dir));
+    ArchiveInstaller installer(Spec(dir));
     const std::atomic<bool> cancel{false};
 
     SUBCASE("the mod's folder, from under the archive's own folder") {
@@ -239,6 +243,42 @@ TEST_CASE("A zip is installed into a folder of its own") {
         CHECK(installer.Install(dir / "docs.zip", {}, {}, cancel).error == "not-a-mod");
         Write(dir / "fake.zip", "not a zip");
         CHECK(installer.Install(dir / "fake.zip", {}, {}, cancel).error == "not-a-zip");
+    }
+}
+
+TEST_CASE("RAR and 7z mods install like ZIPs, their marker folders spelled as the recomps read them") {
+    const fs::path dir = Fresh("rar-7z");
+    ArchiveInstaller installer(Spec(dir));
+    const std::atomic<bool> cancel{false};
+    CHECK(installer.Formats() == std::vector<std::string>{"zip", "rar", "7z"});
+    const std::string unicode = "\xC3\x9Cn\xC3\xAF" "c\xC3\xB6" "d\xC3\xA9 \xC3\xB1" "ame.txt";
+
+    SUBCASE("RAR 5, named .zip as GameBanana sometimes serves it") {
+        const InstallOutcome out = installer.Install(fixtures::Put(fixtures::kModRar, dir / "Cool.zip"), {}, {}, cancel);
+        REQUIRE_MESSAGE(out.ok, (out.error + " " + out.detail));
+        CHECK(out.folder == "Cool Mod");
+        const fs::path mod = dir / "mods" / "Cool Mod";
+        std::set<std::string> top;
+        for (const auto &e : fs::directory_iterator(mod)) top.insert(platform::ToUtf8(e.path().filename()));
+        CHECK(top == std::set<std::string>{"romfs", "readme.txt", unicode}); // "Romfs" in the archive
+        CHECK(Read(mod / "romfs" / "data.bin").starts_with("romfs data"));
+    }
+    SUBCASE("7z") {
+        InstallOptions named;
+        named.name = "Seven";
+        const InstallOutcome out = installer.Install(fixtures::Put(fixtures::kMod7z, dir / "seven.7z"), named, {}, cancel);
+        REQUIRE_MESSAGE(out.ok, (out.error + " " + out.detail));
+        CHECK(Read(dir / "mods" / "Seven" / "romfs" / "data.bin").starts_with("romfs data"));
+        CHECK(Read(dir / "mods" / "Seven" / platform::FromUtf8(unicode)) == "unicode");
+    }
+    SUBCASE("a password, one volume of several, a damaged archive, a link out") {
+        CHECK(installer.Install(fixtures::Put(fixtures::kLockedRar, dir / "locked.rar"), {}, {}, cancel).error == "encrypted");
+        CHECK(installer.Install(fixtures::Put(fixtures::kLockedZip, dir / "locked.zip"), {}, {}, cancel).error == "encrypted");
+        CHECK(installer.Install(fixtures::Put(fixtures::kSplitRar, dir / "split.part1.rar"), {}, {}, cancel).error == "volumes");
+        const auto half = std::span(fixtures::kMod7z).first(sizeof fixtures::kMod7z / 2);
+        CHECK(installer.Install(fixtures::Put(half, dir / "half.7z"), {}, {}, cancel).error == "damaged");
+        CHECK(installer.Install(fixtures::Put(fixtures::kLinkOutZip, dir / "link.zip"), {}, {}, cancel).error == "unsafe");
+        CHECK_FALSE(fs::exists(dir / "mods")); // each refused before anything was written
     }
 }
 
@@ -376,12 +416,36 @@ TEST_CASE("A recomp's own mod tool is started with the archive and the values it
     CHECK(spec->args[10] == "--name");
     CHECK(spec->args[11] == "Mod");
     CHECK(tool.Formats() == std::vector<std::string>{"zip"});
+
+    SUBCASE("a RAR or 7z unpacked here, the tool given the folder") {
+        importer.args.resize(8);
+        importer.archive_args = {"--zip", "{archive}"};
+        importer.folder_args = {"--folder", "{folder}"};
+        importer.formats = {"zip", "7z"};
+        ImporterInstaller unpacking(importer, games::Placeholders(install), Spec(install), processes);
+        CHECK(unpacking.Formats() == std::vector<std::string>{"zip", "7z", "rar"});
+        const auto zip = unpacking.Command(install / "a.zip", "Mod", "");
+        REQUIRE(zip);
+        CHECK(zip->args[8] == "--zip");
+        CHECK(fs::path(zip->args[9]) == install / "a.zip");
+        const auto folder = unpacking.Command(install / "a.rar", "Mod", "", install / "unpacked");
+        REQUIRE(folder);
+        CHECK(folder->args[8] == "--folder");
+        CHECK(fs::path(folder->args[9]) == install / "unpacked");
+        CHECK(folder->args[10] == "--name");
+        // no tool to run: the RAR is unpacked, then the run fails, and nothing of the unpacking stays
+        const std::atomic<bool> cancel{false};
+        const InstallOutcome out = unpacking.Install(fixtures::Put(fixtures::kModRar, install / "mod.rar"), {}, {}, cancel);
+        CHECK(out.error == "importer");
+        for (const auto &e : fs::directory_iterator(install / "mods")) CHECK(platform::ToUtf8(e.path().filename()).front() != '.');
+        CHECK(unpacking.Install(fixtures::Put(fixtures::kLockedRar, install / "locked.rar"), {}, {}, cancel).error == "encrypted");
+    }
 }
 
 TEST_CASE("A game's mods are described in its infinity.json") {
     const char *profile = R"({"id":"g","name":"G","repo":"a/b",
       "mods":{"gamebanana":22152,"markers":["romfs","plugin"],"list":{"file":"{data}/g.ini","section":"launcher","key":"mods"},
-              "importer":{"program":["py.exe"],"args":["{archive}"],"formats":["zip","7z"],
+              "importer":{"program":["py.exe"],"args":["-I"],"archive_args":["{archive}"],"folder_args":["--folder","{folder}"],"formats":["zip","7z"],
                           "values":[{"name":"romfs","file":"{data}/g.ini","key":"romfs","otherwise":"{data}/romfs"}]}}})";
     std::string error;
     const auto p = games::ParseInfinityProfile(profile, &error);
@@ -395,6 +459,8 @@ TEST_CASE("A game's mods are described in its infinity.json") {
     CHECK_FALSE(p->mods->list.toml);
     REQUIRE(p->mods->importer);
     CHECK(p->mods->importer->formats == std::vector<std::string>{"zip", "7z"});
+    CHECK(p->mods->importer->archive_args == std::vector<std::string>{"{archive}"});
+    CHECK(p->mods->importer->folder_args == std::vector<std::string>{"--folder", "{folder}"});
     REQUIRE(p->mods->importer->values.size() == 1);
     CHECK(p->mods->importer->values[0].otherwise == "{data}/romfs");
     const auto none = games::ParseInfinityProfile(R"({"id":"g","name":"G","repo":"a/b"})", &error);
@@ -558,7 +624,7 @@ TEST_CASE("A mod from a site is downloaded, checked, installed, switched on and 
     ModOrigin origin;
     origin.id = 738144, origin.name = "Performance Mod";
     request.origin = origin;
-    request.installer = std::make_shared<UnzipInstaller>(spec);
+    request.installer = std::make_shared<ArchiveInstaller>(spec);
     request.store = store;
 
     SUBCASE("all well") {

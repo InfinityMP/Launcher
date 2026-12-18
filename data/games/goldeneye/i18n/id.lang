@@ -1,0 +1,137 @@
+# Indonesian: GoldenEye 007's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Keyboard & Mouse = Keyboard & Mouse
+group.Gamepad = Gamepad
+group.Gamepad Look = Melihat dengan Gamepad
+group.Video = Video
+group.Post-Processing = Pascapemrosesan
+group.Other Settings = Pengaturan Lain
+group.Advanced = Lanjutan
+
+invert_y = Balik Lihat Atas/Bawah
+
+invert_x = Balik Lihat Kiri/Kanan
+
+mouselook = Melihat dengan Mouse
+mouselook.help = Membidik dengan mouse di samping kontroler; kursor ditangkap di dalam game.
+
+mouse_sens = Sensitivitas Mouse
+
+aim_sens = Sensitivitas Bidik Presisi
+aim_sens.help = Sensitivitas mouse saat menahan bidik presisi.
+
+keyboard = Kontrol Keyboard
+keyboard.help = Tombol keyboard menjalankan tombol kontroler.
+
+vibration = Getaran
+vibration.help = Getaran kontroler.
+
+pad_modern_look = Melihat dengan Stik Modern
+pad_modern_look.help = Stik untuk melihat memutar kamera secara langsung: tanpa akselerasi, tanpa pantulan balik, dengan dead zone sendiri. Baris di bawah butuh ini menyala.
+
+pad_look_curve = Respons
+pad_look_curve.help = Halus dan Halus di Tengah bergerak lebih halus di dekat tengah stik.
+pad_look_curve.choice.0 = Linear
+pad_look_curve.choice.1 = Halus
+pad_look_curve.choice.2 = Halus di Tengah
+
+pad_look_sens = Kecepatan Melihat
+pad_look_sens.help = 1 adalah 210 derajat per detik pada kemiringan penuh.
+
+pad_look_sens_y = Kecepatan Atas/Bawah
+pad_look_sens_y.help = Bagian dari kecepatan kiri/kanan.
+
+pad_aim_sens = Kecepatan Bidik Presisi
+pad_aim_sens.help = Bagian dari kecepatan melihat saat menahan bidik presisi.
+
+pad_deadzone = Dead zone
+pad_deadzone.help = Bagian dari kemiringan penuh.
+
+pad_outer_deadzone = Dead zone Luar
+pad_outer_deadzone.help = Sejauh ini sebelum kemiringan penuh sudah dihitung sebagai kecepatan penuh.
+
+fullscreen = Mode Tampilan
+fullscreen.choice.0 = Berjendela
+fullscreen.choice.1 = Layar penuh
+
+window_size = Resolusi
+window_size.help = Ukuran jendela. Layar penuh selalu memakai ukuran layar.
+
+screen_ratio = Rasio Layar
+screen_ratio.help = Bentuk TV game. Otomatis mengikuti bentuk jendela (bentuk layar saat layar penuh).
+screen_ratio.choice.0 = Otomatis
+
+vsync = V-Sync
+
+render_scale = Skala Render
+render_scale.help = Mulai ulang untuk menerapkan.
+render_scale.choice.1 = 1.5x (1920x1080, renderer native)
+
+upscaling = Upscaling
+upscaling.help = FSR 1 atau bilinear biasa untuk merentangkan gambar ke jendela.
+
+texture_filtering = Penyaringan Tekstur
+texture_filtering.help = Tekstur lebih tajam saat dilihat dari sudut miring.
+texture_filtering.choice.0 = Bilinear
+
+msaa = Anti-Aliasing
+msaa.help = MSAA dari renderer native; 4x seperti render Xbox 360.
+
+native_fxaa = FXAA
+native_fxaa.help = Di atas anti-aliasing renderer native.
+native_fxaa.choice.2 = Ekstrem
+
+classic_aa = Anti-Aliasing (renderer klasik)
+classic_aa.choice.2 = FXAA Ekstrem
+
+show_fps = Tampilkan FPS
+
+frame_rate = Frame Rate (Eksperimental)
+frame_rate.help = Game tetap berjalan di 60 bawaannya; gambar tambahan digambar di antaranya. Tampilan mengikuti refresh rate layar. Di atas refresh rate, V-Sync mati di dalam game.
+frame_rate.choice.0 = 60 (Bawaan)
+frame_rate.choice.5 = Tanpa batas
+frame_rate.choice.6 = Layar
+
+postfx = Pascapemrosesan
+postfx.help = Baris di bawah butuh ini menyala.
+
+postfx_brightness = Kecerahan
+
+postfx_contrast = Kontras
+
+postfx_saturation = Saturasi
+
+postfx_vibrance = Vibrance
+
+postfx_temperature = Suhu warna
+
+postfx_gamma = Gamma
+
+postfx_vignette = Vinyet
+
+postfx_scanlines = Garis pindai
+
+center_dot = Tampilkan Crosshair
+center_dot.help = Titik putih di tengah layar saat tidak membidik.
+
+view_bob = Guncangan Kamera
+view_bob.help = Mati: kamera tetap datar dan stabil saat berjalan.
+
+gun_sway = Ayunan Senjata
+gun_sway.help = Mati membuat senjata, dan arah tembakan, tetap di tengah saat kamu berbelok. Mouse dan kontroler.
+
+renderer = Renderer
+renderer.help = Klasik adalah renderer Xenos dari versi sebelumnya, untuk grafis yang salah atau hilang atau crash dengan renderer native. Renderer native hanya untuk Windows. Mulai ulang untuk menerapkan.
+renderer.choice.0 = Native
+renderer.choice.1 = Klasik
+
+graphics_api = API grafis
+graphics_api.help = Otomatis: Direct3D 12 di kartu NVIDIA, Vulkan di kartu lain. Mulai ulang untuk menerapkan.
+graphics_api.choice.0 = Otomatis
+
+performance_diagnostics = Diagnostik performa
+performance_diagnostics.help = Pengukuran waktu terperinci di log, untuk laporan perlambatan, tersendat, atau macet. Mulai ulang untuk menerapkan.
+
+npc_path_log = Log karakter tersangkut
+npc_path_log.help = Mencatat karakter yang tersangkut dan skrip yang dijalankannya, untuk laporan bug.

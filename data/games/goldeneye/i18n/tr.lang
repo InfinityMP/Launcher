@@ -1,0 +1,137 @@
+# Turkish: GoldenEye 007's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Keyboard & Mouse = Klavye ve fare
+group.Gamepad = Kumanda
+group.Gamepad Look = Kumandayla bakış
+group.Video = Video
+group.Post-Processing = Son işleme
+group.Other Settings = Diğer ayarlar
+group.Advanced = Gelişmiş
+
+invert_y = Yukarı/aşağı bakışı ters çevir
+
+invert_x = Sola/sağa bakışı ters çevir
+
+mouselook = Fareyle bakış
+mouselook.help = Kumandayla birlikte fareyle nişan al; imleç oyunda yakalanır.
+
+mouse_sens = Fare hassasiyeti
+
+aim_sens = Hassas nişanda hassasiyet
+aim_sens.help = Hassas nişan basılı tutulurken fare hassasiyeti.
+
+keyboard = Klavye kontrolleri
+keyboard.help = Klavye tuşları kumandanın tuşlarını çalıştırır.
+
+vibration = Titreşim
+vibration.help = Kumanda titreşimi.
+
+pad_modern_look = Modern çubukla bakış
+pad_modern_look.help = Bakış çubuğu kamerayı doğrudan döndürür: hızlanma yok, geri yaylanma yok, kendi ölü bölgesi var. Aşağıdaki satırlar bunun açık olmasını gerektirir.
+
+pad_look_curve = Tepki
+pad_look_curve.help = Yumuşak ve İnce merkez, çubuğun merkezine yakın yerde daha hassas hareket eder.
+pad_look_curve.choice.0 = Doğrusal
+pad_look_curve.choice.1 = Yumuşak
+pad_look_curve.choice.2 = İnce merkez
+
+pad_look_sens = Bakış hızı
+pad_look_sens.help = 1, tam eğimde saniyede 210 derecedir.
+
+pad_look_sens_y = Yukarı/aşağı hızı
+pad_look_sens_y.help = Sola/sağa hızının bir oranı.
+
+pad_aim_sens = Hassas nişan hızı
+pad_aim_sens.help = Hassas nişan basılı tutulurken bakış hızının bir oranı.
+
+pad_deadzone = Ölü bölge
+pad_deadzone.help = Tam eğimin bir oranı.
+
+pad_outer_deadzone = Dış ölü bölge
+pad_outer_deadzone.help = Tam eğime bu kadar kala tam hız sayılır.
+
+fullscreen = Görüntü modu
+fullscreen.choice.0 = Pencereli
+fullscreen.choice.1 = Tam ekran
+
+window_size = Çözünürlük
+window_size.help = Pencerenin boyutu. Tam ekran her zaman ekranın boyutunu kullanır.
+
+screen_ratio = Ekran oranı
+screen_ratio.help = Oyunun TV biçimi. Otomatik, pencerenin biçimini izler (tam ekranda ekranınkini).
+screen_ratio.choice.0 = Otomatik
+
+vsync = V-Sync
+
+render_scale = İşleme ölçeği
+render_scale.help = Uygulamak için yeniden başlat.
+render_scale.choice.1 = 1.5x (1920x1080, yerel işleyici)
+
+upscaling = Ölçek büyütme
+upscaling.help = Görüntüyü pencereye germek için FSR 1 veya düz bilinear.
+
+texture_filtering = Doku filtreleme
+texture_filtering.help = Açılı görülen dokular daha keskin.
+texture_filtering.choice.0 = Bilinear
+
+msaa = Kenar yumuşatma
+msaa.help = Yerel işleyicinin MSAA'sı; 4x, Xbox 360'ın işlediği gibi.
+
+native_fxaa = FXAA
+native_fxaa.help = Yerel işleyicinin kenar yumuşatmasının üstüne.
+native_fxaa.choice.2 = Ekstrem
+
+classic_aa = Kenar yumuşatma (klasik işleyici)
+classic_aa.choice.2 = FXAA Ekstrem
+
+show_fps = FPS'i göster
+
+frame_rate = Kare hızı (deneysel)
+frame_rate.help = Oyun yine kendi 60'ında çalışır; aralara ek görüntüler çizilir. Ekran, ekranın yenileme hızını izler. Yenileme hızının üzerinde oyunda V-Sync kapanır.
+frame_rate.choice.0 = 60 (varsayılan)
+frame_rate.choice.5 = Sınırsız
+frame_rate.choice.6 = Ekran
+
+postfx = Son işleme
+postfx.help = Aşağıdaki satırlar bunun açık olmasını gerektirir.
+
+postfx_brightness = Parlaklık
+
+postfx_contrast = Kontrast
+
+postfx_saturation = Doygunluk
+
+postfx_vibrance = Canlılık
+
+postfx_temperature = Sıcaklık
+
+postfx_gamma = Gama
+
+postfx_vignette = Vinyet
+
+postfx_scanlines = Tarama çizgileri
+
+center_dot = Nişangâhı göster
+center_dot.help = Nişan alınmadığında ekranın ortasında beyaz bir nokta.
+
+view_bob = Kamera sallanması
+view_bob.help = Kapalı: yürürken kamera düz ve sabit kalır.
+
+gun_sway = Silah salınımı
+gun_sway.help = Kapalı, dönerken silahı ve atışların gittiği yeri ortada tutar. Fare ve kumanda.
+
+renderer = İşleyici
+renderer.help = Klasik, önceki sürümlerin Xenos işleyicisidir; yerel işleyicide yanlış veya eksik grafik ya da çökmeler için. Yerel işleyici yalnızca Windows içindir. Uygulamak için yeniden başlat.
+renderer.choice.0 = Yerel
+renderer.choice.1 = Klasik
+
+graphics_api = Grafik API'si
+graphics_api.help = Otomatik: NVIDIA kartlarda Direct3D 12, diğerlerinde Vulkan. Uygulamak için yeniden başlat.
+graphics_api.choice.0 = Otomatik
+
+performance_diagnostics = Performans tanılama
+performance_diagnostics.help = Yavaşlama, takılma veya donma bildirimleri için günlükte ayrıntılı zamanlama. Uygulamak için yeniden başlat.
+
+npc_path_log = Sıkışan karakter günlüğü
+npc_path_log.help = Hata bildirimleri için sıkışan karakterleri ve çalıştırdıkları betikleri günlüğe yazar.

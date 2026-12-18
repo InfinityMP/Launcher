@@ -1,0 +1,294 @@
+# Basque: Metroid Dread's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Display = Pantaila
+group.Graphics = Grafikoak
+group.Gameplay = Jokagarritasuna
+group.Audio = Audioa
+group.Controls = Kontrolak
+group.Advanced = Aurreratua
+
+fullscreen = Leiho modua
+fullscreen.help = F11 edo Alt+Enter teklekin ere alda daiteke jokoan.
+fullscreen.choice.0 = Pantaila osoa
+fullscreen.choice.1 = Leihoa
+
+docked = Oinarri modua (telebista)
+docked.help = Oinarrian: jokoak 1600x900-n errendatzen du. Eskuan: 1280x720. Berrabiarazi aplikatzeko.
+
+aspect = Irudiaren forma
+aspect.help = 21:9 eta 32:9 formatuek gehiago erakusten dute alboetan; 16:10 Steam Deck-erako egokia da. Oinarri modua behar dute, eta menu batzuetan pixka bat moztu daitezke. Berrabiarazi aplikatzeko.
+aspect.choice.1 = 21:9 ultrawide
+aspect.choice.2 = 32:9 super-ultrawide
+
+videos_16x9 = Istorioaren bideoak 16:9-n
+videos_16x9.help = 21:9, 32:9 edo 16:10 irudi batekin, istorioaren bideoek 16:9 forma mantentzen dute, barra beltzekin. Desaktibatuta: pantaila betetzen dute eta ertzak galtzen dituzte.
+
+resolution = Barne-bereizmena
+resolution.help = Jokoaren 3D bereizmena: 1 oinarrian 1600x900 da, 1.2 1080p da, 1.6 1440p, 2.4 4K. Zure pantailaren tamainatik gora, batez bestekoa eginez txikitzen da.
+
+dynamic_resolution = Bereizmen dinamikoa
+dynamic_resolution.help = Bereizmena jaisten du txartel grafikoak ezin duenean.
+
+dynamic_resolution_min = Bereizmen dinamiko minimoa
+
+game_dynamic_resolution = Jokoaren beraren bereizmen dinamikoa
+game_dynamic_resolution.help = Jokoari bere bereizmena jaisten uzten dio, kontsolan bezala.
+
+language = Hizkuntza
+language.help = Berrabiarazi aplikatzeko. Portugeserako zaleen itzulpena jokoaren beraren Jolastu pantailatik gehitu behar da lehenik; hura gabe, jokoa ingelesez agertzen da.
+language.choice.0 = Japoniera
+language.choice.1 = Ingelesa (AEB)
+language.choice.2 = Frantsesa
+language.choice.3 = Alemana
+language.choice.4 = Italiera
+language.choice.5 = Gaztelania
+language.choice.6 = Txinera
+language.choice.7 = Koreera
+language.choice.8 = Nederlandera
+language.choice.9 = Portugesa (Brasil): zaleen itzulpena
+language.choice.10 = Errusiera
+language.choice.11 = Taiwanera
+language.choice.12 = Ingelesa (Erresuma Batua)
+language.choice.13 = Frantsesa (Kanada)
+language.choice.14 = Gaztelania (Latinoamerika)
+
+renderer = Errendatzailea
+renderer.help = Vulkan natiboa da arinena fotograma-tasa altuetan; OpenGL hobea da txartel grafiko zaharretan. Vulkan irteera: OpenGL-k marrazten du, Vulkan-ek aurkezten du. AMD txarteletan, jokoa Vulkan natiboan abiarazten da, OpenGL bere menuan aukeratzen ez bada. Berrabiarazi aplikatzeko.
+renderer.choice.1 = Vulkan irteera (Windows)
+renderer.choice.2 = Vulkan natiboa
+
+hdr = HDR irteera (esperimentala)
+hdr.help = Vulkan natiboarekin bakarrik, Windows-en pantaila-ezarpenetan «Erabili HDR» aktibatuta dagoela. Berrabiarazi aplikatzeko.
+
+hdr_paper_white = HDR erreferentziazko zuria (nits)
+hdr_paper_white.help = Zuri arrunta zein distiratsua den HDRn. Berrabiarazi aplikatzeko.
+
+taa = Denborazko anti-aliasinga (TAA)
+taa.help = Ertzak eta dirdira leuntzen ditu aurreko fotogramak erabiliz. OpenGL eta Vulkan natiboa; ez da erabiltzen DLAA martxan dagoen bitartean. Berrabiarazi aplikatzeko.
+
+antialiasing = Anti-aliasing (FXAA)
+antialiasing.help = Azken irudiaren ertz zerratuak leuntzen ditu. Ez da beharrezkoa 1x bereizmenetik gora.
+
+dlss = NVIDIA DLAA anti-aliasinga
+dlss.help = TAA baino ertz garbiagoak NVIDIA RTX txarteletan, OpenGL edo Vulkan natiboarekin. NVIDIAren DLSS behar du, jokoaren beraren Jolastu pantailak deskargatzen duena (Grafikoak > GET). Berrabiarazi aplikatzeko.
+
+sharpening = Zorroztea
+sharpening.help = Azken irudia zorrozten du. 1x bereizmenean laguntzen du gehien.
+sharpening.choice.1 = Baxua
+sharpening.choice.2 = Ertaina
+sharpening.choice.3 = Altua
+sharpening.choice.4 = Maximoa
+
+shadows = Itzalak
+
+shadow_resolution = Itzalen bereizmena
+shadow_resolution.help = Itzalen ertz zorrotzagoak, bereizmen-eskalaz gain; 4x-ek txartel grafiko indartsua behar du. Berrabiarazi aplikatzeko.
+shadow_resolution.choice.0 = Jokoa
+
+ambient_occlusion = Giro-oklusioa (XeGTAO)
+ambient_occlusion.help = Itzal leunak txokoetan, tolesduretan eta gauzak ukitzen diren lekuetan. OpenGL, eta Vulkan natiboa berrabiarazi ondoren.
+ambient_occlusion.choice.1 = Baxua
+ambient_occlusion.choice.2 = Ertaina
+ambient_occlusion.choice.3 = Altua
+
+bloom_quality = Bloom eta lente-distirak
+bloom_quality.help = Leuna aukerak jokoaren distira mantentzen du koskarik gabe 2x bereizmenean eta gorago. Desaktibatuta aukerak distira kentzen du. Berrabiarazi aplikatzeko.
+bloom_quality.choice.0 = Jokoa
+bloom_quality.choice.1 = Leuna
+
+anisotropy = Iragazte anisotropikoa
+anisotropy.help = Angeluan ikusitako zoru eta horma zorrotzagoak. Berrabiarazi aplikatzeko.
+anisotropy.choice.0 = Jokoaren lehenetsia
+
+colour_filter = Kolore-iragazkia
+colour_filter.help = Zure begiek nahasten dituzten koloreak bereizten dituzten beste batzuetara aldatzen ditu. Jokoaren irudian bakarrik: menuak dauden bezala geratzen dira.
+colour_filter.choice.1 = Protanopia (gorriaren itsutasuna)
+colour_filter.choice.2 = Deuteranopia (berdearen itsutasuna)
+colour_filter.choice.3 = Tritanopia (urdinaren itsutasuna)
+
+brightness = Distira
+brightness.help = 100 jokoa marraztu den bezala da. Handiagoak gune ilunak argitzen ditu; beltza eta zuria dauden bezala geratzen dira.
+
+contrast = Kontrastea
+contrast.help = 100 jokoa marraztu den bezala da.
+
+flash_damping = Flash-en moteltzea
+flash_damping.help = Pantaila osoko flashak eta bat-bateko eszena argiak mugatzen ditu: irudia pixkanaka argitzen da.
+
+fps_limit = Fotograma-tasa
+fps_limit.help = Jokoak bere abiadura mantentzen du zure PCak egonkor eusten dion edozein tasatan; kamera geldoko uneak 60an doaz. 40 erregularra ikusten da 40 edo 120 Hz-ko pantaila batean bakarrik.
+fps_limit.choice.0 = 30 FPS (bateria aurrezten du)
+fps_limit.choice.1 = 40 FPS (bateria aurrezten du)
+fps_limit.choice.2 = 60 FPS (kontsola)
+fps_limit.choice.7 = Mugagabea
+
+forced_vsync = Behartu VSync
+forced_vsync.help = Fotograma-tasa asko jaits dezake PC moteletan.
+
+show_fps = FPS kontagailua
+show_fps.help = Pantailara iristen diren segundoko fotogramak, goiko ezkerreko izkinan.
+
+cutscenes_60fps = Eszenak fotograma-tasaren mugan
+cutscenes_60fps.help = theboy181-en 60 FPS adabakia: zinematikek irudi berri bat erakusten dute fotograma bakoitzean. Desaktibatuta: jokoaren beraren 30 FPSak.
+
+loading_60fps = Igogailuak eta karga-pantailak 60 FPSn
+loading_60fps.help = Jokoak 30ean marrazten ditu.
+
+skip_cutscenes = Saltatu edozein eszena
+skip_cutscenes.help = Eutsi -: eutsi - eszena bat saltatzeko, lehen aldian ere bai. Berez: saltagarria den eszena oro, eta joko berri baten istorio-orriak, botoirik sakatu gabe saltatzen dira.
+skip_cutscenes.choice.1 = Eutsi -
+skip_cutscenes.choice.2 = Berez
+
+fast_loading = Karga azkarra
+fast_loading.help = Jokoaren 60 ms-ko eten finkoak laburtzen ditu kargetan (lehen karga 1 s inguru azkarragoa).
+
+fast_forward = Aurreratze azkarra aktibatu/desaktibatu (Tab edo L3+R3)
+fast_forward.help = Igogailu- eta tren-bidaietarako. Desaktibatu berriro jokatu aurretik.
+
+fast_forward_speed = Aurreratze azkarraren abiadura
+fast_forward_speed.help = Abiadura arruntaren aldiz.
+
+volume = Bolumen orokorra
+volume.help = Ehunekoa. 100etik gora nahasketa osoa indartzen du.
+
+audio_channels = Bozgorailuak
+audio_channels.help = Mono: bi aldeek nahasketa osoa jotzen dute. 5.1: jokoaren beraren surround nahasketa 5.1 bozgorailuetara. Berrabiarazi aplikatzeko.
+audio_channels.choice.0 = Estereoa
+audio_channels.choice.1 = Mono
+audio_channels.choice.2 = 5.1 surround
+
+audio_surround_downmix = Nahastu sei surround kanalak estereoan
+audio_surround_downmix.help = Esperimentala.
+
+music_volume = Musika
+music_volume.help = Eremuen, buruzagien eta izenburuaren musika eta eszenen soinu-bandak. 0: musikarik ez; efektuek, giroak eta ahotsek beren maila mantentzen dute.
+
+fanfare_volume = Fanfarrak
+fanfare_volume.help = Objektu bat edo hobekuntza bat aurkitzean entzuten diren doinu laburrak.
+
+ambience_volume = Giroa
+ambience_volume.help = Inguruko soinuak: haizea, makinak, ura, atzealdeko izakiak.
+
+effects_volume = Efektuak eta ahotsak
+effects_volume.help = Gainerako guztia: Samus, armak, etsaiak, ahotsak eta menuko soinuak.
+
+controller_api = Kontrolagailuen euskarria
+controller_api.help = Automatikoa: SDL2 (Switch Pro, Joy-Con, DualShock 4, DualSense, 8BitDo, Xbox) SDL2.dll jokoaren ondoan dagoenean; bestela, XInput. Windows. Berrabiarazi aplikatzeko.
+controller_api.choice.0 = Automatikoa
+
+controller_index = 1. jokalariaren kontrolagailua
+controller_index.help = 0: konektatutako edozein kontrolagailu. 1etik aurrera: kontrolagailu hori, konektatu ziren ordenan.
+
+button_icons = Botoien ikonoak
+button_icons.help = Automatikoa: jokoa abiaraztean konektatuta dagoen kontrolagailuaren arabera. Xbox eta PlayStation ikonoek jokoaren beraren Jolastu pantailak deskargatzen dituen ikono-paketeak behar dituzte, edo «Marraztu botoien ikonoak zuzenean». Berrabiarazi aplikatzeko.
+button_icons.choice.0 = Automatikoa
+button_icons.choice.1 = Switch (jatorrizkoa)
+
+live_button_icons = Marraztu botoien ikonoak zuzenean
+live_button_icons.help = Jokoak botoien ikonoak berriro marrazten ditu jokatu ahala, ikono-paketerik gabe, erabiltzen ari den kontrolagailuari jarraituz.
+
+keyboard_icons = Erakutsi teklatuko teklak oharretan
+keyboard_icons.help = Teklatuarekin edo saguarekin jokatzen duzun bitartean, oharrek zure teklak erakusten dituzte kontrolagailuaren botoien ordez.
+
+stick_deadzone = Palankaren eremu hila
+stick_deadzone.help = 32767tik: 7000 %21 inguru da.
+
+stick_sensitivity = Palankaren sentikortasuna
+stick_sensitivity.help = Ehunekoa. 100etik gora palankak lehenago iristen dira guztiz okertzera; 100etik behera finago mugitzen dira.
+
+stick_deadzone_right = Eskuineko palankaren eremu hila
+stick_deadzone_right.help = Ezkerrekoaren berdina: «Palankaren eremu hila» ezarpenak bi palankak ezartzen ditu. Beste edozein balio: eskuineko palankarena bera.
+stick_deadzone_right.choice.0 = Ezkerrekoaren berdina
+
+stick_sensitivity_right = Eskuineko palankaren sentikortasuna
+stick_sensitivity_right.help = Ezkerrekoaren berdina: «Palankaren sentikortasuna» ezarpenak bi palankak ezartzen ditu. Beste edozein balio: eskuineko palankarena bera.
+stick_sensitivity_right.choice.0 = Ezkerrekoaren berdina
+
+stick_snapback = Ez ikusi palankaren itzulera
+stick_snapback.help = Askatutako ezkerreko palanka erdigunetik pasa daiteke eta Samus biratu. Aktibatuta: errebote hori ez da kontuan hartzen 60 ms-z.
+
+dpad_movement = Mugitu norabide-gurutzearekin
+dpad_movement.help = Norabide-gurutzeak ere Samus mugitzen du (8 norabideko mugimendu zehatza), eta norabide-gurutzearen botoiak eskuineko palankara pasatzen dira.
+
+rumble = Bibrazioaren indarra
+rumble.help = Ehunekoa. 0 desaktibatuta da; 200 arte efektu ahulak indartzen ditu.
+
+hd_rumble = HD bibrazioa
+hd_rumble.help = Switch Pro Controller, Joy-Con eta DualSense kontrolagailuek jokoaren beraren bibrazioa erreproduzitzen dute, ezkerrean eta eskuinean. Berrabiarazi aplikatzeko.
+
+deck_trackpad_rumble = Steam Deck-eko trackpaden bibrazioa
+deck_trackpad_rumble.help = Steam Deck-eko trackpadek ere jokoaren bibrazioa erreproduzitzen dute. Berrabiarazi aplikatzeko.
+
+auto_repeat_rate = Errepikapen automatikoaren abiadura
+auto_repeat_rate.help = Segundoko sakatzeak errepikapen automatikoko botoi bati eusten zaion bitartean (botoiak jokoaren beraren menuan aukeratzen dira).
+
+menu_buttons = Berretsi / atzera menuetan
+menu_buttons.help = Trukatuta: jokoaren menuetan beheko botoiak berresten du, Xbox-en eta PlayStation-en bezala. Jokoko botoiak berdin geratzen dira.
+menu_buttons.choice.0 = Jokoan bezala
+menu_buttons.choice.1 = Trukatuta (A = behekoa)
+
+menu_shortcut = Jokoko menuaren botoia
+menu_shortcut.help = Teklatuko F1 teklak beti irekitzen du menua.
+menu_shortcut.choice.0 = Home / Guide / PS
+menu_shortcut.choice.1 = - eta + batera
+menu_shortcut.choice.2 = L3 + R3 1 s-z eutsita
+
+launcher_nav = Nabigatu menuetan kontrolagailuarekin
+launcher_nav.help = Jokoaren Jolastu pantaila eta jokoko menua.
+
+launcher_prompts = Botoi-oharrak
+launcher_prompts.help = Jokoaren Jolastu pantailak eta jokoko menuak erakusten dituzten botoiak.
+launcher_prompts.choice.0 = Automatikoa
+launcher_prompts.choice.4 = Posizioak
+
+mouse_aim = Jomuga librea saguarekin
+mouse_aim.help = Eutsi saguaren eskuineko botoiari eta mugitu sagua edozein norabidetara apuntatzeko. Ezkerreko klikak tiro egiten du, erdiko klikak misilak armatzen ditu.
+
+mouse_aim_toggle = Jomuga-botoia etengailu gisa (touchpadak)
+mouse_aim_toggle.help = Eskuineko klik batek jomuga librea aktibatzen du, eta hurrengoak desaktibatzen, touchpad batek hatz bakarrarekin apunta dezan.
+
+mouse_sensitivity = Saguaren jomugaren sentikortasuna
+mouse_sensitivity.help = Ehunekoa: handiagoarekin, saguaren mugimendu txikiagoz biratzen da jomuga.
+
+wait_for_shaders = Itxaron shader berriei
+wait_for_shaders.help = Aktibatuta: objekturik falta gabe, sakada labur bat efektu bat lehen aldiz agertzen denean. Desaktibatuta: sakadarik gabe, objektuak bat-batean ager daitezke. Berrabiarazi aplikatzeko.
+
+prebuild_shaders = Konpilatu shader guztiak jokatu aurretik
+prebuild_shaders.help = OpenGL: eguneratze edo driver-aldaketa baten ondorengo lehen abiarazteak 30 s inguru iraun dezake. Vulkan natiboa: shaderrak atzeko planoan prestatzen dira izenburu-pantailan. Berrabiarazi aplikatzeko.
+
+low_priority_shader_compiler = Konpilatu shaderrak lehentasun baxuan
+low_priority_shader_compiler.help = Sakada gutxiago CPU ahuletan. Berrabiarazi aplikatzeko.
+
+sleep_waits = Lo egin biraka egon beharrean driverraren zain dagoen bitartean
+sleep_waits.help = CPU denbora askatzen du 2-4 nukleoko PCetan.
+
+texture_threads = Testurak deskonprimatzeko hariak
+texture_threads.help = Berrabiarazi aplikatzeko.
+texture_threads.choice.0 = Automatikoa
+
+memory_gb = Jokoak ikusten duen memoria
+memory_gb.help = Balio handiagoek mod askoko jokoetan bakarrik laguntzen dute. Berrabiarazi aplikatzeko.
+memory_gb.choice.0 = Automatikoa
+
+smooth_recording = F7 grabaketa leunak
+smooth_recording.help = Kamera geldoa grabatzean, PCak ezin badu; bideoa abiadura arruntean erreproduzitzen da. Windows.
+
+recording_fps = Grabaketaren FPSak
+recording_fps.help = F7 grabaketak. Windows.
+
+log = Erregistroaren xehetasuna
+log.choice.0 = Normala
+log.choice.1 = Dena (motela)
+
+diag = Diagnostiko-iraulketa automatikoak
+diag.help = F5 teklak beti egiten du bat.
+
+profile = CPU profilatzailea
+profile.help = profile.txt idazten du 10 segundoro. Berrabiarazi aplikatzeko.
+
+continue = Hasi gordetako partida berrienean
+continue.help = Jokoa azken aldiz gorde zenuen fitxategian hasten da, izenburu-pantailarik edo menurik gabe. Berrabiarazi aplikatzeko.
+
+skip_launcher = Abiarazi jokoa zuzenean (saltatu Jolastu pantaila)
+skip_launcher.help = Jokoa Infinity-tik kanpo irekitzen denean. Eutsi Shift abiaraztean Jolastu pantaila berriro ikusteko.

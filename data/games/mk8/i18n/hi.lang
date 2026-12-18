@@ -1,0 +1,125 @@
+# Hindi: Mario Kart 8 Deluxe's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Video = वीडियो
+group.Audio = ऑडियो
+group.Controls and language = कंट्रोल और भाषा
+group.Experimental = प्रयोगात्मक
+
+theme = मेनू थीम
+theme.help = गेम के अपने सेटिंग्स मेनू का रूप।
+theme.choice.0 = नेटिव
+theme.choice.1 = नियॉन
+theme.choice.2 = ग्लेशियर
+theme.choice.3 = अंगारा
+
+aspect = आस्पेक्ट रेशियो
+aspect.help = खींचें तस्वीर को बिगाड़ता है; मूल 16:9 काली पट्टियाँ रखता है। प्रयोगात्मक अल्ट्रावाइड सोलो रेस में 16:9 से 32:9 तक ज़्यादा नज़ारा दिखाता है।
+aspect.choice.0 = खींचें
+aspect.choice.1 = मूल 16:9
+aspect.choice.2 = अल्ट्रावाइड (प्रयोगात्मक)
+
+camera_distance = ड्राइविंग कैमरे की दूरी
+camera_distance.help = एक लोकल प्लेयर वाली समर्थित रेस और बैटल में 75% से 150%। 100% मूल दूरी है।
+
+split_screen_60fps = 3–8 प्लेयर स्प्लिट-स्क्रीन में 60 FPS
+
+bloom = ब्लूम
+
+fullscreen = विंडो मोड
+fullscreen.help = गेम में F11 या Alt+Enter इसे बदलता है।
+fullscreen.choice.0 = विंडो में
+fullscreen.choice.1 = फ़ुलस्क्रीन
+
+auto_hide_cursor = कर्सर अपने-आप छिपाएँ
+auto_hide_cursor.help = फ़ुलस्क्रीन में दो सेकंड कुछ न करने पर माउस पॉइंटर छिपा देता है।
+
+frame_skipping = फ़्रेम स्किपिंग
+
+show_fps = FPS दिखाएँ
+show_fps.help = गेम और डिस्प्ले के फ़्रेम रेट दिखाता है।
+
+show_memory = मेमोरी का इस्तेमाल दिखाएँ
+show_memory.help = दिखाता है कि गेम कितनी मेमोरी इस्तेमाल कर रहा है।
+
+resolution = आंतरिक रिज़ॉल्यूशन
+resolution.help = गेम किस रिज़ॉल्यूशन पर बनाता है। कम मान विवरण घटाते हैं; डायनेमिक रिज़ॉल्यूशन को ढालता है।
+resolution.choice.3 = डिस्प्ले जैसा
+resolution.choice.4 = डायनेमिक
+
+upscaler = अपस्केलर
+upscaler.help = FSR 3, FSR 4 और DLSS प्रयोगात्मक हैं: FSR 4 के लिए AMD RDNA 4 चाहिए, DLSS के लिए NVIDIA RTX कार्ड, और उनके हिस्से MK8-online के लॉन्चर से इंस्टॉल होते हैं।
+upscaler.choice.0 = बाइलीनियर
+upscaler.choice.4 = NVIDIA DLSS Super Resolution
+
+antialias = एंटी-एलियासिंग
+antialias.help = SMAA खुरदुरे किनारों को स्मूद करता है।
+
+anisotropy = एनिसोट्रॉपिक फ़िल्टरिंग
+anisotropy.choice.0 = गेम का डिफ़ॉल्ट
+
+frame_gen = फ़्रेम जनरेशन
+frame_gen.help = गेम की गति वही रखते हुए डिस्प्ले फ़्रेम जोड़ता है।
+
+skip_intro = इंट्रो छोड़ें
+skip_intro.help = गेम शुरू करते समय इंट्रो छोड़ देता है।
+
+ahead_fast = शेडर पूरी गति से तैयार करें
+ahead_fast.help = अगली बार खोलने पर शेडर तैयार करने के लिए सभी CPU कोर इस्तेमाल करता है।
+
+volume = वॉल्यूम
+volume.help = 0 से 2 तक (200%); 1 से ऊपर सिग्नल को बढ़ाता है।
+
+reverb = रीवर्ब
+reverb.help = गेम ऑडियो का रीवर्ब चालू या बंद करता है।
+
+movie_audio = वीडियो का ऑडियो
+movie_audio.help = गेम के वीडियो में ऑडियो बजाता है।
+
+mute_in_background = पृष्ठभूमि में म्यूट करें
+
+course_music = कोर्स का संगीत
+course_music.help = बंद होने पर कोर्स का संगीत चुप रहता है, ऑनलाइन भी। इफ़ेक्ट, आवाज़ें और मेनू बजते रहते हैं।
+
+dualsense_hd = DualSense HD वाइब्रेशन (USB)
+dualsense_hd.help = Windows: USB पर DualSense का HD वाइब्रेशन RenHDrum से, जिसे MK8-online का लॉन्चर गेम शुरू होने पर डाउनलोड करता है।
+
+rumble_intensity = वाइब्रेशन की तीव्रता
+rumble_intensity.help = 0% वाइब्रेशन बंद करता है। सेट न हो तो USB पर DualSense HD के लिए 50% और दूसरे कंट्रोलर के लिए 25%।
+
+home_opens_menu = Home से सेटिंग्स खुलें
+home_opens_menu.help = बंद: Home सिस्टम (Steam) के लिए छोड़ दिया जाता है; Select+Start, F1 और रिंच फिर भी सेटिंग्स खोलते हैं।
+
+language = गेम की भाषा
+language.help = गेम की भाषा, लॉन्चर से अलग।
+language.choice.0 = स्वचालित
+language.choice.2 = अंग्रेज़ी
+language.choice.5 = Português (Portugal)
+language.choice.7 = Deutsch
+language.choice.8 = Italiano
+language.choice.9 = Nederlands
+
+prompts = बटन आइकन
+prompts.help = कंट्रोल के लिए दिखने वाले चिह्न। इससे असली बटन बाइंडिंग नहीं बदलती।
+prompts.choice.0 = स्वचालित
+
+stick_deadzone = स्टिक डेड ज़ोन (%)
+stick_deadzone.help = दोनों स्टिक के बीच के पास की छोटी हलचल को अनदेखा करता है। यह सभी कंट्रोलर पर लागू होता है।
+
+eight_players = 5–8 प्लेयर लोकल स्प्लिट-स्क्रीन
+eight_players.help = अगली बार गेम खुलने पर प्रयोगात्मक 5–8 प्लेयर लोकल स्प्लिट-स्क्रीन चालू करता है।
+
+parallel_record = मल्टीथ्रेड कमांड रिकॉर्डिंग
+parallel_record.help = Vulkan कमांड रिकॉर्ड करता है और सहायक थ्रेड पर डिस्क्रिप्टर सेट बनाता है। 5–8 प्लेयर के साथ पहले से चालू। DLSS या FSR के साथ बंद।
+
+prefetch_thread = अपने थ्रेड पर शेडर प्रीफ़ेच
+prefetch_thread.help = फ़्रेम ट्रांसलेट होते समय शेडर और पाइपलाइन अपने थ्रेड पर तैयार करता है। 5–8 प्लेयर के साथ पहले से चालू।
+
+chunk_submit = फ़्रेम को टुकड़ों में GPU को भेजें
+chunk_submit.help = हर 300 ड्रॉ पर फ़्रेम GPU को भेजता है ताकि वह जल्दी शुरू हो। 5–8 प्लेयर के साथ पहले से चालू।
+
+occlusion_visible = बाक़ी ऑक्लूज़न बिना इंतज़ार बनाएँ
+occlusion_visible.help = जिन अपारदर्शी चीज़ों का ऑक्लूज़न अभी मापा नहीं गया, उन्हें GPU का इंतज़ार किए बिना बनाया जाता है। 5–8 प्लेयर के साथ पहले से चालू।
+
+occlusion_known = ज्ञात ऑक्लूज़न बिना इंतज़ार तय करें
+occlusion_known.help = ऑक्लूज़न का नतीजा पहले से पता हो तो GPU का इंतज़ार किए बिना तय करता है। 5–8 प्लेयर के साथ पहले से चालू।

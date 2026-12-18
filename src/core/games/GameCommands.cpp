@@ -1,7 +1,7 @@
 #include "core/games/GameCommands.h"
 
 #include <algorithm>
-
+#include <cctype>
 #include <system_error>
 
 #include "core/games/Placeholders.h"
@@ -22,6 +22,14 @@ std::optional<fs::path> FindProgram(const Placeholders &places, const std::vecto
         if (fs::is_regular_file(p, ec)) return p;
     }
     return std::nullopt;
+}
+
+// A program of this OS's own may be run: a recomp's AppImage the player's browser downloaded, or a program a zip made
+// on Windows brought without its Unix modes, has no execute bit (a Windows build through Proton needs none).
+void RunnableHere(const fs::path &program) {
+    std::string ext = platform::ToUtf8(program.extension());
+    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    if (ext != ".exe" && ext != ".bat") platform::MakeExecutable(program);
 }
 
 void RecompLauncherEnvironment(ProcessSpec &spec, const Placeholders &places, const LaunchContext &context) {
@@ -56,6 +64,7 @@ std::optional<ProcessSpec> BuildPrepareCommand(const InstallFacts &facts, const 
         if (error) *error = "the setup program is missing from " + platform::ToUtf8(facts.install);
         return std::nullopt;
     }
+    RunnableHere(*program);
     ProcessSpec spec;
     spec.program = platform::ToUtf8(*program);
     for (const std::string &arg : manifest.prepare->args) {
@@ -103,6 +112,7 @@ std::optional<ProcessSpec> BuildStartCommand(const InstallFacts &facts, const La
         if (error) *error = "the game's program is missing: " + platform::ToUtf8(program.empty() ? facts.install : program);
         return std::nullopt;
     }
+    RunnableHere(program);
     ProcessSpec spec;
     spec.program = platform::ToUtf8(program);
     spec.args = places.Expand(manifest.start.args);

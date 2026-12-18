@@ -1,0 +1,125 @@
+# Dutch: Mario Kart 8 Deluxe's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Video = Video
+group.Audio = Audio
+group.Controls and language = Besturing en taal
+group.Experimental = Experimenteel
+
+theme = Menuthema
+theme.help = Het uiterlijk van het eigen instellingenmenu van de game.
+theme.choice.0 = Native
+theme.choice.1 = Neon
+theme.choice.2 = Gletsjer
+theme.choice.3 = Gloed
+
+aspect = Beeldverhouding
+aspect.help = Uitrekken vervormt het beeld; Origineel 16:9 houdt zwarte balken. Ultrawide (experimenteel) toont meer omgeving in soloraces, van 16:9 tot 32:9.
+aspect.choice.0 = Uitrekken
+aspect.choice.1 = Origineel 16:9
+aspect.choice.2 = Ultrawide (experimenteel)
+
+camera_distance = Afstand van de rijcamera
+camera_distance.help = 75% tot 150% in ondersteunde races en gevechten met één lokale speler. 100% is de originele afstand.
+
+split_screen_60fps = 60 FPS in splitscreen met 3–8 spelers
+
+bloom = Bloom
+
+fullscreen = Venstermodus
+fullscreen.help = F11 of Alt+Enter schakelt dit in de game om.
+fullscreen.choice.0 = In venster
+fullscreen.choice.1 = Volledig scherm
+
+auto_hide_cursor = Cursor automatisch verbergen
+auto_hide_cursor.help = Verbergt de muisaanwijzer na twee seconden inactiviteit bij volledig scherm.
+
+frame_skipping = Frames overslaan
+
+show_fps = FPS tonen
+show_fps.help = Toont de framerate van de game en van het scherm.
+
+show_memory = Geheugengebruik tonen
+show_memory.help = Toont hoeveel geheugen de game gebruikt.
+
+resolution = Interne resolutie
+resolution.help = De resolutie waarop de game tekent. Lagere waarden verminderen detail; Dynamisch past de resolutie aan.
+resolution.choice.3 = Gelijk aan scherm
+resolution.choice.4 = Dynamisch
+
+upscaler = Upscaler
+upscaler.help = FSR 3, FSR 4 en DLSS zijn experimenteel: FSR 4 vereist AMD RDNA 4, DLSS een NVIDIA RTX-kaart, en hun onderdelen worden geïnstalleerd via de launcher van MK8-online.
+upscaler.choice.0 = Bilineair
+upscaler.choice.4 = NVIDIA DLSS Super Resolution
+
+antialias = Anti-aliasing
+antialias.help = SMAA strijkt kartelranden glad.
+
+anisotropy = Anisotrope filtering
+anisotropy.choice.0 = Standaard van de game
+
+frame_gen = Framegeneratie
+frame_gen.help = Voegt weergaveframes toe terwijl de gamesnelheid gelijk blijft.
+
+skip_intro = Intro overslaan
+skip_intro.help = Slaat de intro over bij het starten van de game.
+
+ahead_fast = Shaders op volle snelheid voorbereiden
+ahead_fast.help = Gebruikt alle CPU-cores om shaders voor te bereiden bij de volgende start.
+
+volume = Volume
+volume.help = Van 0 tot 2 (200%); boven 1 wordt het signaal versterkt.
+
+reverb = Galm
+reverb.help = Zet de galm van de gameaudio aan of uit.
+
+movie_audio = Audio van video's
+movie_audio.help = Speelt de audio in de video's van de game af.
+
+mute_in_background = Dempen op de achtergrond
+
+course_music = Baanmuziek
+course_music.help = Als dit uit staat, is de baanmuziek stil, ook online. Effecten, stemmen en menu's blijven spelen.
+
+dualsense_hd = DualSense HD-trilling (USB)
+dualsense_hd.help = Windows: de HD-trilling van de DualSense via USB met RenHDrum, dat de launcher van MK8-online downloadt als de game start.
+
+rumble_intensity = Trilintensiteit
+rumble_intensity.help = 0% zet trilling uit. Niet ingesteld is het 50% voor DualSense HD via USB en 25% voor andere controllers.
+
+home_opens_menu = Home opent instellingen
+home_opens_menu.help = Uit: Home blijft voor het systeem (Steam); Select+Start, F1 en de moersleutel openen nog steeds de instellingen.
+
+language = Taal van de game
+language.help = Taal van de game, los van de launcher.
+language.choice.0 = Automatisch
+language.choice.2 = English
+language.choice.5 = Português (Portugal)
+language.choice.7 = Deutsch
+language.choice.8 = Italiano
+language.choice.9 = Nederlands
+
+prompts = Knoppictogrammen
+prompts.help = De symbolen die voor de besturing worden getoond. Dit verandert de fysieke knoptoewijzing niet.
+prompts.choice.0 = Automatisch
+
+stick_deadzone = Dode zone van de sticks (%)
+stick_deadzone.help = Negeert kleine bewegingen bij het midden van beide sticks. Geldt voor alle controllers.
+
+eight_players = Lokaal splitscreen voor 5–8 spelers
+eight_players.help = Zet het experimentele lokale splitscreen voor 5–8 spelers aan de volgende keer dat de game opent.
+
+parallel_record = Commando's opnemen met meerdere threads
+parallel_record.help = Neemt Vulkan-commando's op en bouwt descriptor sets op hulpthreads. Al aan met 5–8 spelers. Uit met DLSS of FSR.
+
+prefetch_thread = Shader-prefetch op een eigen thread
+prefetch_thread.help = Bereidt shaders en pipelines voor op een eigen thread terwijl de frame wordt vertaald. Al aan met 5–8 spelers.
+
+chunk_submit = De frame in delen naar de GPU sturen
+chunk_submit.help = Stuurt de frame elke 300 draws naar de GPU zodat die eerder begint. Al aan met 5–8 spelers.
+
+occlusion_visible = Openstaande occlusie tekenen zonder wachten
+occlusion_visible.help = Ondoorzichtige objecten waarvan de occlusie nog niet gemeten is, worden getekend in plaats van op de GPU te wachten. Al aan met 5–8 spelers.
+
+occlusion_known = Bekende occlusie bepalen zonder wachten
+occlusion_known.help = Beslist zonder op de GPU te wachten als het occlusieresultaat al bekend is. Al aan met 5–8 spelers.

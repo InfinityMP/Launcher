@@ -18,7 +18,7 @@ enum class Platform { WindowsX64, LinuxX64, LinuxArm64 };
 std::string_view PlatformName(Platform p); // "windows-x64", "linux-x64", "linux-arm64"
 std::optional<Platform> ParsePlatform(std::string_view name);
 
-enum class AssetKind { Zip, AppImage };
+enum class AssetKind { Archive, AppImage }; // Archive: a ZIP, RAR or 7z (system::ExtractArchive)
 
 // A file of a GitHub release, pinned: it is used only if its size and SHA-256 match.
 struct ReleaseAsset {
@@ -27,7 +27,7 @@ struct ReleaseAsset {
     std::string name;        // "mkw-recomp-0.1.26-windows-x64.zip"
     uint64_t size = 0;
     std::string sha256;      // lower-case hex
-    AssetKind kind = AssetKind::Zip;
+    AssetKind kind = AssetKind::Archive;
     std::string strip;       // a leading folder whose contents are unpacked ("mkw-recomp/"); "*/" = the one top folder
     bool needs_avx2 = true;  // false: the variant for CPUs without AVX2
     std::string Url() const; // https://github.com/<repo>/releases/download/<tag>/<name>
@@ -100,7 +100,11 @@ struct SettingDefault {
 // "error <code> <detail>" ("error variants" lists the archive's mods, tab-separated).
 struct ModImporter {
     std::vector<std::string> program;        // candidates, relative to {install}: the first that is there runs
-    std::vector<std::string> args;           // placeholders, and {archive}
+    std::vector<std::string> args;           // placeholders, and {archive} (or archive_args holds it)
+    std::vector<std::string> archive_args;   // added with {archive}: the archive the tool reads itself
+    // When set: an archive that is not a ZIP (RAR, 7z) is unpacked by Infinity, which reads them on every system, and
+    // these are added in archive_args' place, {folder} the unpacked folder (the tool then needs no unrar or bsdtar)
+    std::vector<std::string> folder_args;
     std::vector<std::string> name_args;      // added with {name} when the player named the mod
     std::vector<std::string> variant_args;   // added with {variant} when the archive holds several
     std::vector<std::string> formats;        // the archives it reads, by extension ("zip", "rar", "7z"); empty: zip

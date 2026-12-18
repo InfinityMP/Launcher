@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "core/i18n/GameTexts.h"
 #include "core/i18n/Languages.h"
 #include "core/i18n/Scripts.h"
 #include "core/settings/Settings.h"
@@ -25,6 +26,8 @@ class Localization final : public ui::ILanguages {
 
     // The catalog the pages read; its language changes under it.
     core::i18n::LiveCatalog &Text() { return text_; }
+    // Each game's own words (its settings) in the language in use; follows a switch.
+    const core::i18n::IGameTexts &GameTexts() const { return game_texts_; }
     // The code in use ("pt-BR").
     const std::string &Current() const { return current_; }
     // The fonts the scripts need, for the window's font atlas; the data stays alive as long as this object.
@@ -47,6 +50,7 @@ class Localization final : public ui::ILanguages {
     std::vector<std::string> codes_;
     std::shared_ptr<const core::i18n::ITextCatalog> english_;
     core::i18n::LiveCatalog text_;
+    core::i18n::GameTextShelf game_texts_;
     std::shared_ptr<const core::i18n::LangCatalog> own_; // the language's own texts (null: English)
     core::i18n::SyllableTable syllables_;
     std::string chosen_, system_, current_;

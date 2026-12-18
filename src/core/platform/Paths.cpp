@@ -1,6 +1,8 @@
 #include "core/platform/Paths.h"
 
+#include <algorithm>
 #include <cstdlib>
+#include <system_error>
 
 #ifdef _WIN32
 #include <string>
@@ -41,5 +43,43 @@ std::string ToUtf8(const std::filesystem::path &path) {
 }
 
 std::filesystem::path FromUtf8(std::string_view text) { return std::filesystem::path(std::u8string(text.begin(), text.end())); }
+
+std::filesystem::path FindOnPath(std::string_view name) {
+    const std::string dirs = ToUtf8(EnvPath("PATH"));
+#ifdef _WIN32
+    const char sep = ';';
+#else
+    const char sep = ':';
+#endif
+    std::error_code ec;
+    for (size_t at = 0; at <= dirs.size();) {
+        const size_t end = std::min(dirs.find(sep, at), dirs.size());
+        if (end > at) {
+            const std::filesystem::path candidate = FromUtf8(std::string_view(dirs).substr(at, end - at)) / FromUtf8(name);
+            if (std::filesystem::is_regular_file(candidate, ec)) return candidate;
+        }
+        at = end + 1;
+    }
+    return {};
+}
+
+bool MakeExecutable(const std::filesystem::path &program) {
+#ifdef _WIN32
+    (void)program;
+    return true;
+#else
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    const fs::perms now = fs::status(program, ec).permissions();
+    if (ec) return false;
+    if ((now & fs::perms::owner_exec) != fs::perms::none) return true;
+    // as chmod +x would: whoever may read it may run it
+    fs::perms add = fs::perms::owner_exec;
+    if ((now & fs::perms::group_read) != fs::perms::none) add |= fs::perms::group_exec;
+    if ((now & fs::perms::others_read) != fs::perms::none) add |= fs::perms::others_exec;
+    fs::permissions(program, add, fs::perm_options::add, ec);
+    return !ec;
+#endif
+}
 
 } // namespace infinity::core::platform

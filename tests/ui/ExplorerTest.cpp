@@ -2,9 +2,11 @@
 #include <doctest/doctest.h>
 
 #include "ui/explorer/Explorer.h"
+#include "core/shares/ShareAddress.h"
 #include "ui/explorer/NetworkShares.h"
 
 using namespace infinity::ui;
+using infinity::core::shares::ParseShareAddress;
 
 TEST_CASE("explorer: parents, joins and names, Windows and Unix alike") {
     CHECK(PathParent("/home/deck/Downloads") == "/home/deck");
@@ -49,7 +51,7 @@ TEST_CASE("explorer: network addresses as players type them") {
     REQUIRE(a);
     CHECK(a->server == "nas.local");
     CHECK(a->share == "Game Copies");
-    CHECK(a->rest == "mkw");
+    CHECK(a->folder == "mkw");
     CHECK(a->Unc() == "\\\\nas.local\\Game Copies\\mkw");
     CHECK(a->Url() == "smb://nas.local/Game%20Copies/mkw");
 
@@ -57,7 +59,7 @@ TEST_CASE("explorer: network addresses as players type them") {
     REQUIRE(a);
     CHECK(a->server == "NAS");
     CHECK(a->share == "games");
-    CHECK(a->rest == "Mario Kart/mkw.nup");
+    CHECK(a->folder == "Mario Kart/mkw.nup");
     CHECK(a->Unc() == "\\\\NAS\\games\\Mario Kart\\mkw.nup");
 
     a = ParseShareAddress("//nas");
@@ -94,13 +96,13 @@ TEST_CASE("explorer: under, roots, the natural order, sizes and dates") {
 
 // This computer's shares and a server's: run by hand (infinity_tests -tc="*network*shares*" --no-skip); prints them.
 TEST_CASE("network: this computer's shares, and the first one's server" * doctest::skip()) {
-    NetworkShares shares("");
+    NetworkShares shares("", "");
     const std::vector<FsPlace> places = shares.Places();
     for (const FsPlace &p : places) MESSAGE(p.path << "  (" << p.name << " on " << p.detail << ")");
     if (places.empty()) return;
     const auto a = ParseShareAddress(places[0].path);
     REQUIRE(a);
-    const ShareResult r = shares.Open(places[0].path, "", "");
+    const ShareResult r = shares.OpenKnown(places[0].path);
     MESSAGE("open: " << static_cast<int>(r.status) << " " << r.path << " " << r.detail);
     CHECK(r.status == ShareResult::Ok);
     const auto server = shares.ListServer("\\\\" + a->server);

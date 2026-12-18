@@ -1,0 +1,491 @@
+# Polish: Mario Kart World's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Screen = Ekran
+group.Graphics = Grafika
+group.Sound = Dźwięk
+group.Controls = Sterowanie
+group.General = Ogólne
+group.Advanced = Zaawansowane
+group.Hacks = Hacki
+
+fullscreen = Pełny ekran
+fullscreen.help = Wypełnia ekran grą; F11 przełącza.
+fullscreen.choice.0 = W oknie
+fullscreen.choice.1 = Pełny ekran
+
+window_size = Rozmiar okna
+window_size.help = Rozmiar okna gry poza pełnym ekranem.
+
+gpu = Karta graficzna
+gpu.help = Urządzenie Vulkan, które rysuje grę. Automatycznie wybiera kartę dedykowaną; numery odpowiadają kolejności urządzeń Vulkan (własne menu gry podaje ich nazwy).
+gpu.choice.0 = Automatycznie
+gpu.choice.1 = Karta graficzna 1
+gpu.choice.2 = Karta graficzna 2
+gpu.choice.3 = Karta graficzna 3
+gpu.choice.4 = Karta graficzna 4
+
+vsync = Prezentacja
+vsync.help = Jak gotowe klatki trafiają na ekran. Mailbox ma niskie opóźnienie bez rozrywania obrazu, VSync czeka na ekran, Immediate może rozrywać obraz.
+vsync.choice.0 = Mailbox
+vsync.choice.2 = Immediate
+
+picture_fit = Kształt obrazu
+picture_fit.help = Gdy kształt okna różni się od rozdzielczości gry (gra 16:9 na ekranie 16:10 Steam Decka), zachowaj proporcje obrazu z czarnymi pasami lub rozciągnij go na całe okno.
+picture_fit.choice.0 = Zachowaj (pasy)
+picture_fit.choice.1 = Rozciągnij
+
+aspect = Proporcje obrazu
+aspect.help = Szerzej niż 16:9 pokazuje więcej trasy po bokach, dla ekranów ultrawide. 16:9 to proporcje konsoli; Okno przyjmuje kształt okna lub monitora. Menu na razie pozostają rozciągnięte.
+aspect.choice.1 = Okno
+
+hud_position = Położenie HUD
+hud_position.help = Na obrazie szerszym lub wyższym niż 16:9 zachowaj HUD wyścigu w środkowym obszarze 16:9 (miejsce z konsoli) lub umieść go przy krawędziach i w rogach ekranu. Działa od następnego uruchomienia.
+hud_position.choice.0 = Obszar 16:9
+hud_position.choice.1 = Krawędzie ekranu
+
+hdr = HDR
+hdr.help = Automatycznie pokazuje własny obraz HDR gry, gdy ekran jest w trybie HDR, tak jak konsola. Wyłączone zawsze pokazuje standardowy obraz.
+hdr.choice.0 = Automatycznie
+
+hdr_tonemap = Mapowanie tonów HDR
+hdr_tonemap.help = Jak jasność sceny jest dopasowywana do ekranu w HDR. Vanilla to własna krzywa gry; PsychoV35 (RenoDX) zachowuje półtony i łagodnie wygasza światła aż do szczytowej jasności ekranu. Działa po ponownym uruchomieniu.
+hdr_tonemap.choice.0 = Vanilla
+
+hdr_peak = Szczytowa jasność HDR
+hdr_peak.help = Najjaśniejsze, co rysuje gra. Automatycznie używa szczytowej jasności ekranu podawanej przez system. Tylko z mapowaniem tonów PsychoV35.
+hdr_peak.choice.0 = Automatycznie
+
+hdr_white = Biel referencyjna HDR
+hdr_white.help = Jak jasne są białe menu i półtony sceny. Automatycznie używa jasności treści SDR systemu; 203 nity to referencja HDR. Tylko z mapowaniem tonów PsychoV35.
+hdr_white.choice.0 = Automatycznie
+
+quality = Jakość
+quality.help = Ustawia naraz cztery wiersze poniżej. Konsola wygląda jak Switch 2; Niska i Średnia mniej obciążają kartę graficzną, Wysoka i Bardzo wysoka są ostrzejsze. Rozdzielczość wewnętrzna najbardziej zmienia liczbę klatek.
+quality.choice.0 = Niska
+quality.choice.1 = Średnia
+quality.choice.2 = Konsola
+quality.choice.3 = Wysoka
+quality.choice.4 = Bardzo wysoka
+quality.choice.5 = Własne
+
+aniso = Filtrowanie tekstur
+aniso.help = Ostrość tekstur widzianych z daleka lub pod małym kątem, jak droga przed tobą. Gra używa tego, o co prosi każda tekstura. Wpływ na liczbę klatek: niski.
+aniso.choice.0 = Gra
+
+tex_quality = Jakość tekstur
+tex_quality.help = Szczegółowość własnych tekstur gry. Połowa i Ćwierć pomijają najdrobniejsze poziomy: mniej ruchu w pamięci, bardziej rozmyte powierzchnie z bliska. Wpływ na liczbę klatek: niski.
+tex_quality.choice.0 = Pełna
+tex_quality.choice.1 = Połowa
+tex_quality.choice.2 = Ćwierć
+
+detail_distance = Odległość szczegółów
+detail_distance.help = Jak daleko obiekty zachowują szczegółowe modele, zanim przejdą na prostsze. Konsola to ustawienie Switch 2. Wpływ na liczbę klatek: niski.
+detail_distance.choice.0 = Niska
+detail_distance.choice.1 = Średnia
+detail_distance.choice.2 = Konsola
+detail_distance.choice.3 = Wysoka
+detail_distance.choice.4 = Bardzo wysoka
+
+shadow_size = Jakość cieni
+shadow_size.help = Rozmiar mapy, z której gra rysuje cienie. Mniejsza mniej obciąża kartę graficzną, z bardziej rozmytymi krawędziami cieni. Konsola to 3072 w stacji i 2048 w trybie przenośnym. Wpływ na liczbę klatek: niski.
+shadow_size.choice.0 = Konsola
+
+resolution = Rozdzielczość wewnętrzna
+resolution.help = Liczba linii, w której gra renderuje sceny, potem skalowanych do okna. Mniej znaczy szybciej: 720p pasuje do zintegrowanej grafiki. Oryginalna to ta z konsoli (do 1440p). Działa od następnego uruchomienia.
+resolution.choice.0 = Oryginalna
+
+upscaler = Skalowanie do okna
+upscaler.help = Jak obraz jest skalowany, gdy okno jest większe niż rozdzielczość gry. FSR zachowuje ostrzejsze krawędzie i szczegóły niż filtrowanie dwuliniowe.
+upscaler.choice.1 = Dwuliniowe
+
+sharpness = Ostrość FSR
+sharpness.help = Wyostrzanie po skalowaniu FSR; 0 je wyłącza.
+
+temporal = Upscaling AI
+temporal.help = Renderuje wyścig w niższej rozdzielczości i odtwarza go z kilku klatek: NVIDIA DLSS (karty RTX) lub AMD FSR 3.1 (dowolna karta, Windows). Gra pobiera swoje pliki, gdy wybierzesz jedną z opcji.
+
+temporal_quality = Jakość upscalingu
+temporal_quality.help = Część rozdzielczości ekranu, w której renderowany jest wyścig: Natywna (DLAA) 100 %, Jakość 67 %, Zrównoważona 58 %, Wydajność 50 %, Ultra wydajność 33 %. Działa od następnego uruchomienia.
+temporal_quality.choice.0 = Natywna (DLAA)
+temporal_quality.choice.1 = Jakość
+temporal_quality.choice.2 = Zrównoważona
+temporal_quality.choice.3 = Wydajność
+temporal_quality.choice.4 = Ultra wydajność
+
+dlss_preset = Model DLSS
+dlss_preset.help = Model NVIDIA używany przez DLSS: domyślny dla wersji DLSS obok gry albo presety J, K, L, M.
+dlss_preset.choice.0 = Domyślne
+
+cas = Wyostrzanie CAS
+cas.help = Adaptacyjne wyostrzanie kontrastowe AMD dla wyścigu po DLSS lub FSR 3.1, przed narysowaniem HUD. Wymaga włączonego upscalingu AI.
+
+cas_sharpness = Siła CAS
+cas_sharpness.help = Jak mocno wyostrza CAS: 0 to najlżejsze, 100 najmocniejsze.
+
+operation_mode = Tryb konsoli
+operation_mode.help = Czy gra uważa, że działa w stacji, czy w trybie przenośnym. Przenośny rysuje w pełnej rozdzielczości wewnętrznej z mniejszymi cieniami: ostrzej, ale więcej pracy dla karty graficznej.
+operation_mode.choice.0 = W stacji
+operation_mode.choice.1 = Przenośny
+
+fps = Liczba klatek
+fps.help = Klatki na sekundę, do których dąży gra. Automatycznie obniża je z 60 do 30, 20 lub 15, gdy klatki trwają za długo, więc wyścig zawsze ma prawdziwą prędkość. 20 i 15 działają tylko w wyścigach.
+fps.choice.0 = Automatycznie
+
+framegen = Generowanie klatek
+framegen.help = Pokazuje klatki tworzone między klatkami gry: 2x zmienia 30 fps w 60. Automatycznie tworzy tylko tyle, ile równo dzieli częstotliwość odświeżania monitora. Dodaje do jednej klatki opóźnienia.
+framegen.choice.1 = Automatycznie
+
+fg_engine = Generowanie klatek przez
+fg_engine.help = Kto tworzy klatki pomiędzy klatkami gry. Własne generowanie portu działa wszędzie. NVIDIA DLSS Frame Generation (RTX 40 i 50) i AMD FSR 3.1 wymagają włączonego upscalingu DLSS lub FSR 3.1.
+
+reflex = NVIDIA Reflex
+reflex.help = Zaczyna każdą klatkę tak późno, jak pozwala GPU, aby to, co naciskasz, szybciej trafiało na ekran. Boost dodatkowo utrzymuje wysokie taktowanie GPU. Tylko karty NVIDIA.
+reflex.choice.2 = Włączone + Boost
+
+vrr = Ekran o zmiennym odświeżaniu
+vrr.help = Włącz, jeśli twój ekran ma FreeSync lub G-Sync i jest on włączony. Wyłączone: automatyczne generowanie klatek tworzy tylko klatki, które równo dzielą częstotliwość odświeżania.
+
+low_latency = Niskie opóźnienie
+low_latency.help = Zaczyna każdą klatkę tak późno, jak pozwala twój komputer, aby to, co naciskasz, szybciej trafiało na ekran. Wyłącz, jeśli obraz się przycina.
+
+power_profile = Profil zasilania Wydajność
+power_profile.help = Linux: gdy gra działa, profil zasilania systemu jest ustawiony na Wydajność i wraca do twojego po zamknięciu gry. Zużywa więcej baterii w laptopie.
+
+perf_overlay = Nakładka wydajności
+perf_overlay.help = Liczba klatek w prawym górnym rogu. Pełna dodaje czasy klatek z wykresem, obciążenie i temperatury CPU, GPU i pamięci. F10 przełącza tryby.
+perf_overlay.choice.2 = Pełna
+
+volume = Głośność
+volume.help = Głośność główna gry.
+
+audio_channels = Głośniki
+audio_channels.help = Automatycznie daje miks przestrzenny 5.1 gry, gdy wyjście dźwięku systemu ma 6 kanałów lub więcej, a w przeciwnym razie stereo. Działa od następnego uruchomienia.
+audio_channels.choice.0 = Automatycznie
+audio_channels.choice.1 = Stereo
+audio_channels.choice.2 = Surround 5.1
+
+background_mute = Wycisz w tle
+background_mute.help = Brak dźwięku, gdy okno gry nie jest na pierwszym planie.
+
+mute = Wyciszone
+mute.help = Bez dźwięku. Klawisz Przełącz wyciszenie (domyślnie \\) włącza je i wyłącza w dowolnej chwili.
+
+pad_layout = Układ przycisków
+pad_layout.help = Który przycisk to A. Nintendo: prawy, jak na Switchu. Xbox: dolny. Automatycznie wybiera Nintendo dla kontrolerów z oznaczeniami Nintendo, a Xbox dla pozostałych.
+pad_layout.choice.0 = Automatycznie
+pad_layout.choice.1 = Nintendo (A po prawej)
+pad_layout.choice.2 = Xbox (A na dole)
+
+button_icons = Ikony przycisków
+button_icons.help = Jakie przyciski pokazują podpowiedzi gry. Automatycznie podąża za ostatnio używanym urządzeniem.
+button_icons.choice.0 = Automatycznie
+button_icons.choice.4 = Klawiatura
+
+menu_shortcut = Skrót menu
+menu_shortcut.help = Które wejście kontrolera otwiera menu gry. Na klawiaturze to F1 lub Esc.
+menu_shortcut.choice.0 = Start + Select
+menu_shortcut.choice.1 = Przycisk Guide
+
+menu_touchpad = Touchpad otwiera menu
+menu_touchpad.help = Naciśnięcie touchpada DualShock 4 lub DualSense otwiera lub zamyka menu gry.
+
+motion = Sterowanie ruchowe
+motion.help = Kierowanie przez przechylanie kontrolera.
+
+rumble_strength = Siła wibracji
+rumble_strength.help = Jak mocno wibruje kontroler.
+
+rumble_curve = Krzywa wibracji
+rumble_curve.help = Niższe wartości wzmacniają słabe wibracje.
+
+rumble_triggers = Wibracje spustów (Xbox)
+rumble_triggers.help = Wibrują także spusty kontrolera Xbox.
+
+renhdrum = Wibracje HD (RenHDrum)
+renhdrum.help = Windows: odtwarza własne wibracje HD gry na DualSense, Pro Controllerze, Xbox One S lub Steam Controllerze gracza 1 przez RenHDrum, pobierany po włączeniu. Działa od następnego uruchomienia.
+
+switch2 = Kontrolery Switch 2 (Bluetooth)
+switch2.help = Joy-Con 2 i Pro Controller 2 przez Bluetooth. Aby sparować kontroler, przytrzymaj jego przycisk Sync przy otwartej grze. Działa od następnego uruchomienia.
+
+dsu = Ruch z serwera DSU
+dsu.help = Żyroskop kontrolera, który nie przekazuje go grze, odczytywany z serwera Cemuhook / DSU (DS4Windows, BetterJoy...) pod adresem 127.0.0.1:26760.
+
+joycon_combine = Łącz lewy i prawy Joy-Con
+joycon_combine.help = Włączone: sparowane razem lewy i prawy Joy-Con działają jako jeden kontroler. Wyłączone: każdy pozostaje osobnym małym kontrolerem. Działa od następnego uruchomienia.
+
+pad_p2 = Klawiatura + jeden kontroler
+pad_p2.help = Włączone: klawiatura to gracz 1, a pierwszy kontroler to gracz 2. Wyłączone: pierwszy kontroler też jest graczem 1.
+
+stick_deadzone = Martwa strefa gałki
+stick_deadzone.help = Jak mocno trzeba wychylić gałkę, zanim ruch zostanie uznany. Zwiększ, jeśli gokart skręca sam przy puszczonej gałce.
+
+keyboard_mouse = Klawiatura i mysz
+keyboard_mouse.help = Wyłączone: gra ignoruje klawiaturę i mysz (tylko kontrolery). Esc nadal otwiera menu.
+
+mouse_sens = Czułość kamery myszą
+mouse_sens.help = Jak szybko mysz obraca kamerę.
+
+wheel = Kieruj kierownicą
+wheel.help = Kierownica wyścigowa: odczytuje kąt kierownicy względem zakresu skrętu, wraz z pedałami i łopatkami. Wyłączone: kierownica działa według swojego mapowania kontrolera.
+
+wheel_range = Obrót kierownicy
+wheel_range.help = Obrót ustawiony w sterowniku kierownicy, od oporu do oporu. Ustaw tu to samo, aby kąt był odczytywany poprawnie.
+
+wheel_lock = Zakres skrętu
+wheel_lock.help = O ile obracasz kierownicę dla pełnego skrętu w grze, od oporu do oporu. Mniej znaczy szybciej.
+
+wheel_dz_in = Wewnętrzna martwa strefa kierowania
+wheel_dz_in.help = Obrót wokół środka, który nic nie robi, jako część połowy zakresu.
+
+wheel_linearity = Liniowość kierowania
+wheel_linearity.help = 1 to liniowo. Wyżej: precyzyjniej przy środku i szybciej ku krańcom; niżej odwrotnie.
+
+wheel_invert = Odwróć kierowanie
+wheel_invert.help = Dla kierownicy, która odczytuje lewo jako prawo.
+
+wheel_throttle_on = Próg gazu
+wheel_throttle_on.help = Jak głęboko trzeba wcisnąć pedał gazu, zanim gokart przyspieszy.
+
+wheel_throttle_pulse = Częściowy gaz
+wheel_throttle_pulse.help = Częściowy gaz wciska pedał gazu przez taką część czasu. Wyłączone: tylko wciśnięty lub puszczony, zależnie od progu.
+
+wheel_brake_on = Próg hamulca
+wheel_brake_on.help = Jak głęboko trzeba wcisnąć hamulec, zanim gokart zahamuje lub zacznie cofać.
+
+wheel_paddle_right = Prawa łopatka
+wheel_paddle_right.help = Co łopatka robi w grze. Najpierw skalibruj w menu gry.
+wheel_paddle_right.choice.0 = Nic
+wheel_paddle_right.choice.1 = Drift / skok
+wheel_paddle_right.choice.2 = Przedmiot
+wheel_paddle_right.choice.3 = Hamowanie
+wheel_paddle_right.choice.4 = Przyspieszanie
+
+wheel_paddle_left = Lewa łopatka
+wheel_paddle_left.help = Co łopatka robi w grze. Najpierw skalibruj w menu gry.
+wheel_paddle_left.choice.0 = Nic
+wheel_paddle_left.choice.1 = Drift / skok
+wheel_paddle_left.choice.2 = Przedmiot
+wheel_paddle_left.choice.3 = Hamowanie
+wheel_paddle_left.choice.4 = Przyspieszanie
+
+wheel_clutch = Pedał sprzęgła
+wheel_clutch.help = Co sprzęgło robi w grze. Drift sprawia, że szybkie wciśnięcie sprzęgła zaczyna drift.
+wheel_clutch.choice.0 = Nic
+wheel_clutch.choice.1 = Drift / skok
+wheel_clutch.choice.2 = Przedmiot
+wheel_clutch.choice.3 = Hamowanie
+wheel_clutch.choice.4 = Przyspieszanie
+
+wheel_ffb_on = Force feedback
+wheel_ffb_on.help = Droga, miękki ogranicznik i własne wibracje gry przez silnik kierownicy.
+
+wheel_ffb = Ogólna siła
+wheel_ffb.help = Skaluje wszystkie siły. Zmniejsz, jeśli siły w kierownicy są obcinane.
+
+wheel_ffb_spring = Centrowanie
+wheel_ffb_spring.help = Siła powrotu do środka: lekka przy małej prędkości, mocna przy dużej, prawie żadna w powietrzu.
+
+wheel_ffb_road = Czucie drogi
+wheel_ffb_road.help = Siła poślizgu na zakrętach i w driftach.
+
+wheel_ffb_bumps = Wstrząsy i uderzenia
+wheel_ffb_bumps.help = Uderzenie przy lądowaniach i przy zderzeniu ze ścianą, gokartem lub przedmiotem.
+
+wheel_ffb_rumble = Wibracje gry
+wheel_ffb_rumble.help = Własne wibracje gry (przedmioty, przyspieszenia, uderzenia, nierówny teren) odtwarzane na kierownicy.
+
+wheel_ffb_softlock = Miękki ogranicznik
+wheel_ffb_softlock.help = Ściana na końcu zakresu skrętu, aby kierownica ustawiona na większy obrót zatrzymała się tam, gdzie kończy się skręt w grze.
+
+wheel_ffb_invert = Odwróć siłę
+wheel_ffb_invert.help = Włącz tylko wtedy, gdy miękki ogranicznik pcha poza zakres, zamiast go zatrzymywać.
+
+game_language = Język gry
+game_language.help = Język tekstów i głosów gry. Polski i tajski wymagają kopii gry, która je zawiera.
+game_language.choice.0 = Automatycznie
+game_language.choice.1 = English
+game_language.choice.4 = Deutsch
+game_language.choice.5 = Italiano
+game_language.choice.7 = Nederlands
+game_language.choice.8 = Português (Portugal)
+game_language.choice.9 = Português (Brasil)
+game_language.choice.15 = Galego
+game_language.choice.16 = Euskara
+game_language.choice.20 = Bahasa Indonesia
+game_language.choice.23 = Polski
+
+menu_language = Język menu
+menu_language.help = Język menu i nakładki gry.
+menu_language.choice.0 = Automatycznie (z systemu)
+menu_language.choice.1 = English
+menu_language.choice.4 = Deutsch
+menu_language.choice.5 = Italiano
+menu_language.choice.7 = Nederlands
+menu_language.choice.8 = Português (Portugal)
+menu_language.choice.9 = Português (Brasil)
+menu_language.choice.16 = Galego
+menu_language.choice.17 = Euskara
+menu_language.choice.18 = Polski
+menu_language.choice.23 = Bahasa Indonesia
+
+lan = Gra w sieci LAN
+lan.help = Gra bezprzewodowa w menu tytułowym zmienia się w Grę w sieci LAN, aby ścigać się z innymi PC w tej samej sieci lokalnej (porty UDP 49152 i 35000). Działa od następnego uruchomienia.
+
+update_check = Sprawdzaj aktualizacje
+update_check.help = Przy starcie gra pyta GitHub o nowsze wydanie portu i proponuje je na ekranie startowym.
+
+start_screen = Ekran startowy
+start_screen.help = Gdy mkw.exe jest uruchamiany samodzielnie: Automatycznie pomija ekran startowy w Big Picture lub trybie gry Steam. Infinity zawsze uruchamia grę z jego pominięciem.
+start_screen.choice.0 = Automatycznie
+start_screen.choice.1 = Zawsze
+start_screen.choice.2 = Pomiń
+
+shell = Interfejs
+shell.help = Ekran startowy i menu gry: Nowy to projekt z myślą o kontrolerze, Klasyczny to poprzedni.
+shell.choice.0 = Klasyczny
+shell.choice.1 = Nowy
+
+ui_theme = Motyw
+ui_theme.help = Kolory i kształty nowego interfejsu. Mod może dodać własny motyw.
+ui_theme.choice.0 = Jasny
+ui_theme.choice.1 = Ciemny
+
+ui_contrast = Kontrast
+ui_contrast.help = Jak mocno nowy interfejs odróżnia tekst i krawędzie od tła.
+ui_contrast.choice.0 = Niska
+ui_contrast.choice.1 = Normalna
+ui_contrast.choice.2 = Wysoka
+ui_contrast.choice.3 = Wyższy
+
+discord = Status w Discordzie
+discord.help = Gdy gra działa, twój profil Discord pokazuje, że grasz, jak długo i czy jesteś w wyścigu, czy w menu.
+
+async_preempt = Wywłaszczanie rdzenia wirtualnego
+async_preempt.help = Pozwala wątkowi gry przerwać inny wątek na tym samym rdzeniu wirtualnym.
+async_preempt.choice.2 = Tylko dziedziczenie
+
+replay_async = Przygotowanie klatek GPU we własnym wątku
+replay_async.help = Przygotowuje klatki dla GPU w osobnym wątku. Dodaje do jednej klatki opóźnienia.
+
+free_cores = Blokada rdzenia wirtualnego
+free_cores.help = Pozwala działać tylko jednemu wątkowi na rdzeń wirtualny, jak na konsoli. Wyłączone może powodować awarię gry przy starcie.
+
+timer_1ms = Zegar Windows 1 ms
+timer_1ms.help = Podnosi rozdzielczość zegara systemowego do 1 ms dla równiejszego tempa klatek.
+
+pipe_wait = Obsługa oczekujących rysowań
+pipe_wait.help = Domyślne zachowuje zarezerwowany wątek roboczy dla oczekujących rysowań; Stare (draw) używa poprzedniego harmonogramowania.
+pipe_wait.choice.0 = Domyślne
+pipe_wait.choice.1 = Stare (draw)
+
+pipe_skip = Rysowania pomijane podczas budowania potoku
+pipe_skip.help = Które rysowania są odrzucane zamiast czekać na swój potok.
+pipe_skip.choice.0 = Ścisłe
+pipe_skip.choice.1 = Dowolne
+pipe_skip.choice.2 = Przejścia pełnoekranowe
+
+pipe_prebuild = Wstępne budowanie potoków
+pipe_prebuild.help = Buduje znane potoki z wyprzedzeniem.
+
+gpl = Biblioteka potoków graficznych
+gpl.help = Używa rozszerzenia Vulkan pipeline library; wyłącz, jeśli twój sterownik źle z nim działa.
+
+astc = Dekodowanie tekstur ASTC
+astc.help = Gdzie dekodowane są skompresowane tekstury ASTC.
+astc.choice.0 = Automatycznie
+astc.choice.1 = Shader GPU
+astc.choice.2 = Natywny
+
+memory = Tryb pamięci GPU
+memory.help = Jak pamięć gry jest współdzielona z GPU.
+memory.choice.0 = Automatycznie
+memory.choice.1 = Import
+memory.choice.2 = Lustro
+memory.choice.3 = Weryfikacja
+
+tex_alias = Aliasing tekstur
+tex_alias.help = Nowa tekstura utworzona w pamięci żywej tekstury zaczyna z jej zawartością zamiast pusta.
+
+fix_c0 = Poprawka constant buffer
+fix_c0.help = Wypełnia zarezerwowany przez sterownik bank stałych c0 zamiast odczytywać zera.
+
+fix_zero = Zeruj nową pamięć GPU
+fix_zero.help = Nowe pule pamięci GPU zaczynają wypełnione zerami, jak pamięć Switcha.
+
+bind_skip = Pomijaj powtórzone powiązania
+bind_skip.help = Optymalizacja: pomija powiązania, które się nie zmieniły.
+
+shader_memo = Zapamiętywanie shaderów
+shader_memo.help = Optymalizacja: zapamiętuje wyszukiwania shaderów.
+
+pipe_memo = Zapamiętywanie potoków
+pipe_memo.help = Optymalizacja: używa ponownie potoku poprzedniego rysowania, gdy jego stan się powtarza.
+
+tex_memo = Zapamiętywanie powiązań tekstur
+tex_memo.help = Optymalizacja: zapamiętuje deskryptory tekstur między rysowaniami.
+
+desc_template = Szablony deskryptorów
+desc_template.help = Optymalizacja: aktualizuje deskryptory hurtowo.
+
+push_skip = Pomijaj powtórzone push constants
+push_skip.help = Optymalizacja: pomija push constants, które się nie zmieniły.
+
+split_draws = Wczesne wysyłanie do GPU
+split_draws.help = Wysyła pracę GPU w częściach co N rysowań między przejściami, aby GPU zaczęło wcześniej; 0 wyłącza.
+
+vk_validation = Warstwa walidacji
+vk_validation.help = Sprawdza każde wywołanie Vulkan i mocno spowalnia grę. Wymaga warstwy walidacji z Vulkan SDK.
+
+vk_dyn_vertex = Dynamiczny stan wierzchołków
+vk_dyn_vertex.help = Wymusza włączenie lub wyłączenie dynamicznego wejścia wierzchołków; Automatycznie zależy od GPU.
+vk_dyn_vertex.choice.0 = Automatycznie
+
+vk_subgroup_pin = Przypnij rozmiar podgrupy
+vk_subgroup_pin.help = Ustala rozmiar podgrupy shaderów.
+
+trace = Log wydajności
+trace.help = Zapisuje czasy klatek do pliku.
+
+flight = Rejestrator lotu
+flight.help = Przechowuje krótką historię i zapisuje ją, gdy klatka się zawiesi.
+
+flight_spike_ms = Próg zawieszenia (ms)
+flight_spike_ms.help = Czas klatki, który liczy się jako zawieszenie.
+
+turbo = Turbo
+turbo.help = Eksperymentalne. Cała gra działa szybciej: menu, filmy, wczytywanie i wyścigi. Przytrzymaj lub naciśnij F2.
+turbo.choice.1 = Przytrzymaj F2
+turbo.choice.2 = F2 włącza/wyłącza
+
+turbo_speed = Prędkość turbo
+turbo_speed.help = Ile razy szybciej. Słaby PC może tego nie osiągnąć.
+
+skip_movies = Pomiń filmy
+skip_movies.help = Pomija wstępy pucharów i tras, gdy tylko się zaczną.
+
+seed = Ta sama losowość za każdym razem
+seed.help = Gra losuje te same liczby w każdej sesji: ta sama trasa na ekranie tytułowym, te same przedmioty. Do testów.
+
+unlock_all = Odblokuj wszystko
+unlock_all.help = Wszyscy kierowcy i stroje, pojazdy i naklejki, Puchar Specjalny i Lustro. Trafia to do twojego zapisu: wyłączenie nie zablokuje ich ponownie.
+
+quick_race = Prosto do
+quick_race.help = Przy starcie sama przechodzi przez menu do jazdy na czas, Grand Prix lub swobodnej jazdy.
+quick_race.choice.1 = Jazda na czas
+quick_race.choice.2 = Grand Prix
+quick_race.choice.3 = Swobodna jazda
+
+freeze_keys = Klawisze zatrzymania
+freeze_keys.help = F3 zatrzymuje grę na bieżącej klatce i wznawia ją; F4 przesuwa o jedną klatkę.
+
+hack_pad = Skróty na kontrolerze
+hack_pad.help = Turbo i klawisze zatrzymania bez klawiatury: przytrzymaj ten przycisk i naciśnij ZR (RT) dla turbo, ZL (LT), aby zatrzymać, R (RB) dla kolejnej klatki. Tylko gdy te hacki są włączone.
+hack_pad.choice.1 = Select + ZR, ZL, R
+hack_pad.choice.2 = Kliknięcie lewej gałki + ZR, ZL, R
+
+classic_gp = Klasyczne Grand Prix
+classic_gp.help = Wyścigi Grand Prix odbywają się na każdej trasie zamiast na drodze do niej. Knockout Tour bez zmian.
+
+classic_vs = Klasyczne wyścigi VS
+classic_vs.help = Wyścigi VS po pierwszym odbywają się na następnej trasie zamiast na drodze do niej.

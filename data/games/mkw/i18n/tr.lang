@@ -1,0 +1,491 @@
+# Turkish: Mario Kart World's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Screen = Ekran
+group.Graphics = Grafik
+group.Sound = Ses
+group.Controls = Kontroller
+group.General = Genel
+group.Advanced = Gelişmiş
+group.Hacks = Hack'ler
+
+fullscreen = Tam ekran
+fullscreen.help = Ekranı oyunla doldurur; F11 açıp kapatır.
+fullscreen.choice.0 = Pencereli
+fullscreen.choice.1 = Tam ekran
+
+window_size = Pencere boyutu
+window_size.help = Tam ekran değilken oyun penceresinin boyutu.
+
+gpu = Ekran kartı
+gpu.help = Oyunu çizen Vulkan aygıtı. Otomatik, harici bir kartı tercih eder; numaralar Vulkan'ın aygıt sırasını izler (oyunun kendi menüsü adlarını gösterir).
+gpu.choice.0 = Otomatik
+gpu.choice.1 = Ekran kartı 1
+gpu.choice.2 = Ekran kartı 2
+gpu.choice.3 = Ekran kartı 3
+gpu.choice.4 = Ekran kartı 4
+
+vsync = Sunum
+vsync.help = Biten karelerin ekrana nasıl ulaştığı. Mailbox yırtılma olmadan düşük gecikmedir, VSync ekranı bekler, Immediate yırtılabilir.
+vsync.choice.0 = Mailbox
+vsync.choice.2 = Immediate
+
+picture_fit = Görüntü biçimi
+picture_fit.help = Pencerenin biçimi oyun çözünürlüğünün biçiminden farklı olduğunda (Steam Deck'in 16:10 ekranında 16:9 bir oyun), görüntünün oranlarını siyah şeritlerle koru ya da tüm pencereye ger.
+picture_fit.choice.0 = Koru (şeritler)
+picture_fit.choice.1 = Ger
+
+aspect = En boy oranı
+aspect.help = 16:9'dan geniş oranlar, ultra geniş ekranlar için yanlarda pistin daha fazlasını gösterir. 16:9 konsolunkidir; Pencere, pencerenin ya da monitörün biçimini alır. Menüler şimdilik gerili kalır.
+aspect.choice.1 = Pencere
+
+hud_position = HUD konumu
+hud_position.help = 16:9'dan daha geniş veya daha uzun bir görüntüde yarış HUD'ını ortadaki 16:9 alanında (konsoldaki yerinde) tut ya da ekranın kenarlarına ve köşelerine yerleştir. Bir sonraki açılışta geçerli olur.
+hud_position.choice.0 = 16:9 alanı
+hud_position.choice.1 = Ekran kenarları
+
+hdr = HDR
+hdr.help = Otomatik, ekran HDR'deyken konsolda olduğu gibi oyunun kendi HDR görüntüsünü gösterir. Kapalı her zaman standart görüntüyü gösterir.
+hdr.choice.0 = Otomatik
+
+hdr_tonemap = HDR ton eşleyici
+hdr_tonemap.help = Sahnenin parlaklığının HDR'de ekrana nasıl uyarlandığı. Vanilla oyunun kendi eğrisidir; PsychoV35 (RenoDX) orta tonları korur ve parlak alanları ekranın tepe değerine kadar yumuşatır. Yeniden başlattıktan sonra geçerli olur.
+hdr_tonemap.choice.0 = Vanilla
+
+hdr_peak = HDR tepe parlaklığı
+hdr_peak.help = Oyunun çizdiği en parlak değer. Otomatik, sistemin bildirdiği ekran tepe değerini kullanır. Yalnızca PsychoV35 ton eşleyiciyle.
+hdr_peak.choice.0 = Otomatik
+
+hdr_white = HDR kağıt beyazı
+hdr_white.help = Beyaz menülerin ve sahnenin orta tonlarının ne kadar parlak olduğu. Otomatik, sistemin SDR içerik parlaklığını kullanır; 203 nit HDR referansıdır. Yalnızca PsychoV35 ton eşleyiciyle.
+hdr_white.choice.0 = Otomatik
+
+quality = Kalite
+quality.help = Aşağıdaki dört satırı tek seferde ayarlar. Konsol, Switch 2'ye benzer; Düşük ve Orta ekran kartını daha az yorar, Yüksek ve Çok yüksek daha keskindir. Kare hızını en çok dahili çözünürlük değiştirir.
+quality.choice.0 = Düşük
+quality.choice.1 = Orta
+quality.choice.2 = Konsol
+quality.choice.3 = Yüksek
+quality.choice.4 = Çok yüksek
+quality.choice.5 = Özel
+
+aniso = Doku filtreleme
+aniso.help = Uzaktan veya alçak açıdan görülen dokuların keskinliği, örneğin öndeki yol. Oyun, her dokunun istediğini kullanır. Kare hızına etkisi: düşük.
+aniso.choice.0 = Oyun
+
+tex_quality = Doku kalitesi
+tex_quality.help = Oyunun kendi dokularının ayrıntısı. Yarım ve Çeyrek en ince seviyeleri atlar: daha az bellek trafiği, yakından daha bulanık yüzeyler. Kare hızına etkisi: düşük.
+tex_quality.choice.0 = Tam
+tex_quality.choice.1 = Yarım
+tex_quality.choice.2 = Çeyrek
+
+detail_distance = Ayrıntı mesafesi
+detail_distance.help = Nesnelerin daha basit modellere geçmeden önce ayrıntılı modellerini ne kadar uzağa kadar koruduğu. Konsol, Switch 2'ninkidir. Kare hızına etkisi: düşük.
+detail_distance.choice.0 = Düşük
+detail_distance.choice.1 = Orta
+detail_distance.choice.2 = Konsol
+detail_distance.choice.3 = Yüksek
+detail_distance.choice.4 = Çok yüksek
+
+shadow_size = Gölge kalitesi
+shadow_size.help = Oyunun gölgeleri çizdiği haritanın boyutu. Küçük olan ekran kartını daha az yorar, gölge kenarları daha bulanık olur. Konsol, yuvada 3072, elde 2048'dir. Kare hızına etkisi: düşük.
+shadow_size.choice.0 = Konsol
+
+resolution = Dahili çözünürlük
+resolution.help = Oyunun sahneleri işlediği satır sayısı; sonra pencereye ölçeklenir. Düşük daha hızlıdır: 720p tümleşik grafiklere uyar. Orijinal konsolunkidir (1440p'ye kadar). Bir sonraki açılışta geçerli olur.
+resolution.choice.0 = Orijinal
+
+upscaler = Pencereye ölçekleme
+upscaler.help = Pencere oyun çözünürlüğünden büyük olduğunda görüntünün nasıl ölçeklendiği. FSR, kenarları ve ayrıntıları bilinear'dan daha keskin tutar.
+upscaler.choice.1 = Bilinear
+
+sharpness = FSR keskinliği
+sharpness.help = FSR ölçeklemesinden sonra keskinleştirme; 0 kapatır.
+
+temporal = Yapay zekâ ile ölçek büyütme
+temporal.help = Yarışı daha düşük çözünürlükte işler ve birkaç kareden yeniden oluşturur: NVIDIA DLSS (RTX GPU'lar) veya AMD FSR 3.1 (her GPU, Windows). Birini seçtiğinde oyun dosyalarını indirir.
+
+temporal_quality = Ölçek büyütme kalitesi
+temporal_quality.help = Yarışın işlendiği çözünürlüğün ekran çözünürlüğüne oranı: Yerel (DLAA) %100, Kalite %67, Dengeli %58, Performans %50, Ultra performans %33. Bir sonraki açılışta geçerli olur.
+temporal_quality.choice.0 = Yerel (DLAA)
+temporal_quality.choice.1 = Kalite
+temporal_quality.choice.2 = Dengeli
+temporal_quality.choice.3 = Performans
+temporal_quality.choice.4 = Ultra performans
+
+dlss_preset = DLSS modeli
+dlss_preset.help = DLSS'in kullandığı NVIDIA modeli: oyunun yanındaki DLSS sürümünün varsayılanı ya da J, K, L, M ön ayarları.
+dlss_preset.choice.0 = Varsayılan
+
+cas = CAS keskinleştirme
+cas.help = DLSS veya FSR 3.1'den sonra, HUD çizilmeden önce yarışa uygulanan AMD'nin kontrasta uyarlanabilir keskinleştirmesi. Yapay zekâ ile ölçek büyütmenin açık olmasını gerektirir.
+
+cas_sharpness = CAS gücü
+cas_sharpness.help = CAS'ın ne kadar güçlü keskinleştirdiği: 0 en hafif, 100 en güçlü.
+
+operation_mode = Konsol modu
+operation_mode.help = Oyunun yuvada mı yoksa elde mi çalıştığını sanması. Elde modu, tam dahili çözünürlükte ve daha küçük gölgelerle çizer: daha keskin ama ekran kartı için daha fazla iş.
+operation_mode.choice.0 = Yuvada
+operation_mode.choice.1 = Elde
+
+fps = Kare hızı
+fps.help = Oyunun hedeflediği saniyedeki kare sayısı. Otomatik, kareler çok uzun sürdüğünde 60'tan 30, 20 veya 15'e düşürür; böylece yarış hep gerçek hızında akar. 20 ve 15 yalnızca yarışlarda geçerlidir.
+fps.choice.0 = Otomatik
+
+framegen = Kare oluşturma
+framegen.help = Oyunun kendi kareleri arasında oluşturulan kareleri gösterir: 2x, 30 fps'i 60'a çıkarır. Otomatik, yalnızca monitörünün yenileme hızını tam bölen sayıda kare oluşturur. En fazla bir karelik gecikme ekler.
+framegen.choice.1 = Otomatik
+
+fg_engine = Kare oluşturmayı yapan
+fg_engine.help = Oyunun kendi kareleri arasındaki kareleri kimin oluşturduğu. Port'un kendi yöntemi her yerde çalışır. NVIDIA DLSS Frame Generation (RTX 40 ve 50) ve AMD FSR 3.1, DLSS veya FSR 3.1 ölçek büyütmenin açık olmasını gerektirir.
+
+reflex = NVIDIA Reflex
+reflex.help = Her kareyi GPU'nun izin verdiği en geç anda başlatır; böylece bastığın şey ekrana daha erken ulaşır. Boost, GPU'nun saat hızlarını da yüksek tutar. Yalnızca NVIDIA GPU'lar.
+reflex.choice.2 = Açık + Boost
+
+vrr = Değişken yenileme hızlı ekran
+vrr.help = Ekranında FreeSync veya G-Sync varsa ve etkinse aç. Kapalıyken Otomatik kare oluşturma yalnızca yenileme hızını tam bölen kareleri oluşturur.
+
+low_latency = Düşük gecikme
+low_latency.help = Her kareyi bilgisayarının izin verdiği en geç anda başlatır; böylece bastığın şey ekrana daha erken ulaşır. Görüntü takılırsa kapat.
+
+power_profile = Performans güç profili
+power_profile.help = Linux: oyun çalışırken sistemin güç profili Performans olur, oyun kapanınca seninkine geri döner. Dizüstü bilgisayarda daha fazla pil harcar.
+
+perf_overlay = Performans katmanı
+perf_overlay.help = Sağ üst köşede kare hızı. Tam, grafikle kare sürelerini, CPU, GPU ve bellek yükünü ve sıcaklıklarını ekler. F10 modlar arasında geçiş yapar.
+perf_overlay.choice.2 = Tam
+
+volume = Ses düzeyi
+volume.help = Oyunun ana ses düzeyi.
+
+audio_channels = Hoparlörler
+audio_channels.help = Otomatik, sistemin ses çıkışı 6 veya daha fazla kanallıysa oyunun 5.1 surround karışımını, değilse stereoyu verir. Bir sonraki açılışta geçerli olur.
+audio_channels.choice.0 = Otomatik
+audio_channels.choice.1 = Stereo
+audio_channels.choice.2 = 5.1 surround
+
+background_mute = Arka planda sesi kapat
+background_mute.help = Oyun penceresi önde değilken ses yok.
+
+mute = Sessiz
+mute.help = Ses yok. Sesi Kapat/Aç tuşu (varsayılan olarak \\) istediğin zaman açıp kapatır.
+
+pad_layout = Tuş düzeni
+pad_layout.help = Hangi tuşun A olduğu. Nintendo: Switch'teki gibi sağdaki. Xbox: alttaki. Otomatik, Nintendo etiketli kumandalar için Nintendo'yu, diğerleri için Xbox'ı seçer.
+pad_layout.choice.0 = Otomatik
+pad_layout.choice.1 = Nintendo (A sağda)
+pad_layout.choice.2 = Xbox (A altta)
+
+button_icons = Tuş simgeleri
+button_icons.help = Oyunun ipuçlarının hangi tuşları gösterdiği. Otomatik, en son kullandığın aygıtı izler.
+button_icons.choice.0 = Otomatik
+button_icons.choice.4 = Klavye
+
+menu_shortcut = Menü kısayolu
+menu_shortcut.help = Oyunun menüsünü hangi kumanda girdisinin açtığı. Klavyede F1 veya Esc'dir.
+menu_shortcut.choice.0 = Start + Select
+menu_shortcut.choice.1 = Guide tuşu
+
+menu_touchpad = Dokunmatik yüzey menüyü açar
+menu_touchpad.help = DualShock 4 veya DualSense'in dokunmatik yüzeyine basmak oyunun menüsünü açar ya da kapatır.
+
+motion = Hareket kontrolleri
+motion.help = Kumandayı eğerek yönlendirme.
+
+rumble_strength = Titreşim gücü
+rumble_strength.help = Kumandanın ne kadar güçlü titrediği.
+
+rumble_curve = Titreşim eğrisi
+rumble_curve.help = Düşük değerler zayıf titreşimi güçlendirir.
+
+rumble_triggers = Tetik titreşimi (Xbox)
+rumble_triggers.help = Xbox kumandasının tetiklerini de titretir.
+
+renhdrum = HD titreşim (RenHDrum)
+renhdrum.help = Windows: oyunun kendi HD titreşimini 1. oyuncunun DualSense, Pro Controller, Xbox One S veya Steam Controller'ında, açtığında indirilen RenHDrum aracılığıyla çalar. Bir sonraki açılışta geçerli olur.
+
+switch2 = Switch 2 kumandaları (Bluetooth)
+switch2.help = Bluetooth üzerinden Joy-Con 2 ve Pro Controller 2. Eşleştirmek için oyun açıkken kumandanın Sync tuşunu basılı tut. Bir sonraki açılışta geçerli olur.
+
+dsu = DSU sunucusundan hareket
+dsu.help = Oyuna jiroskop vermeyen bir kumandanın jiroskopu, 127.0.0.1:26760 adresindeki bir Cemuhook / DSU sunucusundan (DS4Windows, BetterJoy...) okunur.
+
+joycon_combine = Sol ve sağ Joy-Con'u birleştir
+joycon_combine.help = Açık: birlikte eşleştirilen bir sol ve bir sağ Joy-Con tek kumanda gibi davranır. Kapalı: her biri ayrı küçük bir kumanda olarak kalır. Bir sonraki açılışta geçerli olur.
+
+pad_p2 = Klavye + bir kumanda
+pad_p2.help = Açık: klavye 1. oyuncu, ilk kumanda 2. oyuncudur. Kapalı: ilk kumanda da 1. oyuncudur.
+
+stick_deadzone = Çubuk ölü bölgesi
+stick_deadzone.help = Bir çubuğun sayılmadan önce ne kadar eğilmesi gerektiği. Çubuk boştayken kart kendi kendine kayıyorsa artır.
+
+keyboard_mouse = Klavye ve fare
+keyboard_mouse.help = Kapalı: oyun klavyeyi ve fareyi yok sayar (yalnızca kumandalar). Esc menüyü yine açar.
+
+mouse_sens = Fareyle kamera hassasiyeti
+mouse_sens.help = Farenin kamerayı ne kadar hızlı döndürdüğü.
+
+wheel = Direksiyonla sür
+wheel.help = Yarış direksiyonu: direksiyonun açısını dönüş sınırına göre, pedalları ve vites kulakçıklarıyla birlikte okur. Kapalı: direksiyon, kumanda eşlemesinin belirlediği gibi çalışır.
+
+wheel_range = Direksiyon dönüşü
+wheel_range.help = Direksiyonunun sürücüsünde ayarlı dönüş, uçtan uca. Açının doğru okunması için burada da aynısını ayarla.
+
+wheel_lock = Dönüş sınırı
+wheel_lock.help = Oyunun tam dönüşü için direksiyonu uçtan uca ne kadar çevirdiğin. Düşük değer daha çeviktir.
+
+wheel_dz_in = İç direksiyon ölü bölgesi
+wheel_dz_in.help = Merkez çevresinde hiçbir şey yapmayan dönüş, sınırın yarısının oranı olarak.
+
+wheel_linearity = Direksiyon doğrusallığı
+wheel_linearity.help = 1 doğrusaldır. Yüksek değer merkez çevresinde daha hassas, sınıra doğru daha çeviktir; düşük değer tersidir.
+
+wheel_invert = Direksiyonu ters çevir
+wheel_invert.help = Solu sağ olarak okuyan bir direksiyon için.
+
+wheel_throttle_on = Gaz eşiği
+wheel_throttle_on.help = Kart hızlanmadan önce gaz pedalının ne kadar inmesi gerektiği.
+
+wheel_throttle_pulse = Kısmi gaz
+wheel_throttle_pulse.help = Kısmi gaz, gaz pedalına zamanın o oranı kadar basar. Kapalı: eşikte açık ya da kapalı.
+
+wheel_brake_on = Fren eşiği
+wheel_brake_on.help = Kart fren yapmadan veya geri gitmeden önce fren pedalının ne kadar inmesi gerektiği.
+
+wheel_paddle_right = Sağ vites kulakçığı
+wheel_paddle_right.help = Kulakçığın oyunda ne yaptığı. Önce oyunun menüsünde kalibre et.
+wheel_paddle_right.choice.0 = Hiçbir şey
+wheel_paddle_right.choice.1 = Drift / zıplama
+wheel_paddle_right.choice.2 = Eşya
+wheel_paddle_right.choice.3 = Fren
+wheel_paddle_right.choice.4 = Gaz
+
+wheel_paddle_left = Sol vites kulakçığı
+wheel_paddle_left.help = Kulakçığın oyunda ne yaptığı. Önce oyunun menüsünde kalibre et.
+wheel_paddle_left.choice.0 = Hiçbir şey
+wheel_paddle_left.choice.1 = Drift / zıplama
+wheel_paddle_left.choice.2 = Eşya
+wheel_paddle_left.choice.3 = Fren
+wheel_paddle_left.choice.4 = Gaz
+
+wheel_clutch = Debriyaj pedalı
+wheel_clutch.help = Debriyajın oyunda ne yaptığı. Drift, debriyaja hızlı bir basışla drift başlatır.
+wheel_clutch.choice.0 = Hiçbir şey
+wheel_clutch.choice.1 = Drift / zıplama
+wheel_clutch.choice.2 = Eşya
+wheel_clutch.choice.3 = Fren
+wheel_clutch.choice.4 = Gaz
+
+wheel_ffb_on = Force feedback
+wheel_ffb_on.help = Yol, yumuşak sınır ve oyunun kendi titreşimi, direksiyonun motoru aracılığıyla.
+
+wheel_ffb = Genel güç
+wheel_ffb.help = Tüm kuvvetleri ölçekler. Direksiyon kırpılıyorsa düşür.
+
+wheel_ffb_spring = Merkezleme
+wheel_ffb_spring.help = Merkeze geri çekiş: yavaşken hafif, hızlıyken güçlü, havada neredeyse hiç.
+
+wheel_ffb_road = Yol hissi
+wheel_ffb_road.help = Virajlarda ve driftlerde kaymanın çekişi.
+
+wheel_ffb_bumps = Tümsekler ve çarpmalar
+wheel_ffb_bumps.help = İnişlerde ve bir duvara, karta ya da eşyaya çarpınca bir darbe.
+
+wheel_ffb_rumble = Oyun titreşimi
+wheel_ffb_rumble.help = Oyunun kendi titreşimi (eşyalar, hız artışları, çarpmalar, engebeli zemin) direksiyonda çalınır.
+
+wheel_ffb_softlock = Yumuşak sınır
+wheel_ffb_softlock.help = Dönüş sınırında bir duvar; böylece daha geniş dönüşe ayarlı bir direksiyon, oyunun direksiyonunun durduğu yerde durur.
+
+wheel_ffb_invert = Kuvveti ters çevir
+wheel_ffb_invert.help = Bunu yalnızca yumuşak sınır, direksiyonu sınırda durdurmak yerine sınırın ötesine itiyorsa aç.
+
+game_language = Oyun dili
+game_language.help = Oyunun metinlerinin ve seslendirmelerinin dili. Lehçe ve Tayca, bunları içeren bir oyun kopyası gerektirir.
+game_language.choice.0 = Otomatik
+game_language.choice.1 = English
+game_language.choice.4 = Deutsch
+game_language.choice.5 = Italiano
+game_language.choice.7 = Nederlands
+game_language.choice.8 = Português (Portugal)
+game_language.choice.9 = Português (Brasil)
+game_language.choice.15 = Galego
+game_language.choice.16 = Euskara
+game_language.choice.20 = Bahasa Indonesia
+game_language.choice.23 = Polski
+
+menu_language = Menü dili
+menu_language.help = Oyunun menüsünün ve katmanının dili.
+menu_language.choice.0 = Otomatik (sistemden)
+menu_language.choice.1 = English
+menu_language.choice.4 = Deutsch
+menu_language.choice.5 = Italiano
+menu_language.choice.7 = Nederlands
+menu_language.choice.8 = Português (Portugal)
+menu_language.choice.9 = Português (Brasil)
+menu_language.choice.16 = Galego
+menu_language.choice.17 = Euskara
+menu_language.choice.18 = Polski
+menu_language.choice.23 = Bahasa Indonesia
+
+lan = LAN oyunu
+lan.help = Başlık menüsündeki Kablosuz Oyun, aynı yerel ağdaki diğer PC'lerle yarışmak için LAN Oyunu olur (UDP portları 49152 ve 35000). Bir sonraki açılışta geçerli olur.
+
+update_check = Güncellemeleri denetle
+update_check.help = Açılışta oyun, port'un daha yeni bir sürümü olup olmadığını GitHub'a sorar ve varsa başlangıç ekranında sunar.
+
+start_screen = Başlangıç ekranı
+start_screen.help = mkw.exe tek başına başlatıldığında: Otomatik, Steam'in Big Picture'ından veya Oyun Modu'ndan başlangıç ekranını atlar. Infinity oyunu her zaman bu ekranı geçerek başlatır.
+start_screen.choice.0 = Otomatik
+start_screen.choice.1 = Her zaman
+start_screen.choice.2 = Atla
+
+shell = Arayüz
+shell.help = Oyunun başlangıç ekranı ve menüsü: Yeni, kumanda öncelikli tasarım; Klasik, ondan önceki.
+shell.choice.0 = Klasik
+shell.choice.1 = Yeni
+
+ui_theme = Tema
+ui_theme.help = Yeni arayüzün renkleri ve şekilleri. Bir mod kendi temasını getirebilir.
+ui_theme.choice.0 = Açık
+ui_theme.choice.1 = Koyu
+
+ui_contrast = Kontrast
+ui_contrast.help = Yeni arayüzün metni ve kenarları arka plandan ne kadar belirgin ayırdığı.
+ui_contrast.choice.0 = Düşük
+ui_contrast.choice.1 = Normal
+ui_contrast.choice.2 = Yüksek
+ui_contrast.choice.3 = Daha yüksek
+
+discord = Discord durumu
+discord.help = Oyun çalışırken Discord profilin oynadığını, ne kadar süredir oynadığını ve yarışta mı menülerde mi olduğunu gösterir.
+
+async_preempt = Sanal çekirdekte araya girme
+async_preempt.help = Bir oyun iş parçacığının aynı sanal çekirdekteki başka birini kesmesine izin verir.
+async_preempt.choice.2 = Yalnızca kalıtım
+
+replay_async = Kendi iş parçacığında GPU kare hazırlığı
+replay_async.help = Kareleri GPU için ayrı bir iş parçacığında hazırlar. En fazla bir karelik gecikme ekler.
+
+free_cores = Sanal çekirdek kilidi
+free_cores.help = Konsoldaki gibi sanal çekirdek başına yalnızca bir iş parçacığının çalışmasına izin verir. Kapalı, oyunun açılışta çökmesine yol açabilir.
+
+timer_1ms = 1 ms Windows zamanlayıcısı
+timer_1ms.help = Daha düzgün kare akışı için sistem zamanlayıcısı çözünürlüğünü 1 ms'ye yükseltir.
+
+pipe_wait = Bekleyen çizimlerin işlenmesi
+pipe_wait.help = Varsayılan, bekleyen çizimler için ayrılmış bir worker tutar; Eski (draw) önceki zamanlamayı kullanır.
+pipe_wait.choice.0 = Varsayılan
+pipe_wait.choice.1 = Eski (draw)
+
+pipe_skip = Pipeline oluşturulurken atlanan çizimler
+pipe_skip.help = Pipeline'ını beklemek yerine hangi çizimlerin bırakıldığı.
+pipe_skip.choice.0 = Katı
+pipe_skip.choice.1 = Herhangi biri
+pipe_skip.choice.2 = Tam ekran geçişleri
+
+pipe_prebuild = Pipeline ön oluşturma
+pipe_prebuild.help = Bilinen pipeline'ları önceden oluşturur.
+
+gpl = Grafik pipeline kitaplığı
+gpl.help = Vulkan pipeline kitaplığı uzantısını kullanır; sürücün onunla sorun çıkarırsa kapat.
+
+astc = ASTC doku çözme
+astc.help = Sıkıştırılmış ASTC dokularının nerede çözüldüğü.
+astc.choice.0 = Otomatik
+astc.choice.1 = GPU shader'ı
+astc.choice.2 = Yerel
+
+memory = GPU bellek modu
+memory.help = Oyun belleğinin GPU ile nasıl paylaşıldığı.
+memory.choice.0 = Otomatik
+memory.choice.1 = İçe aktar
+memory.choice.2 = Yansıt
+memory.choice.3 = Doğrula
+
+tex_alias = Doku örtüşmesi
+tex_alias.help = Canlı bir dokunun belleği üzerinde oluşturulan yeni bir doku boş değil, o içerikle başlar.
+
+fix_c0 = Sabit arabellek düzeltmesi
+fix_c0.help = Sıfır okumak yerine sürücüye ayrılmış c0 sabit bankasını doldurur.
+
+fix_zero = Yeni GPU belleğini sıfırla
+fix_zero.help = Yeni GPU bellek havuzları, Switch belleğinde olduğu gibi sıfırlarla dolu başlar.
+
+bind_skip = Tekrarlanan bind'ları atla
+bind_skip.help = İyileştirme: değişmeyen bağlamaları atlar.
+
+shader_memo = Shader önbelleği
+shader_memo.help = İyileştirme: shader aramalarını hatırlar.
+
+pipe_memo = Pipeline önbelleği
+pipe_memo.help = İyileştirme: durum tekrarlandığında önceki çizimin pipeline'ını yeniden kullanır.
+
+tex_memo = Doku bağlama önbelleği
+tex_memo.help = İyileştirme: çizimler arasında doku tanımlayıcılarını hatırlar.
+
+desc_template = Tanımlayıcı şablonları
+desc_template.help = İyileştirme: tanımlayıcıları toplu günceller.
+
+push_skip = Tekrarlanan push constant'ları atla
+push_skip.help = İyileştirme: değişmeyen push constant'ları atlar.
+
+split_draws = Erken GPU gönderimi
+split_draws.help = GPU'nun daha erken başlaması için GPU işini geçişler arasında her N çizimde bir parçalar hâlinde gönderir; 0 kapatır.
+
+vk_validation = Doğrulama katmanı
+vk_validation.help = Her Vulkan çağrısını denetler ve oyunu çok yavaşlatır. Vulkan SDK'nın doğrulama katmanını gerektirir.
+
+vk_dyn_vertex = Dinamik vertex durumu
+vk_dyn_vertex.help = Dinamik vertex girdisini açık ya da kapalı olmaya zorlar; Otomatik GPU'ya bağlıdır.
+vk_dyn_vertex.choice.0 = Otomatik
+
+vk_subgroup_pin = Alt grup boyutunu sabitle
+vk_subgroup_pin.help = Shader alt grup boyutunu sabitler.
+
+trace = Performans günlüğü
+trace.help = Kare sürelerini bir dosyaya yazar.
+
+flight = Uçuş kaydedici
+flight.help = Kısa bir geçmiş tutar ve bir kare donduğunda kaydeder.
+
+flight_spike_ms = Donma eşiği (ms)
+flight_spike_ms.help = Donma sayılan kare süresi.
+
+turbo = Turbo
+turbo.help = Deneysel. Tüm oyun daha hızlı çalışır: menüler, videolar, yüklemeler ve yarışlar. F2'yi basılı tut veya F2'ye bas.
+turbo.choice.1 = F2'yi basılı tut
+turbo.choice.2 = F2 aç/kapat
+
+turbo_speed = Turbo hızı
+turbo_speed.help = Kaç kat daha hızlı. Yavaş bir PC buna ulaşamayabilir.
+
+skip_movies = Videoları atla
+skip_movies.help = Kupa ve pist açılışlarını başlar başlamaz atlar.
+
+seed = Her seferinde aynı rastgelelik
+seed.help = Oyun her oturumda aynı rastgele sayıları çeker: aynı başlık pisti, aynı eşyalar. Test için.
+
+unlock_all = Her şeyin kilidini aç
+unlock_all.help = Tüm pilotlar ve kıyafetler, araçlar ve çıkartmalar, Özel Kupa ve Ayna. Kaydına işlenir: kapatmak kilitleri geri getirmez.
+
+quick_race = Doğrudan git
+quick_race.help = Açılışta menülerden kendi kendine geçer: zamana karşı yarışa, bir Grand Prix'ye ya da serbest dolaşıma.
+quick_race.choice.1 = Zamana karşı
+quick_race.choice.2 = Grand Prix
+quick_race.choice.3 = Serbest dolaşım
+
+freeze_keys = Dondurma tuşları
+freeze_keys.help = F3 oyunu ekrandaki karede durdurur ve yeniden başlatır; F4 bir kare ilerletir.
+
+hack_pad = Kumanda kısayolları
+hack_pad.help = Klavyesiz turbo ve dondurma tuşları: bu tuşu basılı tutup turbo için ZR (RT), dondurmak için ZL (LT), bir kare daha için R (RB) tuşuna bas. Yalnızca bu hack'ler açıkken.
+hack_pad.choice.1 = Select + ZR, ZL, R
+hack_pad.choice.2 = Sol çubuk tıklaması + ZR, ZL, R
+
+classic_gp = Klasik Grand Prix
+classic_gp.help = Grand Prix yarışları, oraya giden yol yerine her pistin kendisinde yapılır. Knockout Tour değişmez.
+
+classic_vs = Klasik VS yarışları
+classic_vs.help = İlkinden sonraki VS yarışları, oraya giden yol yerine bir sonraki pistte yapılır.

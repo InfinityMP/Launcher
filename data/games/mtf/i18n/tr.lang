@@ -1,0 +1,400 @@
+# Turkish: Mario Tennis Fever's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Screen = Ekran
+group.Graphics = Grafik
+group.Game = Oyun
+group.Sound = Ses
+group.Controls = Kontroller
+group.Multiplayer = Çok oyunculu
+group.Cheats = Hileler
+group.Menu = Menü
+group.Advanced = Gelişmiş
+
+fullscreen = Pencere modu
+fullscreen.help = Pencereli, kenarlıksız tam ekran ya da en üstte tam ekran. Oyunda F11 tam ekranı açıp kapatır.
+fullscreen.choice.0 = Pencereli
+fullscreen.choice.1 = Kenarlıksız
+fullscreen.choice.2 = Tam ekran
+
+window_size = Pencere boyutu
+window_size.help = Tam ekran dışında pencerenin boyutu, en fazla monitörününki kadar. Oyun kendi çözünürlüğünde çizer ve görüntü pencereye ölçeklenir.
+
+output_res = Oyun çözünürlüğü
+output_res.help = Oyunun görüntüsünü ve HUD'ını çizdiği boyut. Otomatik: 4K ekranda 3840 × 2160, değilse 2560 × 1440. 1440p'nin üzerinde oyun daha fazla video belleği ve GPU zamanı ister.
+output_res.choice.0 = Otomatik (ekranınki)
+
+gpu_index = Ekran kartı
+gpu_index.help = Oyunu çizen Vulkan aygıtı, Vulkan'ın sırasına göre sayılır. Otomatik en iyisini seçer. Yeniden başlattıktan sonra geçerli olur.
+gpu_index.choice.0 = Otomatik
+gpu_index.choice.1 = Vulkan aygıtı 0
+gpu_index.choice.2 = Vulkan aygıtı 1
+gpu_index.choice.3 = Vulkan aygıtı 2
+gpu_index.choice.4 = Vulkan aygıtı 3
+
+vsync = Sunum
+vsync.help = Biten karelerin ekrana nasıl ulaştığı. Mailbox: yırtılma olmadan düşük gecikme. VSync: ekranı bekler. Immediate: en düşük gecikme, yırtılabilir.
+vsync.choice.0 = Mailbox
+vsync.choice.2 = Immediate
+
+fps_limit = Kare hızı sınırı
+fps_limit.help = 60 FPS konsolun yerel simülasyon hızıdır. Normal hızda 120+ FPS için Kare oluşturma'yı kullan.
+fps_limit.choice.0 = 60 FPS (yerel)
+
+dynamic_fps = Dinamik FPS
+dynamic_fps.help = 60 FPS'in altında işlerken oynanışı gerçek zamanlı 60 Hz hızında tutar (ağır çekimi önler).
+
+framegen = Kare oluşturma
+framegen.help = Optik akışla ara kareler sentezler; böylece 60 FPS oynanış, oyunu hızlandırmadan 120+ FPS gibi görünür.
+framegen.choice.2 = Ekran yenileme hızı
+framegen.choice.3 = Sınırsız
+
+background_fps = Arka planda kare hızı
+background_fps.help = Güç tasarrufu için pencere odakta değilken ve hiçbir kumanda kullanılmıyorken saniyedeki kare sayısı. Bu sırada oyun daha yavaş çalışır.
+
+perf_overlay = Performans katmanı
+perf_overlay.help = Sağ üst köşede kare hızı. Tam, grafikle kare sürelerini, CPU, GPU ve bellek yükünü ve sıcaklıklarını ekler.
+perf_overlay.choice.2 = Tam
+
+aspect = Görüntü biçimi
+aspect.help = Pencerenin biçimi oyununkinden farklı olduğunda (21:9 ekranda 16:9): görüntünün biçimini siyah şeritlerle koru ya da pencereye ger.
+aspect.choice.0 = Siyah şeritler
+aspect.choice.1 = Ger
+
+ultrawide = Ultra geniş oran (deneysel)
+ultrawide.help = 3B kortu 21:9 veya 32:9 monitörler için yatay olarak genişletir. 2B menüler gerilebilir ve maç HUD'ı 16:9 alanında kalır. Yeniden başlattıktan sonra geçerli olur.
+
+hud_position = Ultra geniş HUD
+hud_position.help = HUD öğelerini ultra geniş kenarlara ya da 16:9 güvenli alanın ortasına yerleştirir.
+hud_position.choice.0 = Kenarlar
+hud_position.choice.1 = Ortada
+
+fov = Kamera FOV'u (%)
+fov.help = 3B kameranın görüş alanını ölçekler; %100 oyunun kendi değeridir.
+
+graphics_preset = Grafik ön ayarı
+graphics_preset.help = İşleme ölçeğini, filtrelemeyi, çimi, kenar yumuşatmayı ve gölgeleri tek seferde ayarlar. Önerilen, senin ayarlamadıklarını açılışta GPU'na göre ayarlar. Bağlı bir seçeneği değiştirmek onu Özel yapar.
+graphics_preset.choice.0 = Önerilen (otomatik)
+graphics_preset.choice.1 = Düşük (zayıf PC)
+graphics_preset.choice.2 = Dengeli
+graphics_preset.choice.3 = Yüksek
+graphics_preset.choice.4 = Ultra
+graphics_preset.choice.5 = Özel
+
+render_scale = 3B işleme ölçeği
+render_scale.help = 3B sahnenin, oyun çözünürlüğüne oranla boyutu; HUD tam boyutta kalır. Oyunun yuvadaki kendi seçimi %80'dir. HDR çıkışı bunu %100'de tutar.
+render_scale.choice.0 = Oyun (%80)
+
+upscaler = Pencereye ölçekleme
+upscaler.help = Pencere oyun çözünürlüğünden büyük olduğunda görüntünün nasıl ölçeklendiği. FSR, kenarları ve ayrıntıları bilinear'dan daha keskin tutar. HDR çıkışı bilinear kullanır.
+upscaler.choice.1 = Bilinear
+
+fsr_sharpness = FSR keskinliği (%)
+fsr_sharpness.help = FSR ölçeklemesinden sonra keskinleştirme; 0 kapatır.
+
+dlaa = NVIDIA DLSS / DLAA
+dlaa.help = NVIDIA RTX GPU'lar, oyunun yanında nvngx_dlss.dll ile: oyunun hareketinden kenar yumuşatma, FXAA'dan daha keskin ve kararlı. DLSS modu sahne boyutunu seçer.
+
+dlss_mode = DLSS modu
+dlss_mode.help = DLAA: işleme çözünürlüğünde, kenarları yumuşatılmış sahne. Kalite, Dengeli, Performans ve Ultra Performans onu %67, %58, %50 ve %33'te çizer, DLSS büyütür.
+dlss_mode.choice.0 = DLAA (yerel)
+dlss_mode.choice.1 = Kalite
+dlss_mode.choice.2 = Dengeli
+dlss_mode.choice.3 = Performans
+dlss_mode.choice.4 = Ultra Performans
+
+dlss_preset = DLSS modeli
+dlss_preset.help = Otomatik, her mod için NVIDIA'nın önerisini izler. K: her modda en keskin. J: hareket eden karakterlerin arkasında biraz daha az iz, biraz daha fazla titreme.
+dlss_preset.choice.0 = Otomatik
+dlss_preset.choice.1 = K (en keskin)
+dlss_preset.choice.2 = J (daha az iz)
+
+aniso = Doku filtreleme
+aniso.help = Anizotropik filtreleme: dar açıyla görülen yüzeyler uzakta da keskin kalır. Oyun: oyunun istediği seviye, Switch'teki gibi.
+aniso.choice.0 = Oyun
+
+shadow_scale = Gölge çözünürlüğü
+shadow_scale.help = Oyunun gölge haritası çözünürlüğünü katlar: 1x Switch'inkidir, 2x ile 4x daha yüksek GPU maliyetiyle daha keskin gölgeler verir.
+
+tess = Çim yaprakları
+tess.help = Çim kortların yaprakları, mozaikleme (tessellation) ile çizilir. Kapalıyken kortlar düzdür.
+
+fxaa = Oyunun kenar yumuşatması (FXAA)
+fxaa.help = DLAA kapalıyken oyunun kendi kenar yumuşatması. Kapalı: görüntü çizildiği gibi.
+
+smaa = SMAA
+smaa.help = Bitmiş görüntüde morfolojik kenar yumuşatma: her GPU'da kenarları yumuşatır (NVIDIA DLAA kullanılamadığında işe yarar).
+smaa.choice.1 = Düşük
+smaa.choice.2 = Orta
+smaa.choice.3 = Yüksek
+
+hdr = HDR çıkışı
+hdr.help = HDR ekranda HDR10 çıkışı (Windows: HDR Kullan açık). HUD kendi beyazında kalır. Yeniden başlattıktan sonra geçerli olur.
+
+hdr_peak = HDR tepe parlaklığı (nit)
+hdr_peak.help = Ekranının tepe değeri; en parlak noktalar orada durur.
+
+hdr_paper_white = HDR oyun parlaklığı (nit)
+hdr_paper_white.help = Görüntünün beyazı (kağıt beyazı). 203 HDR referansıdır; aydınlık bir odada artır.
+
+hdr_ui = HDR HUD ve menü parlaklığı (nit)
+hdr_ui.help = HUD'ın ve oyun içi menünün beyazı.
+
+color_preset = Renk profili
+color_preset.help = Aşağıdaki dört renk değerini ayarlar. Canlı: daha fazla kontrast ve doygunluk (OLED ekranlar için). Netlik: biraz daha fazla kontrast, doygunluk ve parlaklık. Yalnızca SDR.
+color_preset.choice.0 = Oyunun kendisi
+color_preset.choice.1 = Canlı (OLED)
+color_preset.choice.2 = Netlik
+color_preset.choice.3 = Özel
+
+color_brightness = Parlaklık (%)
+color_brightness.help = Her renge eklenir; 0 değiştirmez.
+
+color_contrast = Kontrast (%)
+color_contrast.help = Renkleri orta griden uzaklaştırır (%100'ün üzeri) ya da ona yaklaştırır; %100 değiştirmez.
+
+color_saturation = Doygunluk (%)
+color_saturation.help = Griye göre renk gücü; %100 değiştirmez.
+
+color_gamma = Gama
+color_gamma.help = 1'in altı koyu ve orta tonları aydınlatır, 1'in üstü koyulaştırır; 1 değiştirmez.
+
+frame_queue = Kare kuyruğu
+frame_queue.help = Oyun, önceki kare ekranı beklerken yeni bir kareye başlar: sınırda çok daha az kare kaybı, en fazla bir kare daha fazla girdi gecikmesi.
+
+game_lang = Oyun dili
+game_lang.help = Oyunun gösterdiği dil. Oyunda olmayan bir dilin yerine başka biri kullanılır. Yeniden başlattıktan sonra geçerli olur.
+game_lang.choice.0 = İngilizce (ABD)
+game_lang.choice.1 = İngilizce (Birleşik Krallık)
+game_lang.choice.2 = Japonca
+game_lang.choice.3 = Fransızca
+game_lang.choice.4 = Fransızca (Kanada)
+game_lang.choice.5 = Almanca
+game_lang.choice.6 = İtalyanca
+game_lang.choice.7 = İspanyolca (İspanya)
+game_lang.choice.8 = İspanyolca (Latin Amerika)
+game_lang.choice.9 = Portekizce (Brezilya)
+game_lang.choice.10 = Felemenkçe
+game_lang.choice.11 = Korece
+game_lang.choice.12 = Çince (Basitleştirilmiş)
+game_lang.choice.13 = Çince (Geleneksel)
+game_lang.choice.14 = Windows'un dili
+
+operation_mode = Konsol modu
+operation_mode.help = Oyunun yuvada mı yoksa elde mi çalıştığını sanması. Yeniden başlattıktan sonra geçerli olur.
+operation_mode.choice.0 = Yuvada
+operation_mode.choice.1 = Elde
+
+assume_focus = Odak dışındayken çalışmaya devam et
+assume_focus.help = Açıkken, sen başka bir penceredeyken oyun çalışmaya devam eder. Kapalıyken, penceresi odağı kaybedince duraklar; Switch'te Home'a basıldığında olduğu gibi.
+
+volume = Ses düzeyi (%)
+volume.help = Oyunun ana ses düzeyi.
+
+audio_channels = Hoparlörler
+audio_channels.help = Stereo veya 5.1 surround çıkış. Otomatik, çıkış aygıtının Windows hoparlör ayarını izler. Yeniden başlattıktan sonra geçerli olur.
+audio_channels.choice.0 = Otomatik
+audio_channels.choice.1 = Stereo
+audio_channels.choice.2 = 5.1 surround
+
+multiplayer_input = Çok oyunculu girdiler
+multiplayer_input.help = Manuel, 1-4. oyunculara ayrı girdi aygıtları (klavye veya bir kumanda) atar.
+multiplayer_input.choice.0 = Otomatik
+multiplayer_input.choice.1 = Manuel
+
+p1_input = 1. oyuncu girdisi
+p1_input.help = Bu oyuncuya atanan girdi aygıtı. Kumandalar bağlanma sırasına göre sayılır.
+p1_input.choice.0 = Otomatik (Kumanda 1 + Klavye)
+p1_input.choice.1 = Klavye
+p1_input.choice.2 = Kumanda 1
+p1_input.choice.3 = Kumanda 2
+p1_input.choice.4 = Kumanda 3
+p1_input.choice.5 = Kumanda 4
+
+p2_input = 2. oyuncu girdisi
+p2_input.help = Bu oyuncuya atanan girdi aygıtı. Kumandalar bağlanma sırasına göre sayılır.
+p2_input.choice.0 = Yok
+p2_input.choice.1 = Klavye
+p2_input.choice.2 = Kumanda 1
+p2_input.choice.3 = Kumanda 2
+p2_input.choice.4 = Kumanda 3
+p2_input.choice.5 = Kumanda 4
+
+p3_input = 3. oyuncu girdisi
+p3_input.help = Bu oyuncuya atanan girdi aygıtı. Kumandalar bağlanma sırasına göre sayılır.
+p3_input.choice.0 = Yok
+p3_input.choice.1 = Klavye
+p3_input.choice.2 = Kumanda 1
+p3_input.choice.3 = Kumanda 2
+p3_input.choice.4 = Kumanda 3
+p3_input.choice.5 = Kumanda 4
+
+p4_input = 4. oyuncu girdisi
+p4_input.help = Bu oyuncuya atanan girdi aygıtı. Kumandalar bağlanma sırasına göre sayılır.
+p4_input.choice.0 = Yok
+p4_input.choice.1 = Klavye
+p4_input.choice.2 = Kumanda 1
+p4_input.choice.3 = Kumanda 2
+p4_input.choice.4 = Kumanda 3
+p4_input.choice.5 = Kumanda 4
+
+pad_layout = Tuş düzeni
+pad_layout.help = Etiketlere göre: A yazan tuş A'dır. Konuma göre: Switch'teki gibi sağdaki yüz tuşu A'dır.
+pad_layout.choice.0 = Etiketlere göre
+pad_layout.choice.1 = Konuma göre (Nintendo)
+
+button_icons = Tuş simgeleri
+button_icons.help = Ekrandaki tuş ipuçları. Otomatik, son kullanılan aygıtı izler.
+button_icons.choice.0 = Otomatik
+button_icons.choice.4 = Klavye
+
+motion = Hareket kontrolleri
+motion.help = Kumandanın jiroskopu ve ivmeölçeri oyunun hareket kontrollerini besler.
+
+rumble_strength = Titreşim gücü (%)
+rumble_strength.help = Kumandanın ne kadar güçlü titrediği; 0 kapatır.
+
+rumble_curve = Titreşim eğrisi
+rumble_curve.help = Düşük değerler zayıf titreşimi güçlendirir.
+
+stick_deadzone = Çubuk ölü bölgesi (%)
+stick_deadzone.help = Oyun algılamadan önce bir çubuğun ne kadar hareket etmesi gerektiği, hareket mesafesinin %'si olarak.
+
+stream_quality = Yayın kalitesi
+stream_quality.help = Tarayıcıdan yayın: uzaktaki oyunculara gönderilen görüntü; bağlantıyı Chrome veya Edge'de açıp 2-4. oyuncu olarak oynarlar.
+stream_quality.choice.0 = Performans (540p, 2.2 Mbps)
+stream_quality.choice.1 = Dengeli (720p, 4.5 Mbps)
+stream_quality.choice.2 = Kalite (720p, 7.5 Mbps)
+
+stream_codec = Yayın kodeki
+stream_codec.help = Otomatik, bunları kodlayabilen bir GPU'da AV1 veya H.264'ü, değilse CPU'da VP8'i seçer. Kartında olmayan bir GPU kodeki Otomatik'e döner.
+stream_codec.choice.0 = Otomatik (önerilen)
+
+cheat_chars = Tüm karakterlerin kilidini aç
+cheat_chars.help = Tüm kadroyu yalnızca bellekte seçilebilir yapar. Geçerli kayıt profilini hileli olarak işaretler: RecompAchievements bu profilde kapanır.
+
+cheat_costumes = Tüm kostümlerin ve renklerin kilidini aç
+cheat_costumes.help = Alternatif kıyafetlerin ve renk çeşitlerinin kilidini yalnızca bellekte açar. Geçerli kayıt profilini hileli olarak işaretler: RecompAchievements bu profilde kapanır.
+
+cheat_rackets = Tüm raketlerin kilidini aç
+cheat_rackets.help = Her Fever Racket'ı yalnızca bellekte seçilebilir yapar. Geçerli kayıt profilini hileli olarak işaretler: RecompAchievements bu profilde kapanır.
+
+cheat_courts = Tüm kortların kilidini aç
+cheat_courts.help = Her stadyumu ve özel kortu yalnızca bellekte seçilebilir yapar. Geçerli kayıt profilini hileli olarak işaretler: RecompAchievements bu profilde kapanır.
+
+cheat_modes = Tüm kupaların ve modların kilidini aç
+cheat_modes.help = Tüm Turnuva kupalarının ve mod ilerlemesinin kilidini yalnızca bellekte açar. Geçerli kayıt profilini hileli olarak işaretler: RecompAchievements bu profilde kapanır.
+
+menu_lang = Menü dili
+menu_lang.help = Oyun içi menünün (F1) dili. Otomatik Windows'u izler: Portekizce bir sistemde Portekizce, değilse İngilizce.
+menu_lang.choice.0 = Otomatik (Windows'tan)
+menu_lang.choice.1 = İngilizce (ABD)
+menu_lang.choice.2 = Portekizce (Brezilya)
+
+async_preempt = Sanal çekirdekte araya girme
+async_preempt.help = Bir oyun iş parçacığının aynı sanal çekirdekteki başka birini kesmesine izin verir. Test ve sorun giderme için.
+async_preempt.choice.2 = Yalnızca kalıtım
+
+replay_async = Kendi iş parçacığında GPU kare hazırlığı
+replay_async.help = Kareleri GPU için oyun iş parçacığı yerine ayrı bir iş parçacığında hazırlar. En fazla bir karelik gecikme ekler.
+
+replay_threads = Paralel replay iş parçacıkları
+replay_threads.help = Büyük render pass'leri birkaç iş parçacığında kaydeder. Otomatik, 12+ CPU'da 6, 8+ CPU'da 4 iş parçacığı kullanır (AMD'de kapalı).
+replay_threads.choice.0 = Otomatik
+
+timer_1ms = 1 ms Windows zamanlayıcısı
+timer_1ms.help = Daha düzgün kare akışı için sistem zamanlayıcısı çözünürlüğünü 1 ms'ye yükseltir.
+
+pipe_skip = Pipeline oluşturulurken atlanan çizimler
+pipe_skip.help = Pipeline'ını beklemek yerine hangi çizimlerin bırakıldığı.
+pipe_skip.choice.0 = Katı
+pipe_skip.choice.1 = Herhangi biri
+pipe_skip.choice.2 = Tam ekran geçişleri
+
+pipe_prebuild = Pipeline ön oluşturma
+pipe_prebuild.help = Oyun başlarken önceki oturumların kullandığı pipeline'ları oluşturur: daha uzun açılış, bir şey ilk kez göründüğünde daha az takılma.
+
+gpl = Grafik pipeline kitaplığı
+gpl.help = Vulkan pipeline kitaplığı uzantısını kullanır; sürücün onunla sorun çıkarırsa bunu kapat.
+
+astc = ASTC doku çözme
+astc.help = Sıkıştırılmış ASTC dokularının nerede çözüldüğü.
+astc.choice.0 = Otomatik
+astc.choice.1 = GPU shader'ı
+astc.choice.2 = Yerel
+
+memory = GPU bellek modu
+memory.help = Oyun belleğinin GPU ile nasıl paylaşıldığı.
+memory.choice.0 = Otomatik
+memory.choice.1 = İçe aktar
+memory.choice.2 = Yansıt
+memory.choice.3 = Doğrula
+
+vram_headroom = VRAM payı ön ayırma
+vram_headroom.help = Ayırma takılmalarını önlemek için video belleği bloklarını arka plan iş parçacığında önceden ayırır; VRAM bütçesinin %85'inin üzerinde geri çekilir.
+
+heap_lazy = Misafir heap'inin tembel commit'i
+heap_lazy.help = Oyun heap belleğini 64 KiB'lık sayfalarda gerektiğinde commit eder; 16 GB'lık sistemlerde RAM commit'ini azaltır.
+
+sparse_mirror_copy = Seyrek ayna write-back'i
+sparse_mirror_copy.help = GPU'dan CPU'ya küçük write-back aralıklarını havuz başına tek bir compute dispatch'te toplar (otomatik: NVIDIA'da açık).
+sparse_mirror_copy.choice.0 = Otomatik
+
+tex_alias = Doku örtüşmesi
+tex_alias.help = Canlı bir dokunun belleği üzerinde oluşturulan yeni bir doku boş değil, o içerikle başlar.
+
+tex_vram_pressure = Doku belleği sınırı (%)
+tex_vram_pressure.help = Oyunun serbest bıraktığı dokuların atılmaya başlandığı video belleği yüzdesi (yeniden kullanıldıklarında depolamadan geri gelirler). 0 onları tutar.
+
+astc_bc = ASTC'yi BC3'e sıkıştır
+astc_bc.help = GPU kod çözücüsüyle: çözülmüş ASTC dokularını BC3'e yeniden kodlar; video belleğinin dörtte biri, biraz daha bloklu. Otomatik: 4 GB veya daha az video belleğinde açık.
+astc_bc.choice.0 = Otomatik
+
+fix_c0 = Sabit arabellek düzeltmesi
+fix_c0.help = Sıfır okumak yerine sürücüye ayrılmış c0 sabit bankasını (depolama boyutları, dispatch boyutu, nokta boyutu, temel örnek) doldurur.
+
+fix_zero = Yeni GPU belleğini sıfırla
+fix_zero.help = Yeni GPU bellek havuzları, Switch belleğinde olduğu gibi sıfırlarla dolu başlar.
+
+bind_skip = Tekrarlanan bind'ları atla
+bind_skip.help = İyileştirme: değişmeyen bağlamaları atlar.
+
+shader_memo = Shader önbelleği
+shader_memo.help = İyileştirme: shader aramalarını hatırlar.
+
+pipe_memo = Pipeline önbelleği
+pipe_memo.help = İyileştirme: durum tekrarlandığında önceki çizimin pipeline'ını yeniden kullanır.
+
+tex_memo = Doku bağlama önbelleği
+tex_memo.help = İyileştirme: çizimler arasında doku tanımlayıcılarını hatırlar.
+
+desc_template = Tanımlayıcı şablonları
+desc_template.help = İyileştirme: tanımlayıcıları toplu günceller.
+
+push_skip = Tekrarlanan push constant'ları atla
+push_skip.help = İyileştirme: değişmeyen push constant'ları atlar.
+
+split_draws = Erken GPU gönderimi (çizimler)
+split_draws.help = GPU'nun daha erken başlaması için GPU işini her N çizimde bir parçalar hâlinde gönderir; 0 kapatır.
+
+vk_validation = Doğrulama katmanı
+vk_validation.help = Her Vulkan çağrısını denetler ve oyunu çok yavaşlatır. Vulkan doğrulama katmanının kurulu olmasını gerektirir.
+
+vk_dyn_vertex = Dinamik vertex durumu
+vk_dyn_vertex.help = Dinamik vertex girdisini açık ya da kapalı olmaya zorlar; Otomatik GPU'ya bağlıdır.
+vk_dyn_vertex.choice.0 = Otomatik
+
+vk_dyn_a2c = Dinamik alpha to coverage
+vk_dyn_a2c.help = Dinamik alpha to coverage'ı açık ya da kapalı olmaya zorlar. Otomatik: AMD'nin RDNA 2 ve öncesi için sürücüsünde kapalı (karakterleri siyah çizer), diğerlerinde açık.
+vk_dyn_a2c.choice.0 = Otomatik
+
+vk_subgroup_pin = Alt grup boyutunu sabitle
+vk_subgroup_pin.help = Shader'ların çevrildiği shader alt grup boyutunu sabitler.
+
+nan_guard = Fragment shader NaN koruması
+nan_guard.help = Bloom bozulmalarını önlemek için NaN renk çıktılarını 0 (Sıfır) ya da bir hata ayıklama rengiyle (İşaretle) değiştirir.
+nan_guard.choice.1 = Sıfır
+nan_guard.choice.2 = İşaretle (hata ayıklama)
+
+trace = Performans günlüğü
+trace.help = Her 600 karede bir kare sürelerini mtf.log'a yazar.

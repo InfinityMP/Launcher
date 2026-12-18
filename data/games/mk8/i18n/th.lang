@@ -1,0 +1,125 @@
+# Thai: Mario Kart 8 Deluxe's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Video = วิดีโอ
+group.Audio = เสียง
+group.Controls and language = การควบคุมและภาษา
+group.Experimental = ทดลอง
+
+theme = ธีมเมนู
+theme.help = หน้าตาของเมนูการตั้งค่าของเกมเอง
+theme.choice.0 = เนทีฟ
+theme.choice.1 = นีออน
+theme.choice.2 = ธารน้ำแข็ง
+theme.choice.3 = ถ่านไฟ
+
+aspect = สัดส่วนภาพ
+aspect.help = ยืดภาพจะทำให้ภาพผิดสัดส่วน ส่วน 16:9 ดั้งเดิมจะคงแถบดำไว้ จอกว้างพิเศษ (ทดลอง) แสดงฉากมากขึ้นในการแข่งเดี่ยว ตั้งแต่ 16:9 ถึง 32:9
+aspect.choice.0 = ยืดภาพ
+aspect.choice.1 = 16:9 ดั้งเดิม
+aspect.choice.2 = จอกว้างพิเศษ (ทดลอง)
+
+camera_distance = ระยะกล้องขณะขับ
+camera_distance.help = 75% ถึง 150% ในการแข่งและการต่อสู้ที่รองรับ เมื่อมีผู้เล่นในเครื่องหนึ่งคน 100% คือระยะดั้งเดิม
+
+split_screen_60fps = 60 FPS ในโหมดแบ่งจอ 3–8 คน
+
+bloom = Bloom
+
+fullscreen = โหมดหน้าต่าง
+fullscreen.help = กด F11 หรือ Alt+Enter ในเกมเพื่อสลับ
+fullscreen.choice.0 = หน้าต่าง
+fullscreen.choice.1 = เต็มจอ
+
+auto_hide_cursor = ซ่อนเคอร์เซอร์อัตโนมัติ
+auto_hide_cursor.help = ซ่อนตัวชี้เมาส์เมื่อไม่มีการใช้งานสองวินาทีในโหมดเต็มจอ
+
+frame_skipping = การข้ามเฟรม
+
+show_fps = แสดง FPS
+show_fps.help = แสดงเฟรมเรตของเกมและของการแสดงผล
+
+show_memory = แสดงการใช้หน่วยความจำ
+show_memory.help = แสดงว่าเกมใช้หน่วยความจำไปเท่าใด
+
+resolution = ความละเอียดภายใน
+resolution.help = ความละเอียดที่เกมใช้วาดภาพ ค่าที่ต่ำลงจะลดรายละเอียด ส่วนไดนามิกจะปรับความละเอียดให้เหมาะสม
+resolution.choice.3 = ตามจอแสดงผล
+resolution.choice.4 = ไดนามิก
+
+upscaler = ตัวขยายภาพ
+upscaler.help = FSR 3, FSR 4 และ DLSS ยังอยู่ในขั้นทดลอง: FSR 4 ต้องใช้ AMD RDNA 4, DLSS ต้องใช้การ์ด NVIDIA RTX และส่วนประกอบของทั้งสองจะติดตั้งจากตัวเปิดของ MK8-online
+upscaler.choice.0 = Bilinear
+upscaler.choice.4 = NVIDIA DLSS Super Resolution
+
+antialias = ลบรอยหยัก
+antialias.help = SMAA ทำให้ขอบหยักเรียบขึ้น
+
+anisotropy = การกรองแบบ Anisotropic
+anisotropy.choice.0 = ค่าเริ่มต้นของเกม
+
+frame_gen = การสร้างเฟรม
+frame_gen.help = เพิ่มเฟรมการแสดงผลโดยคงความเร็วเกมไว้เท่าเดิม
+
+skip_intro = ข้ามอินโทร
+skip_intro.help = ข้ามอินโทรเมื่อเริ่มเกม
+
+ahead_fast = เตรียมเชดเดอร์ด้วยความเร็วเต็มที่
+ahead_fast.help = ใช้ทุกคอร์ของ CPU เพื่อเตรียมเชดเดอร์ในการเปิดครั้งถัดไป
+
+volume = ระดับเสียง
+volume.help = ตั้งแต่ 0 ถึง 2 (200%) ค่าที่เกิน 1 จะขยายสัญญาณ
+
+reverb = เสียงก้อง
+reverb.help = เปิดหรือปิดเสียงก้องของเกม
+
+movie_audio = เสียงในวิดีโอ
+movie_audio.help = เล่นเสียงในวิดีโอของเกม
+
+mute_in_background = ปิดเสียงเมื่ออยู่เบื้องหลัง
+
+course_music = เพลงประจำสนาม
+course_music.help = เมื่อปิด เพลงประจำสนามจะเงียบ รวมถึงตอนเล่นออนไลน์ เอฟเฟกต์ เสียงพูด และเมนูยังมีเสียงตามปกติ
+
+dualsense_hd = DualSense HD Rumble (USB)
+dualsense_hd.help = Windows: HD rumble ของ DualSense ผ่าน USB ด้วย RenHDrum ซึ่งตัวเปิดของ MK8-online จะดาวน์โหลดเมื่อเริ่มเกม
+
+rumble_intensity = ความแรงการสั่น
+rumble_intensity.help = 0% คือปิดการสั่น หากไม่ได้ตั้งค่า จะเป็น 50% สำหรับ DualSense HD ผ่าน USB และ 25% สำหรับคอนโทรลเลอร์อื่น
+
+home_opens_menu = ปุ่ม Home เปิดการตั้งค่า
+home_opens_menu.help = ปิด: ปุ่ม Home ใช้สำหรับระบบ (Steam) ส่วน Select+Start, F1 และไอคอนประแจยังเปิดการตั้งค่าได้
+
+language = ภาษาของเกม
+language.help = ภาษาของเกม แยกจากภาษาของตัวเปิด
+language.choice.0 = อัตโนมัติ
+language.choice.2 = อังกฤษ
+language.choice.5 = Português (Portugal)
+language.choice.7 = Deutsch
+language.choice.8 = Italiano
+language.choice.9 = Nederlands
+
+prompts = ไอคอนปุ่ม
+prompts.help = สัญลักษณ์ที่แสดงสำหรับการควบคุม ไม่ได้เปลี่ยนการกำหนดปุ่มจริง
+prompts.choice.0 = อัตโนมัติ
+
+stick_deadzone = เดดโซนของสติ๊ก (%)
+stick_deadzone.help = ไม่สนใจการขยับเล็กน้อยใกล้จุดกึ่งกลางของสติ๊กทั้งสอง มีผลกับคอนโทรลเลอร์ทุกตัว
+
+eight_players = แบ่งจอในเครื่อง 5–8 คน
+eight_players.help = เปิดโหมดแบ่งจอในเครื่อง 5–8 คนแบบทดลองเมื่อเปิดเกมครั้งถัดไป
+
+parallel_record = บันทึกคำสั่งแบบหลายเธรด
+parallel_record.help = บันทึกคำสั่ง Vulkan และสร้าง descriptor set บนเธรดช่วย เปิดอยู่แล้วเมื่อมีผู้เล่น 5–8 คน ปิดเมื่อใช้ DLSS หรือ FSR
+
+prefetch_thread = ดึงเชดเดอร์ล่วงหน้าบนเธรดของตัวเอง
+prefetch_thread.help = เตรียมเชดเดอร์และไปป์ไลน์บนเธรดของตัวเองขณะแปลเฟรม เปิดอยู่แล้วเมื่อมีผู้เล่น 5–8 คน
+
+chunk_submit = ส่งเฟรมไปยัง GPU เป็นส่วน ๆ
+chunk_submit.help = ส่งเฟรมไปยัง GPU ทุก 300 draw เพื่อให้เริ่มทำงานเร็วขึ้น เปิดอยู่แล้วเมื่อมีผู้เล่น 5–8 คน
+
+occlusion_visible = วาด occlusion ที่ยังรอผลโดยไม่ต้องรอ
+occlusion_visible.help = วัตถุทึบที่ยังไม่ได้วัด occlusion จะถูกวาดเลยแทนที่จะรอ GPU เปิดอยู่แล้วเมื่อมีผู้เล่น 5–8 คน
+
+occlusion_known = ตัดสิน occlusion ที่รู้ผลแล้วโดยไม่ต้องรอ
+occlusion_known.help = ตัดสินโดยไม่รอ GPU เมื่อรู้ผล occlusion อยู่แล้ว เปิดอยู่แล้วเมื่อมีผู้เล่น 5–8 คน

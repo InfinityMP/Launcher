@@ -13,6 +13,7 @@
 #include "core/log/Log.h"
 #include "core/platform/Paths.h"
 #include "ui/explorer/MachineFiles.h"
+#include "ui/host/DesktopLinks.h"
 #include "ui/pages/AddGamePage.h"
 #include "ui/pages/GalleryPage.h"
 #include "ui/pages/GamePage.h"
@@ -112,7 +113,7 @@ void Application::RegisterPages() {
                                                 composition_->Mods(), *mod_source_, Text());
     });
     pages_.Register(std::string(ui::GameSettingsPage::kId),
-                    [this] { return std::make_unique<ui::GameSettingsPage>(*games_, selection_, Text()); });
+                    [this] { return std::make_unique<ui::GameSettingsPage>(*games_, selection_, Text(), localization_->GameTexts()); });
     pages_.Register(std::string(ui::OnlineOptionsPage::kId), [this] {
         return std::make_unique<ui::OnlineOptionsPage>(*games_, selection_, Text(), *media_devices_, *microphone_test_, *camera_preview_);
     });
@@ -156,9 +157,23 @@ bool Application::IsFullscreen() const { return host_.IsFullscreen(); }
 
 bool Application::OpenUrl(const std::string &url) {
     if (!options_.screenshot.empty()) return true; // a screenshot run opens nothing
-    const bool ok = SDL_OpenURL(url.c_str());
-    if (!ok) log::Warning("browser: {} not opened: {}", url, SDL_GetError());
-    return ok;
+    return ui::OpenInDesktop(url);
+}
+
+void Application::OpenFolder(const std::string &folder) {
+    if (!options_.screenshot.empty()) return;
+    if (files_->CanOpenExternally()) {
+        ui::OpenInDesktop(ui::FolderUrl(folder));
+        return;
+    }
+    // Steam's Game Mode: no file manager to show it in, the explorer shows it (nothing above it, no places)
+    ui::ExplorerRequest req;
+    req.mode = ui::ExplorerMode::Browse;
+    req.purpose = "folder";
+    req.root = folder;
+    req.title = core::platform::ToUtf8(core::platform::FromUtf8(folder).filename());
+    ui::ExplorerOpen(explorer_, req);
+    explorer_owner_ = "folder";
 }
 
 void Application::PickFolder(const std::string &id, const std::string &title) {
@@ -203,6 +218,11 @@ std::optional<std::string> Application::TakePicked(const std::string &id) {
     std::optional<std::string> answer = std::move(it->second);
     picked_.erase(it);
     return answer;
+}
+
+// What the explorer copied from a share only the launcher reads is under cache/shares.
+bool Application::IsShareCopy(const std::string &path) const {
+    return !path.empty() && ui::PathUnder(path, core::platform::ToUtf8(data_dir_ / "cache" / "shares"));
 }
 
 void Application::HandleEvents() {
@@ -254,7 +274,12 @@ int Application::Run() {
     media_devices_ = std::make_unique<ui::media::SdlMediaDevices>();
     microphone_test_ = std::make_unique<ui::media::SdlMicrophoneTest>();
     camera_preview_ = std::make_unique<ui::media::SdlCameraPreview>(host_.Renderer());
-    files_ =std::make_unique<ui::MachineFiles>(games_->System().steam_roots, data_dir_ / "shares.txt");
+    {   // a share's copies left by the last run go: what they were picked for has copied them, or was given up
+        std::error_code ec;
+        fs::remove_all(data_dir_ / "cache" / "shares", ec);
+    }
+    files_ = std::make_unique<ui::MachineFiles>(games_->System().steam_roots, data_dir_ / "shares.txt", data_dir_ / "secrets",
+                                                data_dir_ / "cache" / "shares");
     explorer_text_ = ui::MakeExplorerText(Text());
     if (const char *game = SDL_getenv("INFINITY_SELECT_GAME")) selection_.game_id = game; // --page game in a screenshot
     if (const char *tab = SDL_getenv("INFINITY_GAME_TAB")) selection_.tab = tab;

@@ -42,6 +42,7 @@ add_library(infinity_core STATIC
     core/i18n/TextCatalog.cpp
     core/i18n/Languages.cpp
     core/i18n/Scripts.cpp
+    core/i18n/GameTexts.cpp
     core/config/IniFile.cpp
     core/games/GameCatalog.cpp
     core/games/GameCommands.cpp
@@ -49,6 +50,7 @@ add_library(infinity_core STATIC
     core/games/GameLibrary.cpp
     core/games/GameService.cpp
     core/games/GameSettings.cpp
+    core/games/SettingText.cpp
     core/games/GameShelf.cpp
     core/games/InstallInspector.cpp
     core/games/Library.cpp
@@ -67,7 +69,11 @@ add_library(infinity_core STATIC
     core/identity/SignInService.cpp
     core/log/Log.cpp
     core/platform/Paths.cpp
+    core/platform/ChildEnvironment.cpp
+    core/platform/SteamSession.cpp
+    core/system/SteamInstalls.cpp
     core/system/Archive.cpp
+    core/system/ArchiveReader.cpp
     core/system/Download.cpp
     core/system/Md5.cpp
     core/mods/GameBanana.cpp
@@ -78,26 +84,38 @@ add_library(infinity_core STATIC
     core/mods/ModStore.cpp
     core/system/Runners.cpp
     core/system/Sha256.cpp)
+# network shares (SMB): the address and form, the remembered shares, the ways to open one
+target_sources(infinity_core PRIVATE core/shares/ShareAddress.cpp core/shares/SecretStore.cpp core/shares/ShareBook.cpp
+    core/shares/ShareClient.cpp core/shares/ShareWords.cpp)
+if(WIN32)
+    target_sources(infinity_core PRIVATE core/shares/WindowsShares.cpp)
+    target_link_libraries(infinity_core PRIVATE mpr netapi32) # WNet, NetShareEnum
+else()
+    target_sources(infinity_core PRIVATE core/shares/LinuxShares.cpp core/shares/Smb2Client.cpp)
+    target_link_libraries(infinity_core PRIVATE infinity_smb2)
+endif()
 if(WIN32)
     target_sources(infinity_core PRIVATE core/system/HttpStream_win.cpp core/system/Process_win.cpp)
     target_link_libraries(infinity_core PRIVATE winhttp iphlpapi) # iphlpapi: the network the top bar shows
 else()
-    target_sources(infinity_core PRIVATE core/system/HttpStream_posix.cpp core/system/Process_posix.cpp)
+    target_sources(infinity_core PRIVATE core/system/HttpStream_posix.cpp core/system/Process_posix.cpp core/platform/DesktopOpen_posix.cpp)
     target_link_libraries(infinity_core PRIVATE dl)
 endif()
 target_include_directories(infinity_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(infinity_core PUBLIC npln yyjson PRIVATE miniz_amalgamated)
+target_link_libraries(infinity_core PUBLIC npln yyjson PRIVATE archive_static)
 infinity_warnings(infinity_core)
 
 # infinity_ui: the window, input, navigation and pages.
 add_library(infinity_ui STATIC
     ui/host/SdlHost.cpp
     ui/host/SdlInput.cpp
+    ui/host/DesktopLinks.cpp
     ui/nav/PageRegistry.cpp
     ui/nav/PageStack.cpp
     ui/explorer/Explorer.cpp
     ui/explorer/MachineFiles.cpp
     ui/explorer/NetworkShares.cpp
+    ui/explorer/ShareFormView.cpp
     ui/pages/AccountMenu.cpp
     ui/pages/AddGamePage.cpp
     ui/pages/LauncherSettingsPage.cpp
@@ -130,7 +148,6 @@ add_library(infinity_ui STATIC
 target_include_directories(infinity_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(infinity_ui PUBLIC infinity_core infinity_kit SDL3::SDL3-static)
 if(WIN32)
-    target_link_libraries(infinity_ui PRIVATE mpr netapi32) # network shares: WNet, NetShareEnum
     target_link_libraries(infinity_ui PRIVATE ole32) # the audio endpoints' ids (MMDevice API)
 endif()
 infinity_warnings(infinity_ui)
@@ -142,6 +159,26 @@ target_link_libraries(infinity_app_logic PUBLIC infinity_core)
 # #embed: a change to the data builds the file that embeds it again
 file(GLOB_RECURSE INFINITY_EMBEDDED_DATA CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/data/*)
 set_source_files_properties(app/EmbeddedData.cpp PROPERTIES OBJECT_DEPENDS "${INFINITY_EMBEDDED_DATA}")
+# Each game's own texts (data/games/<id>/i18n/<language>.lang), as many as there are: a file dropped there is embedded
+# at the next build, its #embed written here into generated/EmbeddedGameTexts.inc (EmbeddedData.cpp includes it).
+file(GLOB INFINITY_GAME_TEXTS CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/data/games/*/i18n/*.lang)
+list(SORT INFINITY_GAME_TEXTS)
+set(INFINITY_GAME_TEXT_ARRAYS "")
+set(INFINITY_GAME_TEXT_ENTRIES "")
+set(index 0)
+foreach(file IN LISTS INFINITY_GAME_TEXTS)
+    get_filename_component(code ${file} NAME_WE)
+    get_filename_component(game_dir ${file} DIRECTORY)
+    get_filename_component(game_dir ${game_dir} DIRECTORY)
+    get_filename_component(game ${game_dir} NAME)
+    string(APPEND INFINITY_GAME_TEXT_ARRAYS "constexpr char kGameText${index}[] = {\n#embed \"${file}\"\n    , '\\0'};\n")
+    string(APPEND INFINITY_GAME_TEXT_ENTRIES "    {\"${game}\", \"${code}\", kGameText${index}, sizeof kGameText${index} - 1},\n")
+    math(EXPR index "${index} + 1")
+endforeach()
+file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/EmbeddedGameTexts.inc
+     CONTENT "// Written by src/CMakeLists.txt from data/games/*/i18n/*.lang: never edit.\n@INFINITY_GAME_TEXT_ARRAYS@constexpr GameTextBytes kGameTexts[] = {\n@INFINITY_GAME_TEXT_ENTRIES@    {\"\", \"\", nullptr, 0}, // the end\n};\n"
+     @ONLY)
+target_include_directories(infinity_app_logic PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
 infinity_warnings(infinity_app_logic)
 
 add_executable(infinity-launcher WIN32

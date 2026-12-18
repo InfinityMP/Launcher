@@ -177,7 +177,7 @@ bool SetupJob::UnpackPackage(const SetupRequest &request, const fs::path &file) 
     Update([](SetupSnapshot &s) { s.stage = Stage::Unpack; });
     Progress(0);
     const ReleaseAsset &asset = *request.package;
-    if (asset.kind == AssetKind::Zip) {
+    if (asset.kind == AssetKind::Archive) {
         const auto r = system::ExtractArchive(
             file, request.install, asset.strip,
             [this, &asset](uint64_t bytes) { Progress(static_cast<double>(bytes) / static_cast<double>(std::max<uint64_t>(asset.size * 2, 1))); },

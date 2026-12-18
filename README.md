@@ -84,4 +84,4 @@ Third-party code and its licenses: [third_party/README.md](third_party/README.md
 
 ## License
 
-[GPL-3.0](LICENSE). Parts come from MIT-licensed projects and keep their own notices.
+[GPL-3.0](LICENSE). Parts come from other projects and keep their own notices: the npln core in `third_party/npln` is AGPL-3.0-or-later with additional terms (GPL-3.0 section 13 allows the combination), and its attribution line is shown in Settings > About. Built on NobodyPlaysLonelyNow by anarqz, https://github.com/InfinityMP/NobodyPlaysLonelyNow

@@ -1,0 +1,125 @@
+# Traditional Chinese: Mario Kart 8 Deluxe's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Video = 影像
+group.Audio = 音訊
+group.Controls and language = 操作與語言
+group.Experimental = 實驗性
+
+theme = 選單主題
+theme.help = 遊戲本身設定選單的外觀。
+theme.choice.0 = 原生
+theme.choice.1 = 霓虹
+theme.choice.2 = 冰川
+theme.choice.3 = 餘燼
+
+aspect = 長寬比
+aspect.help = 「拉伸」會使畫面變形；「原始 16:9」保留黑邊。「超寬螢幕（實驗性）」在單人比賽中顯示更多場景，支援 16:9 到 32:9。
+aspect.choice.0 = 拉伸
+aspect.choice.1 = 原始 16:9
+aspect.choice.2 = 超寬螢幕（實驗性）
+
+camera_distance = 駕駛鏡頭距離
+camera_distance.help = 在支援的比賽和對戰中、只有一名本機玩家時為 75% 到 150%。100% 為原始距離。
+
+split_screen_60fps = 3–8 人分割畫面 60 FPS
+
+bloom = 泛光
+
+fullscreen = 視窗模式
+fullscreen.help = 遊戲中按 F11 或 Alt+Enter 切換。
+fullscreen.choice.0 = 視窗化
+fullscreen.choice.1 = 全螢幕
+
+auto_hide_cursor = 自動隱藏游標
+auto_hide_cursor.help = 全螢幕時兩秒無操作後隱藏滑鼠指標。
+
+frame_skipping = 跳格
+
+show_fps = 顯示 FPS
+show_fps.help = 顯示遊戲和顯示器的影格率。
+
+show_memory = 顯示記憶體用量
+show_memory.help = 顯示遊戲正在使用多少記憶體。
+
+resolution = 內部解析度
+resolution.help = 遊戲繪製的解析度。較低的值會減少細節；「動態」會自動調整解析度。
+resolution.choice.3 = 符合顯示器
+resolution.choice.4 = 動態
+
+upscaler = 超解析度
+upscaler.help = FSR 3、FSR 4 和 DLSS 為實驗性功能：FSR 4 需要 AMD RDNA 4，DLSS 需要 NVIDIA RTX 顯示卡，其元件由 MK8-online 的啟動器安裝。
+upscaler.choice.0 = 雙線性
+upscaler.choice.4 = NVIDIA DLSS 超解析度
+
+antialias = 反鋸齒
+antialias.help = SMAA 讓鋸齒邊緣更平滑。
+
+anisotropy = 各向異性過濾
+anisotropy.choice.0 = 遊戲預設值
+
+frame_gen = 影格生成
+frame_gen.help = 在維持遊戲速度不變的同時增加顯示影格。
+
+skip_intro = 略過片頭
+skip_intro.help = 啟動遊戲時略過片頭。
+
+ahead_fast = 全速準備著色器
+ahead_fast.help = 下次啟動時使用所有 CPU 核心準備著色器。
+
+volume = 音量
+volume.help = 從 0 到 2（200%）；高於 1 會放大訊號。
+
+reverb = 殘響
+reverb.help = 開啟或關閉遊戲音訊的殘響。
+
+movie_audio = 影片音訊
+movie_audio.help = 播放遊戲內影片的聲音。
+
+mute_in_background = 背景時靜音
+
+course_music = 賽道音樂
+course_music.help = 關閉後賽道音樂靜音，連線時也是如此。音效、語音和選單音效照常播放。
+
+dualsense_hd = DualSense HD 震動（USB）
+dualsense_hd.help = Windows：透過 RenHDrum 為 USB 連接的 DualSense 提供 HD 震動，MK8-online 的啟動器會在遊戲啟動時下載它。
+
+rumble_intensity = 震動強度
+rumble_intensity.help = 0% 關閉震動。未設定時，USB 連接的 DualSense HD 為 50%，其他控制器為 25%。
+
+home_opens_menu = Home 鍵開啟設定
+home_opens_menu.help = 關閉：Home 鍵交給系統（Steam）；Select+Start、F1 和扳手圖示仍可開啟設定。
+
+language = 遊戲語言
+language.help = 遊戲語言，與啟動器無關。
+language.choice.0 = 自動
+language.choice.2 = English
+language.choice.5 = Português (Portugal)
+language.choice.7 = Deutsch
+language.choice.8 = Italiano
+language.choice.9 = Nederlands
+
+prompts = 按鈕圖示
+prompts.help = 操作提示中顯示的符號。不會變更實際的按鈕配置。
+prompts.choice.0 = 自動
+
+stick_deadzone = 搖桿死區（%）
+stick_deadzone.help = 忽略兩支搖桿中心附近的微小移動。適用於所有控制器。
+
+eight_players = 5–8 人本機分割畫面
+eight_players.help = 下次開啟遊戲時啟用實驗性的 5–8 人本機分割畫面。
+
+parallel_record = 多執行緒指令錄製
+parallel_record.help = 在輔助執行緒上錄製 Vulkan 指令並建置描述元集。5–8 人時已開啟。使用 DLSS 或 FSR 時關閉。
+
+prefetch_thread = 在獨立執行緒上預先擷取著色器
+prefetch_thread.help = 在轉譯影格的同時，於獨立執行緒上準備著色器和管線。5–8 人時已開啟。
+
+chunk_submit = 分段將影格送往 GPU
+chunk_submit.help = 每 300 次繪製就把影格送往 GPU，讓它更早開始。5–8 人時已開啟。
+
+occlusion_visible = 不等待即繪製待定遮蔽
+occlusion_visible.help = 尚未測得遮蔽結果的不透明物體會直接繪製，而不等待 GPU。5–8 人時已開啟。
+
+occlusion_known = 不等待即判定已知遮蔽
+occlusion_known.help = 遮蔽結果已知時，不等待 GPU 直接判定。5–8 人時已開啟。

@@ -1,0 +1,294 @@
+# Indonesian: Metroid Dread's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Display = Layar
+group.Graphics = Grafis
+group.Gameplay = Gameplay
+group.Audio = Audio
+group.Controls = Kontrol
+group.Advanced = Lanjutan
+
+fullscreen = Mode jendela
+fullscreen.help = F11 atau Alt+Enter juga mengubahnya di dalam game.
+fullscreen.choice.0 = Layar penuh
+fullscreen.choice.1 = Jendela
+
+docked = Mode docked (TV)
+docked.help = Docked: game merender di 1600x900. Handheld: 1280x720. Mulai ulang untuk menerapkan.
+
+aspect = Bentuk gambar
+aspect.help = 21:9 dan 32:9 menampilkan lebih banyak di sisi kiri dan kanan; 16:10 cocok untuk Steam Deck. Butuh mode docked dan bisa sedikit terpotong di beberapa menu. Mulai ulang untuk menerapkan.
+aspect.choice.1 = 21:9 ultrawide
+aspect.choice.2 = 32:9 super-ultrawide
+
+videos_16x9 = Video cerita dalam 16:9
+videos_16x9.help = Dengan gambar 21:9, 32:9 atau 16:10, video cerita tetap berbentuk 16:9, dengan bilah hitam. Mati: video memenuhi layar dan kehilangan tepinya.
+
+resolution = Resolusi internal
+resolution.help = Resolusi 3D game: 1 adalah 1600x900 saat docked, 1.2 adalah 1080p, 1.6 adalah 1440p, 2.4 adalah 4K. Di atas ukuran layarmu, gambar diperkecil dengan dirata-rata.
+
+dynamic_resolution = Resolusi dinamis
+dynamic_resolution.help = Menurunkan resolusi saat kartu grafis tidak sanggup mengikuti.
+
+dynamic_resolution_min = Resolusi dinamis terendah
+
+game_dynamic_resolution = Resolusi dinamis bawaan game
+game_dynamic_resolution.help = Membiarkan game menurunkan resolusinya sendiri, seperti di konsol.
+
+language = Bahasa
+language.help = Mulai ulang untuk menerapkan. Terjemahan penggemar bahasa Portugis harus ditambahkan dulu dari layar Main milik game; tanpanya game tampil dalam bahasa Inggris.
+language.choice.0 = Jepang
+language.choice.1 = Inggris (AS)
+language.choice.2 = Prancis
+language.choice.3 = Jerman
+language.choice.4 = Italia
+language.choice.5 = Spanyol
+language.choice.6 = Tionghoa
+language.choice.7 = Korea
+language.choice.8 = Belanda
+language.choice.9 = Portugis (Brasil): terjemahan penggemar
+language.choice.10 = Rusia
+language.choice.11 = Taiwan
+language.choice.12 = Inggris (UK)
+language.choice.13 = Prancis (Kanada)
+language.choice.14 = Spanyol (Amerika Latin)
+
+renderer = Renderer
+renderer.help = Vulkan native paling mulus di frame rate tinggi; OpenGL paling baik di kartu grafis lama. Output Vulkan: OpenGL yang menggambar, Vulkan yang menampilkan. Di kartu AMD, game dimulai dengan Vulkan native kecuali OpenGL dipilih di menu game sendiri. Mulai ulang untuk menerapkan.
+renderer.choice.1 = Output Vulkan (Windows)
+renderer.choice.2 = Vulkan native
+
+hdr = Output HDR (eksperimental)
+hdr.help = Hanya Vulkan native, dengan Gunakan HDR menyala di pengaturan layar Windows. Mulai ulang untuk menerapkan.
+
+hdr_paper_white = Putih kertas HDR (nits)
+hdr_paper_white.help = Seberapa terang putih normal di HDR. Mulai ulang untuk menerapkan.
+
+taa = Anti-aliasing temporal (TAA)
+taa.help = Menghaluskan tepi dan kerlip memakai frame sebelumnya. OpenGL dan Vulkan native; tidak dipakai saat DLAA berjalan. Mulai ulang untuk menerapkan.
+
+antialiasing = Anti-aliasing (FXAA)
+antialiasing.help = Menghaluskan tepi bergerigi pada gambar akhir. Tidak perlu di atas resolusi 1x.
+
+dlss = Anti-aliasing NVIDIA DLAA
+dlss.help = Tepi lebih bersih daripada TAA di kartu NVIDIA RTX, dengan OpenGL atau Vulkan native. Butuh DLSS dari NVIDIA, yang diunduh oleh layar Main milik game (Graphics > GET). Mulai ulang untuk menerapkan.
+
+sharpening = Penajaman
+sharpening.help = Mempertajam gambar akhir. Paling membantu di resolusi 1x.
+sharpening.choice.1 = Rendah
+sharpening.choice.2 = Sedang
+sharpening.choice.3 = Tinggi
+sharpening.choice.4 = Maksimum
+
+shadows = Bayangan
+
+shadow_resolution = Resolusi bayangan
+shadow_resolution.help = Tepi bayangan lebih tajam, di atas skala resolusi; 4x butuh kartu grafis yang kuat. Mulai ulang untuk menerapkan.
+shadow_resolution.choice.0 = Game
+
+ambient_occlusion = Ambient occlusion (XeGTAO)
+ambient_occlusion.help = Bayangan lembut di sudut, lipatan, dan tempat benda bersentuhan. OpenGL, dan Vulkan native setelah dimulai ulang.
+ambient_occlusion.choice.1 = Rendah
+ambient_occlusion.choice.2 = Sedang
+ambient_occlusion.choice.3 = Tinggi
+
+bloom_quality = Bloom dan lens flare
+bloom_quality.help = Halus mempertahankan cahaya game tanpa undakan kotak-kotak di resolusi 2x ke atas. Mati menghapus cahayanya. Mulai ulang untuk menerapkan.
+bloom_quality.choice.0 = Game
+bloom_quality.choice.1 = Halus
+
+anisotropy = Penyaringan anisotropik
+anisotropy.help = Lantai dan dinding lebih tajam saat dilihat dari sudut miring. Mulai ulang untuk menerapkan.
+anisotropy.choice.0 = Bawaan game
+
+colour_filter = Filter warna
+colour_filter.help = Menggeser warna yang dikacaukan matamu ke warna yang bisa dibedakan. Hanya gambar game: menu tetap seperti semula.
+colour_filter.choice.1 = Protanopia (buta merah)
+colour_filter.choice.2 = Deuteranopia (buta hijau)
+colour_filter.choice.3 = Tritanopia (buta biru)
+
+brightness = Kecerahan
+brightness.help = 100 adalah game seperti aslinya. Lebih tinggi mencerahkan area gelap; hitam dan putih tetap seperti semula.
+
+contrast = Kontras
+contrast.help = 100 adalah game seperti aslinya.
+
+flash_damping = Peredam kilatan
+flash_damping.help = Membatasi kilatan layar penuh dan adegan yang tiba-tiba terang: gambar menjadi terang perlahan.
+
+fps_limit = Frame rate
+fps_limit.help = Game mempertahankan kecepatannya di frame rate apa pun yang stabil di PC-mu; momen gerak lambat berjalan di 60. 40 hanya terlihat rata di layar 40 atau 120 Hz.
+fps_limit.choice.0 = 30 FPS (hemat baterai)
+fps_limit.choice.1 = 40 FPS (hemat baterai)
+fps_limit.choice.2 = 60 FPS (konsol)
+fps_limit.choice.7 = Tanpa batas
+
+forced_vsync = Paksa VSync
+forced_vsync.help = Bisa sangat menurunkan frame rate di PC yang lambat.
+
+show_fps = Penghitung FPS
+show_fps.help = Frame per detik yang sampai ke layar, di sudut kiri atas.
+
+cutscenes_60fps = Cutscene di batas frame rate
+cutscenes_60fps.help = Patch 60 FPS dari theboy181: sinematik menampilkan gambar baru di setiap frame. Mati: 30 FPS bawaan game.
+
+loading_60fps = Lift dan layar loading 60 FPS
+loading_60fps.help = Game menggambarnya di 30.
+
+skip_cutscenes = Lewati cutscene apa pun
+skip_cutscenes.help = Tahan -: tahan - untuk melewati cutscene, bahkan saat pertama kali. Otomatis: setiap cutscene yang bisa dilewati, dan halaman cerita game baru, terlewati tanpa menekan tombol.
+skip_cutscenes.choice.1 = Tahan -
+skip_cutscenes.choice.2 = Otomatis
+
+fast_loading = Loading cepat
+fast_loading.help = Memperpendek jeda tetap 60 ms milik game saat loading (loading pertama sekitar 1 dtk lebih cepat).
+
+fast_forward = Tombol percepat (Tab atau L3+R3)
+fast_forward.help = Untuk perjalanan lift dan kereta. Matikan lagi sebelum bermain.
+
+fast_forward_speed = Kecepatan percepat
+fast_forward_speed.help = Kali kecepatan normal.
+
+volume = Volume utama
+volume.help = Persen. Di atas 100 memperkeras seluruh campuran suara.
+
+audio_channels = Speaker
+audio_channels.help = Mono: kedua sisi memutar seluruh campuran suara. 5.1: campuran surround bawaan game ke speaker 5.1. Mulai ulang untuk menerapkan.
+audio_channels.choice.0 = Stereo
+audio_channels.choice.1 = Mono
+audio_channels.choice.2 = Surround 5.1
+
+audio_surround_downmix = Campur keenam kanal surround menjadi stereo
+audio_surround_downmix.help = Eksperimental.
+
+music_volume = Musik
+music_volume.help = Musik area, bos, judul, dan musik cutscene. 0: tanpa musik; efek, suasana, dan suara karakter tetap di levelnya.
+
+fanfare_volume = Fanfare
+fanfare_volume.help = Jingle pendek saat kamu menemukan item atau upgrade.
+
+ambience_volume = Suasana
+ambience_volume.help = Suara ruangan: angin, mesin, air, makhluk di latar belakang.
+
+effects_volume = Efek dan suara karakter
+effects_volume.help = Semua yang lain: Samus, senjata, musuh, suara karakter, dan suara menu.
+
+controller_api = Dukungan kontroler
+controller_api.help = Otomatis: SDL2 (Switch Pro, Joy-Con, DualShock 4, DualSense, 8BitDo, Xbox) jika SDL2.dll ada di sebelah game, jika tidak XInput. Windows. Mulai ulang untuk menerapkan.
+controller_api.choice.0 = Otomatis
+
+controller_index = Kontroler pemain 1
+controller_index.help = 0: kontroler apa pun yang terhubung. 1 ke atas: kontroler itu, sesuai urutan terhubungnya.
+
+button_icons = Ikon tombol
+button_icons.help = Otomatis: dari kontroler yang terhubung saat game dimulai. Ikon Xbox dan PlayStation butuh paket ikon yang diunduh oleh layar Main milik game, atau Gambar ikon tombol secara langsung. Mulai ulang untuk menerapkan.
+button_icons.choice.0 = Otomatis
+button_icons.choice.1 = Switch (asli)
+
+live_button_icons = Gambar ikon tombol secara langsung
+live_button_icons.help = Game menggambar ulang ikon tombolnya saat kamu bermain, tanpa paket ikon, mengikuti kontroler yang dipakai.
+
+keyboard_icons = Tampilkan tombol keyboard di petunjuk
+keyboard_icons.help = Saat kamu bermain dengan keyboard atau mouse, petunjuk menampilkan tombolmu sebagai ganti tombol kontroler.
+
+stick_deadzone = Dead zone stik
+stick_deadzone.help = Dari 32767: 7000 sekitar 21%.
+
+stick_sensitivity = Sensitivitas stik
+stick_sensitivity.help = Persen. Di atas 100 stik mencapai kemiringan penuh lebih cepat; di bawah 100 gerakannya lebih halus.
+
+stick_deadzone_right = Dead zone stik kanan
+stick_deadzone_right.help = Sama dengan stik kiri: Dead zone stik mengatur kedua stik. Nilai lain: milik stik kanan sendiri.
+stick_deadzone_right.choice.0 = Sama dengan stik kiri
+
+stick_sensitivity_right = Sensitivitas stik kanan
+stick_sensitivity_right.help = Sama dengan stik kiri: Sensitivitas stik mengatur kedua stik. Nilai lain: milik stik kanan sendiri.
+stick_sensitivity_right.choice.0 = Sama dengan stik kiri
+
+stick_snapback = Abaikan pantulan stik
+stick_snapback.help = Stik kiri yang dilepas bisa memantul melewati tengah dan membalikkan arah Samus. Nyala: pantulan itu diabaikan selama 60 ms.
+
+dpad_movement = Bergerak dengan D-pad
+dpad_movement.help = D-pad juga menggerakkan Samus (gerakan 8 arah yang presisi), dan tombol D-pad sendiri pindah ke stik kanan.
+
+rumble = Kekuatan getaran
+rumble.help = Persen. 0 mati; hingga 200 memperkuat efek yang lemah.
+
+hd_rumble = Getaran HD
+hd_rumble.help = Switch Pro Controller, Joy-Con, dan DualSense memutar getaran bawaan game, kiri dan kanan. Mulai ulang untuk menerapkan.
+
+deck_trackpad_rumble = Getaran trackpad Steam Deck
+deck_trackpad_rumble.help = Trackpad Steam Deck juga memutar getaran game. Mulai ulang untuk menerapkan.
+
+auto_repeat_rate = Kecepatan ulang otomatis
+auto_repeat_rate.help = Tekanan per detik saat tombol ulang otomatis ditahan (tombolnya dipilih di menu game sendiri).
+
+menu_buttons = Konfirmasi / kembali di menu
+menu_buttons.help = Ditukar: di menu game tombol bawah mengonfirmasi, seperti di Xbox dan PlayStation. Tombol gameplay tetap sama.
+menu_buttons.choice.0 = Seperti di game
+menu_buttons.choice.1 = Ditukar (A = bawah)
+
+menu_shortcut = Tombol menu dalam game
+menu_shortcut.help = F1 di keyboard selalu membuka menu.
+menu_shortcut.choice.0 = Home / Guide / PS
+menu_shortcut.choice.1 = - dan + bersamaan
+menu_shortcut.choice.2 = L3 + R3 ditahan 1 dtk
+
+launcher_nav = Navigasi menu dengan kontroler
+launcher_nav.help = Layar Main dan menu dalam game milik game.
+
+launcher_prompts = Petunjuk tombol
+launcher_prompts.help = Tombol yang ditampilkan layar Main dan menu dalam game milik game.
+launcher_prompts.choice.0 = Otomatis
+launcher_prompts.choice.4 = Posisi
+
+mouse_aim = Bidik bebas dengan mouse
+mouse_aim.help = Tahan tombol kanan mouse dan gerakkan mouse untuk membidik ke segala arah. Klik kiri menembak, klik tengah menyiapkan misil.
+
+mouse_aim_toggle = Tombol bidik sebagai sakelar (touchpad)
+mouse_aim_toggle.help = Klik kanan menyalakan bidik bebas, klik berikutnya mematikannya, jadi touchpad bisa membidik dengan satu jari.
+
+mouse_sensitivity = Sensitivitas bidik mouse
+mouse_sensitivity.help = Persen: lebih tinggi memutar bidikan dengan gerakan mouse yang lebih sedikit.
+
+wait_for_shaders = Tunggu shader baru
+wait_for_shaders.help = Nyala: tidak ada objek yang hilang, tersendat sebentar saat sebuah efek pertama kali muncul. Mati: tanpa tersendat, objek bisa muncul tiba-tiba. Mulai ulang untuk menerapkan.
+
+prebuild_shaders = Bangun semua shader sebelum bermain
+prebuild_shaders.help = OpenGL: start pertama setelah pembaruan atau ganti driver memakan waktu hingga sekitar 30 dtk. Vulkan native: shader disiapkan di latar belakang di layar judul. Mulai ulang untuk menerapkan.
+
+low_priority_shader_compiler = Kompilasi shader dengan prioritas rendah
+low_priority_shader_compiler.help = Lebih sedikit tersendat di CPU yang lemah. Mulai ulang untuk menerapkan.
+
+sleep_waits = Tidur alih-alih berputar saat menunggu driver
+sleep_waits.help = Membebaskan waktu CPU di PC 2-4 core.
+
+texture_threads = Thread pembongkar tekstur
+texture_threads.help = Mulai ulang untuk menerapkan.
+texture_threads.choice.0 = Otomatis
+
+memory_gb = Memori yang dilihat game
+memory_gb.help = Nilai lebih besar hanya membantu game dengan banyak mod. Mulai ulang untuk menerapkan.
+memory_gb.choice.0 = Otomatis
+
+smooth_recording = Rekaman F7 yang mulus
+smooth_recording.help = Gerak lambat saat merekam jika PC tidak sanggup mengikuti; videonya diputar di kecepatan normal. Windows.
+
+recording_fps = FPS rekaman
+recording_fps.help = Rekaman F7. Windows.
+
+log = Detail log
+log.choice.0 = Normal
+log.choice.1 = Semuanya (lambat)
+
+diag = Dump diagnostik otomatis
+diag.help = F5 selalu membuat satu.
+
+profile = Profiler CPU
+profile.help = Menulis profile.txt setiap 10 detik. Mulai ulang untuk menerapkan.
+
+continue = Mulai di save terbaru
+continue.help = Game dimulai di file yang terakhir kamu simpan, tanpa layar judul atau menu. Mulai ulang untuk menerapkan.
+
+skip_launcher = Mulai game langsung (lewati layar Main)
+skip_launcher.help = Saat game dibuka di luar Infinity. Tahan Shift saat memulainya untuk melihat layar Main lagi.

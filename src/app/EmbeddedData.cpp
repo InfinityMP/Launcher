@@ -127,6 +127,12 @@ constexpr char kGoldenEyeManifest[] = {
 constexpr char kGoldenEyeInfinity[] = {
 #embed "../../data/games/goldeneye/infinity.json"
     , '\0'};
+// Each game's own texts (data/games/<id>/i18n/<language>.lang), whichever there are: src/CMakeLists.txt lists them.
+struct GameTextBytes {
+    const char *game, *code, *text;
+    size_t size;
+};
+#include "EmbeddedGameTexts.inc"
 // The Infinity logo (the portal's), on a transparent ground.
 constexpr unsigned char kBrandLogo[] = {
 #embed "../../data/brand/logo.png"
@@ -261,6 +267,13 @@ std::vector<core::games::GameFiles> EmbeddedGames() {
         {View(kDreadManifest), View(kDreadInfinity)},
         {View(kGoldenEyeManifest), View(kGoldenEyeInfinity)},
     };
+}
+
+std::vector<core::i18n::GameTextFile> EmbeddedGameTexts() {
+    std::vector<core::i18n::GameTextFile> out;
+    for (const GameTextBytes &f : kGameTexts)
+        if (f.text) out.push_back({f.game, f.code, {f.text, f.size}});
+    return out;
 }
 
 std::span<const unsigned char> EmbeddedBrandLogo() { return Bytes(kBrandLogo); }

@@ -1,0 +1,125 @@
+# Indonesian: Mario Kart 8 Deluxe's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Video = Video
+group.Audio = Audio
+group.Controls and language = Kontrol dan bahasa
+group.Experimental = Eksperimental
+
+theme = Tema menu
+theme.help = Tampilan menu pengaturan milik game.
+theme.choice.0 = Native
+theme.choice.1 = Neon
+theme.choice.2 = Gletser
+theme.choice.3 = Bara
+
+aspect = Rasio aspek
+aspect.help = Rentang mendistorsi gambar; 16:9 Asli mempertahankan bilah hitam. Ultrawide eksperimental menampilkan lebih banyak pemandangan di balapan solo, dari 16:9 hingga 32:9.
+aspect.choice.0 = Rentang
+aspect.choice.1 = 16:9 Asli
+aspect.choice.2 = Ultrawide (eksperimental)
+
+camera_distance = Jarak kamera mengemudi
+camera_distance.help = 75% hingga 150% di balapan dan battle yang didukung dengan satu pemain lokal. 100% adalah jarak asli.
+
+split_screen_60fps = 60 FPS di layar terbagi 3–8 pemain
+
+bloom = Bloom
+
+fullscreen = Mode jendela
+fullscreen.help = F11 atau Alt+Enter mengubahnya di dalam game.
+fullscreen.choice.0 = Berjendela
+fullscreen.choice.1 = Layar penuh
+
+auto_hide_cursor = Sembunyikan kursor otomatis
+auto_hide_cursor.help = Menyembunyikan penunjuk mouse setelah dua detik tidak aktif di layar penuh.
+
+frame_skipping = Lompati frame
+
+show_fps = Tampilkan FPS
+show_fps.help = Menampilkan frame rate game dan tampilan.
+
+show_memory = Tampilkan penggunaan memori
+show_memory.help = Menampilkan berapa banyak memori yang dipakai game.
+
+resolution = Resolusi internal
+resolution.help = Resolusi gambar game. Nilai lebih rendah mengurangi detail; Dinamis menyesuaikan resolusinya.
+resolution.choice.3 = Sesuai layar
+resolution.choice.4 = Dinamis
+
+upscaler = Upscaler
+upscaler.help = FSR 3, FSR 4, dan DLSS masih eksperimental: FSR 4 butuh AMD RDNA 4, DLSS butuh kartu NVIDIA RTX, dan komponennya dipasang dari launcher MK8-online.
+upscaler.choice.0 = Bilinear
+upscaler.choice.4 = NVIDIA DLSS Super Resolution
+
+antialias = Anti-aliasing
+antialias.help = SMAA menghaluskan tepi bergerigi.
+
+anisotropy = Penyaringan anisotropik
+anisotropy.choice.0 = Bawaan game
+
+frame_gen = Frame generation
+frame_gen.help = Menambah frame tampilan sambil menjaga kecepatan game tetap sama.
+
+skip_intro = Lewati intro
+skip_intro.help = Melewati intro saat game dimulai.
+
+ahead_fast = Siapkan shader dengan kecepatan penuh
+ahead_fast.help = Memakai semua core CPU untuk menyiapkan shader saat game dijalankan berikutnya.
+
+volume = Volume
+volume.help = Dari 0 hingga 2 (200%); di atas 1 memperkuat sinyal.
+
+reverb = Gema
+reverb.help = Menyalakan atau mematikan gema audio game.
+
+movie_audio = Audio film
+movie_audio.help = Memutar audio di video game.
+
+mute_in_background = Bisukan di latar belakang
+
+course_music = Musik lintasan
+course_music.help = Saat mati, musik lintasan senyap, juga saat online. Efek, suara karakter, dan menu tetap berbunyi.
+
+dualsense_hd = Getaran HD DualSense (USB)
+dualsense_hd.help = Windows: getaran HD DualSense lewat USB melalui RenHDrum, yang diunduh launcher MK8-online saat game dimulai.
+
+rumble_intensity = Intensitas getaran
+rumble_intensity.help = 0% mematikan getaran. Jika tidak diatur, 50% untuk DualSense HD lewat USB dan 25% untuk kontroler lain.
+
+home_opens_menu = Home membuka pengaturan
+home_opens_menu.help = Mati: Home diserahkan ke sistem (Steam); Select+Start, F1, dan ikon kunci pas tetap membuka pengaturan.
+
+language = Bahasa game
+language.help = Bahasa game, terpisah dari launcher.
+language.choice.0 = Otomatis
+language.choice.2 = English
+language.choice.5 = Português (Portugal)
+language.choice.7 = Deutsch
+language.choice.8 = Italiano
+language.choice.9 = Nederlands
+
+prompts = Ikon tombol
+prompts.help = Simbol yang ditampilkan untuk kontrol. Ini tidak mengubah pemetaan tombol fisik.
+prompts.choice.0 = Otomatis
+
+stick_deadzone = Dead zone stik (%)
+stick_deadzone.help = Mengabaikan gerakan kecil di dekat tengah kedua stik. Berlaku untuk semua kontroler.
+
+eight_players = Layar terbagi lokal 5–8 pemain
+eight_players.help = Menyalakan layar terbagi lokal 5–8 pemain eksperimental saat game dibuka berikutnya.
+
+parallel_record = Perekaman perintah multithread
+parallel_record.help = Merekam perintah Vulkan dan membangun descriptor set di thread pembantu. Sudah menyala dengan 5–8 pemain. Mati dengan DLSS atau FSR.
+
+prefetch_thread = Prefetch shader di thread sendiri
+prefetch_thread.help = Menyiapkan shader dan pipeline di thread sendiri saat frame diterjemahkan. Sudah menyala dengan 5–8 pemain.
+
+chunk_submit = Kirim frame ke GPU per bagian
+chunk_submit.help = Mengirim frame ke GPU setiap 300 draw agar mulai lebih cepat. Sudah menyala dengan 5–8 pemain.
+
+occlusion_visible = Gambar occlusion tertunda tanpa menunggu
+occlusion_visible.help = Objek buram yang occlusion-nya belum diukur langsung digambar alih-alih menunggu GPU. Sudah menyala dengan 5–8 pemain.
+
+occlusion_known = Tentukan occlusion yang diketahui tanpa menunggu
+occlusion_known.help = Menentukan tanpa menunggu GPU saat hasil occlusion sudah diketahui. Sudah menyala dengan 5–8 pemain.

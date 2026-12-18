@@ -1,0 +1,400 @@
+# Spanish (Spain): Mario Tennis Fever's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Screen = Pantalla
+group.Graphics = Gráficos
+group.Game = Juego
+group.Sound = Sonido
+group.Controls = Controles
+group.Multiplayer = Multijugador
+group.Cheats = Trucos
+group.Menu = Menú
+group.Advanced = Avanzado
+
+fullscreen = Modo de ventana
+fullscreen.help = En ventana, pantalla completa sin bordes o pantalla completa siempre encima. F11 activa o desactiva la pantalla completa en el juego.
+fullscreen.choice.0 = En ventana
+fullscreen.choice.1 = Sin bordes
+fullscreen.choice.2 = Pantalla completa
+
+window_size = Tamaño de la ventana
+window_size.help = El tamaño de la ventana fuera de la pantalla completa, como mucho el de tu monitor. El juego dibuja a su propia resolución y la imagen se escala a la ventana.
+
+output_res = Resolución del juego
+output_res.help = El tamaño al que el juego dibuja su imagen y el HUD. Automático: 3840 × 2160 en una pantalla 4K; si no, 2560 × 1440. Por encima de 1440p, el juego necesita más memoria de vídeo y tiempo de GPU.
+output_res.choice.0 = Automático (el de la pantalla)
+
+gpu_index = Tarjeta gráfica
+gpu_index.help = El dispositivo Vulkan que dibuja el juego, contado en el orden de Vulkan. Automático elige el mejor. Se aplica tras reiniciar.
+gpu_index.choice.0 = Automático
+gpu_index.choice.1 = Dispositivo Vulkan 0
+gpu_index.choice.2 = Dispositivo Vulkan 1
+gpu_index.choice.3 = Dispositivo Vulkan 2
+gpu_index.choice.4 = Dispositivo Vulkan 3
+
+vsync = Presentación
+vsync.help = Cómo llegan a la pantalla los fotogramas terminados. Mailbox: baja latencia sin tearing. VSync: espera a la pantalla. Immediate: la latencia más baja, puede producir tearing.
+vsync.choice.0 = Mailbox
+vsync.choice.2 = Immediate
+
+fps_limit = Límite de la tasa de fotogramas
+fps_limit.help = 60 FPS es la velocidad de simulación nativa de la consola. Usa la generación de fotogramas para 120+ FPS a velocidad normal.
+fps_limit.choice.0 = 60 FPS (nativo)
+
+dynamic_fps = FPS dinámicos
+dynamic_fps.help = Mantiene el juego a la velocidad real de 60 Hz cuando el renderizado baja de 60 FPS (evita la cámara lenta).
+
+framegen = Generación de fotogramas
+framegen.help = Sintetiza fotogramas intermedios por flujo óptico para que el juego a 60 FPS parezca ir a 120+ FPS sin acelerarlo.
+framegen.choice.2 = Frecuencia de actualización de la pantalla
+framegen.choice.3 = Ilimitado
+
+background_fps = Tasa de fotogramas en segundo plano
+background_fps.help = Fotogramas por segundo mientras la ventana no tiene el foco y no se usa ningún mando, para ahorrar energía. Mientras tanto, el juego va más lento.
+
+perf_overlay = Superposición de rendimiento
+perf_overlay.help = La tasa de fotogramas en la esquina superior derecha. Completa añade los tiempos de fotograma con un gráfico, la carga y las temperaturas de CPU, GPU y memoria.
+perf_overlay.choice.2 = Completa
+
+aspect = Forma de la imagen
+aspect.help = Cuando la forma de la ventana no coincide con la del juego (16:9 en una pantalla 21:9): mantiene la forma de la imagen con bandas negras o la estira por la ventana.
+aspect.choice.0 = Bandas negras
+aspect.choice.1 = Estirar
+
+ultrawide = Relación ultrapanorámica (experimental)
+ultrawide.help = Amplía la pista 3D en horizontal para monitores 21:9 o 32:9. Los menús 2D pueden estirarse y el HUD del partido se queda en la zona 16:9. Se aplica tras reiniciar.
+
+hud_position = HUD ultrapanorámico
+hud_position.help = Coloca los elementos del HUD en los bordes ultrapanorámicos o centrados en la zona segura 16:9.
+hud_position.choice.0 = Bordes
+hud_position.choice.1 = Centrado
+
+fov = Campo de visión de la cámara (%)
+fov.help = Escala el campo de visión de la cámara 3D; 100 % es el del propio juego.
+
+graphics_preset = Preajuste gráfico
+graphics_preset.help = Ajusta a la vez la escala de renderizado, el filtrado, la hierba, el antialiasing y las sombras. Recomendado adapta a tu GPU, al arrancar, los que no hayas ajustado. Cambiar una opción vinculada lo pasa a Personalizado.
+graphics_preset.choice.0 = Recomendado (automático)
+graphics_preset.choice.1 = Bajo (PC poco potente)
+graphics_preset.choice.2 = Equilibrado
+graphics_preset.choice.3 = Alta
+graphics_preset.choice.4 = Ultra
+graphics_preset.choice.5 = Personalizada
+
+render_scale = Escala de renderizado 3D
+render_scale.help = El tamaño de la escena 3D como fracción de la resolución del juego; el HUD mantiene el tamaño completo. Lo que elige el propio juego en modo televisor es 80 %. La salida HDR lo mantiene en 100 %.
+render_scale.choice.0 = Juego (80 %)
+
+upscaler = Escalado a la ventana
+upscaler.help = Cómo se escala la imagen cuando la ventana es mayor que la resolución del juego. FSR mantiene los bordes y el detalle más nítidos que el bilineal. La salida HDR usa bilineal.
+upscaler.choice.1 = Bilineal
+
+fsr_sharpness = Nitidez de FSR (%)
+fsr_sharpness.help = Nitidez tras el escalado FSR; 0 la desactiva.
+
+dlaa = NVIDIA DLSS / DLAA
+dlaa.help = GPU NVIDIA RTX, con nvngx_dlss.dll junto al juego: antialiasing a partir del movimiento del juego, más nítido y estable que FXAA. El modo DLSS elige el tamaño de la escena.
+
+dlss_mode = Modo DLSS
+dlss_mode.help = DLAA: la escena a la resolución de renderizado, con antialiasing. Calidad, Equilibrado, Rendimiento y Ultrarrendimiento la dibujan al 67, 58, 50 y 33 % y DLSS la amplía.
+dlss_mode.choice.0 = DLAA (nativo)
+dlss_mode.choice.1 = Calidad
+dlss_mode.choice.2 = Equilibrado
+dlss_mode.choice.3 = Rendimiento
+dlss_mode.choice.4 = Ultrarrendimiento
+
+dlss_preset = Modelo de DLSS
+dlss_preset.help = Automático sigue la recomendación de NVIDIA para cada modo. K: el más nítido en todos los modos. J: algo menos de estela tras los personajes en movimiento, algo más de parpadeo.
+dlss_preset.choice.0 = Automático
+dlss_preset.choice.1 = K (más nítido)
+dlss_preset.choice.2 = J (menos estela)
+
+aniso = Filtrado de texturas
+aniso.help = Filtrado anisotrópico: las superficies vistas en ángulo cerrado se mantienen nítidas a lo lejos. Juego: el nivel que pide el juego, como en Switch.
+aniso.choice.0 = Juego
+
+shadow_scale = Resolución de las sombras
+shadow_scale.help = Multiplica la resolución del mapa de sombras del juego: 1x es la de Switch; de 2x a 4x dan sombras más nítidas con más coste de GPU.
+
+tess = Briznas de hierba
+tess.help = Las briznas de las pistas de hierba, dibujadas por teselado. Desactivado, las pistas son planas.
+
+fxaa = Antialiasing del juego (FXAA)
+fxaa.help = El antialiasing del propio juego, mientras DLAA está desactivado. Desactivado: la imagen tal como se dibuja.
+
+smaa = SMAA
+smaa.help = Antialiasing morfológico sobre la imagen terminada: suaviza los bordes en cualquier GPU (útil cuando NVIDIA DLAA no está disponible).
+smaa.choice.1 = Baja
+smaa.choice.2 = Media
+smaa.choice.3 = Alta
+
+hdr = Salida HDR
+hdr.help = Salida HDR10 en una pantalla HDR (Windows: Usar HDR activado). El HUD se queda en su propio blanco. Se aplica tras reiniciar.
+
+hdr_peak = Brillo máximo HDR (nits)
+hdr_peak.help = El pico de tu pantalla; las luces más intensas se detienen ahí.
+
+hdr_paper_white = Brillo del juego en HDR (nits)
+hdr_paper_white.help = El blanco de la imagen (blanco de referencia). 203 es la referencia HDR; súbelo en una habitación luminosa.
+
+hdr_ui = Brillo del HUD y del menú en HDR (nits)
+hdr_ui.help = El blanco del HUD y del menú del juego.
+
+color_preset = Perfil de color
+color_preset.help = Ajusta los cuatro valores de color de abajo. Vívido: más contraste y saturación (pensado para pantallas OLED). Claridad: algo más de contraste, saturación y brillo. Solo SDR.
+color_preset.choice.0 = El del propio juego
+color_preset.choice.1 = Vívido (OLED)
+color_preset.choice.2 = Claridad
+color_preset.choice.3 = Personalizada
+
+color_brightness = Brillo (%)
+color_brightness.help = Se suma a todos los colores; 0 lo deja igual.
+
+color_contrast = Contraste (%)
+color_contrast.help = Aleja los colores del gris medio (por encima de 100 %) o los acerca a él; 100 % los deja igual.
+
+color_saturation = Saturación (%)
+color_saturation.help = La fuerza del color frente al gris; 100 % la deja igual.
+
+color_gamma = Gamma
+color_gamma.help = Por debajo de 1 aclara los tonos oscuros y medios, por encima de 1 los oscurece; 1 los deja igual.
+
+frame_queue = Cola de fotogramas
+frame_queue.help = El juego empieza un fotograma mientras el anterior espera a la pantalla: muchos menos fotogramas perdidos en el límite, hasta un fotograma más de retraso de entrada.
+
+game_lang = Idioma del juego
+game_lang.help = El idioma que muestra el juego. Un idioma que el juego no tiene se sustituye por otro. Se aplica tras reiniciar.
+game_lang.choice.0 = Inglés (EE. UU.)
+game_lang.choice.1 = Inglés (Reino Unido)
+game_lang.choice.2 = Japonés
+game_lang.choice.3 = Francés
+game_lang.choice.4 = Francés (Canadá)
+game_lang.choice.5 = Alemán
+game_lang.choice.6 = Italiano
+game_lang.choice.7 = Español (España)
+game_lang.choice.8 = Español (Latinoamérica)
+game_lang.choice.9 = Portugués (Brasil)
+game_lang.choice.10 = Neerlandés
+game_lang.choice.11 = Coreano
+game_lang.choice.12 = Chino (simplificado)
+game_lang.choice.13 = Chino (tradicional)
+game_lang.choice.14 = Idioma de Windows
+
+operation_mode = Modo de la consola
+operation_mode.help = Si el juego cree que funciona en modo televisor o portátil. Se aplica tras reiniciar.
+operation_mode.choice.0 = Televisor
+operation_mode.choice.1 = Portátil
+
+assume_focus = Seguir en marcha sin foco
+assume_focus.help = Activado, el juego sigue en marcha mientras estás en otra ventana. Desactivado, se pausa cuando su ventana pierde el foco, como en Switch al pulsar Home.
+
+volume = Volumen (%)
+volume.help = Volumen general del juego.
+
+audio_channels = Altavoces
+audio_channels.help = Salida estéreo o envolvente 5.1. Automático sigue la configuración de altavoces de Windows del dispositivo de salida. Se aplica tras reiniciar.
+audio_channels.choice.0 = Automático
+audio_channels.choice.1 = Estéreo
+audio_channels.choice.2 = Envolvente 5.1
+
+multiplayer_input = Entradas del multijugador
+multiplayer_input.help = Manual asigna dispositivos de entrada separados (el teclado o un mando) a los jugadores 1 a 4.
+multiplayer_input.choice.0 = Automático
+multiplayer_input.choice.1 = Manual
+
+p1_input = Entrada del jugador 1
+p1_input.help = El dispositivo de entrada asignado a este jugador. Los mandos se cuentan en el orden en que se conectaron.
+p1_input.choice.0 = Automático (mando 1 + teclado)
+p1_input.choice.1 = Teclado
+p1_input.choice.2 = Mando 1
+p1_input.choice.3 = Mando 2
+p1_input.choice.4 = Mando 3
+p1_input.choice.5 = Mando 4
+
+p2_input = Entrada del jugador 2
+p2_input.help = El dispositivo de entrada asignado a este jugador. Los mandos se cuentan en el orden en que se conectaron.
+p2_input.choice.0 = Ninguno
+p2_input.choice.1 = Teclado
+p2_input.choice.2 = Mando 1
+p2_input.choice.3 = Mando 2
+p2_input.choice.4 = Mando 3
+p2_input.choice.5 = Mando 4
+
+p3_input = Entrada del jugador 3
+p3_input.help = El dispositivo de entrada asignado a este jugador. Los mandos se cuentan en el orden en que se conectaron.
+p3_input.choice.0 = Ninguno
+p3_input.choice.1 = Teclado
+p3_input.choice.2 = Mando 1
+p3_input.choice.3 = Mando 2
+p3_input.choice.4 = Mando 3
+p3_input.choice.5 = Mando 4
+
+p4_input = Entrada del jugador 4
+p4_input.help = El dispositivo de entrada asignado a este jugador. Los mandos se cuentan en el orden en que se conectaron.
+p4_input.choice.0 = Ninguno
+p4_input.choice.1 = Teclado
+p4_input.choice.2 = Mando 1
+p4_input.choice.3 = Mando 2
+p4_input.choice.4 = Mando 3
+p4_input.choice.5 = Mando 4
+
+pad_layout = Distribución de botones
+pad_layout.help = Por las etiquetas: el botón marcado con A es A. Por posición: el botón frontal derecho es A, como en una Switch.
+pad_layout.choice.0 = Por las etiquetas
+pad_layout.choice.1 = Por posición (Nintendo)
+
+button_icons = Iconos de botones
+button_icons.help = Indicaciones de botones en pantalla. Automático sigue el último dispositivo usado.
+button_icons.choice.0 = Automático
+button_icons.choice.4 = Teclado
+
+motion = Controles de movimiento
+motion.help = El giroscopio y el acelerómetro del mando alimentan los controles de movimiento del juego.
+
+rumble_strength = Intensidad de la vibración (%)
+rumble_strength.help = Con qué fuerza vibra el mando; 0 la desactiva.
+
+rumble_curve = Curva de la vibración
+rumble_curve.help = Los valores más bajos hacen más fuerte la vibración débil.
+
+stick_deadzone = Zona muerta del stick (%)
+stick_deadzone.help = Cuánto se mueve un stick antes de que el juego lo note, en % de su recorrido.
+
+stream_quality = Calidad de la retransmisión
+stream_quality.help = Retransmisión al navegador: la imagen que se envía a los jugadores remotos, que abren el enlace en Chrome o Edge y juegan como jugadores 2 a 4.
+stream_quality.choice.0 = Rendimiento (540p, 2.2 Mbps)
+stream_quality.choice.1 = Equilibrado (720p, 4.5 Mbps)
+stream_quality.choice.2 = Calidad (720p, 7.5 Mbps)
+
+stream_codec = Códec de la retransmisión
+stream_codec.help = Automático elige AV1 o H.264 en una GPU que los codifique; si no, VP8 en la CPU. Un códec de GPU que tu tarjeta no tenga pasa a Automático.
+stream_codec.choice.0 = Automático (recomendado)
+
+cheat_chars = Desbloquear todos los personajes
+cheat_chars.help = Hace seleccionable la plantilla completa, solo en memoria. Marca el perfil de guardado actual como con trucos: los RecompAchievements se desactivan en él.
+
+cheat_costumes = Desbloquear todos los trajes y colores
+cheat_costumes.help = Desbloquea los atuendos alternativos y las variantes de color, solo en memoria. Marca el perfil de guardado actual como con trucos: los RecompAchievements se desactivan en él.
+
+cheat_rackets = Desbloquear todas las raquetas
+cheat_rackets.help = Hace seleccionables todas las Fever Rackets, solo en memoria. Marca el perfil de guardado actual como con trucos: los RecompAchievements se desactivan en él.
+
+cheat_courts = Desbloquear todas las pistas
+cheat_courts.help = Hace seleccionables todos los estadios y las pistas especiales, solo en memoria. Marca el perfil de guardado actual como con trucos: los RecompAchievements se desactivan en él.
+
+cheat_modes = Desbloquear todas las copas y modos
+cheat_modes.help = Desbloquea todas las copas del Torneo y el progreso de los modos, solo en memoria. Marca el perfil de guardado actual como con trucos: los RecompAchievements se desactivan en él.
+
+menu_lang = Idioma del menú
+menu_lang.help = El idioma del menú del juego (F1). Automático sigue a Windows: portugués en un sistema en portugués; si no, inglés.
+menu_lang.choice.0 = Automático (de Windows)
+menu_lang.choice.1 = Inglés (EE. UU.)
+menu_lang.choice.2 = Portugués (Brasil)
+
+async_preempt = Expropiación de núcleo virtual
+async_preempt.help = Permite que un hilo del juego interrumpa a otro en el mismo núcleo virtual. Para pruebas y resolución de problemas.
+async_preempt.choice.2 = Solo herencia
+
+replay_async = Preparación de fotogramas de GPU en su propio hilo
+replay_async.help = Prepara los fotogramas para la GPU en un hilo aparte en lugar del hilo del juego. Añade hasta un fotograma de latencia.
+
+replay_threads = Hilos de reproducción en paralelo
+replay_threads.help = Graba los render passes grandes en varios hilos. Automático usa 6 hilos con 12+ CPU y 4 con 8+ CPU (desactivado en AMD).
+replay_threads.choice.0 = Automático
+
+timer_1ms = Temporizador de Windows de 1 ms
+timer_1ms.help = Sube la resolución del temporizador del sistema a 1 ms para un ritmo de fotogramas más estable.
+
+pipe_skip = Dibujados omitidos mientras se construye un pipeline
+pipe_skip.help = Qué dibujados se descartan en lugar de esperar a su pipeline.
+pipe_skip.choice.0 = Estricto
+pipe_skip.choice.1 = Cualquiera
+pipe_skip.choice.2 = Pasadas a pantalla completa
+
+pipe_prebuild = Preconstrucción de pipelines
+pipe_prebuild.help = Construye, mientras arranca el juego, los pipelines que usaron las sesiones anteriores: un arranque más largo y menos tirones cuando algo aparece por primera vez.
+
+gpl = Biblioteca de pipelines gráficos
+gpl.help = Usa la extensión de biblioteca de pipelines de Vulkan; desactívala si tu controlador da problemas con ella.
+
+astc = Descodificación de texturas ASTC
+astc.help = Dónde se descodifican las texturas ASTC comprimidas.
+astc.choice.0 = Automático
+astc.choice.1 = Shader de GPU
+astc.choice.2 = Nativo
+
+memory = Modo de memoria de la GPU
+memory.help = Cómo se comparte la memoria del juego con la GPU.
+memory.choice.0 = Automático
+memory.choice.1 = Importar
+memory.choice.2 = Reflejar
+memory.choice.3 = Verificar
+
+vram_headroom = Reserva previa de margen de VRAM
+vram_headroom.help = Reserva bloques de memoria de vídeo en un hilo en segundo plano para evitar tirones de asignación, y se retira por encima del 85 % del presupuesto de VRAM.
+
+heap_lazy = Confirmación diferida del heap del invitado
+heap_lazy.help = Confirma la memoria del heap del juego bajo demanda en páginas de 64 KiB, lo que reduce la RAM confirmada en sistemas de 16 GB.
+
+sparse_mirror_copy = Write-back disperso del espejo
+sparse_mirror_copy.help = Agrupa los pequeños rangos de write-back de GPU a CPU en un único dispatch de cómputo por bloque (automático: activado con NVIDIA).
+sparse_mirror_copy.choice.0 = Automático
+
+tex_alias = Aliasing de texturas
+tex_alias.help = Una textura nueva creada sobre la memoria de una textura en uso empieza con ese contenido en lugar de vacía.
+
+tex_vram_pressure = Límite de memoria de texturas (%)
+tex_vram_pressure.help = Porcentaje de la memoria de vídeo por encima del cual se descartan las texturas que el juego ha liberado (vuelven del almacenamiento cuando se usan de nuevo). 0 las conserva.
+
+astc_bc = Comprimir ASTC a BC3
+astc_bc.help = Con el descodificador en la GPU: vuelve a codificar las texturas ASTC descodificadas en BC3, una cuarta parte de la memoria de vídeo, algo más pixeladas. Automático: activado con 4 GB de memoria de vídeo o menos.
+astc_bc.choice.0 = Automático
+
+fix_c0 = Corrección del constant buffer
+fix_c0.help = Rellena el banco de constantes c0 reservado al controlador (tamaños de almacenamiento, tamaño del dispatch, tamaño de punto, instancia base) en lugar de leer ceros.
+
+fix_zero = Poner a cero la memoria nueva de la GPU
+fix_zero.help = Los nuevos bloques de memoria de la GPU empiezan llenos de ceros, como la memoria de Switch.
+
+bind_skip = Omitir vinculaciones repetidas
+bind_skip.help = Optimización: omite las vinculaciones que no han cambiado.
+
+shader_memo = Memoria de shaders
+shader_memo.help = Optimización: recuerda las búsquedas de shaders.
+
+pipe_memo = Memoria de pipelines
+pipe_memo.help = Optimización: reutiliza el pipeline del dibujado anterior cuando su estado se repite.
+
+tex_memo = Memoria de vinculaciones de texturas
+tex_memo.help = Optimización: recuerda los descriptores de texturas entre dibujados.
+
+desc_template = Plantillas de descriptores
+desc_template.help = Optimización: actualiza los descriptores en bloque.
+
+push_skip = Omitir push constants repetidas
+push_skip.help = Optimización: omite las push constants que no han cambiado.
+
+split_draws = Envío anticipado a la GPU (dibujados)
+split_draws.help = Envía el trabajo de la GPU por partes cada N dibujados para que la GPU empiece antes; 0 lo desactiva.
+
+vk_validation = Capa de validación
+vk_validation.help = Comprueba cada llamada de Vulkan y ralentiza mucho el juego. Necesita la capa de validación de Vulkan instalada.
+
+vk_dyn_vertex = Estado de vértices dinámico
+vk_dyn_vertex.help = Fuerza la entrada de vértices dinámica activada o desactivada; Automático depende de la GPU.
+vk_dyn_vertex.choice.0 = Automático
+
+vk_dyn_a2c = Alpha to coverage dinámico
+vk_dyn_a2c.help = Fuerza el alpha to coverage dinámico activado o desactivado. Automático: desactivado en el controlador de AMD para RDNA 2 y anteriores (dibuja a los personajes en negro), activado en los demás.
+vk_dyn_a2c.choice.0 = Automático
+
+vk_subgroup_pin = Fijar tamaño de subgrupo
+vk_subgroup_pin.help = Fija el tamaño de subgrupo para el que se tradujeron los shaders.
+
+nan_guard = Protección contra NaN en el fragment shader
+nan_guard.help = Sustituye las salidas de color NaN por 0 (Cero) o por un color de depuración (Marcar) para evitar artefactos de bloom.
+nan_guard.choice.1 = Cero
+nan_guard.choice.2 = Marcar (depuración)
+
+trace = Registro de rendimiento
+trace.help = Escribe los tiempos de fotograma en mtf.log cada 600 fotogramas.

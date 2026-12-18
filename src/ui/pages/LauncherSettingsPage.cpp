@@ -151,6 +151,26 @@ float LauncherSettingsPage::About(kit::Ui &ui, float x0, float y, float x1) {
     link("settings.discord", "brand.discord", "launcher.settings.about.discord", core::online::kDiscordInvite);
     link("settings.github", "brand.github", "launcher.settings.about.github", core::online::kGitHub);
     link("settings.releases", "package", "launcher.settings.about.releases", core::online::kLauncherReleases);
+    // the legal notices: the launcher's license and source, then the npln core's (its attribution line as written)
+    auto legal = [&](const char *id, const char *icon, std::string label, std::string_view url, std::vector<std::string> notes) {
+        kit::RowSpec row;
+        row.id = id;
+        row.icon = icon;
+        row.label = std::move(label);
+        row.subtitle = std::string(url);
+        row.kind = kit::RowKind::Chevron;
+        for (std::string &n : notes) row.captions.push_back({std::move(n), 0});
+        const kit::Reply r = ui.ActionRow(row, x0, y, x1);
+        if (r.activated) app_.OpenUrl(std::string(url));
+        y += r.h;
+    };
+    legal("settings.source", "file", Fill(text_, "launcher.settings.about.source"), core::online::kLauncherSource,
+          {Fill(text_, "mods.license", {{"license", "GNU GPL-3.0"}})});
+    legal("settings.npln", "info", "NobodyPlaysLonelyNow", core::online::kNplnSource,
+          {std::string(core::online::kNplnAttribution),
+           Fill(text_, "mods.license", {{"license", "GNU AGPL-3.0-or-later + ADDITIONAL-TERMS.md"}})});
+    legal("settings.notices", "file", Fill(text_, "launcher.settings.about.notices"), core::online::kThirdPartyNotices,
+          {"SDL3, libarchive, zlib, liblzma (xz), libsmb2, yyjson, stb_image, qrcodegen, Noto"});
     return y - top;
 }
 // The services: each an address the keyboard edits; a community one marked, its tip saying so. A new Identity

@@ -1,0 +1,137 @@
+# Korean: GoldenEye 007's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Keyboard & Mouse = 키보드 및 마우스
+group.Gamepad = 게임패드
+group.Gamepad Look = 게임패드 시점 조작
+group.Video = 비디오
+group.Post-Processing = 후처리
+group.Other Settings = 기타 설정
+group.Advanced = 고급
+
+invert_y = 상하 시점 반전
+
+invert_x = 좌우 시점 반전
+
+mouselook = 마우스 시점
+mouselook.help = 컨트롤러와 함께 마우스로 조준합니다. 게임 중에는 커서가 게임 안에 고정됩니다.
+
+mouse_sens = 마우스 감도
+
+aim_sens = 정밀 조준 감도
+aim_sens.help = 정밀 조준 중의 마우스 감도입니다.
+
+keyboard = 키보드 조작
+keyboard.help = 키보드 키로 컨트롤러 버튼을 조작합니다.
+
+vibration = 진동
+vibration.help = 컨트롤러 진동입니다.
+
+pad_modern_look = 모던 스틱 시점
+pad_modern_look.help = 시점 스틱이 카메라를 직접 돌립니다. 가속 없음, 되돌아감 없음, 전용 데드존. 아래 항목은 이 기능을 켜야 사용할 수 있습니다.
+
+pad_look_curve = 반응
+pad_look_curve.help = 부드럽게와 중앙 정밀은 스틱 중앙 근처에서 더 세밀하게 움직입니다.
+pad_look_curve.choice.0 = 선형
+pad_look_curve.choice.1 = 부드럽게
+pad_look_curve.choice.2 = 중앙 정밀
+
+pad_look_sens = 시점 속도
+pad_look_sens.help = 1은 끝까지 기울였을 때 초당 210도입니다.
+
+pad_look_sens_y = 상하 속도
+pad_look_sens_y.help = 좌우 속도에 대한 비율입니다.
+
+pad_aim_sens = 정밀 조준 속도
+pad_aim_sens.help = 정밀 조준 중 시점 속도에 대한 비율입니다.
+
+pad_deadzone = 데드존
+pad_deadzone.help = 끝까지 기울였을 때에 대한 비율입니다.
+
+pad_outer_deadzone = 바깥쪽 데드존
+pad_outer_deadzone.help = 끝까지 기울이기 전 이만큼부터 이미 최고 속도로 간주합니다.
+
+fullscreen = 화면 모드
+fullscreen.choice.0 = 창 모드
+fullscreen.choice.1 = 전체 화면
+
+window_size = 해상도
+window_size.help = 창의 크기입니다. 전체 화면에서는 항상 화면 크기를 사용합니다.
+
+screen_ratio = 화면 비율
+screen_ratio.help = 게임 속 TV의 비율입니다. 자동은 창의 비율(전체 화면에서는 화면의 비율)을 따릅니다.
+screen_ratio.choice.0 = 자동
+
+vsync = V-Sync
+
+render_scale = 렌더링 배율
+render_scale.help = 다시 시작하면 적용됩니다.
+render_scale.choice.1 = 1.5x(1920x1080, 네이티브 렌더러)
+
+upscaling = 업스케일링
+upscaling.help = 화면을 창에 맞게 늘리는 FSR 1 또는 단순 바이리니어입니다.
+
+texture_filtering = 텍스처 필터링
+texture_filtering.help = 비스듬히 보이는 텍스처가 더 선명해집니다.
+texture_filtering.choice.0 = 바이리니어
+
+msaa = 안티에일리어싱
+msaa.help = 네이티브 렌더러의 MSAA입니다. 4x는 Xbox 360의 렌더링과 같습니다.
+
+native_fxaa = FXAA
+native_fxaa.help = 네이티브 렌더러의 안티에일리어싱 위에 추가로 적용됩니다.
+native_fxaa.choice.2 = 최강
+
+classic_aa = 안티에일리어싱(클래식 렌더러)
+classic_aa.choice.2 = FXAA 최강
+
+show_fps = FPS 표시
+
+frame_rate = 프레임 레이트(실험적)
+frame_rate.help = 게임 자체는 여전히 60으로 실행되고, 그 사이에 추가 화면이 그려집니다. 디스플레이는 화면의 주사율을 따릅니다. 주사율보다 높으면 게임에서 V-Sync가 꺼집니다.
+frame_rate.choice.0 = 60(기본값)
+frame_rate.choice.5 = 무제한
+frame_rate.choice.6 = 디스플레이
+
+postfx = 후처리
+postfx.help = 아래 항목은 이 기능을 켜야 사용할 수 있습니다.
+
+postfx_brightness = 밝기
+
+postfx_contrast = 명암
+
+postfx_saturation = 채도
+
+postfx_vibrance = 생동감
+
+postfx_temperature = 색온도
+
+postfx_gamma = 감마
+
+postfx_vignette = 비네트
+
+postfx_scanlines = 스캔라인
+
+center_dot = 조준점 표시
+center_dot.help = 조준하지 않을 때 화면 가운데에 흰 점을 표시합니다.
+
+view_bob = 카메라 흔들림
+view_bob.help = 끔: 걷는 동안 카메라가 수평을 유지하고 흔들리지 않습니다.
+
+gun_sway = 무기 흔들림
+gun_sway.help = 끄면 회전하는 동안에도 총과 탄착점이 가운데에 유지됩니다. 마우스와 컨트롤러 모두 해당됩니다.
+
+renderer = 렌더러
+renderer.help = 클래식은 이전 버전의 Xenos 렌더러로, 네이티브 렌더러에서 그래픽이 잘못되거나 빠지거나 충돌할 때 사용합니다. 네이티브 렌더러는 Windows 전용입니다. 다시 시작하면 적용됩니다.
+renderer.choice.0 = 네이티브
+renderer.choice.1 = 클래식
+
+graphics_api = 그래픽 API
+graphics_api.help = 자동: NVIDIA 카드에서는 Direct3D 12, 그 외에는 Vulkan. 다시 시작하면 적용됩니다.
+graphics_api.choice.0 = 자동
+
+performance_diagnostics = 성능 진단
+performance_diagnostics.help = 느려짐, 끊김, 멈춤 보고를 위해 상세한 타이밍을 로그에 기록합니다. 다시 시작하면 적용됩니다.
+
+npc_path_log = 끼인 캐릭터 로그
+npc_path_log.help = 버그 보고를 위해 끼어서 움직이지 못하는 캐릭터와 그 캐릭터가 실행하는 스크립트를 기록합니다.

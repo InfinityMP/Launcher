@@ -143,7 +143,21 @@ bool PathGuarded(const fs::path &path, const std::vector<fs::path> &guarded) {
     for (const fs::path &part : p.relative_path())
         if (!part.empty()) ++depth;
     if (depth == 0 || (IsUnc(p) && depth < 2)) return true; // a drive, or a share
-    return std::any_of(guarded.begin(), guarded.end(), [&](const fs::path &g) { return PathWithin(g, p); });
+    if (std::any_of(guarded.begin(), guarded.end(), [&](const fs::path &g) { return PathWithin(g, p); })) return true;
+#if !defined(_WIN32)
+    // the same by real paths: a folder reached through a link is the folder it names (/home is a link to /var/home on
+    // Fedora Atomic and Bazzite; a link to the SD card, to the home folder)
+    auto real = [](const fs::path &x) {
+        std::error_code ec;
+        fs::path r = fs::weakly_canonical(Normal(x), ec);
+        return ec ? Normal(x) : r;
+    };
+    const fs::path rp = real(p);
+    if (rp == rp.root_path()) return true;
+    return std::any_of(guarded.begin(), guarded.end(), [&](const fs::path &g) { return PathWithin(real(g), rp); });
+#else
+    return false;
+#endif
 }
 
 bool PathOnNetwork(const fs::path &path) {

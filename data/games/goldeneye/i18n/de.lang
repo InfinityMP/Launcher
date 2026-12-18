@@ -1,0 +1,137 @@
+# German: GoldenEye 007's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Keyboard & Mouse = Tastatur & Maus
+group.Gamepad = Gamepad
+group.Gamepad Look = Umsehen mit dem Gamepad
+group.Video = Video
+group.Post-Processing = Nachbearbeitung
+group.Other Settings = Weitere Einstellungen
+group.Advanced = Erweitert
+
+invert_y = Blick hoch/runter umkehren
+
+invert_x = Blick links/rechts umkehren
+
+mouselook = Mausblick
+mouselook.help = Ziele mit der Maus zusätzlich zum Controller; der Mauszeiger wird im Spiel festgehalten.
+
+mouse_sens = Mausempfindlichkeit
+
+aim_sens = Empfindlichkeit beim präzisen Zielen
+aim_sens.help = Mausempfindlichkeit, während präzises Zielen gehalten wird.
+
+keyboard = Tastatursteuerung
+keyboard.help = Tastaturtasten steuern die Tasten des Controllers.
+
+vibration = Vibration
+vibration.help = Vibration des Controllers.
+
+pad_modern_look = Moderne Stick-Kamera
+pad_modern_look.help = Der Blick-Stick dreht die Kamera direkt: keine Beschleunigung, kein Zurückfedern, eigene Totzone. Die Zeilen darunter brauchen sie eingeschaltet.
+
+pad_look_curve = Ansprechverhalten
+pad_look_curve.help = Weich und Feine Mitte bewegen sich nahe der Stickmitte feiner.
+pad_look_curve.choice.0 = Linear
+pad_look_curve.choice.1 = Weich
+pad_look_curve.choice.2 = Feine Mitte
+
+pad_look_sens = Blicktempo
+pad_look_sens.help = 1 sind 210 Grad pro Sekunde bei vollem Ausschlag.
+
+pad_look_sens_y = Tempo hoch/runter
+pad_look_sens_y.help = Ein Anteil des Tempos links/rechts.
+
+pad_aim_sens = Tempo beim präzisen Zielen
+pad_aim_sens.help = Ein Anteil des Blicktempos, während präzises Zielen gehalten wird.
+
+pad_deadzone = Totzone
+pad_deadzone.help = Ein Anteil des vollen Ausschlags.
+
+pad_outer_deadzone = Äußere Totzone
+pad_outer_deadzone.help = So viel vor dem vollen Ausschlag zählt bereits als volles Tempo.
+
+fullscreen = Anzeigemodus
+fullscreen.choice.0 = Fenster
+fullscreen.choice.1 = Vollbild
+
+window_size = Auflösung
+window_size.help = Die Größe des Fensters. Vollbild nutzt immer die Bildschirmgröße.
+
+screen_ratio = Seitenverhältnis
+screen_ratio.help = Die TV-Form des Spiels. Automatisch folgt der Form des Fensters (im Vollbild der des Bildschirms).
+screen_ratio.choice.0 = Automatisch
+
+vsync = V-Sync
+
+render_scale = Render-Skalierung
+render_scale.help = Zum Übernehmen neu starten.
+render_scale.choice.1 = 1.5x (1920x1080, nativer Renderer)
+
+upscaling = Hochskalierung
+upscaling.help = FSR 1 oder einfach bilinear, um das Bild auf das Fenster zu strecken.
+
+texture_filtering = Texturfilterung
+texture_filtering.help = Schärfere Texturen, wenn man sie schräg sieht.
+texture_filtering.choice.0 = Bilinear
+
+msaa = Anti-Aliasing
+msaa.help = MSAA des nativen Renderers; 4x, wie die Xbox 360 rendert.
+
+native_fxaa = FXAA
+native_fxaa.help = Zusätzlich zum Anti-Aliasing des nativen Renderers.
+native_fxaa.choice.2 = Extrem
+
+classic_aa = Anti-Aliasing (klassischer Renderer)
+classic_aa.choice.2 = FXAA Extrem
+
+show_fps = FPS anzeigen
+
+frame_rate = Bildrate (experimentell)
+frame_rate.help = Das Spiel läuft weiter mit seinen eigenen 60; zusätzliche Bilder werden dazwischen gezeichnet. Anzeige folgt der Bildwiederholrate des Bildschirms. Über der Bildwiederholrate wird V-Sync im Spiel ausgeschaltet.
+frame_rate.choice.0 = 60 (Standard)
+frame_rate.choice.5 = Unbegrenzt
+frame_rate.choice.6 = Anzeige
+
+postfx = Nachbearbeitung
+postfx.help = Die Zeilen darunter brauchen es eingeschaltet.
+
+postfx_brightness = Helligkeit
+
+postfx_contrast = Kontrast
+
+postfx_saturation = Sättigung
+
+postfx_vibrance = Lebendigkeit
+
+postfx_temperature = Farbtemperatur
+
+postfx_gamma = Gamma
+
+postfx_vignette = Vignette
+
+postfx_scanlines = Scanlines
+
+center_dot = Fadenkreuz anzeigen
+center_dot.help = Ein weißer Punkt in der Bildschirmmitte, wenn du nicht zielst.
+
+view_bob = Kamerawippen
+view_bob.help = Aus: Die Kamera bleibt beim Gehen gerade und ruhig.
+
+gun_sway = Waffenschwanken
+gun_sway.help = Aus hält die Waffe und das Ziel der Schüsse beim Drehen mittig. Maus und Controller.
+
+renderer = Renderer
+renderer.help = Klassisch ist der Xenos-Renderer früherer Versionen, für falsche oder fehlende Grafik oder Abstürze mit dem nativen. Den nativen Renderer gibt es nur unter Windows. Zum Übernehmen neu starten.
+renderer.choice.0 = Nativ
+renderer.choice.1 = Klassisch
+
+graphics_api = Grafik-API
+graphics_api.help = Automatisch: Direct3D 12 auf NVIDIA-Karten, Vulkan auf anderen. Zum Übernehmen neu starten.
+graphics_api.choice.0 = Automatisch
+
+performance_diagnostics = Leistungsdiagnose
+performance_diagnostics.help = Detaillierte Zeitmessung im Protokoll, für Berichte über Verlangsamungen, Ruckeln oder Einfrieren. Zum Übernehmen neu starten.
+
+npc_path_log = Protokoll steckengebliebener Figuren
+npc_path_log.help = Protokolliert Figuren, die steckenbleiben, und die Skripte, die sie ausführen, für Fehlerberichte.

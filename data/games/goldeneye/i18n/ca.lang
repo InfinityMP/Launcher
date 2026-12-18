@@ -1,0 +1,137 @@
+# Catalan: GoldenEye 007's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Keyboard & Mouse = Teclat i ratolí
+group.Gamepad = Comandament
+group.Gamepad Look = Visió amb el comandament
+group.Video = Vídeo
+group.Post-Processing = Postprocessament
+group.Other Settings = Altres opcions
+group.Advanced = Avançat
+
+invert_y = Inverteix la visió amunt/avall
+
+invert_x = Inverteix la visió esquerra/dreta
+
+mouselook = Visió amb el ratolí
+mouselook.help = Apunta amb el ratolí a més del comandament; el cursor queda capturat dins del joc.
+
+mouse_sens = Sensibilitat del ratolí
+
+aim_sens = Sensibilitat de l'apuntat precís
+aim_sens.help = Sensibilitat del ratolí mentre mantens l'apuntat precís.
+
+keyboard = Controls amb el teclat
+keyboard.help = Les tecles del teclat fan de botons del comandament.
+
+vibration = Vibració
+vibration.help = Vibració del comandament.
+
+pad_modern_look = Visió moderna amb la palanca
+pad_modern_look.help = La palanca de visió gira la càmera directament: sense acceleració, sense retorn, amb la seva pròpia zona morta. Les files de sota la necessiten activada.
+
+pad_look_curve = Resposta
+pad_look_curve.help = Suau i Centre precís es mouen amb més precisió a prop del centre de la palanca.
+pad_look_curve.choice.0 = Lineal
+pad_look_curve.choice.1 = Suau
+pad_look_curve.choice.2 = Centre precís
+
+pad_look_sens = Velocitat de la visió
+pad_look_sens.help = 1 són 210 graus per segon amb la palanca del tot inclinada.
+
+pad_look_sens_y = Velocitat amunt/avall
+pad_look_sens_y.help = Una fracció de la velocitat esquerra/dreta.
+
+pad_aim_sens = Velocitat de l'apuntat precís
+pad_aim_sens.help = Una fracció de la velocitat de la visió mentre mantens l'apuntat precís.
+
+pad_deadzone = Zona morta
+pad_deadzone.help = Una fracció de la inclinació màxima.
+
+pad_outer_deadzone = Zona morta exterior
+pad_outer_deadzone.help = A aquesta distància de la inclinació màxima ja compta com a velocitat màxima.
+
+fullscreen = Mode de visualització
+fullscreen.choice.0 = En finestra
+fullscreen.choice.1 = Pantalla completa
+
+window_size = Resolució
+window_size.help = La mida de la finestra. La pantalla completa sempre fa servir la mida de la pantalla.
+
+screen_ratio = Relació d'aspecte
+screen_ratio.help = El format de TV del joc. Automàtic segueix el format de la finestra (el de la pantalla, a pantalla completa).
+screen_ratio.choice.0 = Automàtic
+
+vsync = V-Sync
+
+render_scale = Escala de renderització
+render_scale.help = Reinicia per aplicar-ho.
+render_scale.choice.1 = 1.5x (1920x1080, renderitzador natiu)
+
+upscaling = Escalat
+upscaling.help = FSR 1 o bilineal simple per estirar la imatge fins a la finestra.
+
+texture_filtering = Filtratge de textures
+texture_filtering.help = Textures més nítides vistes en angle.
+texture_filtering.choice.0 = Bilineal
+
+msaa = Antialiàsing
+msaa.help = MSAA del renderitzador natiu; 4x com renderitza l'Xbox 360.
+
+native_fxaa = FXAA
+native_fxaa.help = A més de l'antialiàsing del renderitzador natiu.
+native_fxaa.choice.2 = Extrem
+
+classic_aa = Antialiàsing (renderitzador clàssic)
+classic_aa.choice.2 = FXAA extrem
+
+show_fps = Mostra els FPS
+
+frame_rate = Fotogrames per segon (experimental)
+frame_rate.help = El joc continua funcionant als seus 60; s'hi dibuixen imatges addicionals entremig. Pantalla segueix la freqüència d'actualització de la pantalla. Per sobre de la freqüència d'actualització, la V-Sync es desactiva al joc.
+frame_rate.choice.0 = 60 (predeterminat)
+frame_rate.choice.5 = Il·limitat
+frame_rate.choice.6 = Pantalla
+
+postfx = Postprocessament
+postfx.help = Les files de sota el necessiten activat.
+
+postfx_brightness = Brillantor
+
+postfx_contrast = Contrast
+
+postfx_saturation = Saturació
+
+postfx_vibrance = Vivesa
+
+postfx_temperature = Temperatura
+
+postfx_gamma = Gamma
+
+postfx_vignette = Vinyeta
+
+postfx_scanlines = Línies d'escaneig
+
+center_dot = Mostra el punt de mira
+center_dot.help = Un punt blanc al centre de la pantalla quan no apuntes.
+
+view_bob = Balanceig de la càmera
+view_bob.help = Desactivat: la càmera es manté anivellada i estable mentre camines.
+
+gun_sway = Balanceig de l'arma
+gun_sway.help = Desactivat manté l'arma, i on van els trets, centrada mentre gires. Ratolí i comandament.
+
+renderer = Renderitzador
+renderer.help = Clàssic és el renderitzador Xenos de versions anteriors, per a gràfics incorrectes o que falten, o per a bloquejos amb el natiu. El renderitzador natiu només és per a Windows. Reinicia per aplicar-ho.
+renderer.choice.0 = Natiu
+renderer.choice.1 = Clàssic
+
+graphics_api = API gràfica
+graphics_api.help = Automàtic: Direct3D 12 a les targetes NVIDIA, Vulkan a les altres. Reinicia per aplicar-ho.
+graphics_api.choice.0 = Automàtic
+
+performance_diagnostics = Diagnòstic de rendiment
+performance_diagnostics.help = Temps detallats al registre, per informar d'alentiments, estrebades o bloquejos. Reinicia per aplicar-ho.
+
+npc_path_log = Registre de personatges encallats
+npc_path_log.help = Registra els personatges que s'encallen i els scripts que executen, per als informes d'errors.

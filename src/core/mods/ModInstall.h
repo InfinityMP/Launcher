@@ -10,6 +10,7 @@
 #include "core/games/GameDescriptor.h"
 #include "core/games/Placeholders.h"
 #include "core/mods/ModStore.h"
+#include "core/system/Archive.h"
 #include "core/system/Process.h"
 
 namespace infinity::core::mods {
@@ -23,7 +24,8 @@ struct InstallOptions {
 struct InstallOutcome {
     bool ok = false;
     std::string folder;          // where it went
-    // "not-a-zip", "not-a-mod", "unsafe", "too-big", "variants", "exists", "ours", "unpack", "importer", "cancelled"
+    // "not-a-zip" (no archive Infinity reads), "encrypted", "volumes" (one part of a split archive), "damaged",
+    // "not-a-mod", "unsafe", "too-big", "variants", "exists", "ours", "unpack", "importer", "cancelled"
     std::string error;
     std::string detail;
     std::vector<std::string> variants; // "variants": the mods the archive holds, to pick one of
@@ -43,30 +45,38 @@ class IModInstaller {
 // The file's extension is one of formats (without letter case).
 bool HasFormat(const std::string &file_name, const std::vector<std::string> &formats);
 
-// A zip unpacked into a folder of its own: the folder in it that is the mod (LookAtArchive), checked first (every
-// entry stays inside the folder, no link, not past the size limits), unpacked beside the mods and moved into place
-// once whole. Never into Infinity's online mod's folder.
-class UnzipInstaller final : public IModInstaller {
+// The InstallOutcome error an archive that could not be read or unpacked gives ("unpack" for one that is fine but
+// could not be written).
+std::string ArchiveError(system::ArchiveFault fault);
+
+// An archive (ZIP, RAR, 7z) unpacked into a folder of its own: the folder in it that is the mod (LookAtArchive),
+// checked first (every entry and link stays inside the folder, no password, not past the size limits), unpacked
+// beside the mods and moved into place once whole. Its marker folders spelled otherwise ("RomFS/") get the markers'
+// spelling, which a recomp on Linux looks for. Never into Infinity's online mod's folder.
+class ArchiveInstaller final : public IModInstaller {
   public:
-    explicit UnzipInstaller(ModStoreSpec spec) : spec_(std::move(spec)) {}
+    explicit ArchiveInstaller(ModStoreSpec spec) : spec_(std::move(spec)) {}
     InstallOutcome Install(const std::filesystem::path &archive, const InstallOptions &options, const Progress &progress,
                            const std::atomic<bool> &cancel) override;
-    std::vector<std::string> Formats() const override { return {"zip"}; }
+    std::vector<std::string> Formats() const override { return system::ReadableArchiveFormats(); }
 
   private:
     ModStoreSpec spec_;
 };
 
-// The recomp's own tool (ModImporter), started with the archive and read line by line.
+// The recomp's own tool (ModImporter), started with the archive and read line by line. With folder_args, a RAR or 7z
+// is unpacked here first (checked as ArchiveInstaller checks it) and the tool given the folder.
 class ImporterInstaller final : public IModInstaller {
   public:
     ImporterInstaller(games::ModImporter importer, games::Placeholders places, ModStoreSpec spec, system::IProcessLauncher &processes)
         : importer_(std::move(importer)), places_(std::move(places)), spec_(std::move(spec)), processes_(processes) {}
     InstallOutcome Install(const std::filesystem::path &archive, const InstallOptions &options, const Progress &progress,
                            const std::atomic<bool> &cancel) override;
-    std::vector<std::string> Formats() const override { return importer_.formats.empty() ? std::vector<std::string>{"zip"} : importer_.formats; }
-    // The command it runs (no program: none of the candidates is there).
-    std::optional<system::ProcessSpec> Command(const std::filesystem::path &archive, const std::string &name, const std::string &variant) const;
+    std::vector<std::string> Formats() const override;
+    // The command it runs (no program: none of the candidates is there): given the archive, or the folder it was
+    // unpacked into (folder_args).
+    std::optional<system::ProcessSpec> Command(const std::filesystem::path &archive, const std::string &name, const std::string &variant,
+                                               const std::filesystem::path &folder = {}) const;
 
   private:
     games::ModImporter importer_;
@@ -82,7 +92,7 @@ bool ApplyImporterLine(const std::string &line, InstallOutcome &out);
 // The name a mod's folder gets: the one given, else the archive's mod's own; cleaned (CleanFolderName).
 std::string FolderNameFor(const InstallOptions &options, const std::string &root, const std::filesystem::path &archive);
 
-// Infinity's online mod unpacked as <mods_dir>/<id>/, from a zip that holds <id>/ or is that folder itself. A copy
+// Infinity's online mod unpacked as <mods_dir>/<id>/, from an archive that holds <id>/ or is that folder itself. A copy
 // there is replaced whole once the new one is unpacked, but for the files it keeps (KeptByMod): the "keep" of its
 // mod.json, old and new, and `keep`. false with error set: the old copy is left as it was.
 bool InstallModFolder(const std::filesystem::path &archive, const std::filesystem::path &mods_dir, const std::string &id,

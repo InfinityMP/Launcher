@@ -1,0 +1,491 @@
+# Traditional Chinese: Mario Kart World's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Screen = 螢幕
+group.Graphics = 圖形
+group.Sound = 聲音
+group.Controls = 操作
+group.General = 一般
+group.Advanced = 進階
+group.Hacks = 調校選項
+
+fullscreen = 全螢幕
+fullscreen.help = 讓遊戲填滿螢幕；按 F11 切換。
+fullscreen.choice.0 = 視窗化
+fullscreen.choice.1 = 全螢幕
+
+window_size = 視窗大小
+window_size.help = 非全螢幕時遊戲視窗的大小。
+
+gpu = 顯示卡
+gpu.help = 繪製遊戲的 Vulkan 裝置。「自動」優先選擇獨立顯示卡；編號依照 Vulkan 的裝置順序（遊戲本身的選單會顯示其名稱）。
+gpu.choice.0 = 自動
+gpu.choice.1 = 顯示卡 1
+gpu.choice.2 = 顯示卡 2
+gpu.choice.3 = 顯示卡 3
+gpu.choice.4 = 顯示卡 4
+
+vsync = 呈現方式
+vsync.help = 完成的影格如何到達螢幕。Mailbox 低延遲且無撕裂，VSync 等待螢幕，Immediate 可能出現撕裂。
+vsync.choice.0 = Mailbox
+vsync.choice.2 = Immediate
+
+picture_fit = 畫面比例
+picture_fit.help = 當視窗的形狀與遊戲解析度不同時（例如在 Steam Deck 的 16:10 螢幕上執行 16:9 遊戲），以黑邊維持畫面比例，或拉伸填滿整個視窗。
+picture_fit.choice.0 = 維持（黑邊）
+picture_fit.choice.1 = 拉伸
+
+aspect = 長寬比
+aspect.help = 比 16:9 更寬時，可在超寬螢幕上看到賽道兩側更多內容。16:9 為主機比例；「視窗」採用視窗或顯示器的形狀。選單目前仍為拉伸顯示。
+aspect.choice.1 = 視窗
+
+hud_position = HUD 位置
+hud_position.help = 在比 16:9 更寬或更高的畫面上，將比賽 HUD 維持在中間的 16:9 區域（與主機相同的位置），或放到螢幕的邊緣和角落。下次啟動時生效。
+hud_position.choice.0 = 16:9 區域
+hud_position.choice.1 = 螢幕邊緣
+
+hdr = HDR
+hdr.help = 「自動」會像主機一樣，在顯示器處於 HDR 時顯示遊戲內建的 HDR 畫面。關閉則一律顯示標準畫面。
+hdr.choice.0 = 自動
+
+hdr_tonemap = HDR 色調對應
+hdr_tonemap.help = HDR 下場景亮度如何配合顯示器。「原版」是遊戲本身的曲線；PsychoV35（RenoDX）保留中間調，並將亮部平滑壓縮到顯示器的峰值。重新啟動後生效。
+hdr_tonemap.choice.0 = 原版
+
+hdr_peak = HDR 峰值亮度
+hdr_peak.help = 遊戲繪製的最高亮度。「自動」使用系統回報的顯示器峰值。僅適用於 PsychoV35 色調對應。
+hdr_peak.choice.0 = 自動
+
+hdr_white = HDR 紙白
+hdr_white.help = 白色選單和場景中間調的亮度。「自動」使用系統的 SDR 內容亮度；203 nits 為 HDR 參考值。僅適用於 PsychoV35 色調對應。
+hdr_white.choice.0 = 自動
+
+quality = 畫質
+quality.help = 一次設定下方四項。「主機」看起來與 Switch 2 一致；「低」和「中」對顯示卡負擔較輕，「高」和「非常高」更清晰。內部解析度對影格率影響最大。
+quality.choice.0 = 低
+quality.choice.1 = 中
+quality.choice.2 = 主機
+quality.choice.3 = 高
+quality.choice.4 = 非常高
+quality.choice.5 = 自訂
+
+aniso = 紋理過濾
+aniso.help = 遠處或低角度看到的紋理（如前方路面）的清晰度。「遊戲預設」採用每個紋理的要求。對影格率的影響：低。
+aniso.choice.0 = 遊戲預設
+
+tex_quality = 紋理品質
+tex_quality.help = 遊戲本身紋理的細節。「1/2」和「1/4」略過最精細的層級：記憶體傳輸較少，近處表面較模糊。對影格率的影響：低。
+tex_quality.choice.0 = 完整
+tex_quality.choice.1 = 1/2
+tex_quality.choice.2 = 1/4
+
+detail_distance = 細節距離
+detail_distance.help = 物體在切換為簡化模型前維持精細模型的距離。「主機」與 Switch 2 相同。對影格率的影響：低。
+detail_distance.choice.0 = 低
+detail_distance.choice.1 = 中
+detail_distance.choice.2 = 主機
+detail_distance.choice.3 = 高
+detail_distance.choice.4 = 非常高
+
+shadow_size = 陰影品質
+shadow_size.help = 遊戲繪製陰影所用貼圖的大小。越小對顯示卡負擔越輕，陰影邊緣越模糊。「主機」在 TV 模式下為 3072，手提模式下為 2048。對影格率的影響：低。
+shadow_size.choice.0 = 主機
+
+resolution = 內部解析度
+resolution.help = 遊戲算繪場景的縱向解析度，之後再縮放到視窗。越低越快：720p 適合內建顯示晶片。「原始」為主機解析度（最高 1440p）。下次啟動時生效。
+resolution.choice.0 = 原始
+
+upscaler = 縮放到視窗
+upscaler.help = 視窗大於遊戲解析度時畫面的放大方式。FSR 比雙線性更能保持邊緣和細節清晰。
+upscaler.choice.1 = 雙線性
+
+sharpness = FSR 銳化度
+sharpness.help = FSR 放大後的銳化；0 為關閉。
+
+temporal = AI 超解析度
+temporal.help = 以較低解析度算繪比賽，再由多個影格重建：NVIDIA DLSS（RTX GPU）或 AMD FSR 3.1（任何 GPU，Windows）。選擇後遊戲會下載所需檔案。
+
+temporal_quality = 超解析度品質
+temporal_quality.help = 比賽算繪解析度占螢幕解析度的比例：原生（DLAA）100%，品質 67%，平衡 58%，效能 50%，極致效能 33%。下次啟動時生效。
+temporal_quality.choice.0 = 原生（DLAA）
+temporal_quality.choice.1 = 品質
+temporal_quality.choice.2 = 平衡
+temporal_quality.choice.3 = 效能
+temporal_quality.choice.4 = 極致效能
+
+dlss_preset = DLSS 模型
+dlss_preset.help = DLSS 使用的 NVIDIA 模型：遊戲旁 DLSS 版本的預設模型，或預設集 J、K、L、M。
+dlss_preset.choice.0 = 預設
+
+cas = CAS 銳化
+cas.help = 在 DLSS 或 FSR 3.1 之後、繪製 HUD 之前，對比賽畫面套用 AMD 的對比自適應銳化。需要開啟 AI 超解析度。
+
+cas_sharpness = CAS 強度
+cas_sharpness.help = CAS 銳化的強度：0 最輕，100 最強。
+
+operation_mode = 主機模式
+operation_mode.help = 遊戲認為自己在 TV 模式還是手提模式下執行。手提模式以完整的內部解析度繪製，陰影較小：更清晰，但顯示卡負擔更重。
+operation_mode.choice.0 = TV 模式
+operation_mode.choice.1 = 手提模式
+
+fps = 影格率
+fps.help = 遊戲的目標每秒影格數。「自動」在影格耗時過長時從 60 降到 30、20 或 15，讓比賽一律以真實速度進行。20 和 15 僅在比賽中適用。
+fps.choice.0 = 自動
+
+framegen = 影格生成
+framegen.help = 顯示在遊戲原有影格之間產生的影格：2x 可將 30 fps 變為 60。「自動」只產生能整除顯示器更新率的數量。最多增加一個影格的延遲。
+framegen.choice.1 = 自動
+
+fg_engine = 影格生成方式
+fg_engine.help = 由誰產生遊戲原有影格之間的影格。移植版內建的方式在任何地方都能使用。NVIDIA DLSS 影格生成（RTX 40 和 50）與 AMD FSR 3.1 需要開啟 DLSS 或 FSR 3.1 超解析度。
+
+reflex = NVIDIA Reflex
+reflex.help = 在 GPU 允許的範圍內盡量晚地開始每個影格，讓你的操作更快顯示到螢幕上。「加速」還會維持 GPU 的高時脈。僅限 NVIDIA GPU。
+reflex.choice.2 = 開 + 加速
+
+vrr = 可變更新率螢幕
+vrr.help = 如果你的螢幕支援 FreeSync 或 G-Sync 且已啟用，請開啟。關閉時，「自動」影格生成只產生能整除更新率的影格。
+
+low_latency = 低延遲
+low_latency.help = 在電腦允許的範圍內盡量晚地開始每個影格，讓你的操作更快顯示到螢幕上。畫面卡頓時請關閉。
+
+power_profile = 效能電源設定檔
+power_profile.help = Linux：遊戲執行時將系統電源設定檔設為「效能」，遊戲關閉後恢復為你原本的設定。在筆電上會更耗電。
+
+perf_overlay = 效能疊加層
+perf_overlay.help = 在右上角顯示影格率。「完整」還會顯示附圖表的影格時間、CPU、GPU 和記憶體的負載與溫度。按 F10 切換模式。
+perf_overlay.choice.2 = 完整
+
+volume = 音量
+volume.help = 遊戲的主音量。
+
+audio_channels = 喇叭
+audio_channels.help = 當系統的聲音輸出有 6 個以上聲道時，「自動」輸出遊戲的 5.1 環繞音效混音，否則輸出立體聲。下次啟動時生效。
+audio_channels.choice.0 = 自動
+audio_channels.choice.1 = 立體聲
+audio_channels.choice.2 = 5.1 環繞音效
+
+background_mute = 背景時靜音
+background_mute.help = 遊戲視窗不在前景時靜音。
+
+mute = 靜音
+mute.help = 沒有聲音。靜音切換鍵（預設為 \\）可隨時開啟或關閉。
+
+pad_layout = 按鈕配置
+pad_layout.help = 哪個按鈕是 A。Nintendo：右側按鈕，與 Switch 相同。Xbox：下方按鈕。「自動」對有 Nintendo 標示的控制器選擇 Nintendo，其他控制器選擇 Xbox。
+pad_layout.choice.0 = 自動
+pad_layout.choice.1 = Nintendo（A 在右）
+pad_layout.choice.2 = Xbox（A 在下）
+
+button_icons = 按鈕圖示
+button_icons.help = 遊戲提示中顯示的按鈕。「自動」跟隨你最後使用的裝置。
+button_icons.choice.0 = 自動
+button_icons.choice.4 = 鍵盤
+
+menu_shortcut = 選單快速鍵
+menu_shortcut.help = 開啟遊戲選單的控制器輸入。鍵盤上為 F1 或 Esc。
+menu_shortcut.choice.0 = Start + Select
+menu_shortcut.choice.1 = Guide 按鈕
+
+menu_touchpad = 觸控板開啟選單
+menu_touchpad.help = 按下 DualShock 4 或 DualSense 的觸控板可開啟或關閉遊戲選單。
+
+motion = 體感操作
+motion.help = 透過傾斜控制器來轉向。
+
+rumble_strength = 震動強度
+rumble_strength.help = 控制器震動的強度。
+
+rumble_curve = 震動曲線
+rumble_curve.help = 數值越低，弱震動越強。
+
+rumble_triggers = 扳機震動（Xbox）
+rumble_triggers.help = 讓 Xbox 控制器的扳機也震動。
+
+renhdrum = HD 震動（RenHDrum）
+renhdrum.help = Windows：透過 RenHDrum 在玩家 1 的 DualSense、Pro 控制器、Xbox One S 或 Steam 控制器上播放遊戲內建的 HD 震動，開啟時下載 RenHDrum。下次啟動時生效。
+
+switch2 = Switch 2 控制器（藍牙）
+switch2.help = 透過藍牙連接的 Joy-Con 2 和 Pro 控制器 2。若要配對，請在遊戲開啟時按住控制器的同步按鈕。下次啟動時生效。
+
+dsu = 來自 DSU 伺服器的體感
+dsu.help = 對於不向遊戲提供陀螺儀資料的控制器，從 127.0.0.1:26760 的 Cemuhook / DSU 伺服器（DS4Windows、BetterJoy 等）讀取其陀螺儀。
+
+joycon_combine = 合併左右 Joy-Con
+joycon_combine.help = 開啟：一起配對的左右 Joy-Con 作為一個控制器使用。關閉：各自作為獨立的小控制器。下次啟動時生效。
+
+pad_p2 = 鍵盤 + 一個控制器
+pad_p2.help = 開啟：鍵盤為玩家 1，第一個控制器為玩家 2。關閉：第一個控制器也是玩家 1。
+
+stick_deadzone = 搖桿死區
+stick_deadzone.help = 搖桿需要傾斜多少才算輸入。如果搖桿靜止時卡丁車仍會偏移，請調高。
+
+keyboard_mouse = 鍵盤與滑鼠
+keyboard_mouse.help = 關閉：遊戲忽略鍵盤和滑鼠（僅限控制器）。Esc 仍可開啟選單。
+
+mouse_sens = 滑鼠鏡頭靈敏度
+mouse_sens.help = 滑鼠轉動鏡頭的速度。
+
+wheel = 用方向盤轉向
+wheel.help = 賽車方向盤：讀取方向盤相對轉向鎖定的角度，以及踏板和換檔撥片。關閉：方向盤依其控制器對應運作。
+
+wheel_range = 方向盤旋轉範圍
+wheel_range.help = 方向盤驅動程式中設定的從鎖定到鎖定的旋轉範圍。在此設定相同的值，才能正確讀取角度。
+
+wheel_lock = 轉向鎖定
+wheel_lock.help = 在遊戲中達到最大轉向需要轉動方向盤的幅度（從鎖定到鎖定）。越低轉向越快。
+
+wheel_dz_in = 轉向內部死區
+wheel_dz_in.help = 中心附近不起作用的轉動量，以鎖定一半的比例表示。
+
+wheel_linearity = 轉向線性度
+wheel_linearity.help = 1 為線性。越高則中心附近越精細、越接近鎖定越快；越低則相反。
+
+wheel_invert = 反轉轉向
+wheel_invert.help = 用於把左讀成右的方向盤。
+
+wheel_throttle_on = 油門閾值
+wheel_throttle_on.help = 油門踩下多少後卡丁車才開始加速。
+
+wheel_throttle_pulse = 部分油門
+wheel_throttle_pulse.help = 部分踩下油門時，依該比例的時間按下加速。關閉：在閾值處開或關。
+
+wheel_brake_on = 煞車閾值
+wheel_brake_on.help = 煞車踩下多少後卡丁車才開始煞車或倒車。
+
+wheel_paddle_right = 右撥片
+wheel_paddle_right.help = 撥片在遊戲中的作用。請先在遊戲選單中校正。
+wheel_paddle_right.choice.0 = 無
+wheel_paddle_right.choice.1 = 甩尾 / 跳躍
+wheel_paddle_right.choice.2 = 道具
+wheel_paddle_right.choice.3 = 煞車
+wheel_paddle_right.choice.4 = 加速
+
+wheel_paddle_left = 左撥片
+wheel_paddle_left.help = 撥片在遊戲中的作用。請先在遊戲選單中校正。
+wheel_paddle_left.choice.0 = 無
+wheel_paddle_left.choice.1 = 甩尾 / 跳躍
+wheel_paddle_left.choice.2 = 道具
+wheel_paddle_left.choice.3 = 煞車
+wheel_paddle_left.choice.4 = 加速
+
+wheel_clutch = 離合器踏板
+wheel_clutch.help = 離合器在遊戲中的作用。設為「甩尾 / 跳躍」時，猛踩一下離合器即可開始甩尾。
+wheel_clutch.choice.0 = 無
+wheel_clutch.choice.1 = 甩尾 / 跳躍
+wheel_clutch.choice.2 = 道具
+wheel_clutch.choice.3 = 煞車
+wheel_clutch.choice.4 = 加速
+
+wheel_ffb_on = 力回饋
+wheel_ffb_on.help = 透過方向盤的馬達傳遞路面、軟鎖定和遊戲內建的震動。
+
+wheel_ffb = 整體強度
+wheel_ffb.help = 縮放所有力道。如果方向盤的力回饋出現削波，請調低。
+
+wheel_ffb_spring = 回正
+wheel_ffb_spring.help = 回到中心的拉力：低速時輕，高速時強，在空中幾乎消失。
+
+wheel_ffb_road = 路感
+wheel_ffb_road.help = 過彎和甩尾時側滑帶來的拉扯感。
+
+wheel_ffb_bumps = 顛簸與碰撞
+wheel_ffb_bumps.help = 落地以及撞到牆壁、卡丁車或道具時的衝擊。
+
+wheel_ffb_rumble = 遊戲震動
+wheel_ffb_rumble.help = 在方向盤上播放遊戲內建的震動（道具、加速、碰撞、崎嶇路面）。
+
+wheel_ffb_softlock = 軟鎖定
+wheel_ffb_softlock.help = 在轉向鎖定處設一道牆，讓設為更大旋轉範圍的方向盤在遊戲轉向停止的位置停下。
+
+wheel_ffb_invert = 反轉力道
+wheel_ffb_invert.help = 僅在軟鎖定越過鎖定推動而不是阻止時才開啟。
+
+game_language = 遊戲語言
+game_language.help = 遊戲文字和語音的語言。波蘭文和泰文需要包含這些語言的遊戲版本。
+game_language.choice.0 = 自動
+game_language.choice.1 = English
+game_language.choice.4 = Deutsch
+game_language.choice.5 = Italiano
+game_language.choice.7 = Nederlands
+game_language.choice.8 = Português (Portugal)
+game_language.choice.9 = Português (Brasil)
+game_language.choice.15 = Galego
+game_language.choice.16 = Euskara
+game_language.choice.20 = Bahasa Indonesia
+game_language.choice.23 = Polski
+
+menu_language = 選單語言
+menu_language.help = 遊戲選單和疊加層的語言。
+menu_language.choice.0 = 自動（跟隨系統）
+menu_language.choice.1 = English
+menu_language.choice.4 = Deutsch
+menu_language.choice.5 = Italiano
+menu_language.choice.7 = Nederlands
+menu_language.choice.8 = Português (Portugal)
+menu_language.choice.9 = Português (Brasil)
+menu_language.choice.16 = Galego
+menu_language.choice.17 = Euskara
+menu_language.choice.18 = Polski
+menu_language.choice.23 = Bahasa Indonesia
+
+lan = 區域網路遊戲
+lan.help = 標題選單中的「無線通訊」會變為「區域網路遊戲」，可與同一區域網路中的其他 PC 比賽（UDP 連接埠 49152 和 35000）。下次啟動時生效。
+
+update_check = 檢查更新
+update_check.help = 啟動時，遊戲會向 GitHub 查詢移植版的新版本，並在開始畫面中提供。
+
+start_screen = 開始畫面
+start_screen.help = 單獨啟動 mkw.exe 時：「自動」在從 Steam Big Picture 或遊戲模式啟動時略過開始畫面。Infinity 一律略過開始畫面直接啟動遊戲。
+start_screen.choice.0 = 自動
+start_screen.choice.1 = 一律顯示
+start_screen.choice.2 = 略過
+
+shell = 介面
+shell.help = 遊戲的開始畫面和選單：「新版」是以控制器為優先的設計，「經典」是之前的設計。
+shell.choice.0 = 經典
+shell.choice.1 = 新版
+
+ui_theme = 主題
+ui_theme.help = 新介面的顏色和形狀。模組可以帶來自己的主題。
+ui_theme.choice.0 = 淺色
+ui_theme.choice.1 = 深色
+
+ui_contrast = 對比
+ui_contrast.help = 新介面中文字和邊緣與背景區分的明顯程度。
+ui_contrast.choice.0 = 低
+ui_contrast.choice.1 = 一般
+ui_contrast.choice.2 = 高
+ui_contrast.choice.3 = 更高
+
+discord = Discord 狀態
+discord.help = 遊戲執行時，你的 Discord 個人檔案會顯示你正在遊玩、已玩多久，以及正在比賽還是在選單中。
+
+async_preempt = 虛擬核心搶占
+async_preempt.help = 允許一個遊戲執行緒中斷同一虛擬核心上的另一個執行緒。
+async_preempt.choice.2 = 僅繼承
+
+replay_async = 在獨立執行緒上準備 GPU 影格
+replay_async.help = 在獨立的執行緒上為 GPU 準備影格。最多增加一個影格的延遲。
+
+free_cores = 虛擬核心閘控
+free_cores.help = 像主機一樣，每個虛擬核心只執行一個執行緒。關閉可能導致遊戲啟動時當機。
+
+timer_1ms = 1 毫秒 Windows 計時器
+timer_1ms.help = 將系統計時器精度提高到 1 毫秒，讓影格間隔更穩定。
+
+pipe_wait = 等待中繪製的處理方式
+pipe_wait.help = 「預設」為等待中的繪製保留一個專用工作執行緒；「舊版（繪製）」使用先前的排程方式。
+pipe_wait.choice.0 = 預設
+pipe_wait.choice.1 = 舊版（繪製）
+
+pipe_skip = 管線建置時略過的繪製
+pipe_skip.help = 哪些繪製會被捨棄，而不是等待其管線。
+pipe_skip.choice.0 = 嚴格
+pipe_skip.choice.1 = 任意
+pipe_skip.choice.2 = 全螢幕階段
+
+pipe_prebuild = 管線預先建置
+pipe_prebuild.help = 事先建置已知的管線。
+
+gpl = 圖形管線程式庫
+gpl.help = 使用 Vulkan 管線程式庫擴充功能；如果你的驅動程式因此出現異常，請關閉。
+
+astc = ASTC 紋理解碼
+astc.help = 在哪裡解碼壓縮的 ASTC 紋理。
+astc.choice.0 = 自動
+astc.choice.1 = GPU 著色器
+astc.choice.2 = 原生
+
+memory = GPU 記憶體模式
+memory.help = 遊戲記憶體如何與 GPU 共用。
+memory.choice.0 = 自動
+memory.choice.1 = 匯入
+memory.choice.2 = 鏡像
+memory.choice.3 = 驗證
+
+tex_alias = 紋理別名
+tex_alias.help = 在現有紋理記憶體上建立的新紋理會以該內容開始，而不是空白。
+
+fix_c0 = 常數緩衝區修正
+fix_c0.help = 填入驅動程式保留的常數庫 c0，而不是讀取零。
+
+fix_zero = 新 GPU 記憶體清零
+fix_zero.help = 新的 GPU 記憶體集區以全零開始，與 Switch 記憶體一致。
+
+bind_skip = 略過重複繫結
+bind_skip.help = 最佳化：略過未變更的繫結。
+
+shader_memo = 著色器備忘
+shader_memo.help = 最佳化：記住著色器查詢結果。
+
+pipe_memo = 管線備忘
+pipe_memo.help = 最佳化：狀態重複時重複使用上一次繪製的管線。
+
+tex_memo = 紋理繫結備忘
+tex_memo.help = 最佳化：在繪製之間記住紋理描述元。
+
+desc_template = 描述元範本
+desc_template.help = 最佳化：批次更新描述元。
+
+push_skip = 略過重複的推送常數
+push_skip.help = 最佳化：略過未變更的推送常數。
+
+split_draws = 提早提交 GPU 工作
+split_draws.help = 在階段之間每 N 次繪製分批提交 GPU 工作，讓 GPU 更早開始；0 為關閉。
+
+vk_validation = 驗證層
+vk_validation.help = 檢查每個 Vulkan 呼叫，會讓遊戲大幅變慢。需要 Vulkan SDK 的驗證層。
+
+vk_dyn_vertex = 動態頂點狀態
+vk_dyn_vertex.help = 強制開啟或關閉動態頂點輸入；「自動」取決於 GPU。
+vk_dyn_vertex.choice.0 = 自動
+
+vk_subgroup_pin = 固定子群組大小
+vk_subgroup_pin.help = 固定著色器的子群組大小。
+
+trace = 效能記錄
+trace.help = 將影格計時寫入檔案。
+
+flight = 飛行記錄器
+flight.help = 保留一段簡短的歷史記錄，在影格凍結時儲存。
+
+flight_spike_ms = 凍結閾值（毫秒）
+flight_spike_ms.help = 被視為凍結的影格時間。
+
+turbo = 超速模式
+turbo.help = 實驗性功能。整個遊戲執行得更快：選單、影片、載入和比賽。按住或按下 F2。
+turbo.choice.1 = 按住 F2
+turbo.choice.2 = F2 開/關
+
+turbo_speed = 超速倍率
+turbo_speed.help = 加快多少倍。較慢的 PC 可能達不到。
+
+skip_movies = 略過影片
+skip_movies.help = 盃賽和賽道的開場動畫一開始就略過。
+
+seed = 每次相同的隨機性
+seed.help = 遊戲在每個工作階段中抽取相同的隨機數：相同的標題賽道、相同的道具。用於測試。
+
+unlock_all = 全部解鎖
+unlock_all.help = 所有角色和服裝、載具和貼紙、特別盃和鏡像模式。這會寫入你的存檔：關閉後不會重新鎖定。
+
+quick_race = 直接前往
+quick_race.help = 啟動時自動跳過選單，直接進入計時賽、大獎賽或自由漫遊。
+quick_race.choice.1 = 計時賽
+quick_race.choice.2 = 大獎賽
+quick_race.choice.3 = 自由漫遊
+
+freeze_keys = 凍結鍵
+freeze_keys.help = F3 讓遊戲停在目前畫面的影格並再次繼續；F4 前進一個影格。
+
+hack_pad = 控制器快速鍵
+hack_pad.help = 不需鍵盤即可使用超速和凍結鍵：按住此按鈕，再按 ZR（RT）超速、ZL（LT）凍結、R（RB）前進一個影格。僅在這些調校選項開啟時有效。
+hack_pad.choice.1 = Select + ZR、ZL、R
+hack_pad.choice.2 = 按下左搖桿 + ZR、ZL、R
+
+classic_gp = 經典大獎賽
+classic_gp.help = 大獎賽的比賽在各個賽道上進行，而不是在通往賽道的道路上。淘汰賽巡迴賽不變。
+
+classic_vs = 經典 VS 比賽
+classic_vs.help = 第一場之後的 VS 比賽在下一條賽道上進行，而不是在通往它的道路上。

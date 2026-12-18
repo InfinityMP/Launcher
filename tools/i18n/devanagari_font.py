@@ -7,8 +7,9 @@
 Ported from mkw-recomp (tools/i18n/devanagari_font.py), released under MIT by its author.
 
 Why: ImGui shapes no text (src/core/i18n/Scripts.h). So every syllable of the launcher's Hindi texts
-(data/i18n/hi.lang) is shaped here once with HarfBuzz on Noto Sans Devanagari (SIL OFL 1.1,
-src/ui/fonts/LICENSE-NotoSansDevanagari.txt; Google Fonts' variable font at a pinned commit), its glyphs drawn at
+(data/i18n/hi.lang, and each game's data/games/<id>/i18n/hi.lang) is shaped here once with HarfBuzz on Noto Sans
+Devanagari (SIL OFL 1.1, src/ui/fonts/LICENSE-NotoSansDevanagari.txt; Google Fonts' variable font at a pinned
+commit), its glyphs drawn at
 their shaped places as one glyph at a private-use code point, and the table written. The launcher cuts each
 Devanagari run into the table's syllables, longest first, at load. Rerun after changing a Hindi text: the tests stop
 on a syllable the table lacks.
@@ -84,9 +85,11 @@ def source() -> Path:
 
 def texts() -> list[str]:
     out = []
-    for line in (ROOT / "data/i18n/hi.lang").read_text(encoding="utf-8").splitlines():
-        if " = " in line and not line.startswith("#"):
-            out.append(line.split(" = ", 1)[1])
+    files = [ROOT / "data/i18n/hi.lang", *sorted(ROOT.glob("data/games/*/i18n/hi.lang"))]  # the games' own texts too
+    for file in files:
+        for line in file.read_text(encoding="utf-8").splitlines():
+            if " = " in line and not line.startswith("#"):
+                out.append(line.split(" = ", 1)[1])
     return out
 
 

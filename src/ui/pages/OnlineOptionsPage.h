@@ -6,6 +6,7 @@
 
 #include "core/games/GameService.h"
 #include "core/games/GameSettings.h"
+#include "core/games/SettingText.h"
 #include "core/i18n/TextCatalog.h"
 #include "ui/media/MediaDevices.h"
 #include "ui/nav/Page.h"
@@ -43,6 +44,7 @@ class OnlineOptionsPage final : public IPage {
     core::games::IGameService &games_;
     GameSelection &selection_;
     const core::i18n::ITextCatalog &text_;
+    const core::games::ManifestText words_; // the options' words: keys of the launcher's texts, its Off and On
     media::IMediaDevices &devices_;
     media::IMicrophoneTest &microphone_;
     media::ICameraPreview &camera_;

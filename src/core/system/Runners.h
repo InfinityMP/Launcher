@@ -53,6 +53,9 @@ void SortRunners(std::vector<RunnerInfo> &runners);
 // Proton's "version" file ("1718294800 proton-9.0-203"): the version part; "" when it holds none.
 std::string ParseProtonVersionFile(const std::string &text);
 
+// The Protons in one folder: its subfolders with a "proton" script (a library's steamapps/common, a
+// compatibilitytools.d).
+std::vector<RunnerInfo> FindProtonsIn(const std::filesystem::path &folder);
 // The Protons under one Steam root: steamapps/common/Proton*/ and compatibilitytools.d/*/ with a "proton" script.
 std::vector<RunnerInfo> FindProtons(const std::filesystem::path &steam_root);
 

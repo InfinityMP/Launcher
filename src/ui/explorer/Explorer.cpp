@@ -9,6 +9,7 @@
 #include "ui/explorer/Explorer.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
@@ -16,6 +17,8 @@
 #include <ctime>
 #include <future>
 #include <thread>
+
+#include "ui/explorer/ShareFormView.h"
 
 using namespace kit;
 
@@ -62,9 +65,18 @@ bool IsNetworkAddress(const std::string &text) {
 }
 
 struct ExplorerState::Connecting {
-    std::string address;
-    bool with_login = false;
+    std::string address;      // what is connected to (the form's share, or a place's address)
+    std::string server;       // its server, for the words
+    bool from_form = false;   // the form's Connect: its answer goes to the form
     std::future<ShareResult> result;
+};
+
+struct ExplorerState::Copying {
+    std::string path; // the remote file or folder
+    bool folder = false;
+    std::atomic<uint64_t> done{0}, total{0};
+    std::atomic<bool> cancel{false};
+    std::future<CopyResult> result;
 };
 
 bool IsServer(const std::string &path) {
@@ -262,6 +274,7 @@ struct Explorer {
     FileSource &src;
     const ExplorerText &text;
     ExplorerOut out;
+    bool editable_focused = false; // a share's place has the focus: Select edits it
 
     bool Browse() const { return st.req.mode == ExplorerMode::Browse; }
     bool ShowPlaces() const { return !Browse(); }
@@ -327,9 +340,9 @@ struct Explorer {
             }
         }
         if (l.problem == FsListing::Missing && st.listed) return Note(Fill(text.not_found, path), 2);
-        // a share whose login ran out (or was never given): ask for one, then open it
-        if (l.problem == FsListing::Denied && src.Networked() && IsNetworkAddress(path) && (why == Why::Enter || why == Why::Typed))
-            return AskLogin(path);
+        // a share (or a server) whose login ran out, or was never given: the form asks for one, then opens it
+        if (l.problem == FsListing::Denied && src.Networked() && IsNetworkAddress(path) && !src.IsRemote(path) && (why == Why::Enter || why == Why::Typed))
+            return OpenForm(path, text.share_needs_login);
         if ((why == Why::Enter || why == Why::Typed) && st.listed && Lower(path) != Lower(st.path)) st.back.push_back(st.path);
         l.path = path;
         st.path = path;
@@ -337,24 +350,62 @@ struct Explorer {
         st.listed = true;
         Lines();
         if (st.listing.truncated) Note(Fill(text.truncated, std::to_string(st.lines.size())), 0);
+        else if (src.IsRemote(path)) Note(Caption().empty() ? text.share_remote : Caption() + " " + text.share_remote, 0);
         else Note(Caption(), 0);
         st.focus_path = focus;
         st.focus_pending = true;
     }
 
+    // What was picked; in a remote share it is copied here first (the explorer stays up meanwhile, with its progress).
     void Pick(const std::string &path, bool folder) {
-        const std::string where = folder ? path : PathParent(path);
+        if (st.copying) return;
+        if (src.IsRemote(path)) return StartCopy(path, folder);
+        Picked(path, folder, path);
+    }
+
+    // shown: what the player chose (the purpose's last folder is where it was); path: what the page gets
+    void Picked(const std::string &shown, bool folder, const std::string &path) {
+        const std::string where = folder ? shown : PathParent(shown);
         bool found = false;
         for (auto &l : st.last)
             if (l.first == st.req.purpose) l.second = where, found = true;
         if (!found && !st.req.purpose.empty()) st.last.emplace_back(st.req.purpose, where);
-        out.picked = true, out.closed = true, out.path = path;
+        out.picked = true, out.closed = true, out.path = path, out.copied = shown != path;
         st.open = false;
     }
 
     void Close() {
+        if (st.copying) { // a copy under way stops first (its answer closes nothing)
+            st.copying->cancel = true;
+            return;
+        }
         out.closed = true;
         st.open = false;
+    }
+
+    // ---- a remote share's file or folder, copied here off the window's thread
+    void StartCopy(const std::string &path, bool folder) {
+        auto job = std::make_shared<ExplorerState::Copying>();
+        job->path = path, job->folder = folder;
+        FileSource *source = &src;
+        ExplorerState::Copying *raw = job.get();
+        job->result = std::async(std::launch::async, [source, path, raw] {
+            return source->CopyHere(path, [raw](uint64_t done, uint64_t total) {
+                raw->done = done, raw->total = total;
+                return !raw->cancel.load();
+            });
+        });
+        st.copying = std::move(job);
+        Note(Fill(text.share_copying, PathName(path)), 0);
+    }
+
+    void PollCopy() {
+        if (!st.copying || st.copying->result.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return;
+        const auto job = std::move(st.copying);
+        const CopyResult r = job->result.get();
+        if (r.ok) return Picked(job->path, job->folder, r.path);
+        if (r.cancelled) return Note(Caption(), 0);
+        Note(Fill(text.share_copy_failed, r.detail.empty() ? PathName(job->path) : r.detail), 2);
     }
 
     // What is asked for; a file without words of its own: its extensions, and that a file is picked, not a folder
@@ -367,66 +418,108 @@ struct Explorer {
 
     void Activate(const FsEntry &e) {
         // a server's share, or one in "This computer": connected first (on Linux, mounted)
-        if (e.folder && src.Networked() && IsNetworkAddress(e.path) && (st.path.empty() || IsServer(st.path))) return Connect(e.path, "", "");
+        if (e.folder && src.Networked() && IsNetworkAddress(e.path) && (st.path.empty() || IsServer(st.path))) return ConnectKnown(e.path);
         if (e.folder) return Show(e.path, Why::Enter);
         if (st.req.mode == ExplorerMode::PickFolder) return Note(text.folder_only, 2);
         if (st.req.mode == ExplorerMode::PickFile && e.match) Pick(e.path, false);
     }
 
-    // ---- network shares: connected off the window's thread; the list waits with a note meanwhile
-    void Connect(const std::string &address, const std::string &user, const std::string &password) {
+    // ---- network shares: connected off the window's thread; the list (or the form) waits with a note meanwhile
+    // A place's or a typed address, with what is known of it (its remembered login, else as a guest).
+    void ConnectKnown(const std::string &address) {
         if (st.connecting) return;
         auto job = std::make_shared<ExplorerState::Connecting>();
         job->address = address;
-        job->with_login = !user.empty();
+        const auto a = core::shares::ParseShareAddress(address);
+        job->server = a ? a->server : address;
         FileSource *source = &src;
-        job->result = std::async(std::launch::async, [source, address, user, password] { return source->OpenShare(address, user, password); });
+        job->result = std::async(std::launch::async, [source, address] { return source->OpenKnownShare(address); });
         st.connecting = std::move(job);
         Note(Fill(text.share_connecting, address), 0);
     }
 
-    void AskLogin(const std::string &address) {
-        st.login_address = address, st.login_user.clear();
-        KeyboardSpec k;
-        k.owner = "ex.share.user", k.title = Fill(text.share_user, address), k.max_length = 128;
-        ui.OpenKeyboard(k);
+    // The form's Connect: what stops it is said in it; else it connects (the form stays up, busy, till the answer).
+    void ConnectForm() {
+        auto &f = st.share_form;
+        if (st.connecting || f.busy) return;
+        if (core::shares::SpreadAddress(f.form) && !f.form.port.empty()) f.advanced = true;
+        const core::shares::FormProblem problem = core::shares::CheckForm(f.form);
+        if (problem != core::shares::FormProblem::None) {
+            f.error = ShareFormProblemText(problem, text);
+            return;
+        }
+        const core::shares::ShareAddress a = core::shares::FormAddress(f.form);
+        auto job = std::make_shared<ExplorerState::Connecting>();
+        job->address = a.share.empty() ? a.server : a.server + "/" + a.share + (a.folder.empty() ? "" : "/" + a.folder);
+        job->server = a.server;
+        job->from_form = true;
+        FileSource *source = &src;
+        const core::shares::ShareForm form = f.form;
+        job->result = std::async(std::launch::async, [source, form] { return source->OpenShare(form); });
+        st.connecting = std::move(job);
+        f.busy = true, f.error.clear();
     }
 
-    // The answer of a connection, and the login keyboards' answers.
+    // The form, for a new share (address "") or for one known by its address; error: why it is up.
+    void OpenForm(const std::string &address, const std::string &error) {
+        auto &f = st.share_form;
+        f = ExplorerState::ShareFormState();
+        f.open = true;
+        if (!address.empty()) {
+            if (const auto form = src.ShareFormFor(address)) f.form = *form;
+            if (src.ShareRemembered(address)) f.editing = address;
+            f.password_kept = src.SharePasswordKept(address);
+        }
+        if (!error.empty()) f.form.auth = true; // it is up for a login
+        f.advanced = !f.form.port.empty();
+        f.error = error;
+    }
+
+    // What a connection came to, in words.
+    std::string ResultText(const ShareResult &r, const ExplorerState::Connecting &job) const {
+        switch (r.status) {
+        case ShareResult::Ok: return "";
+        case ShareResult::NeedsLogin: return text.share_needs_login;
+        case ShareResult::WrongLogin: return text.share_denied;
+        case ShareResult::NoShare: return Fill(text.share_not_found, job.address);
+        case ShareResult::Unreachable: return Fill(text.share_unreachable, job.server);
+        case ShareResult::TimedOut: return Fill(text.share_timeout, job.server);
+        case ShareResult::NoWay: return text.share_no_way;
+        case ShareResult::Failed: return Fill(text.share_failed, r.detail.empty() ? job.address : r.detail);
+        }
+        return "";
+    }
+
+    // The answer of a connection: the share's folder shown, or why not (in the form when it asked).
     void PollShares() {
-        if (st.connecting && st.connecting->result.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
-            const auto job = std::move(st.connecting);
-            const ShareResult r = job->result.get();
-            switch (r.status) {
-            case ShareResult::Ok:
-                st.places = src.Places(); // the share is one of them now
-                Show(r.path, Why::Typed);
-                break;
-            case ShareResult::NeedsLogin:
-                if (job->with_login) Note(text.share_denied, 2);
-                AskLogin(job->address);
-                break;
-            case ShareResult::NotFound: Note(Fill(text.not_found, job->address), 2); break;
-            case ShareResult::Failed: Note(Fill(text.share_failed, r.detail.empty() ? job->address : r.detail), 2); break;
-            }
+        if (!st.connecting || st.connecting->result.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return;
+        const auto job = std::move(st.connecting);
+        const ShareResult r = job->result.get();
+        auto &f = st.share_form;
+        if (job->from_form) f.busy = false;
+        if (r.status == ShareResult::Ok) {
+            f.open = false;
+            st.places = src.Places(); // the share is one of them now
+            Show(r.path, Why::Typed);
+            return;
         }
-        const KeyboardResult address = ui.PollKeyboard("ex.share.address");
-        if (address.state == KeyboardResult::Accepted && !address.text.empty()) Connect(address.text, "", "");
-        const KeyboardResult user = ui.PollKeyboard("ex.share.user");
-        if (user.state == KeyboardResult::Accepted && !user.text.empty()) {
-            st.login_user = user.text;
-            KeyboardSpec k;
-            k.owner = "ex.share.password", k.title = Fill(text.share_password, st.login_address), k.max_length = 256, k.password = true;
-            ui.OpenKeyboard(k);
+        const std::string why = ResultText(r, *job);
+        if (job->from_form && f.open) {
+            f.error = why;
+            if (r.status == ShareResult::NeedsLogin) f.form.auth = true;
+            return;
         }
-        const KeyboardResult password = ui.PollKeyboard("ex.share.password");
-        if (password.state == KeyboardResult::Accepted) Connect(st.login_address, st.login_user, password.text);
+        if (r.status == ShareResult::NeedsLogin || r.status == ShareResult::WrongLogin) return OpenForm(job->address, why);
+        Note(why, 2);
     }
 
-    void AddShare() {
-        KeyboardSpec k;
-        k.owner = "ex.share.address", k.title = text.share_title, k.rule = text.share_rule, k.text = "\\\\", k.max_length = 512;
-        ui.OpenKeyboard(k);
+    void ForgetShare() {
+        auto &f = st.share_form;
+        if (f.editing.empty()) return;
+        src.ForgetShare(f.editing);
+        f.open = false;
+        st.places = src.Places();
+        Note(Caption(), 0);
     }
 
     void Up() {
@@ -449,7 +542,7 @@ struct Explorer {
         while (!typed.empty() && (typed.back() == ' ' || typed.back() == '"' || typed.back() == '\'')) typed.pop_back();
         if (typed.empty()) return;
         if (typed.rfind("file://", 0) == 0) typed = typed.substr(7);
-        if (src.Networked() && IsNetworkAddress(typed)) return Connect(typed, "", "");
+        if (src.Networked() && IsNetworkAddress(typed) && !src.IsRemote(typed)) return ConnectKnown(typed);
         if (typed == "~" || typed.rfind("~/", 0) == 0) {
             for (const FsPlace &p : st.places)
                 if (p.kind == PlaceKind::Home) {
@@ -457,7 +550,7 @@ struct Explorer {
                     break;
                 }
         }
-        const bool absolute = IsSep(typed[0]) || HasDrive(typed);
+        const bool absolute = IsSep(typed[0]) || HasDrive(typed) || IsNetworkAddress(typed);
         if (!absolute) {
             if (st.path.empty()) return Note(Fill(text.not_found, typed), 2);
             typed = PathJoin(st.path, typed);
@@ -594,7 +687,7 @@ struct Explorer {
                 if (st.path.empty()) return static_cast<int>(i);
                 continue;
             }
-            if (pl.kind == PlaceKind::AddShare || pl.path.empty() || pl.path.find("://") != std::string::npos) continue;
+            if (pl.kind == PlaceKind::AddShare || pl.path.empty()) continue;
             if (!st.path.empty() && PathUnder(st.path, pl.path) && (best < 0 || pl.path.size() > len)) best = static_cast<int>(i), len = pl.path.size();
         }
         return best;
@@ -629,16 +722,27 @@ struct Explorer {
             const uint32_t ink = here ? p.accent : p.text_muted;
             ui.Icon(PlaceIcon(pl.kind), x0 + 22, y + (kPlaceRow - 32) / 2, 32, ink, 1.9f);
             const std::string label = PlaceLabel(pl, text), detail = PlaceDetail(pl, text);
-            const float tx = x0 + 22 + 32 + 16, tw = x1 - tx - 8;
+            // a share's own button at the right: its form (right reaches it; Select too while the share has the focus)
+            const bool editable = src.Networked() && !pl.address.empty();
+            const float tx = x0 + 22 + 32 + 16, tw = x1 - tx - 8 - (editable ? 56 : 0);
+            if (editable) {
+                const std::string eid = "ex.pedit:" + std::to_string(i);
+                const Rect er{x1 - 56, y + (kPlaceRow - 52) / 2, x1 - 4, y + (kPlaceRow + 52) / 2};
+                ui.HoverFill(eid, er.x0, er.y0, er.x1, er.y1, 26);
+                if (ui.Focused(eid)) ui.FocusRing(er.x0, er.y0, er.x1, er.y1, 26, p.focus_fill, ui.theme.m.ring);
+                ui.Icon("settings", er.x0 + 12, er.y0 + 12, 28, p.text_muted, 1.9f);
+                if (ui.Stop(eid, er).activated || (ui.Focused(id) && ui.Pressed(Pad::Select))) OpenForm(pl.address, "");
+                if (ui.Focused(id) || ui.Focused(eid)) editable_focused = true;
+            }
             if (detail.empty()) {
                 ui.TextFit(here ? Weight::SemiBold : Weight::Regular, 24, tx, y + (kPlaceRow - 24 * kLine) / 2, here ? p.accent : p.text, label, tw);
             } else {
                 ui.TextFit(here ? Weight::SemiBold : Weight::Regular, 24, tx, y + 4, here ? p.accent : p.text, label, tw);
                 ui.TextFit(Weight::Regular, 19, tx, y + 4 + 24 * kLine - 4, p.text_muted, detail, tw);
             }
-            if (ui.Stop(id, r).activated) {
-                if (pl.kind == PlaceKind::AddShare) AddShare();
-                else if (pl.kind == PlaceKind::Network && src.Networked() && IsNetworkAddress(pl.path)) Connect(pl.path, "", "");
+            if (ui.Stop(id, Rect{r.x0, r.y0, editable ? x1 - 60 : r.x1, r.y1}).activated) {
+                if (pl.kind == PlaceKind::AddShare) OpenForm("", "");
+                else if (pl.kind == PlaceKind::Network && src.Networked() && IsNetworkAddress(pl.path) && !src.IsRemote(pl.path)) ConnectKnown(pl.path);
                 else Show(pl.path, Why::Enter);
             }
             if (st.focus_zone == "places" && here) ui.SetFocus(id);
@@ -748,7 +852,7 @@ struct Explorer {
             if (st.focus_zone == "use" && use.enabled) ui.SetFocus("ex.use");
             right -= w + 16;
         }
-        if (src.CanOpenExternally() && !st.path.empty()) {
+        if (src.CanOpenExternally() && !st.path.empty() && !src.IsRemote(st.path)) {
             ButtonSpec ext = Small("ex.system", text.open_system, ButtonKind::Secondary, h, 30, 25);
             ext.icon = "folder";
             const float w = ui.ButtonWidth(ext);
@@ -758,6 +862,16 @@ struct Explorer {
         ui.EndGroup();
         const uint32_t ink = st.note_tone == 2 ? p.bad : st.note_tone == 1 ? p.good : p.text_muted;
         const float tw = right - 8 - (x0 + 4);
+        if (st.copying) { // what is copied, how far, a bar under it
+            const uint64_t done = st.copying->done, total = st.copying->total;
+            const float f = total > 0 ? static_cast<float>(static_cast<double>(done) / static_cast<double>(total)) : 0.0f;
+            std::string line = Fill(text.share_copying, PathName(st.copying->path));
+            if (total > 0) line += "  " + std::to_string(static_cast<int>(f * 100)) + "%  (" + FsSizeText(static_cast<long long>(done)) + " / " + FsSizeText(static_cast<long long>(total)) + ")";
+            ui.TextFit(Weight::Regular, 22, x0 + 4, top + kFooter / 2 - 30, p.text_muted, line, tw);
+            ui.RectFill(x0 + 4, top + kFooter / 2 + 8, x0 + 4 + tw, top + kFooter / 2 + 18, p.track, 5);
+            ui.RectFill(x0 + 4, top + kFooter / 2 + 8, x0 + 4 + std::max(10.0f, tw * f), top + kFooter / 2 + 18, p.accent, 5);
+            return;
+        }
         std::vector<std::string> lines = ui.Lines(Weight::Regular, 22, st.note, tw);
         if (lines.size() > 3) lines.resize(3);
         float y = top + (kFooter - static_cast<float>(lines.size()) * 30) / 2;
@@ -826,8 +940,21 @@ ExplorerOut explorer_view(Ui &ui, ExplorerState &st, FileSource &src, const Expl
         ex.Show(start, Why::Open, focus);
     }
     ex.PollShares();
+    ex.PollCopy();
+    if (!st.open) return ex.out; // a copy came: picked
+    // the share's form over the explorer takes the buttons while it is up
+    if (st.share_form.open) {
+        ex.Draw(bottom);
+        const ShareFormOut f = share_form_view(ui, st.share_form, text, src.SharePortSettable(), src.SharePasswordsLast(), bottom, ex.out.hints);
+        if (f.connect) ex.ConnectForm();
+        if (f.forget) ex.ForgetShare();
+        if (f.close && !st.share_form.busy) st.share_form.open = false;
+        ex.out.back_used = ui.Pressed(Pad::Back);
+        return ex.out;
+    }
     // the buttons the explorer takes for itself while it is up
-    if (ui.LayerDismissed(kLayer)) ex.Close();
+    if (st.copying && (ui.LayerDismissed(kLayer) || ui.Pressed(Pad::Back))) st.copying->cancel = true, ex.out.back_used = ui.Pressed(Pad::Back);
+    else if (ui.LayerDismissed(kLayer)) ex.Close();
     else if (ui.Pressed(Pad::Back)) ex.Back();
     else if (ui.Pressed(Pad::X) && st.req.mode == ExplorerMode::PickFolder && !st.path.empty()) ex.Pick(st.path, true);
     else if (ui.Pressed(Pad::Y)) {
@@ -842,16 +969,19 @@ ExplorerOut explorer_view(Ui &ui, ExplorerState &st, FileSource &src, const Expl
         st.focus_path = focus, st.focus_pending = true;
     } else if (ui.Pressed(Pad::LB) && ex.ShowPlaces()) st.focus_zone = "places";
     else if (ui.Pressed(Pad::RB)) st.focus_zone = "list";
-    else if (ui.Pressed(Pad::Start) && src.CanOpenExternally() && !st.path.empty()) src.OpenExternally(st.path);
+    else if (ui.Pressed(Pad::Start) && src.CanOpenExternally() && !st.path.empty() && !src.IsRemote(st.path)) src.OpenExternally(st.path);
 
     if (st.open) ex.Draw(bottom);
-    if (st.open) {
+    if (st.open && st.copying) {
+        ex.out.hints.push_back({Pad::Back, text.share_cancel});
+    } else if (st.open) {
         std::vector<Hint> &h = ex.out.hints;
         if (ex.ShowPlaces()) h.push_back({Pad::LB, text.hint_places});
         h.push_back({Pad::RB, text.hint_list});
         h.push_back({Pad::Y, st.show_all ? text.hint_fewer : text.hint_all});
         if (st.req.mode == ExplorerMode::PickFolder) h.push_back({Pad::X, text.hint_use});
-        if (src.CanOpenExternally() && !st.path.empty()) h.push_back({Pad::Start, text.hint_system});
+        if (ex.editable_focused) h.push_back({Pad::Select, text.share_edit});
+        if (src.CanOpenExternally() && !st.path.empty() && !src.IsRemote(st.path)) h.push_back({Pad::Start, text.hint_system});
     }
     return ex.out;
 }

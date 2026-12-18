@@ -7,6 +7,7 @@ add_executable(infinity_tests
     core/ModsTest.cpp
     core/InstallTest.cpp
     core/RunnersTest.cpp
+    core/SteamLinuxTest.cpp
     core/SetupJobTest.cpp
     core/SetupPlannerTest.cpp
     core/SetupProtocolsTest.cpp
@@ -18,11 +19,14 @@ add_executable(infinity_tests
     core/PlayPreparationTest.cpp
     core/SignInServiceTest.cpp
     core/SystemTest.cpp
+    core/ArchiveTest.cpp
     core/TextCatalogTest.cpp
     app/CommandLineTest.cpp
     app/HomeLayoutTest.cpp
     core/I18nTest.cpp
+    core/GameTextsTest.cpp
     ui/ExplorerTest.cpp
+    core/SharesTest.cpp
     ui/IconsTest.cpp
     ui/WelcomeFlowTest.cpp
     core/RecompUpdateTest.cpp

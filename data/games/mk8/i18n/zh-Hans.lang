@@ -1,0 +1,125 @@
+# Simplified Chinese: Mario Kart 8 Deluxe's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Video = 视频
+group.Audio = 音频
+group.Controls and language = 操作与语言
+group.Experimental = 实验性
+
+theme = 菜单主题
+theme.help = 游戏自身设置菜单的外观。
+theme.choice.0 = 原生
+theme.choice.1 = 霓虹
+theme.choice.2 = 冰川
+theme.choice.3 = 余烬
+
+aspect = 宽高比
+aspect.help = “拉伸”会使画面变形；“原始 16:9”保留黑边。“超宽屏（实验性）”在单人比赛中显示更多场景，支持 16:9 到 32:9。
+aspect.choice.0 = 拉伸
+aspect.choice.1 = 原始 16:9
+aspect.choice.2 = 超宽屏（实验性）
+
+camera_distance = 驾驶镜头距离
+camera_distance.help = 在支持的比赛和对战中、只有一名本地玩家时为 75% 到 150%。100% 为原始距离。
+
+split_screen_60fps = 3–8 人分屏 60 FPS
+
+bloom = 泛光
+
+fullscreen = 窗口模式
+fullscreen.help = 游戏中按 F11 或 Alt+Enter 切换。
+fullscreen.choice.0 = 窗口化
+fullscreen.choice.1 = 全屏
+
+auto_hide_cursor = 自动隐藏光标
+auto_hide_cursor.help = 全屏时两秒无操作后隐藏鼠标指针。
+
+frame_skipping = 跳帧
+
+show_fps = 显示 FPS
+show_fps.help = 显示游戏和显示器的帧率。
+
+show_memory = 显示内存占用
+show_memory.help = 显示游戏正在使用多少内存。
+
+resolution = 内部分辨率
+resolution.help = 游戏绘制的分辨率。较低的值会减少细节；“动态”会自动调整分辨率。
+resolution.choice.3 = 匹配显示器
+resolution.choice.4 = 动态
+
+upscaler = 超分辨率
+upscaler.help = FSR 3、FSR 4 和 DLSS 为实验性功能：FSR 4 需要 AMD RDNA 4，DLSS 需要 NVIDIA RTX 显卡，其组件由 MK8-online 的启动器安装。
+upscaler.choice.0 = 双线性
+upscaler.choice.4 = NVIDIA DLSS 超分辨率
+
+antialias = 抗锯齿
+antialias.help = SMAA 平滑锯齿边缘。
+
+anisotropy = 各向异性过滤
+anisotropy.choice.0 = 游戏默认值
+
+frame_gen = 帧生成
+frame_gen.help = 在保持游戏速度不变的同时增加显示帧数。
+
+skip_intro = 跳过片头
+skip_intro.help = 启动游戏时跳过片头。
+
+ahead_fast = 全速准备着色器
+ahead_fast.help = 下次启动时使用所有 CPU 核心准备着色器。
+
+volume = 音量
+volume.help = 从 0 到 2（200%）；高于 1 会放大信号。
+
+reverb = 混响
+reverb.help = 开启或关闭游戏音频混响。
+
+movie_audio = 影片音频
+movie_audio.help = 播放游戏内视频的声音。
+
+mute_in_background = 后台静音
+
+course_music = 赛道音乐
+course_music.help = 关闭后赛道音乐静音，在线时也是如此。音效、语音和菜单音效照常播放。
+
+dualsense_hd = DualSense HD 震动（USB）
+dualsense_hd.help = Windows：通过 RenHDrum 为 USB 连接的 DualSense 提供 HD 震动，MK8-online 的启动器会在游戏启动时下载它。
+
+rumble_intensity = 震动强度
+rumble_intensity.help = 0% 关闭震动。未设置时，USB 连接的 DualSense HD 为 50%，其他手柄为 25%。
+
+home_opens_menu = Home 键打开设置
+home_opens_menu.help = 关闭：Home 键交给系统（Steam）；Select+Start、F1 和扳手图标仍可打开设置。
+
+language = 游戏语言
+language.help = 游戏语言，与启动器无关。
+language.choice.0 = 自动
+language.choice.2 = English
+language.choice.5 = Português (Portugal)
+language.choice.7 = Deutsch
+language.choice.8 = Italiano
+language.choice.9 = Nederlands
+
+prompts = 按键图标
+prompts.help = 操作提示中显示的符号。不会改变实际的按键绑定。
+prompts.choice.0 = 自动
+
+stick_deadzone = 摇杆死区（%）
+stick_deadzone.help = 忽略两个摇杆中心附近的微小移动。适用于所有手柄。
+
+eight_players = 5–8 人本地分屏
+eight_players.help = 下次打开游戏时启用实验性的 5–8 人本地分屏。
+
+parallel_record = 多线程命令录制
+parallel_record.help = 在辅助线程上录制 Vulkan 命令并构建描述符集。5–8 人时已开启。使用 DLSS 或 FSR 时关闭。
+
+prefetch_thread = 在独立线程上预取着色器
+prefetch_thread.help = 在翻译帧的同时，于独立线程上准备着色器和管线。5–8 人时已开启。
+
+chunk_submit = 分块将帧发送到 GPU
+chunk_submit.help = 每 300 次绘制就把帧发送到 GPU，让它更早开始。5–8 人时已开启。
+
+occlusion_visible = 不等待即绘制待定遮挡
+occlusion_visible.help = 尚未测得遮挡结果的不透明物体会直接绘制，而不等待 GPU。5–8 人时已开启。
+
+occlusion_known = 不等待即判定已知遮挡
+occlusion_known.help = 遮挡结果已知时，不等待 GPU 直接判定。5–8 人时已开启。

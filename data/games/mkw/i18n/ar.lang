@@ -1,0 +1,491 @@
+# Arabic: Mario Kart World's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Screen = الشاشة
+group.Graphics = الرسوميات
+group.Sound = الصوت
+group.Controls = التحكم
+group.General = عام
+group.Advanced = متقدم
+group.Hacks = حيل
+
+fullscreen = ملء الشاشة
+fullscreen.help = تملأ اللعبة الشاشة؛ ويبدله F11.
+fullscreen.choice.0 = نافذة
+fullscreen.choice.1 = ملء الشاشة
+
+window_size = حجم النافذة
+window_size.help = حجم نافذة اللعبة عندما لا تكون في وضع ملء الشاشة.
+
+gpu = بطاقة الرسوميات
+gpu.help = جهاز Vulkan الذي يرسم اللعبة. "تلقائي" يفضل بطاقة مخصصة؛ وتتبع الأرقام ترتيب أجهزة Vulkan (قائمة اللعبة الخاصة تسميها).
+gpu.choice.0 = تلقائي
+gpu.choice.1 = بطاقة الرسوميات 1
+gpu.choice.2 = بطاقة الرسوميات 2
+gpu.choice.3 = بطاقة الرسوميات 3
+gpu.choice.4 = بطاقة الرسوميات 4
+
+vsync = العرض على الشاشة
+vsync.help = كيف تصل الإطارات المكتملة إلى الشاشة. Mailbox زمن استجابة منخفض بلا تمزق، وVSync ينتظر الشاشة، وImmediate قد يسبب التمزق.
+vsync.choice.0 = Mailbox
+vsync.choice.2 = Immediate
+
+picture_fit = شكل الصورة
+picture_fit.help = عندما يختلف شكل النافذة عن شكل دقة اللعبة (لعبة 16:9 على شاشة Steam Deck بنسبة 16:10)، احتفظ بنسب الصورة مع أشرطة سوداء، أو مدها على النافذة كلها.
+picture_fit.choice.0 = احتفاظ (أشرطة)
+picture_fit.choice.1 = مد
+
+aspect = نسبة العرض إلى الارتفاع
+aspect.help = ما هو أعرض من 16:9 يعرض مزيدا من المضمار على الجانبين، للشاشات فائقة العرض. 16:9 هي نسبة الجهاز الأصلي؛ و"نافذة" تأخذ شكل النافذة أو الشاشة. تبقى القوائم ممدودة حاليا.
+aspect.choice.1 = نافذة
+
+hud_position = موضع واجهة العرض
+hud_position.help = على صورة أعرض أو أطول من 16:9، أبق واجهة السباق في منطقة 16:9 الوسطى (مكانها في الجهاز الأصلي) أو ضعها عند حواف الشاشة وزواياها. يسري في التشغيل التالي.
+hud_position.choice.0 = منطقة 16:9
+hud_position.choice.1 = حواف الشاشة
+
+hdr = HDR
+hdr.help = "تلقائي" يعرض صورة HDR الخاصة باللعبة عندما تكون الشاشة في وضع HDR، كما يفعل الجهاز الأصلي. الإيقاف يعرض الصورة القياسية دائما.
+hdr.choice.0 = تلقائي
+
+hdr_tonemap = مخطط درجات HDR
+hdr_tonemap.help = كيف يلاءم سطوع المشهد مع الشاشة في HDR. Vanilla هو منحنى اللعبة الخاص؛ وPsychoV35 (RenoDX) يحافظ على الدرجات المتوسطة ويخفف الإضاءات العالية حتى ذروة الشاشة. يسري بعد إعادة التشغيل.
+hdr_tonemap.choice.0 = Vanilla
+
+hdr_peak = ذروة سطوع HDR
+hdr_peak.help = أقصى سطوع ترسمه اللعبة. "تلقائي" يستخدم ذروة الشاشة كما يبلغ عنها النظام. فقط مع مخطط الدرجات PsychoV35.
+hdr_peak.choice.0 = تلقائي
+
+hdr_white = أبيض الورق في HDR
+hdr_white.help = مدى سطوع القوائم البيضاء والدرجات المتوسطة للمشهد. "تلقائي" يستخدم سطوع محتوى SDR في النظام؛ و203 nits هي مرجع HDR. فقط مع مخطط الدرجات PsychoV35.
+hdr_white.choice.0 = تلقائي
+
+quality = الجودة
+quality.help = يضبط الصفوف الأربعة أدناه دفعة واحدة. "الجهاز الأصلي" يشبه Switch 2؛ و"منخفض" و"متوسط" أخف على بطاقة الرسوميات، و"عال" و"عال جدا" أكثر حدة. الدقة الداخلية هي الأكثر تأثيرا في معدل الإطارات.
+quality.choice.0 = منخفض
+quality.choice.1 = متوسط
+quality.choice.2 = الجهاز الأصلي
+quality.choice.3 = عال
+quality.choice.4 = عال جدا
+quality.choice.5 = مخصص
+
+aniso = تصفية الخامات
+aniso.help = حدة الخامات المرئية من بعيد أو بزاوية منخفضة، مثل الطريق أمامك. "اللعبة" يستخدم ما تطلبه كل خامة. التأثير في معدل الإطارات: منخفض.
+aniso.choice.0 = اللعبة
+
+tex_quality = جودة الخامات
+tex_quality.help = تفاصيل خامات اللعبة الخاصة. "نصف" و"ربع" يتخطيان أدق مستوياتها: حركة ذاكرة أقل، وأسطح أكثر ضبابية عن قرب. التأثير في معدل الإطارات: منخفض.
+tex_quality.choice.0 = كاملة
+tex_quality.choice.1 = نصف
+tex_quality.choice.2 = ربع
+
+detail_distance = مسافة التفاصيل
+detail_distance.help = إلى أي مسافة تحتفظ الكائنات بنماذجها المفصلة قبل التحول إلى نماذج أبسط. "الجهاز الأصلي" هي مسافة Switch 2. التأثير في معدل الإطارات: منخفض.
+detail_distance.choice.0 = منخفض
+detail_distance.choice.1 = متوسط
+detail_distance.choice.2 = الجهاز الأصلي
+detail_distance.choice.3 = عال
+detail_distance.choice.4 = عال جدا
+
+shadow_size = جودة الظلال
+shadow_size.help = حجم الخريطة التي ترسم منها اللعبة الظلال. الأصغر أخف على بطاقة الرسوميات، مع حواف ظلال أكثر ضبابية. الجهاز الأصلي: 3072 في وضع الإرساء و2048 في الوضع المحمول. التأثير في معدل الإطارات: منخفض.
+shadow_size.choice.0 = الجهاز الأصلي
+
+resolution = الدقة الداخلية
+resolution.help = عدد الخطوط التي ترسم بها اللعبة مشاهدها، ثم تحجم إلى النافذة. الأقل أسرع: 720p يناسب الرسوميات المدمجة. "الأصلية" هي دقة الجهاز الأصلي (حتى 1440p). يسري في التشغيل التالي.
+resolution.choice.0 = الأصلية
+
+upscaler = التحجيم إلى النافذة
+upscaler.help = كيف تحجم الصورة عندما تكون النافذة أكبر من دقة اللعبة. FSR يبقي الحواف والتفاصيل أكثر حدة من ثنائي الخطية.
+upscaler.choice.1 = ثنائي الخطية
+
+sharpness = حدة FSR
+sharpness.help = زيادة الحدة بعد تحجيم FSR؛ و0 يوقفها.
+
+temporal = التكبير بالذكاء الاصطناعي
+temporal.help = يرسم السباق بدقة أقل ثم يعيد بناءه من عدة إطارات: NVIDIA DLSS (معالجات RTX الرسومية) أو AMD FSR 3.1 (أي معالج رسومي، Windows). تنزل اللعبة ملفاته عند اختيار أحدهما.
+
+temporal_quality = جودة التكبير
+temporal_quality.help = نسبة دقة الشاشة التي يرسم بها السباق: Native (DLAA) 100 %، الجودة 67 %، المتوازن 58 %، الأداء 50 %، الأداء الفائق 33 %. يسري في التشغيل التالي.
+temporal_quality.choice.0 = Native (DLAA)
+temporal_quality.choice.1 = الجودة
+temporal_quality.choice.2 = متوازن
+temporal_quality.choice.3 = الأداء
+temporal_quality.choice.4 = الأداء الفائق
+
+dlss_preset = نموذج DLSS
+dlss_preset.help = نموذج NVIDIA الذي يستخدمه DLSS: الافتراضي لإصدار DLSS الموجود بجانب اللعبة، أو الإعدادات المسبقة J وK وL وM.
+dlss_preset.choice.0 = افتراضي
+
+cas = زيادة الحدة CAS
+cas.help = زيادة الحدة التكيفية مع التباين من AMD للسباق بعد DLSS أو FSR 3.1، قبل رسم واجهة العرض. يحتاج إلى تشغيل التكبير بالذكاء الاصطناعي.
+
+cas_sharpness = قوة CAS
+cas_sharpness.help = مدى قوة زيادة الحدة في CAS: 0 هو الأخف، و100 الأقوى.
+
+operation_mode = وضع الجهاز
+operation_mode.help = هل تظن اللعبة أنها تعمل في وضع الإرساء أم المحمول. المحمول يرسم بالدقة الداخلية الكاملة مع ظلال أصغر: أكثر حدة، لكن عمل أكثر لبطاقة الرسوميات.
+operation_mode.choice.0 = الإرساء
+operation_mode.choice.1 = محمول
+
+fps = معدل الإطارات
+fps.help = عدد الإطارات في الثانية الذي تستهدفه اللعبة. "تلقائي" يخفضه من 60 إلى 30 أو 20 أو 15 عندما تستغرق الإطارات وقتا طويلا، فيعمل السباق دائما بسرعته الحقيقية. لا يسري 20 و15 إلا في السباقات.
+fps.choice.0 = تلقائي
+
+framegen = توليد الإطارات
+framegen.help = يعرض إطارات مصنوعة بين إطارات اللعبة الخاصة: 2x يحول 30 fps إلى 60. "تلقائي" لا يصنع إلا العدد الذي يقسم معدل تحديث شاشتك بالتساوي. يضيف تأخيرا يصل إلى إطار واحد.
+framegen.choice.1 = تلقائي
+
+fg_engine = توليد الإطارات بواسطة
+fg_engine.help = من يصنع الإطارات بين إطارات اللعبة الخاصة. توليد المنفذ الخاص يعمل في كل مكان. NVIDIA DLSS Frame Generation (RTX 40 و50) وAMD FSR 3.1 يحتاجان إلى تشغيل تكبير DLSS أو FSR 3.1.
+
+reflex = NVIDIA Reflex
+reflex.help = يبدأ كل إطار في أقرب وقت متأخر يسمح به المعالج الرسومي، فيصل ما تضغطه إلى الشاشة أسرع. Boost يبقي أيضا ترددات المعالج الرسومي مرتفعة. معالجات NVIDIA الرسومية فقط.
+reflex.choice.2 = تشغيل + Boost
+
+vrr = شاشة بمعدل تحديث متغير
+vrr.help = شغله إن كانت شاشتك تدعم FreeSync أو G-Sync وكان مفعلا. عند الإيقاف، لا يصنع توليد الإطارات التلقائي إلا الإطارات التي تقسم معدل التحديث بالتساوي.
+
+low_latency = زمن استجابة منخفض
+low_latency.help = يبدأ كل إطار في أقرب وقت متأخر يسمح به حاسوبك، فيصل ما تضغطه إلى الشاشة أسرع. أوقفه إن تقطعت الصورة.
+
+power_profile = ملف طاقة الأداء
+power_profile.help = Linux: أثناء عمل اللعبة، يضبط ملف طاقة النظام على "الأداء"، ثم يعود إلى ملفك عند إغلاق اللعبة. يستهلك بطارية أكثر على الحاسوب المحمول.
+
+perf_overlay = طبقة الأداء
+perf_overlay.help = معدل الإطارات في الزاوية العلوية اليمنى. "كامل" يضيف أزمنة الإطارات مع رسم بياني، وحمل المعالج وGPU والذاكرة ودرجات الحرارة. F10 ينتقل بين الأوضاع.
+perf_overlay.choice.2 = كاملة
+
+volume = مستوى الصوت
+volume.help = مستوى الصوت الرئيسي للعبة.
+
+audio_channels = السماعات
+audio_channels.help = "تلقائي" يعطي مزيج الصوت المحيطي 5.1 الخاص باللعبة عندما يكون لمخرج صوت النظام 6 قنوات أو أكثر، وستيريو في غير ذلك. يسري في التشغيل التالي.
+audio_channels.choice.0 = تلقائي
+audio_channels.choice.1 = ستيريو
+audio_channels.choice.2 = صوت محيطي 5.1
+
+background_mute = كتم الصوت في الخلفية
+background_mute.help = لا صوت عندما لا تكون نافذة اللعبة في المقدمة.
+
+mute = كتم الصوت
+mute.help = لا صوت. مفتاح تبديل الكتم (\\ افتراضيا) يشغله ويوقفه في أي وقت.
+
+pad_layout = تخطيط الأزرار
+pad_layout.help = أي زر هو A. Nintendo: الزر الأيمن، كما في Switch. Xbox: الزر السفلي. "تلقائي" يختار Nintendo لوحدات التحكم ذات ملصقات Nintendo وXbox للبقية.
+pad_layout.choice.0 = تلقائي
+pad_layout.choice.1 = Nintendo (A يمين)
+pad_layout.choice.2 = Xbox (A أسفل)
+
+button_icons = أيقونات الأزرار
+button_icons.help = الأزرار التي تعرضها تلميحات اللعبة. "تلقائي" يتبع الجهاز الذي استخدمته آخر مرة.
+button_icons.choice.0 = تلقائي
+button_icons.choice.4 = لوحة المفاتيح
+
+menu_shortcut = اختصار القائمة
+menu_shortcut.help = أي مدخل من وحدة التحكم يفتح قائمة اللعبة. على لوحة المفاتيح هو F1 أو Esc.
+menu_shortcut.choice.0 = Start + Select
+menu_shortcut.choice.1 = زر Guide
+
+menu_touchpad = لوحة اللمس تفتح القائمة
+menu_touchpad.help = الضغط على لوحة اللمس في DualShock 4 أو DualSense يفتح قائمة اللعبة أو يغلقها.
+
+motion = التحكم بالحركة
+motion.help = التوجيه بإمالة وحدة التحكم.
+
+rumble_strength = قوة الاهتزاز
+rumble_strength.help = مدى قوة اهتزاز وحدة التحكم.
+
+rumble_curve = منحنى الاهتزاز
+rumble_curve.help = القيم الأقل تجعل الاهتزاز الضعيف أقوى.
+
+rumble_triggers = اهتزاز الأزندة (Xbox)
+rumble_triggers.help = يهز أزندة وحدة تحكم Xbox أيضا.
+
+renhdrum = اهتزاز HD (RenHDrum)
+renhdrum.help = Windows: يشغل اهتزاز HD الخاص باللعبة على DualSense أو Pro Controller أو Xbox One S أو Steam Controller الخاصة باللاعب 1 عبر RenHDrum، الذي ينزل عند تشغيله. يسري في التشغيل التالي.
+
+switch2 = وحدات تحكم Switch 2 (Bluetooth)
+switch2.help = Joy-Con 2 وPro Controller 2 عبر Bluetooth. لإقران إحداها، اضغط مطولا على زر Sync فيها واللعبة مفتوحة. يسري في التشغيل التالي.
+
+dsu = الحركة من خادم DSU
+dsu.help = مستشعر الدوران لوحدة تحكم لا تقدمه للعبة، يقرأ من خادم Cemuhook / DSU (DS4Windows وBetterJoy...) على 127.0.0.1:26760.
+
+joycon_combine = ضم Joy-Con الأيسر والأيمن
+joycon_combine.help = عند التشغيل: يعمل Joy-Con أيسر وأيمن مقترنان معا كوحدة تحكم واحدة. عند الإيقاف: يبقى كل منهما وحدة تحكم صغيرة مستقلة. يسري في التشغيل التالي.
+
+pad_p2 = لوحة المفاتيح + وحدة تحكم واحدة
+pad_p2.help = عند التشغيل: لوحة المفاتيح هي اللاعب 1 وأول وحدة تحكم هي اللاعب 2. عند الإيقاف: أول وحدة تحكم هي اللاعب 1 أيضا.
+
+stick_deadzone = المنطقة الميتة لعصا التحكم
+stick_deadzone.help = مقدار ميل العصا قبل أن يحتسب. ارفعه إن انحرفت السيارة والعصا في وضع السكون.
+
+keyboard_mouse = لوحة المفاتيح والفأرة
+keyboard_mouse.help = عند الإيقاف: تتجاهل اللعبة لوحة المفاتيح والفأرة (وحدات التحكم فقط). يظل Esc يفتح القائمة.
+
+mouse_sens = حساسية الكاميرا بالفأرة
+mouse_sens.help = مدى سرعة تدوير الفأرة للكاميرا.
+
+wheel = التوجيه بالمقود
+wheel.help = مقود السباق: يقرأ زاوية المقود مقارنة بحد التوجيه، مع دواساته ومجاديفه. عند الإيقاف: يعمل المقود حسب تعيينه كوحدة تحكم.
+
+wheel_range = دوران المقود
+wheel_range.help = الدوران الذي ضبط عليه برنامج تشغيل مقودك، من الحد إلى الحد. اضبط القيمة نفسها هنا لتقرأ الزاوية بدقة.
+
+wheel_lock = حد التوجيه
+wheel_lock.help = كم تدير المقود للحصول على التوجيه الكامل في اللعبة، من الحد إلى الحد. الأقل أسرع.
+
+wheel_dz_in = المنطقة الميتة الداخلية للتوجيه
+wheel_dz_in.help = دوران حول المركز لا يفعل شيئا، كنسبة من نصف الحد.
+
+wheel_linearity = خطية التوجيه
+wheel_linearity.help = 1 تعني خطيا. الأعلى أدق حول المركز وأسرع نحو الحد؛ والأقل عكس ذلك.
+
+wheel_invert = عكس التوجيه
+wheel_invert.help = لمقود يقرأ اليسار يمينا.
+
+wheel_throttle_on = عتبة دواسة الوقود
+wheel_throttle_on.help = إلى أي حد تنضغط دواسة الوقود قبل أن تتسارع السيارة.
+
+wheel_throttle_pulse = تسارع جزئي
+wheel_throttle_pulse.help = التسارع الجزئي يضغط دواسة الوقود لتلك النسبة من الوقت. عند الإيقاف: تشغيل أو إيقاف عند العتبة.
+
+wheel_brake_on = عتبة المكابح
+wheel_brake_on.help = إلى أي حد تنضغط دواسة المكابح قبل أن تكبح السيارة أو ترجع للخلف.
+
+wheel_paddle_right = المجداف الأيمن
+wheel_paddle_right.help = ما يفعله المجداف في اللعبة. قم بالمعايرة في قائمة اللعبة أولا.
+wheel_paddle_right.choice.0 = لا شيء
+wheel_paddle_right.choice.1 = انزلاق / قفزة
+wheel_paddle_right.choice.2 = عنصر
+wheel_paddle_right.choice.3 = المكابح
+wheel_paddle_right.choice.4 = التسارع
+
+wheel_paddle_left = المجداف الأيسر
+wheel_paddle_left.help = ما يفعله المجداف في اللعبة. قم بالمعايرة في قائمة اللعبة أولا.
+wheel_paddle_left.choice.0 = لا شيء
+wheel_paddle_left.choice.1 = انزلاق / قفزة
+wheel_paddle_left.choice.2 = عنصر
+wheel_paddle_left.choice.3 = المكابح
+wheel_paddle_left.choice.4 = التسارع
+
+wheel_clutch = دواسة القابض
+wheel_clutch.help = ما يفعله القابض في اللعبة. "انزلاق" يجعل ضغطة القابض تبدأ انزلاقا.
+wheel_clutch.choice.0 = لا شيء
+wheel_clutch.choice.1 = انزلاق / قفزة
+wheel_clutch.choice.2 = عنصر
+wheel_clutch.choice.3 = المكابح
+wheel_clutch.choice.4 = التسارع
+
+wheel_ffb_on = ردود فعل القوة
+wheel_ffb_on.help = الطريق والحد المرن واهتزاز اللعبة الخاص عبر محرك المقود.
+
+wheel_ffb = القوة الإجمالية
+wheel_ffb.help = تحجم كل قوة. اخفضها إن تشبع المقود.
+
+wheel_ffb_spring = التمركز
+wheel_ffb_spring.help = الشد نحو المركز: خفيف عند البطء، قوي عند السرعة، يكاد يختفي في الهواء.
+
+wheel_ffb_road = الإحساس بالطريق
+wheel_ffb_road.help = شد الانزلاق في المنعطفات والانزلاقات.
+
+wheel_ffb_bumps = المطبات والاصطدامات
+wheel_ffb_bumps.help = ضربة عند الهبوط وعند الاصطدام بجدار أو سيارة أو عنصر.
+
+wheel_ffb_rumble = اهتزاز اللعبة
+wheel_ffb_rumble.help = اهتزاز اللعبة الخاص (العناصر والتعزيزات والاصطدامات والأرض الوعرة) يشغل على المقود.
+
+wheel_ffb_softlock = الحد المرن
+wheel_ffb_softlock.help = جدار عند حد التوجيه، فيتوقف المقود المضبوط على دوران أوسع حيث يتوقف توجيه اللعبة.
+
+wheel_ffb_invert = عكس القوة
+wheel_ffb_invert.help = لا تشغل هذا إلا إذا كان الحد المرن يدفع متجاوزا الحد بدلا من إيقافه.
+
+game_language = لغة اللعبة
+game_language.help = لغة نصوص اللعبة وأصواتها. البولندية والتايلاندية تحتاجان إلى نسخة من اللعبة تحتويهما.
+game_language.choice.0 = تلقائي
+game_language.choice.1 = الإنجليزية
+game_language.choice.4 = Deutsch
+game_language.choice.5 = Italiano
+game_language.choice.7 = Nederlands
+game_language.choice.8 = Português (Portugal)
+game_language.choice.9 = Português (Brasil)
+game_language.choice.15 = Galego
+game_language.choice.16 = Euskara
+game_language.choice.20 = Bahasa Indonesia
+game_language.choice.23 = Polski
+
+menu_language = لغة القائمة
+menu_language.help = لغة قائمة اللعبة والطبقة المعروضة فوقها.
+menu_language.choice.0 = تلقائي (من النظام)
+menu_language.choice.1 = الإنجليزية
+menu_language.choice.4 = Deutsch
+menu_language.choice.5 = Italiano
+menu_language.choice.7 = Nederlands
+menu_language.choice.8 = Português (Portugal)
+menu_language.choice.9 = Português (Brasil)
+menu_language.choice.16 = Galego
+menu_language.choice.17 = Euskara
+menu_language.choice.18 = Polski
+menu_language.choice.23 = Bahasa Indonesia
+
+lan = اللعب عبر LAN
+lan.help = يصبح "اللعب اللاسلكي" في قائمة العنوان "اللعب عبر LAN"، للتسابق مع حواسيب أخرى على الشبكة المحلية نفسها (منافذ UDP 49152 و35000). يسري في التشغيل التالي.
+
+update_check = البحث عن تحديثات
+update_check.help = عند البدء، تسأل اللعبة GitHub عن إصدار أحدث من المنفذ وتعرضه على شاشة البدء.
+
+start_screen = شاشة البدء
+start_screen.help = عند تشغيل mkw.exe وحده: "تلقائي" يتخطى شاشة البدء من Big Picture أو Gaming Mode في Steam. يبدأ Infinity اللعبة دائما متجاوزا إياها.
+start_screen.choice.0 = تلقائي
+start_screen.choice.1 = دائما
+start_screen.choice.2 = تخطي
+
+shell = الواجهة
+shell.help = شاشة البدء وقائمة اللعبة: "جديدة" هي التصميم المخصص لوحدة التحكم أولا، و"الكلاسيكية" هي التي سبقتها.
+shell.choice.0 = الكلاسيكية
+shell.choice.1 = جديدة
+
+ui_theme = السمة
+ui_theme.help = ألوان الواجهة الجديدة وأشكالها. يمكن لمود أن يجلب سمته الخاصة.
+ui_theme.choice.0 = فاتحة
+ui_theme.choice.1 = داكنة
+
+ui_contrast = التباين
+ui_contrast.help = مدى قوة فصل الواجهة الجديدة للنصوص والحواف عن الخلفية.
+ui_contrast.choice.0 = منخفض
+ui_contrast.choice.1 = عادي
+ui_contrast.choice.2 = عال
+ui_contrast.choice.3 = أعلى
+
+discord = الحالة في Discord
+discord.help = أثناء عمل اللعبة، يعرض ملفك في Discord أنك تلعب، ومنذ متى، وما إذا كنت تتسابق أو في القوائم.
+
+async_preempt = استباق الأنوية الافتراضية
+async_preempt.help = يسمح لخيط من خيوط اللعبة بمقاطعة خيط آخر على النواة الافتراضية نفسها.
+async_preempt.choice.2 = الوراثة فقط
+
+replay_async = تجهيز إطارات GPU على خيط خاص
+replay_async.help = يجهز الإطارات لـ GPU على خيط منفصل. يضيف زمن استجابة يصل إلى إطار واحد.
+
+free_cores = بوابة الأنوية الافتراضية
+free_cores.help = لا يسمح إلا بخيط واحد لكل نواة افتراضية، كما على الجهاز الأصلي. الإيقاف قد يعطل اللعبة عند البدء.
+
+timer_1ms = مؤقت Windows بدقة 1 ms
+timer_1ms.help = يرفع دقة مؤقت النظام إلى 1 ms لتوقيت إطارات أكثر انتظاما.
+
+pipe_wait = معالجة عمليات الرسم المنتظرة
+pipe_wait.help = "افتراضي" يبقي عاملا محجوزا لعمليات الرسم المنتظرة؛ و"قديم (رسم)" يستخدم الجدولة السابقة.
+pipe_wait.choice.0 = افتراضي
+pipe_wait.choice.1 = قديم (رسم)
+
+pipe_skip = عمليات الرسم المتخطاة أثناء بناء خط معالجة
+pipe_skip.help = أي عمليات الرسم تسقط بدلا من انتظار خط معالجتها.
+pipe_skip.choice.0 = صارم
+pipe_skip.choice.1 = أي منها
+pipe_skip.choice.2 = مراحل ملء الشاشة
+
+pipe_prebuild = البناء المسبق لخطوط المعالجة
+pipe_prebuild.help = يبني خطوط المعالجة المعروفة مسبقا.
+
+gpl = مكتبة خطوط المعالجة الرسومية
+gpl.help = يستخدم امتداد مكتبة خطوط المعالجة في Vulkan؛ أوقفه إن أساء برنامج التشغيل التصرف معه.
+
+astc = فك ترميز خامات ASTC
+astc.help = المكان الذي تفك فيه خامات ASTC المضغوطة.
+astc.choice.0 = تلقائي
+astc.choice.1 = تظليل GPU
+astc.choice.2 = الأصلية
+
+memory = وضع ذاكرة GPU
+memory.help = كيف تشارك ذاكرة اللعبة مع GPU.
+memory.choice.0 = تلقائي
+memory.choice.1 = استيراد
+memory.choice.2 = مرآة
+memory.choice.3 = تحقق
+
+tex_alias = مشاركة ذاكرة الخامات
+tex_alias.help = الخامة الجديدة المنشأة فوق ذاكرة خامة حية تبدأ بذلك المحتوى بدلا من أن تكون فارغة.
+
+fix_c0 = إصلاح المخزن المؤقت الثابت
+fix_c0.help = يملأ بنك الثوابت c0 المحجوز لبرنامج التشغيل بدلا من قراءة أصفار.
+
+fix_zero = تصفير ذاكرة GPU الجديدة
+fix_zero.help = تبدأ مجمعات ذاكرة GPU الجديدة مملوءة بالأصفار، كما تفعل ذاكرة Switch.
+
+bind_skip = تخطي الربط المتكرر
+bind_skip.help = تحسين: يتخطى الروابط التي لم تتغير.
+
+shader_memo = ذاكرة التظليلات
+shader_memo.help = تحسين: يتذكر عمليات البحث عن التظليلات.
+
+pipe_memo = ذاكرة خطوط المعالجة
+pipe_memo.help = تحسين: يعيد استخدام خط معالجة عملية الرسم السابقة عندما تتكرر حالته.
+
+tex_memo = ذاكرة ربط الخامات
+tex_memo.help = تحسين: يتذكر واصفات الخامات بين عمليات الرسم.
+
+desc_template = قوالب الواصفات
+desc_template.help = تحسين: يحدث الواصفات دفعة واحدة.
+
+push_skip = تخطي ثوابت push المتكررة
+push_skip.help = تحسين: يتخطى ثوابت push التي لم تتغير.
+
+split_draws = إرسال مبكر إلى GPU
+split_draws.help = يرسل عمل GPU على أجزاء كل N عملية رسم بين المراحل ليبدأ GPU أبكر؛ و0 يوقفه.
+
+vk_validation = طبقة التحقق
+vk_validation.help = يفحص كل استدعاء Vulkan ويبطئ اللعبة كثيرا. يحتاج إلى طبقة التحقق من Vulkan SDK.
+
+vk_dyn_vertex = حالة الرؤوس الديناميكية
+vk_dyn_vertex.help = يفرض تشغيل مدخلات الرؤوس الديناميكية أو إيقافها؛ و"تلقائي" يعتمد على GPU.
+vk_dyn_vertex.choice.0 = تلقائي
+
+vk_subgroup_pin = تثبيت حجم المجموعة الفرعية
+vk_subgroup_pin.help = يثبت حجم المجموعة الفرعية للتظليلات.
+
+trace = سجل الأداء
+trace.help = يكتب توقيتات الإطارات في ملف.
+
+flight = مسجل الرحلة
+flight.help = يحتفظ بسجل قصير ويحفظه عندما يتجمد إطار.
+
+flight_spike_ms = عتبة التجمد (ms)
+flight_spike_ms.help = زمن الإطار الذي يحتسب تجمدا.
+
+turbo = تسريع
+turbo.help = تجريبي. تعمل اللعبة كلها أسرع: القوائم والمقاطع والتحميل والسباقات. اضغط مطولا أو اضغط على F2.
+turbo.choice.1 = الضغط المطول على F2
+turbo.choice.2 = F2 تشغيل/إيقاف
+
+turbo_speed = سرعة التسريع
+turbo_speed.help = كم مرة أسرع. قد لا يبلغها الحاسوب البطيء.
+
+skip_movies = تخطي المقاطع
+skip_movies.help = يتخطى افتتاحيات الكؤوس والمضامير بمجرد أن تبدأ.
+
+seed = العشوائية نفسها في كل مرة
+seed.help = تسحب اللعبة الأرقام العشوائية نفسها في كل جلسة: مضمار العنوان نفسه، والعناصر نفسها. للاختبار.
+
+unlock_all = فتح كل شيء
+unlock_all.help = كل سائق وزي، وكل مركبة وملصق، والكأس الخاصة والمرآة. يكتب ذلك في ملف حفظك: إيقافه لا يقفلها مجددا.
+
+quick_race = مباشرة إلى
+quick_race.help = يمر عبر القوائم وحده عند البدء، إلى سباق ضد الوقت أو Grand Prix أو التجول الحر.
+quick_race.choice.1 = سباق ضد الوقت
+quick_race.choice.2 = Grand Prix
+quick_race.choice.3 = التجول الحر
+
+freeze_keys = مفاتيح التجميد
+freeze_keys.help = F3 يوقف اللعبة عند الإطار المعروض ويشغلها مجددا؛ وF4 يتقدم بها إطارا واحدا.
+
+hack_pad = اختصارات وحدة التحكم
+hack_pad.help = التسريع ومفاتيح التجميد من دون لوحة مفاتيح: اضغط مطولا على هذا الزر واضغط ZR (RT) للتسريع، وZL (LT) للتجميد، وR (RB) لإطار إضافي. فقط أثناء تشغيل تلك الحيل.
+hack_pad.choice.1 = Select + ZR، ZL، R
+hack_pad.choice.2 = النقر على العصا اليسرى + ZR، ZL، R
+
+classic_gp = Grand Prix الكلاسيكي
+classic_gp.help = تجري سباقات Grand Prix على كل مضمار بدلا من الطريق المؤدي إليه. لا يتغير Knockout Tour.
+
+classic_vs = سباقات VS الكلاسيكية
+classic_vs.help = سباقات VS بعد الأول تجري على المضمار التالي بدلا من الطريق المؤدي إليه.

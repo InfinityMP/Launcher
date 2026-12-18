@@ -1,0 +1,400 @@
+# Japanese: Mario Tennis Fever's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Screen = 画面
+group.Graphics = グラフィック
+group.Game = ゲーム
+group.Sound = サウンド
+group.Controls = 操作
+group.Multiplayer = マルチプレイ
+group.Cheats = チート
+group.Menu = メニュー
+group.Advanced = 詳細
+
+fullscreen = 表示モード
+fullscreen.help = ウィンドウ、ボーダーレスフルスクリーン、または最前面のフルスクリーン。ゲーム中は F11 でフルスクリーンを切り替えます。
+fullscreen.choice.0 = ウィンドウ
+fullscreen.choice.1 = ボーダーレス
+fullscreen.choice.2 = フルスクリーン
+
+window_size = ウィンドウサイズ
+window_size.help = フルスクリーン以外でのウィンドウのサイズ（最大でモニターのサイズ）。ゲームは独自の解像度で描画し、画像はウィンドウに合わせて拡大縮小されます。
+
+output_res = ゲーム解像度
+output_res.help = ゲームが画像と HUD を描画するサイズ。「自動」：4K ディスプレイでは 3840 × 2160、それ以外では 2560 × 1440。1440p を超えると、より多くのビデオメモリと GPU 時間が必要です。
+output_res.choice.0 = 自動（ディスプレイに合わせる）
+
+gpu_index = グラフィックカード
+gpu_index.help = ゲームを描画する Vulkan デバイス（Vulkan の順番で数えます）。「自動」は最適なものを選びます。再起動後に反映されます。
+gpu_index.choice.0 = 自動
+gpu_index.choice.1 = Vulkan デバイス 0
+gpu_index.choice.2 = Vulkan デバイス 1
+gpu_index.choice.3 = Vulkan デバイス 2
+gpu_index.choice.4 = Vulkan デバイス 3
+
+vsync = 表示方式
+vsync.help = 完成したフレームを画面に送る方法。Mailbox：ティアリングなしで低遅延。VSync：ディスプレイを待ちます。Immediate：最も低遅延ですが、ティアリングが出ることがあります。
+vsync.choice.0 = Mailbox
+vsync.choice.2 = Immediate
+
+fps_limit = フレームレート上限
+fps_limit.help = 60 FPS は本体本来のシミュレーション速度です。通常速度で 120 FPS 以上にするには「フレーム生成」を使ってください。
+fps_limit.choice.0 = 60 FPS（ネイティブ）
+
+dynamic_fps = 動的 FPS
+dynamic_fps.help = 60 FPS 未満で描画しているときも、ゲームプレイを実時間 60 Hz の速度に保ちます（スローモーションを防ぎます）。
+
+framegen = フレーム生成
+framegen.help = オプティカルフローで中間フレームを合成し、ゲームを速めずに 60 FPS のゲームプレイを 120 FPS 以上に見せます。
+framegen.choice.2 = ディスプレイのリフレッシュレート
+framegen.choice.3 = 無制限
+
+background_fps = バックグラウンドでのフレームレート
+background_fps.help = ウィンドウにフォーカスがなく、コントローラーも使われていないときの 1 秒あたりのフレーム数。電力を節約します。その間ゲームは遅く進みます。
+
+perf_overlay = パフォーマンスオーバーレイ
+perf_overlay.help = 右上にフレームレートを表示します。「フル」はフレームタイムのグラフ、CPU・GPU・メモリの負荷と温度も表示します。
+perf_overlay.choice.2 = フル
+
+aspect = 画面の形
+aspect.help = ウィンドウの形がゲームと違う場合（21:9 の画面で 16:9 など）：黒帯で画像の形を保つか、ウィンドウいっぱいに引き伸ばします。
+aspect.choice.0 = 黒帯
+aspect.choice.1 = 引き伸ばし
+
+ultrawide = ウルトラワイド表示（実験的）
+ultrawide.help = 21:9 や 32:9 のモニター向けに 3D のコートを横に広げます。2D メニューは引き伸ばされることがあり、試合の HUD は 16:9 の領域に残ります。再起動後に反映されます。
+
+hud_position = ウルトラワイドの HUD
+hud_position.help = HUD の要素をウルトラワイドの端に置くか、16:9 のセーフエリアの中央に置きます。
+hud_position.choice.0 = 端
+hud_position.choice.1 = 中央
+
+fov = カメラの視野角（%）
+fov.help = 3D カメラの視野角を拡大縮小します。100 % がゲーム本来の値です。
+
+graphics_preset = グラフィックプリセット
+graphics_preset.help = レンダースケール、フィルタリング、草、アンチエイリアス、影をまとめて設定します。「おすすめ」は、まだ設定していない項目を起動時に GPU に合わせて調整します。連動する項目を変えると「カスタム」になります。
+graphics_preset.choice.0 = おすすめ（自動）
+graphics_preset.choice.1 = 低（非力な PC）
+graphics_preset.choice.2 = バランス
+graphics_preset.choice.3 = 高
+graphics_preset.choice.4 = ウルトラ
+graphics_preset.choice.5 = カスタム
+
+render_scale = 3D レンダースケール
+render_scale.help = ゲーム解像度に対する 3D シーンのサイズの割合。HUD はフルサイズのままです。TVモードでのゲーム本来の値は 80 % です。HDR 出力では 100 % に固定されます。
+render_scale.choice.0 = ゲーム準拠（80 %）
+
+upscaler = ウィンドウへの拡大縮小
+upscaler.help = ウィンドウがゲーム解像度より大きいときの画像の拡大方法。FSR はバイリニアよりエッジや細部をシャープに保ちます。HDR 出力ではバイリニアを使います。
+upscaler.choice.1 = バイリニア
+
+fsr_sharpness = FSR シャープネス（%）
+fsr_sharpness.help = FSR による拡大後のシャープ化。0 でオフになります。
+
+dlaa = NVIDIA DLSS / DLAA
+dlaa.help = NVIDIA RTX GPU で、nvngx_dlss.dll がゲームの隣にある場合：ゲームの動きを使ったアンチエイリアスで、FXAA よりシャープで安定します。シーンのサイズは DLSS モードで決まります。
+
+dlss_mode = DLSS モード
+dlss_mode.help = DLAA：レンダー解像度のシーンにアンチエイリアスをかけます。クオリティ、バランス、パフォーマンス、ウルトラパフォーマンスはそれぞれ 67、58、50、33 % で描画し、DLSS が拡大します。
+dlss_mode.choice.0 = DLAA（ネイティブ）
+dlss_mode.choice.1 = クオリティ
+dlss_mode.choice.2 = バランス
+dlss_mode.choice.3 = パフォーマンス
+dlss_mode.choice.4 = ウルトラパフォーマンス
+
+dlss_preset = DLSS モデル
+dlss_preset.help = 「自動」はモードごとに NVIDIA の推奨に従います。K：どのモードでも最もシャープ。J：動くキャラクターの残像がわずかに少なく、ちらつきが少し多くなります。
+dlss_preset.choice.0 = 自動
+dlss_preset.choice.1 = K（最もシャープ）
+dlss_preset.choice.2 = J（残像が少ない）
+
+aniso = テクスチャフィルタリング
+aniso.help = 異方性フィルタリング：浅い角度から見た表面が遠くまでシャープに保たれます。「ゲーム準拠」：Switch と同じく、ゲームが指定するレベル。
+aniso.choice.0 = ゲーム準拠
+
+shadow_scale = 影の解像度
+shadow_scale.help = ゲームのシャドウマップ解像度を倍にします：1x は Switch と同じ、2x～4x は GPU の負荷が増える代わりに影がシャープになります。
+
+tess = 芝の葉
+tess.help = テッセレーションで描かれる芝コートの葉。オフにするとコートは平らになります。
+
+fxaa = ゲームのアンチエイリアス（FXAA）
+fxaa.help = DLAA がオフのときのゲーム本来のアンチエイリアス。オフ：描画されたままの画像。
+
+smaa = SMAA
+smaa.help = 完成した画像にかける形状ベースのアンチエイリアス：どの GPU でもエッジを滑らかにします（NVIDIA DLAA を使えないときに便利です）。
+smaa.choice.1 = 低
+smaa.choice.2 = 中
+smaa.choice.3 = 高
+
+hdr = HDR 出力
+hdr.help = HDR ディスプレイで HDR10 を出力します（Windows：「HDR を使用する」をオン）。HUD は独自の白のままです。再起動後に反映されます。
+
+hdr_peak = HDR ピーク輝度（nits）
+hdr_peak.help = ディスプレイのピーク輝度。最も明るいハイライトはそこで止まります。
+
+hdr_paper_white = HDR ゲームの明るさ（nits）
+hdr_paper_white.help = 画像の白（ペーパーホワイト）。203 が HDR の基準値です。明るい部屋では上げてください。
+
+hdr_ui = HDR の HUD とメニューの明るさ（nits）
+hdr_ui.help = HUD とゲーム内メニューの白。
+
+color_preset = カラープロファイル
+color_preset.help = 下の 4 つの色の値を設定します。「ビビッド」：コントラストと彩度を高めます（OLED 画面向け）。「クラリティ」：コントラスト、彩度、明るさを少し高めます。SDR のみ。
+color_preset.choice.0 = ゲーム本来
+color_preset.choice.1 = ビビッド（OLED）
+color_preset.choice.2 = クラリティ
+color_preset.choice.3 = カスタム
+
+color_brightness = 明るさ（%）
+color_brightness.help = すべての色に加算されます。0 で変化なし。
+
+color_contrast = コントラスト（%）
+color_contrast.help = 色を中間のグレーから遠ざけ（100 % 超）、または近づけます。100 % で変化なし。
+
+color_saturation = 彩度（%）
+color_saturation.help = グレーに対する色の強さ。100 % で変化なし。
+
+color_gamma = ガンマ
+color_gamma.help = 1 未満では暗い部分と中間調が明るくなり、1 を超えると暗くなります。1 で変化なし。
+
+frame_queue = フレームキュー
+frame_queue.help = 前のフレームが画面を待っている間に次のフレームを開始します：上限でのフレーム落ちが大幅に減り、入力遅延は最大 1 フレーム増えます。
+
+game_lang = ゲームの言語
+game_lang.help = ゲームに表示される言語。ゲームにない言語は別の言語で代用されます。再起動後に反映されます。
+game_lang.choice.0 = 英語（米国）
+game_lang.choice.1 = 英語（英国）
+game_lang.choice.2 = 日本語
+game_lang.choice.3 = フランス語
+game_lang.choice.4 = フランス語（カナダ）
+game_lang.choice.5 = ドイツ語
+game_lang.choice.6 = イタリア語
+game_lang.choice.7 = スペイン語（スペイン）
+game_lang.choice.8 = スペイン語（中南米）
+game_lang.choice.9 = ポルトガル語（ブラジル）
+game_lang.choice.10 = オランダ語
+game_lang.choice.11 = 韓国語
+game_lang.choice.12 = 中国語（簡体字）
+game_lang.choice.13 = 中国語（繁体字）
+game_lang.choice.14 = Windows の言語
+
+operation_mode = 本体モード
+operation_mode.help = ゲームが TVモードと携帯モードのどちらで動いていると認識するか。再起動後に反映されます。
+operation_mode.choice.0 = TVモード
+operation_mode.choice.1 = 携帯モード
+
+assume_focus = フォーカスがなくても実行し続ける
+assume_focus.help = オン：別のウィンドウを使っている間もゲームは動き続けます。オフ：Switch で HOME ボタンを押したときと同じく、ウィンドウのフォーカスが外れると一時停止します。
+
+volume = 音量（%）
+volume.help = ゲームのマスター音量。
+
+audio_channels = スピーカー
+audio_channels.help = ステレオまたは 5.1ch サラウンドで出力します。「自動」は出力デバイスの Windows のスピーカー設定に従います。再起動後に反映されます。
+audio_channels.choice.0 = 自動
+audio_channels.choice.1 = ステレオ
+audio_channels.choice.2 = 5.1ch サラウンド
+
+multiplayer_input = マルチプレイの入力
+multiplayer_input.help = 「手動」では、プレイヤー 1～4 にそれぞれ別の入力デバイス（キーボードまたはコントローラー）を割り当てます。
+multiplayer_input.choice.0 = 自動
+multiplayer_input.choice.1 = 手動
+
+p1_input = プレイヤー 1 の入力
+p1_input.help = このプレイヤーに割り当てる入力デバイス。コントローラーは接続した順番で数えます。
+p1_input.choice.0 = 自動（パッド 1 + キーボード）
+p1_input.choice.1 = キーボード
+p1_input.choice.2 = コントローラー 1
+p1_input.choice.3 = コントローラー 2
+p1_input.choice.4 = コントローラー 3
+p1_input.choice.5 = コントローラー 4
+
+p2_input = プレイヤー 2 の入力
+p2_input.help = このプレイヤーに割り当てる入力デバイス。コントローラーは接続した順番で数えます。
+p2_input.choice.0 = なし
+p2_input.choice.1 = キーボード
+p2_input.choice.2 = コントローラー 1
+p2_input.choice.3 = コントローラー 2
+p2_input.choice.4 = コントローラー 3
+p2_input.choice.5 = コントローラー 4
+
+p3_input = プレイヤー 3 の入力
+p3_input.help = このプレイヤーに割り当てる入力デバイス。コントローラーは接続した順番で数えます。
+p3_input.choice.0 = なし
+p3_input.choice.1 = キーボード
+p3_input.choice.2 = コントローラー 1
+p3_input.choice.3 = コントローラー 2
+p3_input.choice.4 = コントローラー 3
+p3_input.choice.5 = コントローラー 4
+
+p4_input = プレイヤー 4 の入力
+p4_input.help = このプレイヤーに割り当てる入力デバイス。コントローラーは接続した順番で数えます。
+p4_input.choice.0 = なし
+p4_input.choice.1 = キーボード
+p4_input.choice.2 = コントローラー 1
+p4_input.choice.3 = コントローラー 2
+p4_input.choice.4 = コントローラー 3
+p4_input.choice.5 = コントローラー 4
+
+pad_layout = ボタン配置
+pad_layout.help = 表記どおり：A と書かれたボタンが A です。位置どおり：Switch と同じく右側のボタンが A です。
+pad_layout.choice.0 = 表記どおり
+pad_layout.choice.1 = 位置どおり（Nintendo）
+
+button_icons = ボタンアイコン
+button_icons.help = 画面に表示されるボタンガイド。「自動」は最後に使ったデバイスに合わせます。
+button_icons.choice.0 = 自動
+button_icons.choice.4 = キーボード
+
+motion = モーション操作
+motion.help = コントローラーのジャイロと加速度センサーをゲームのモーション操作に使います。
+
+rumble_strength = 振動の強さ（%）
+rumble_strength.help = コントローラーの振動の強さ。0 でオフになります。
+
+rumble_curve = 振動カーブ
+rumble_curve.help = 値を低くすると弱い振動が強くなります。
+
+stick_deadzone = スティックのデッドゾーン（%）
+stick_deadzone.help = ゲームが入力として認識するまでにスティックを動かす量（可動範囲の %）。
+
+stream_quality = ストリーム品質
+stream_quality.help = ブラウザーストリーミング：リモートのプレイヤーに送る映像。リモートのプレイヤーは Chrome または Edge でリンクを開き、プレイヤー 2～4 としてプレイします。
+stream_quality.choice.0 = パフォーマンス（540p、2.2 Mbps）
+stream_quality.choice.1 = バランス（720p、4.5 Mbps）
+stream_quality.choice.2 = クオリティ（720p、7.5 Mbps）
+
+stream_codec = ストリームのコーデック
+stream_codec.help = 「自動」は、AV1 または H.264 をエンコードできる GPU ではそれを選び、それ以外では CPU で VP8 を使います。グラフィックカードが対応していない GPU コーデックは「自動」に戻ります。
+stream_codec.choice.0 = 自動（おすすめ）
+
+cheat_chars = 全キャラクターをアンロック
+cheat_chars.help = メモリ上でのみ、全キャラクターを選択可能にします。現在のセーブプロファイルにチート使用の印が付き、RecompAchievements が無効になります。
+
+cheat_costumes = 全コスチュームとカラーをアンロック
+cheat_costumes.help = メモリ上でのみ、別衣装とカラーバリエーションをアンロックします。現在のセーブプロファイルにチート使用の印が付き、RecompAchievements が無効になります。
+
+cheat_rackets = 全ラケットをアンロック
+cheat_rackets.help = メモリ上でのみ、すべてのフィーバーラケットを選択可能にします。現在のセーブプロファイルにチート使用の印が付き、RecompAchievements が無効になります。
+
+cheat_courts = 全コートをアンロック
+cheat_courts.help = メモリ上でのみ、すべてのスタジアムとスペシャルコートを選択可能にします。現在のセーブプロファイルにチート使用の印が付き、RecompAchievements が無効になります。
+
+cheat_modes = 全カップとモードをアンロック
+cheat_modes.help = メモリ上でのみ、トーナメントの全カップとモードの進行をアンロックします。現在のセーブプロファイルにチート使用の印が付き、RecompAchievements が無効になります。
+
+menu_lang = メニューの言語
+menu_lang.help = ゲーム内メニュー（F1）の言語。「自動」は Windows に従います：ポルトガル語のシステムではポルトガル語、それ以外では英語。
+menu_lang.choice.0 = 自動（Windows から）
+menu_lang.choice.1 = 英語（米国）
+menu_lang.choice.2 = ポルトガル語（ブラジル）
+
+async_preempt = 仮想コアのプリエンプション
+async_preempt.help = 同じ仮想コア上のゲームスレッドが別のスレッドに割り込めるようにします。テストとトラブルシューティング用です。
+async_preempt.choice.2 = 継承のみ
+
+replay_async = GPU フレーム準備を専用スレッドで
+replay_async.help = ゲームスレッドではなく別スレッドで GPU 用のフレームを準備します。最大 1 フレームの遅延が増えます。
+
+replay_threads = 並列リプレイスレッド
+replay_threads.help = 大きなレンダーパスを複数のスレッドで記録します。「自動」は 12 以上の CPU で 6 スレッド、8 以上の CPU で 4 スレッドを使います（AMD ではオフ）。
+replay_threads.choice.0 = 自動
+
+timer_1ms = 1 ms Windows タイマー
+timer_1ms.help = システムタイマーの分解能を 1 ms に上げ、フレームの間隔を安定させます。
+
+pipe_skip = パイプライン構築中にスキップする描画
+pipe_skip.help = パイプラインを待たずに破棄する描画。
+pipe_skip.choice.0 = 厳密
+pipe_skip.choice.1 = すべて
+pipe_skip.choice.2 = フルスクリーンパス
+
+pipe_prebuild = パイプラインの事前構築
+pipe_prebuild.help = 以前のセッションで使ったパイプラインをゲーム起動中に構築します：起動は長くなりますが、何かが初めて表示されるときのカクつきが減ります。
+
+gpl = グラフィックスパイプラインライブラリ
+gpl.help = Vulkan のパイプラインライブラリ拡張を使います。ドライバーで不具合が出る場合はオフにしてください。
+
+astc = ASTC テクスチャのデコード
+astc.help = 圧縮された ASTC テクスチャをどこでデコードするか。
+astc.choice.0 = 自動
+astc.choice.1 = GPU シェーダー
+astc.choice.2 = ネイティブ
+
+memory = GPU メモリモード
+memory.help = ゲームのメモリを GPU とどのように共有するか。
+memory.choice.0 = 自動
+memory.choice.1 = インポート
+memory.choice.2 = ミラー
+memory.choice.3 = 検証
+
+vram_headroom = VRAM の余裕を事前確保
+vram_headroom.help = 割り当て時のカクつきを防ぐため、バックグラウンドスレッドでビデオメモリのブロックを事前に確保します。VRAM 予算の 85 % を超えると控えます。
+
+heap_lazy = ゲストヒープの遅延コミット
+heap_lazy.help = ゲームのヒープメモリを必要に応じて 64 KiB ページ単位でコミットし、16 GB のシステムで RAM のコミット量を減らします。
+
+sparse_mirror_copy = スパースミラーの書き戻し
+sparse_mirror_copy.help = GPU から CPU への小さな書き戻し範囲を、プールごとに 1 回のコンピュートディスパッチにまとめます（自動：NVIDIA ではオン）。
+sparse_mirror_copy.choice.0 = 自動
+
+tex_alias = テクスチャエイリアシング
+tex_alias.help = 稼働中のテクスチャのメモリ上に作られた新しいテクスチャが、空ではなくその内容から始まります。
+
+tex_vram_pressure = テクスチャメモリの上限（%）
+tex_vram_pressure.help = ビデオメモリの使用率がこの割合を超えると、ゲームが解放したテクスチャを破棄します（再び使うときはストレージから読み戻します）。0 ですべて保持します。
+
+astc_bc = ASTC を BC3 に圧縮
+astc_bc.help = GPU デコーダー使用時：デコードした ASTC テクスチャを BC3 に再エンコードします。ビデオメモリは 4 分の 1 になり、わずかにブロックが目立ちます。自動：ビデオメモリが 4 GB 以下ならオン。
+astc_bc.choice.0 = 自動
+
+fix_c0 = 定数バッファーの修正
+fix_c0.help = ゼロを読む代わりに、ドライバー予約の定数バンク c0（ストレージサイズ、ディスパッチサイズ、ポイントサイズ、ベースインスタンス）を埋めます。
+
+fix_zero = 新しい GPU メモリをゼロで初期化
+fix_zero.help = Switch のメモリと同じく、新しい GPU メモリプールをゼロで埋めた状態から始めます。
+
+bind_skip = 繰り返しのバインドをスキップ
+bind_skip.help = 最適化：変化していないバインドをスキップします。
+
+shader_memo = シェーダーメモ
+shader_memo.help = 最適化：シェーダーの検索結果を記憶します。
+
+pipe_memo = パイプラインメモ
+pipe_memo.help = 最適化：状態が同じなら直前の描画のパイプラインを再利用します。
+
+tex_memo = テクスチャバインドメモ
+tex_memo.help = 最適化：描画間でテクスチャディスクリプタを記憶します。
+
+desc_template = ディスクリプタテンプレート
+desc_template.help = 最適化：ディスクリプタをまとめて更新します。
+
+push_skip = 繰り返しのプッシュ定数をスキップ
+push_skip.help = 最適化：変化していないプッシュ定数をスキップします。
+
+split_draws = GPU への早期送信（描画）
+split_draws.help = N 回の描画ごとに GPU の処理を分割して送信し、GPU が早く動き始めるようにします。0 でオフになります。
+
+vk_validation = 検証レイヤー
+vk_validation.help = すべての Vulkan 呼び出しをチェックするため、ゲームが大幅に遅くなります。Vulkan の検証レイヤーのインストールが必要です。
+
+vk_dyn_vertex = 動的頂点ステート
+vk_dyn_vertex.help = 動的頂点入力を強制的にオン／オフにします。「自動」は GPU によって決まります。
+vk_dyn_vertex.choice.0 = 自動
+
+vk_dyn_a2c = 動的アルファトゥカバレッジ
+vk_dyn_a2c.help = 動的アルファトゥカバレッジを強制的にオン／オフにします。自動：RDNA 2 以前向けの AMD ドライバーではオフ（キャラクターが黒く描画されるため）、それ以外ではオン。
+vk_dyn_a2c.choice.0 = 自動
+
+vk_subgroup_pin = サブグループサイズを固定
+vk_subgroup_pin.help = シェーダーの変換時に想定したサブグループサイズに固定します。
+
+nan_guard = フラグメントシェーダーの NaN ガード
+nan_guard.help = NaN の色出力を 0（ゼロ）またはデバッグ色（マーク）に置き換え、ブルームの不具合を防ぎます。
+nan_guard.choice.1 = ゼロ
+nan_guard.choice.2 = マーク（デバッグ）
+
+trace = パフォーマンスログ
+trace.help = 600 フレームごとにフレームのタイミングを mtf.log に書き出します。

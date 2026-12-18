@@ -1,0 +1,294 @@
+# Traditional Chinese: Metroid Dread's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Display = 顯示
+group.Graphics = 圖形
+group.Gameplay = 遊戲玩法
+group.Audio = 音訊
+group.Controls = 操作
+group.Advanced = 進階
+
+fullscreen = 視窗模式
+fullscreen.help = 遊戲中也可以按 F11 或 Alt+Enter 切換。
+fullscreen.choice.0 = 全螢幕
+fullscreen.choice.1 = 視窗
+
+docked = TV 模式
+docked.help = TV 模式：遊戲以 1600x900 算繪。手提模式：1280x720。重新啟動後生效。
+
+aspect = 畫面比例
+aspect.help = 21:9 和 32:9 能看到更多兩側畫面；16:10 適合 Steam Deck。需要 TV 模式，部分選單中可能會被裁掉一點。重新啟動後生效。
+aspect.choice.1 = 21:9 超寬螢幕
+aspect.choice.2 = 32:9 特超寬螢幕
+
+videos_16x9 = 劇情影片維持 16:9
+videos_16x9.help = 在 21:9、32:9 或 16:10 畫面下，劇情影片維持 16:9 比例並帶黑邊。關閉：影片填滿螢幕，邊緣會被裁掉。
+
+resolution = 內部解析度
+resolution.help = 遊戲的 3D 解析度：1 為 TV 模式的 1600x900，1.2 為 1080p，1.6 為 1440p，2.4 為 4K。超出螢幕尺寸的部分會被縮小平均。
+
+dynamic_resolution = 動態解析度
+dynamic_resolution.help = 顯示卡跟不上時降低解析度。
+
+dynamic_resolution_min = 最低動態解析度
+
+game_dynamic_resolution = 遊戲內建的動態解析度
+game_dynamic_resolution.help = 讓遊戲像在主機上一樣自行降低解析度。
+
+language = 語言
+language.help = 重新啟動後生效。葡萄牙語玩家翻譯必須先在遊戲本身的遊玩畫面中加入；未加入時遊戲會顯示英文。
+language.choice.0 = 日文
+language.choice.1 = 英文（美國）
+language.choice.2 = 法文
+language.choice.3 = 德文
+language.choice.4 = 義大利文
+language.choice.5 = 西班牙文
+language.choice.6 = 中文
+language.choice.7 = 韓文
+language.choice.8 = 荷蘭文
+language.choice.9 = 葡萄牙文（巴西）：玩家翻譯
+language.choice.10 = 俄文
+language.choice.11 = 中文（台灣）
+language.choice.12 = 英文（英國）
+language.choice.13 = 法文（加拿大）
+language.choice.14 = 西班牙文（拉丁美洲）
+
+renderer = 算繪器
+renderer.help = 原生 Vulkan 在高影格率下最流暢；OpenGL 最適合較舊的顯示卡。Vulkan 輸出：由 OpenGL 繪製、Vulkan 呈現。在 AMD 顯示卡上，除非在遊戲本身的選單中選擇 OpenGL，否則遊戲會以原生 Vulkan 啟動。重新啟動後生效。
+renderer.choice.1 = Vulkan 輸出（Windows）
+renderer.choice.2 = 原生 Vulkan
+
+hdr = HDR 輸出（實驗性）
+hdr.help = 僅限原生 Vulkan，且需在 Windows 顯示器設定中開啟「使用 HDR」。重新啟動後生效。
+
+hdr_paper_white = HDR 紙白（nits）
+hdr_paper_white.help = HDR 下一般白色的亮度。重新啟動後生效。
+
+taa = 時間性反鋸齒（TAA）
+taa.help = 利用先前的影格讓邊緣和閃爍更平滑。適用於 OpenGL 和原生 Vulkan；DLAA 執行時不使用。重新啟動後生效。
+
+antialiasing = 反鋸齒（FXAA）
+antialiasing.help = 讓最終畫面上的鋸齒邊緣更平滑。解析度高於 1x 時不需要。
+
+dlss = NVIDIA DLAA 反鋸齒
+dlss.help = 在 NVIDIA RTX 顯示卡上搭配 OpenGL 或原生 Vulkan，邊緣比 TAA 更乾淨。需要 NVIDIA 的 DLSS，可在遊戲本身的遊玩畫面下載（Graphics > GET）。重新啟動後生效。
+
+sharpening = 銳化
+sharpening.help = 銳化最終畫面。在 1x 解析度下效果最明顯。
+sharpening.choice.1 = 低
+sharpening.choice.2 = 中
+sharpening.choice.3 = 高
+sharpening.choice.4 = 最高
+
+shadows = 陰影
+
+shadow_resolution = 陰影解析度
+shadow_resolution.help = 在解析度縮放之外讓陰影邊緣更銳利；4x 需要效能強大的顯示卡。重新啟動後生效。
+shadow_resolution.choice.0 = 遊戲預設
+
+ambient_occlusion = 環境光遮蔽（XeGTAO）
+ambient_occlusion.help = 在角落、皺褶和物體接觸處加上柔和陰影。適用於 OpenGL，原生 Vulkan 需重新啟動後生效。
+ambient_occlusion.choice.1 = 低
+ambient_occlusion.choice.2 = 中
+ambient_occlusion.choice.3 = 高
+
+bloom_quality = 泛光與鏡頭光暈
+bloom_quality.help = 「平滑」在 2x 以上解析度仍保留遊戲的光暈效果，且沒有塊狀階梯。關閉則移除光暈。重新啟動後生效。
+bloom_quality.choice.0 = 遊戲預設
+bloom_quality.choice.1 = 平滑
+
+anisotropy = 各向異性過濾
+anisotropy.help = 斜看時地面和牆壁更清晰。重新啟動後生效。
+anisotropy.choice.0 = 遊戲預設值
+
+colour_filter = 色彩濾鏡
+colour_filter.help = 把眼睛容易混淆的顏色調整為能分辨的顏色。只作用於遊戲畫面，選單維持不變。
+colour_filter.choice.1 = 紅色盲（第一型色盲）
+colour_filter.choice.2 = 綠色盲（第二型色盲）
+colour_filter.choice.3 = 藍色盲（第三型色盲）
+
+brightness = 亮度
+brightness.help = 100 為遊戲原本的畫面。調高會提亮暗部，黑色和白色維持不變。
+
+contrast = 對比
+contrast.help = 100 為遊戲原本的畫面。
+
+flash_damping = 閃光抑制
+flash_damping.help = 限制全螢幕閃光和突然變亮的場景：畫面會逐漸變亮。
+
+fps_limit = 影格率
+fps_limit.help = 只要你的 PC 能穩定維持該影格率，遊戲速度就不變；慢動作片段以 60 執行。40 只有在 40 Hz 或 120 Hz 螢幕上才顯得均勻。
+fps_limit.choice.0 = 30 FPS（省電）
+fps_limit.choice.1 = 40 FPS（省電）
+fps_limit.choice.2 = 60 FPS（主機）
+fps_limit.choice.7 = 無限制
+
+forced_vsync = 強制垂直同步
+forced_vsync.help = 在較慢的 PC 上可能會大幅降低影格率。
+
+show_fps = FPS 計數器
+show_fps.help = 在左上角顯示每秒到達螢幕的影格數。
+
+cutscenes_60fps = 過場動畫達到影格率上限
+cutscenes_60fps.help = theboy181 的 60 FPS 修補程式：過場動畫每個影格都顯示新畫面。關閉：遊戲原本的 30 FPS。
+
+loading_60fps = 60 FPS 電梯與載入畫面
+loading_60fps.help = 遊戲以 30 影格繪製它們。
+
+skip_cutscenes = 可略過任何過場動畫
+skip_cutscenes.help = 按住 -：按住 - 即可略過過場動畫，即使是第一次。自動略過：所有可略過的過場動畫以及新遊戲的劇情頁面都會自動略過，不需按鈕。
+skip_cutscenes.choice.1 = 按住 -
+skip_cutscenes.choice.2 = 自動略過
+
+fast_loading = 快速載入
+fast_loading.help = 縮短遊戲在載入期間固定的 60 毫秒停頓（首次載入約快 1 秒）。
+
+fast_forward = 快轉切換（Tab 或 L3+R3）
+fast_forward.help = 用於搭乘電梯和列車。開始遊玩前請再次關閉。
+
+fast_forward_speed = 快轉速度
+fast_forward_speed.help = 一般速度的倍數。
+
+volume = 主音量
+volume.help = 百分比。超過 100 會放大整體混音。
+
+audio_channels = 喇叭
+audio_channels.help = 單聲道：兩側都播放完整混音。5.1：將遊戲內建的環繞音效混音輸出到 5.1 喇叭。重新啟動後生效。
+audio_channels.choice.0 = 立體聲
+audio_channels.choice.1 = 單聲道
+audio_channels.choice.2 = 5.1 環繞音效
+
+audio_surround_downmix = 將全部六個環繞聲道混合為立體聲
+audio_surround_downmix.help = 實驗性功能。
+
+music_volume = 音樂
+music_volume.help = 區域、頭目和標題音樂以及過場配樂。0：無音樂；音效、環境音和語音維持原音量。
+
+fanfare_volume = 號角音效
+fanfare_volume.help = 找到道具或升級時播放的短小音樂。
+
+ambience_volume = 環境音
+ambience_volume.help = 房間裡的聲音：風、機器、水流、背景中的生物。
+
+effects_volume = 音效與語音
+effects_volume.help = 其他所有聲音：薩姆斯、武器、敵人、語音和選單音效。
+
+controller_api = 控制器支援
+controller_api.help = 自動：遊戲旁有 SDL2.dll 時使用 SDL2（Switch Pro、Joy-Con、DualShock 4、DualSense、8BitDo、Xbox），否則使用 XInput。Windows。重新啟動後生效。
+controller_api.choice.0 = 自動
+
+controller_index = 玩家 1 控制器
+controller_index.help = 0：任何已連接的控制器。1 以上：依連接順序對應的控制器。
+
+button_icons = 按鈕圖示
+button_icons.help = 自動：依遊戲啟動時連接的控制器。Xbox 和 PlayStation 圖示需要遊戲本身遊玩畫面下載的圖示包，或開啟「即時繪製按鈕圖示」。重新啟動後生效。
+button_icons.choice.0 = 自動
+button_icons.choice.1 = Switch（原版）
+
+live_button_icons = 即時繪製按鈕圖示
+live_button_icons.help = 不需圖示包，遊戲會在遊玩時依正在使用的控制器重新繪製按鈕圖示。
+
+keyboard_icons = 提示中顯示鍵盤按鍵
+keyboard_icons.help = 使用鍵盤或滑鼠遊玩時，提示會顯示你的按鍵而非控制器按鈕。
+
+stick_deadzone = 搖桿死區
+stick_deadzone.help = 以 32767 為滿值：7000 約為 21%。
+
+stick_sensitivity = 搖桿靈敏度
+stick_sensitivity.help = 百分比。高於 100 時搖桿更快達到最大傾斜；低於 100 時移動更精細。
+
+stick_deadzone_right = 右搖桿死區
+stick_deadzone_right.help = 同左搖桿：「搖桿死區」同時設定兩支搖桿。其他值：右搖桿專用的值。
+stick_deadzone_right.choice.0 = 同左搖桿
+
+stick_sensitivity_right = 右搖桿靈敏度
+stick_sensitivity_right.help = 同左搖桿：「搖桿靈敏度」同時設定兩支搖桿。其他值：右搖桿專用的值。
+stick_sensitivity_right.choice.0 = 同左搖桿
+
+stick_snapback = 忽略搖桿回彈
+stick_snapback.help = 放開的左搖桿可能彈過中心，讓薩姆斯轉身。開啟：在 60 毫秒內忽略這次回彈。
+
+dpad_movement = 用十字鍵移動
+dpad_movement.help = 十字鍵也可以移動薩姆斯（精確的 8 方向移動），十字鍵原本的功能移到右搖桿。
+
+rumble = 震動強度
+rumble.help = 百分比。0 為關閉；最高 200 可增強輕微的震動。
+
+hd_rumble = HD 震動
+hd_rumble.help = Switch Pro 控制器、Joy-Con 和 DualSense 會左右分別播放遊戲內建的震動。重新啟動後生效。
+
+deck_trackpad_rumble = Steam Deck 觸控板震動
+deck_trackpad_rumble.help = Steam Deck 的觸控板也會播放遊戲的震動。重新啟動後生效。
+
+auto_repeat_rate = 連發速度
+auto_repeat_rate.help = 按住連發按鈕時每秒的按下次數（按鈕在遊戲本身的選單中選擇）。
+
+menu_buttons = 選單確認 / 返回
+menu_buttons.help = 互換：在遊戲選單中，像 Xbox 和 PlayStation 一樣用下方按鈕確認。遊戲操作按鈕維持不變。
+menu_buttons.choice.0 = 與遊戲相同
+menu_buttons.choice.1 = 互換（A = 下方）
+
+menu_shortcut = 遊戲內選單按鈕
+menu_shortcut.help = 鍵盤上的 F1 一律能開啟選單。
+menu_shortcut.choice.0 = Home / Guide / PS
+menu_shortcut.choice.1 = 同時按 - 和 +
+menu_shortcut.choice.2 = 按住 L3 + R3 1 秒
+
+launcher_nav = 用控制器操作選單
+launcher_nav.help = 遊戲的遊玩畫面和遊戲內選單。
+
+launcher_prompts = 按鈕提示
+launcher_prompts.help = 遊戲的遊玩畫面和遊戲內選單顯示的按鈕。
+launcher_prompts.choice.0 = 自動
+launcher_prompts.choice.4 = 位置
+
+mouse_aim = 滑鼠自由瞄準
+mouse_aim.help = 按住滑鼠右鍵並移動滑鼠即可朝任何方向瞄準。左鍵射擊，中鍵準備飛彈。
+
+mouse_aim_toggle = 瞄準鍵切換（觸控板）
+mouse_aim_toggle.help = 按一下右鍵開啟自由瞄準，再按一下關閉，這樣在觸控板上用一根手指就能瞄準。
+
+mouse_sensitivity = 滑鼠瞄準靈敏度
+mouse_sensitivity.help = 百分比：越高，瞄準轉動所需的滑鼠移動越少。
+
+wait_for_shaders = 等待新著色器
+wait_for_shaders.help = 開啟：不會缺少物體，效果首次出現時會短暫卡頓。關閉：不卡頓，但物體可能突然出現。重新啟動後生效。
+
+prebuild_shaders = 遊玩前建置所有著色器
+prebuild_shaders.help = OpenGL：更新或更換驅動程式後首次啟動最多需要約 30 秒。原生 Vulkan：著色器會在標題畫面時於背景準備。重新啟動後生效。
+
+low_priority_shader_compiler = 以低優先順序編譯著色器
+low_priority_shader_compiler.help = 在較弱的 CPU 上減少卡頓。重新啟動後生效。
+
+sleep_waits = 等待驅動程式時休眠而非空轉
+sleep_waits.help = 在 2-4 核心的 PC 上釋出 CPU 時間。
+
+texture_threads = 紋理解壓縮執行緒
+texture_threads.help = 重新啟動後生效。
+texture_threads.choice.0 = 自動
+
+memory_gb = 遊戲可見的記憶體
+memory_gb.help = 只有大量使用模組的遊戲才會因較大的值受益。重新啟動後生效。
+memory_gb.choice.0 = 自動
+
+smooth_recording = 平滑 F7 錄影
+smooth_recording.help = PC 跟不上時錄影期間會變成慢動作；影片仍以正常速度播放。Windows。
+
+recording_fps = 錄影 FPS
+recording_fps.help = F7 錄影。Windows。
+
+log = 記錄詳細程度
+log.choice.0 = 一般
+log.choice.1 = 全部（較慢）
+
+diag = 自動診斷傾印
+diag.help = 按 F5 隨時產生一份。
+
+profile = CPU 效能分析工具
+profile.help = 每 10 秒寫入一次 profile.txt。重新啟動後生效。
+
+continue = 從最新存檔開始
+continue.help = 遊戲直接從你最後儲存的檔案開始，不經過標題畫面或選單。重新啟動後生效。
+
+skip_launcher = 直接啟動遊戲（略過遊玩畫面）
+skip_launcher.help = 在 Infinity 之外開啟遊戲時生效。啟動時按住 Shift 可再次看到遊玩畫面。

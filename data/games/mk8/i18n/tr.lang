@@ -1,0 +1,125 @@
+# Turkish: Mario Kart 8 Deluxe's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Video = Video
+group.Audio = Ses
+group.Controls and language = Kontroller ve dil
+group.Experimental = Deneysel
+
+theme = Menü teması
+theme.help = Oyunun kendi ayarlar menüsünün görünümü.
+theme.choice.0 = Yerel
+theme.choice.1 = Neon
+theme.choice.2 = Buzul
+theme.choice.3 = Kor
+
+aspect = En boy oranı
+aspect.help = Ger, görüntüyü bozar; Orijinal 16:9 siyah şeritleri korur. Deneysel Ultra geniş, tek kişilik yarışlarda 16:9'dan 32:9'a kadar daha fazla manzara gösterir.
+aspect.choice.0 = Ger
+aspect.choice.1 = Orijinal 16:9
+aspect.choice.2 = Ultra geniş (deneysel)
+
+camera_distance = Sürüş kamerası mesafesi
+camera_distance.help = Tek yerel oyunculu, desteklenen yarış ve savaşlarda %75 ile %150 arası. %100 orijinal mesafedir.
+
+split_screen_60fps = 3–8 oyunculu bölünmüş ekranda 60 FPS
+
+bloom = Bloom
+
+fullscreen = Pencere modu
+fullscreen.help = Oyunda F11 veya Alt+Enter bunu açıp kapatır.
+fullscreen.choice.0 = Pencereli
+fullscreen.choice.1 = Tam ekran
+
+auto_hide_cursor = İmleci otomatik gizle
+auto_hide_cursor.help = Tam ekranda iki saniye hareketsizlikten sonra fare imlecini gizler.
+
+frame_skipping = Kare atlama
+
+show_fps = FPS'i göster
+show_fps.help = Oyunun ve ekranın kare hızlarını gösterir.
+
+show_memory = Bellek kullanımını göster
+show_memory.help = Oyunun ne kadar bellek kullandığını gösterir.
+
+resolution = Dahili çözünürlük
+resolution.help = Oyunun çizdiği çözünürlük. Düşük değerler ayrıntıyı azaltır; Dinamik çözünürlüğü uyarlar.
+resolution.choice.3 = Ekranla aynı
+resolution.choice.4 = Dinamik
+
+upscaler = Ölçek büyütücü
+upscaler.help = FSR 3, FSR 4 ve DLSS deneyseldir: FSR 4 AMD RDNA 4, DLSS ise bir NVIDIA RTX kartı gerektirir; bileşenleri MK8-online başlatıcısından kurulur.
+upscaler.choice.0 = Bilinear
+upscaler.choice.4 = NVIDIA DLSS Super Resolution
+
+antialias = Kenar yumuşatma
+antialias.help = SMAA tırtıklı kenarları yumuşatır.
+
+anisotropy = Anizotropik filtreleme
+anisotropy.choice.0 = Oyun varsayılanı
+
+frame_gen = Kare oluşturma
+frame_gen.help = Oyun hızını aynı tutarken ekrana ek kareler ekler.
+
+skip_intro = Girişi atla
+skip_intro.help = Oyunu başlatırken girişi atlar.
+
+ahead_fast = Shader'ları tam hızda hazırla
+ahead_fast.help = Bir sonraki açılışta shader'ları hazırlamak için tüm CPU çekirdeklerini kullanır.
+
+volume = Ses düzeyi
+volume.help = 0'dan 2'ye (%200); 1'in üzeri sinyali yükseltir.
+
+reverb = Yankı
+reverb.help = Oyun sesinin yankısını açar veya kapatır.
+
+movie_audio = Video sesi
+movie_audio.help = Oyun videolarındaki sesi çalar.
+
+mute_in_background = Arka planda sesi kapat
+
+course_music = Pist müziği
+course_music.help = Kapalıyken pist müziği çevrim içi de dahil sessizdir. Efektler, seslendirmeler ve menüler çalmaya devam eder.
+
+dualsense_hd = DualSense HD titreşim (USB)
+dualsense_hd.help = Windows: DualSense'in HD titreşimi USB üzerinden RenHDrum ile; MK8-online başlatıcısı onu oyun başladığında indirir.
+
+rumble_intensity = Titreşim yoğunluğu
+rumble_intensity.help = %0 titreşimi kapatır. Ayarlanmamışsa USB üzerinden DualSense HD için %50, diğer kumandalar için %25'tir.
+
+home_opens_menu = Home ayarları açar
+home_opens_menu.help = Kapalı: Home sisteme (Steam) bırakılır; Select+Start, F1 ve İngiliz anahtarı ayarları yine açar.
+
+language = Oyun dili
+language.help = Başlatıcıdan bağımsız oyun dili.
+language.choice.0 = Otomatik
+language.choice.2 = English
+language.choice.5 = Português (Portugal)
+language.choice.7 = Deutsch
+language.choice.8 = Italiano
+language.choice.9 = Nederlands
+
+prompts = Tuş simgeleri
+prompts.help = Kontroller için gösterilen simgeler. Bu, fiziksel tuş atamalarını değiştirmez.
+prompts.choice.0 = Otomatik
+
+stick_deadzone = Çubuk ölü bölgesi (%)
+stick_deadzone.help = İki çubuğun da merkezine yakın küçük hareketleri yok sayar. Tüm kumandalar için geçerlidir.
+
+eight_players = 5–8 oyunculu yerel bölünmüş ekran
+eight_players.help = Oyun bir sonraki açıldığında deneysel 5–8 oyunculu yerel bölünmüş ekranı etkinleştirir.
+
+parallel_record = Çok iş parçacıklı komut kaydı
+parallel_record.help = Vulkan komutlarını kaydeder ve descriptor set'leri yardımcı iş parçacıklarında oluşturur. 5–8 oyuncuyla zaten açık. DLSS veya FSR ile kapalı.
+
+prefetch_thread = Kendi iş parçacığında shader ön yükleme
+prefetch_thread.help = Kare çevrilirken shader'ları ve pipeline'ları kendi iş parçacıklarında hazırlar. 5–8 oyuncuyla zaten açık.
+
+chunk_submit = Kareyi GPU'ya parçalar hâlinde gönder
+chunk_submit.help = Daha erken başlaması için kareyi her 300 çizimde bir GPU'ya gönderir. 5–8 oyuncuyla zaten açık.
+
+occlusion_visible = Bekleyen örtmeyi beklemeden çiz
+occlusion_visible.help = Örtmesi henüz ölçülmemiş opak nesneler GPU beklenmeden çizilir. 5–8 oyuncuyla zaten açık.
+
+occlusion_known = Bilinen örtmeye beklemeden karar ver
+occlusion_known.help = Örtme sonucu zaten biliniyorsa GPU'yu beklemeden karar verir. 5–8 oyuncuyla zaten açık.

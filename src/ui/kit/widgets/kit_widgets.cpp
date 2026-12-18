@@ -288,7 +288,11 @@ Reply Ui::TextRow(const TextSpec &t, std::string *value, float x0, float y, floa
     RectLine(fx0, cy - fh / 2, fx1, cy + fh / 2, res.state == KeyboardResult::Open ? p.accent : p.outline, theme.m.radius_control, theme.m.outline, a);
     const std::string &text = value ? *value : std::string();
     const float body = theme.type.body;
-    if (!text.empty()) TextFit(Weight::Regular, body, fx0 + 22, cy - body * kLine / 2, p.text, text, fw - 44, a);
+    std::string dots; // a password: a dot per character
+    if (t.password)
+        for (const char c : text)
+            if ((static_cast<unsigned char>(c) & 0xC0) != 0x80) dots += "\xE2\x80\xA2";
+    if (!text.empty()) TextFit(Weight::Regular, body, fx0 + 22, cy - body * kLine / 2, p.text, t.password ? dots : text, fw - 44, a);
     else TextFit(Weight::Regular, body, fx0 + 22, cy - body * kLine / 2, p.text_faint, t.placeholder, fw - 44, a);
     TextFit(Weight::Regular, em, x0 + pad, cy - em * kLine / 2, t.enabled ? p.text : p.text_faint, t.label, fx0 - 32 - x0 - pad);
     if (reply.activated && t.enabled) {
@@ -300,6 +304,7 @@ Reply Ui::TextRow(const TextSpec &t, std::string *value, float x0, float y, floa
         k.charset = t.charset;
         k.max_length = t.max_length;
         k.min_length = t.min_length;
+        k.password = t.password;
         OpenKeyboard(k);
     }
     reply.w = x1 - x0, reply.h = Captions(t.captions, x0, y, x1);

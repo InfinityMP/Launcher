@@ -7,6 +7,7 @@
 #include "backends/imgui_impl_sdl3.h"
 #include "backends/imgui_impl_sdlrenderer3.h"
 #include "core/log/Log.h"
+#include "core/platform/SteamSession.h"
 #include "imgui.h"
 
 namespace infinity::ui {
@@ -15,13 +16,28 @@ namespace log = core::log;
 
 namespace {
 
-bool EnvIs(const char *name, const char *value) {
-    const char *v = std::getenv(name);
-    return v && std::strcmp(v, value) == 0;
+// Steam's Big Picture or Game Mode (the Deck): the window goes full screen, as Big Picture is.
+bool SteamConsole() {
+    const core::platform::SteamSession s = core::platform::CurrentSteamSession();
+    return s.steam_deck || s.gamepad_ui;
 }
 
-// Steam's Big Picture or Game Mode (the Deck): the window goes full screen, as Big Picture is.
-bool SteamConsole() { return EnvIs("SteamDeck", "1") || EnvIs("SteamGamepadUI", "1") || EnvIs("SteamTenfoot", "1"); }
+// SDL's video, through XWayland when Steam started the launcher on a Wayland desktop (SteamVideoDriver: Steam gives
+// the controller only to a window it sees); SDL's own choice when that driver does not start.
+bool InitVideo() {
+#if defined(__linux__)
+    if (const std::string driver = core::platform::SteamVideoDriver(core::platform::CurrentEnv); !driver.empty()) {
+        SDL_SetHint(SDL_HINT_VIDEO_DRIVER, driver.c_str());
+        if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
+            log::Info("window: started by Steam on a Wayland desktop: SDL's {} driver, so Steam gives it the controller", driver);
+            return true;
+        }
+        log::Warning("window: SDL's {} driver does not start ({}): SDL's own choice", driver, SDL_GetError());
+        SDL_ResetHint(SDL_HINT_VIDEO_DRIVER);
+    }
+#endif
+    return SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD);
+}
 
 } // namespace
 
@@ -38,8 +54,7 @@ SdlHost::~SdlHost() {
 }
 
 void SdlHost::SteamKeyboardHint() {
-    const char *gamescope = std::getenv("GAMESCOPE_WAYLAND_DISPLAY");
-    if (!SteamConsole() && !(gamescope && *gamescope)) return;
+    if (!SteamConsole() && !core::platform::CurrentSteamSession().gamescope) return;
     SDL_SetHint(SDL_HINT_ENABLE_STEAM_SCREEN_KEYBOARD, "1");
     log::Info("window: Steam's on-screen keyboard for text fields");
 }
@@ -48,7 +63,7 @@ bool SdlHost::Open(const HostOptions &options) {
     SDL_SetHint(SDL_HINT_APP_ID, "infinity-launcher");
     SDL_SetHint(SDL_HINT_APP_NAME, "Infinity Launcher");
     SteamKeyboardHint();
-    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
+    if (!InitVideo()) {
         error_ = std::string("SDL could not start: ") + SDL_GetError();
         return false;
     }

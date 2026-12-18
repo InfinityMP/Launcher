@@ -1,47 +1,82 @@
 #pragma once
 
+#include <chrono>
 #include <filesystem>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
 #include <vector>
 
+#include "core/shares/SecretStore.h"
+#include "core/shares/ShareAddress.h"
+#include "core/shares/ShareBook.h"
+#include "core/shares/ShareClient.h"
 #include "ui/explorer/Explorer.h"
 
 namespace infinity::ui {
 
-// A network share's address, as the player may type it: "\\nas\games\mkw", "//nas/games", "smb://nas/games/mkw",
-// "\\nas" (a server alone: its shares).
-struct ShareAddress {
-    std::string server, share, rest; // rest: the folders under the share, '/' between them
-
-    // smb://server/share/rest (as Linux names it); \\server\share\rest (as Windows does)
-    std::string Url() const;
-    std::string Unc() const;
-};
-std::optional<ShareAddress> ParseShareAddress(const std::string &text);
-
-// The machine's network shares (SMB): the ones connected or mounted now, the ones the player opened before (kept by
-// address in a file, never a password), a server's shares, and connecting to one. Windows: its own network
-// connections (WNet, NetShareEnum), the share's UNC path then listed as any folder. Linux: mounts, GVfs's included
-// (/run/user/<uid>/gvfs), and gio mount (the desktop's own way) to open one; the share is then a folder.
+// The explorer's network shares (SMB): the ones open now, the ones the player asked to remember (their address and
+// user in a file, their password in the secret store), a server's shares, and connecting to one through the system's
+// chain of ways (core/shares). A share opened by the userspace client has no folder here: its path is its smb://
+// address (unescaped), listed and copied through IRemoteFiles.
 class NetworkShares {
   public:
-    explicit NetworkShares(std::filesystem::path remembered);
+    // The system's: its chain, its secret store (passwords under secrets_dir).
+    NetworkShares(std::filesystem::path remembered, const std::filesystem::path &secrets_dir);
+    // Given parts (tests).
+    NetworkShares(std::filesystem::path remembered, std::unique_ptr<core::shares::ISecretStore> secrets, std::unique_ptr<core::shares::IShareClient> client,
+                  core::shares::IRemoteFiles *remote);
 
-    // The shares as places: connected or mounted, then remembered ones not open now (their address as the path).
+    // The shares as places: open now, then remembered ones not open (their address as the path).
     std::vector<FsPlace> Places();
     // A server's shares when path is a server alone ("\\nas", "smb://nas"); nothing for any other path.
     std::optional<FsListing> ListServer(const std::string &path);
-    // Connects (user empty: as the player is, or as a guest) and remembers the share.
-    ShareResult Open(const std::string &address, const std::string &user, const std::string &password);
+    // Connects with the form's fields; remembers the share (or forgets it) as the form says.
+    ShareResult Open(const core::shares::ShareForm &form);
+    // Connects to an address with what is known of it: the remembered login, this session's, else as a guest.
+    ShareResult OpenKnown(const std::string &address);
+    // The form for an address: what is remembered of its share (never the password), else what the address says.
+    std::optional<core::shares::ShareForm> FormFor(const std::string &address);
+    bool Remembered(const std::string &address);
+    bool PasswordKept(const std::string &address);
+    void Forget(const std::string &address);
+    bool PasswordsLast() const { return secrets_->Lasting(); }
+
+    // ---- the userspace client's shares (smb:// paths)
+    bool IsRemote(const std::string &path);
+    std::optional<FsListing> ListRemote(const std::string &path);
+    int KindRemote(const std::string &path);
+    // Copies a remote file or folder to `to`.
+    core::shares::RemoteCopy CopyRemote(const std::string &path, const std::filesystem::path &to, const core::shares::CopyProgress &progress);
 
   private:
-    void Remember(const ShareAddress &a);
-    std::vector<std::string> Remembered();
+    struct Session {
+        core::shares::ShareAddress share; // the root
+        core::shares::ShareLogin login;
+        std::string root; // its folder here, or its smb:// address (remote)
+        bool remote = false;
+    };
 
-    std::filesystem::path file_;
+    ShareResult Connect(const core::shares::ShareAddress &a, const core::shares::ShareLogin &login);
+    std::optional<core::shares::ShareLogin> KnownLogin(const core::shares::ShareAddress &a);
+    std::optional<Session> SessionOf(const core::shares::ShareAddress &a);
+    // An smb:// path of a remote share, read as it is (not unescaped): its share and folder.
+    std::optional<core::shares::ShareAddress> RemoteAddress(const std::string &path);
+
+    std::unique_ptr<core::shares::ISecretStore> secrets_;
+    core::shares::ShareBook book_;
+    std::unique_ptr<core::shares::IShareClient> client_;
+    core::shares::IRemoteFiles *remote_ = nullptr;
+
     std::mutex mutex_; // Open runs off the window's thread
+    std::vector<Session> sessions_;
+    std::vector<std::pair<std::string, core::shares::ShareLogin>> server_logins_; // a server's key -> the login that listed it
+    struct Listed {
+        std::string key;
+        std::vector<std::string> names;
+        std::chrono::steady_clock::time_point when;
+    } listed_; // the shares a connection to a server just listed, shown without asking again
 };
 
 } // namespace infinity::ui

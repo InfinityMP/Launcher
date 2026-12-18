@@ -1,0 +1,294 @@
+# Japanese: Metroid Dread's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Display = ディスプレイ
+group.Graphics = グラフィック
+group.Gameplay = ゲームプレイ
+group.Audio = オーディオ
+group.Controls = 操作
+group.Advanced = 詳細
+
+fullscreen = 表示モード
+fullscreen.help = ゲーム中は F11 または Alt+Enter でも切り替えられます。
+fullscreen.choice.0 = フルスクリーン
+fullscreen.choice.1 = ウィンドウ
+
+docked = TVモード
+docked.help = TVモード：1600x900 で描画します。携帯モード：1280x720。再起動後に反映されます。
+
+aspect = 画面の形
+aspect.help = 21:9 と 32:9 は左右がより広く見えます。16:10 は Steam Deck 向けです。TVモードが必要で、一部のメニューでは端が少し切れることがあります。再起動後に反映されます。
+aspect.choice.1 = 21:9 ウルトラワイド
+aspect.choice.2 = 32:9 スーパーウルトラワイド
+
+videos_16x9 = ストーリー映像を 16:9 で表示
+videos_16x9.help = 21:9、32:9、16:10 の画面では、ストーリー映像は黒帯付きで 16:9 の形を保ちます。オフ：画面いっぱいに表示され、端が切れます。
+
+resolution = 内部解像度
+resolution.help = ゲームの 3D 解像度：1 は TVモードの 1600x900、1.2 は 1080p、1.6 は 1440p、2.4 は 4K です。画面サイズを超える分は縮小して平均化されます。
+
+dynamic_resolution = 動的解像度
+dynamic_resolution.help = グラフィックカードの処理が追いつかないときに解像度を下げます。
+
+dynamic_resolution_min = 動的解像度の下限
+
+game_dynamic_resolution = ゲーム本来の動的解像度
+game_dynamic_resolution.help = 本体と同じように、ゲーム自身が解像度を下げられるようにします。
+
+language = 言語
+language.help = 再起動後に反映されます。ポルトガル語のファン翻訳は、先にゲーム自体のプレイ画面から追加する必要があります。追加しないと英語で表示されます。
+language.choice.0 = 日本語
+language.choice.1 = 英語（米国）
+language.choice.2 = フランス語
+language.choice.3 = ドイツ語
+language.choice.4 = イタリア語
+language.choice.5 = スペイン語
+language.choice.6 = 中国語
+language.choice.7 = 韓国語
+language.choice.8 = オランダ語
+language.choice.9 = ポルトガル語（ブラジル）：ファン翻訳
+language.choice.10 = ロシア語
+language.choice.11 = 中国語（台湾）
+language.choice.12 = 英語（英国）
+language.choice.13 = フランス語（カナダ）
+language.choice.14 = スペイン語（中南米）
+
+renderer = レンダラー
+renderer.help = ネイティブ Vulkan は高フレームレートで最も滑らかです。OpenGL は古いグラフィックカードに最適です。Vulkan 出力：OpenGL で描画し、Vulkan で表示します。AMD のカードでは、ゲーム内メニューで OpenGL を選ばない限りネイティブ Vulkan で起動します。再起動後に反映されます。
+renderer.choice.1 = Vulkan 出力（Windows）
+renderer.choice.2 = ネイティブ Vulkan
+
+hdr = HDR 出力（実験的）
+hdr.help = ネイティブ Vulkan のみ。Windows のディスプレイ設定で「HDR を使用する」をオンにしてください。再起動後に反映されます。
+
+hdr_paper_white = HDR ペーパーホワイト（nits）
+hdr_paper_white.help = HDR で通常の白をどれだけ明るくするか。再起動後に反映されます。
+
+taa = テンポラルアンチエイリアス（TAA）
+taa.help = 前のフレームを使ってエッジのギザギザやちらつきを滑らかにします。OpenGL とネイティブ Vulkan のみ。DLAA の使用中は使われません。再起動後に反映されます。
+
+antialiasing = アンチエイリアス（FXAA）
+antialiasing.help = 最終的な画像のギザギザを滑らかにします。解像度 1x より上では不要です。
+
+dlss = NVIDIA DLAA アンチエイリアス
+dlss.help = NVIDIA RTX カードで OpenGL またはネイティブ Vulkan を使うとき、TAA よりきれいなエッジになります。NVIDIA の DLSS が必要で、ゲーム自体のプレイ画面からダウンロードできます（Graphics > GET）。再起動後に反映されます。
+
+sharpening = シャープネス
+sharpening.help = 最終的な画像をシャープにします。解像度 1x で最も効果があります。
+sharpening.choice.1 = 低
+sharpening.choice.2 = 中
+sharpening.choice.3 = 高
+sharpening.choice.4 = 最大
+
+shadows = 影
+
+shadow_resolution = 影の解像度
+shadow_resolution.help = 解像度スケールに加えて、影の輪郭をよりシャープにします。4x には高性能なグラフィックカードが必要です。再起動後に反映されます。
+shadow_resolution.choice.0 = ゲーム準拠
+
+ambient_occlusion = アンビエントオクルージョン（XeGTAO）
+ambient_occlusion.help = 隅や折り目、物が接する部分に柔らかい影を付けます。OpenGL のほか、ネイティブ Vulkan では再起動後に有効になります。
+ambient_occlusion.choice.1 = 低
+ambient_occlusion.choice.2 = 中
+ambient_occlusion.choice.3 = 高
+
+bloom_quality = ブルームとレンズフレア
+bloom_quality.help = 「滑らか」は解像度 2x 以上でもゲームの光の表現を段差なく保ちます。オフにすると光の表現がなくなります。再起動後に反映されます。
+bloom_quality.choice.0 = ゲーム準拠
+bloom_quality.choice.1 = 滑らか
+
+anisotropy = 異方性フィルタリング
+anisotropy.help = 斜めから見た床や壁がよりシャープになります。再起動後に反映されます。
+anisotropy.choice.0 = ゲームのデフォルト
+
+colour_filter = カラーフィルター
+colour_filter.help = 見分けにくい色を、見分けやすい色に寄せます。ゲームの画面のみで、メニューはそのままです。
+colour_filter.choice.1 = P型色覚（赤）
+colour_filter.choice.2 = D型色覚（緑）
+colour_filter.choice.3 = T型色覚（青）
+
+brightness = 明るさ
+brightness.help = 100 はゲーム本来の描画です。上げると暗い部分が明るくなります。黒と白はそのままです。
+
+contrast = コントラスト
+contrast.help = 100 はゲーム本来の描画です。
+
+flash_damping = フラッシュ軽減
+flash_damping.help = 画面全体のフラッシュや急に明るくなる場面を抑え、徐々に明るくします。
+
+fps_limit = フレームレート
+fps_limit.help = PC が安定して保てるフレームレートなら、ゲームの速度は変わりません。スローモーションの場面は 60 で動きます。40 が均一に見えるのは 40 Hz または 120 Hz の画面だけです。
+fps_limit.choice.0 = 30 FPS（バッテリー節約）
+fps_limit.choice.1 = 40 FPS（バッテリー節約）
+fps_limit.choice.2 = 60 FPS（本体と同じ）
+fps_limit.choice.7 = 無制限
+
+forced_vsync = VSync を強制
+forced_vsync.help = 低速な PC ではフレームレートが大きく下がることがあります。
+
+show_fps = FPS カウンター
+show_fps.help = 画面に届く 1 秒あたりのフレーム数を左上に表示します。
+
+cutscenes_60fps = ムービーをフレームレート上限で再生
+cutscenes_60fps.help = theboy181 の 60 FPS パッチ：ムービーが毎フレーム新しい画像を表示します。オフ：ゲーム本来の 30 FPS。
+
+loading_60fps = エレベーターとロード画面を 60 FPS に
+loading_60fps.help = ゲームでは 30 で描画されます。
+
+skip_cutscenes = どのムービーもスキップ可能に
+skip_cutscenes.help = 「- 長押し」：初回でも - を長押しするとムービーをスキップできます。「自動でスキップ」：スキップ可能なムービーと、新規ゲームのストーリーページがボタンなしでスキップされます。
+skip_cutscenes.choice.1 = - 長押し
+skip_cutscenes.choice.2 = 自動でスキップ
+
+fast_loading = 高速ロード
+fast_loading.help = ロード中にゲームが入れる固定の 60 ms の待ち時間を短縮します（最初のロードが約 1 秒速くなります）。
+
+fast_forward = 早送り切り替え（Tab または L3+R3）
+fast_forward.help = エレベーターや列車での移動用です。プレイする前にもう一度オフにしてください。
+
+fast_forward_speed = 早送り速度
+fast_forward_speed.help = 通常速度の倍率。
+
+volume = マスター音量
+volume.help = パーセント。100 を超えると全体の音量を増幅します。
+
+audio_channels = スピーカー
+audio_channels.help = モノラル：左右両方から全体の音を再生します。5.1：ゲーム本来のサラウンドミックスを 5.1ch スピーカーに出力します。再起動後に反映されます。
+audio_channels.choice.0 = ステレオ
+audio_channels.choice.1 = モノラル
+audio_channels.choice.2 = 5.1ch サラウンド
+
+audio_surround_downmix = 6 つのサラウンドチャンネルをすべてステレオにミックス
+audio_surround_downmix.help = 実験的です。
+
+music_volume = 音楽
+music_volume.help = エリア、ボス、タイトルの音楽とムービーの BGM。0：音楽なし。効果音、環境音、ボイスの音量はそのままです。
+
+fanfare_volume = ファンファーレ
+fanfare_volume.help = アイテムやアップグレードを見つけたときの短いジングル。
+
+ambience_volume = 環境音
+ambience_volume.help = 部屋の音：風、機械、水、背景の生き物など。
+
+effects_volume = 効果音とボイス
+effects_volume.help = その他すべて：サムス、武器、敵、ボイス、メニューの音。
+
+controller_api = コントローラー対応
+controller_api.help = 自動：SDL2.dll がゲームの隣にあれば SDL2（Switch Pro、Joy-Con、DualShock 4、DualSense、8BitDo、Xbox）、なければ XInput。Windows。再起動後に反映されます。
+controller_api.choice.0 = 自動
+
+controller_index = プレイヤー 1 のコントローラー
+controller_index.help = 0：接続中のどのコントローラーでも。1 以上：接続した順番でそのコントローラー。
+
+button_icons = ボタンアイコン
+button_icons.help = 自動：ゲーム起動時に接続されているコントローラーに合わせます。Xbox と PlayStation のアイコンには、ゲーム自体のプレイ画面からダウンロードするアイコンパック、または「ボタンアイコンをリアルタイムで描画」が必要です。再起動後に反映されます。
+button_icons.choice.0 = 自動
+button_icons.choice.1 = Switch（オリジナル）
+
+live_button_icons = ボタンアイコンをリアルタイムで描画
+live_button_icons.help = アイコンパックなしで、使用中のコントローラーに合わせてゲームがプレイ中にボタンアイコンを描き直します。
+
+keyboard_icons = 操作ガイドにキーボードのキーを表示
+keyboard_icons.help = キーボードやマウスでプレイしている間、操作ガイドにコントローラーのボタンの代わりにキーを表示します。
+
+stick_deadzone = スティックのデッドゾーン
+stick_deadzone.help = 32767 のうちの値：7000 は約 21% です。
+
+stick_sensitivity = スティックの感度
+stick_sensitivity.help = パーセント。100 より上ではスティックが早く最大まで達し、100 より下ではより細かく動きます。
+
+stick_deadzone_right = 右スティックのデッドゾーン
+stick_deadzone_right.help = 「左スティックと同じ」：「スティックのデッドゾーン」が両方のスティックに適用されます。それ以外の値：右スティック専用の値です。
+stick_deadzone_right.choice.0 = 左スティックと同じ
+
+stick_sensitivity_right = 右スティックの感度
+stick_sensitivity_right.help = 「左スティックと同じ」：「スティックの感度」が両方のスティックに適用されます。それ以外の値：右スティック専用の値です。
+stick_sensitivity_right.choice.0 = 左スティックと同じ
+
+stick_snapback = スティックの跳ね返りを無視
+stick_snapback.help = 離した左スティックが中心を越えて跳ね返り、サムスが振り向いてしまうことがあります。オン：その跳ね返りを 60 ms の間無視します。
+
+dpad_movement = 十字ボタンで移動
+dpad_movement.help = 十字ボタンでもサムスを移動できます（正確な 8 方向移動）。十字ボタン本来の機能は右スティックに移ります。
+
+rumble = 振動の強さ
+rumble.help = パーセント。0 はオフ。200 まで上げると弱い振動が強くなります。
+
+hd_rumble = HD振動
+hd_rumble.help = Switch Pro コントローラー、Joy-Con、DualSense でゲーム本来の振動を左右別々に再生します。再起動後に反映されます。
+
+deck_trackpad_rumble = Steam Deck のトラックパッドの振動
+deck_trackpad_rumble.help = Steam Deck のトラックパッドでもゲームの振動を再生します。再起動後に反映されます。
+
+auto_repeat_rate = 連射の速さ
+auto_repeat_rate.help = 連射ボタンを押し続けている間の 1 秒あたりの入力回数（ボタンはゲーム内メニューで選びます）。
+
+menu_buttons = メニューの決定 / 戻る
+menu_buttons.help = 入れ替え：ゲームのメニューでは、Xbox や PlayStation と同じく下のボタンで決定します。ゲームプレイのボタンは変わりません。
+menu_buttons.choice.0 = ゲームのまま
+menu_buttons.choice.1 = 入れ替え（A = 下）
+
+menu_shortcut = ゲーム内メニューのボタン
+menu_shortcut.help = キーボードの F1 でいつでもメニューが開きます。
+menu_shortcut.choice.0 = Home / Guide / PS
+menu_shortcut.choice.1 = - と + を同時押し
+menu_shortcut.choice.2 = L3 + R3 を 1 秒長押し
+
+launcher_nav = コントローラーでメニューを操作
+launcher_nav.help = ゲームのプレイ画面とゲーム内メニュー。
+
+launcher_prompts = ボタン表示
+launcher_prompts.help = ゲームのプレイ画面とゲーム内メニューに表示されるボタン。
+launcher_prompts.choice.0 = 自動
+launcher_prompts.choice.4 = 位置
+
+mouse_aim = マウスでフリーエイム
+mouse_aim.help = マウスの右ボタンを押しながらマウスを動かすと、どの方向にも狙えます。左クリックで射撃、中クリックでミサイルを構えます。
+
+mouse_aim_toggle = エイムボタンで切り替え（タッチパッド）
+mouse_aim_toggle.help = 右クリックでフリーエイムがオンになり、もう一度でオフになるので、タッチパッドでも指 1 本で狙えます。
+
+mouse_sensitivity = マウスエイムの感度
+mouse_sensitivity.help = パーセント：高いほど少ないマウス移動で照準が動きます。
+
+wait_for_shaders = 新しいシェーダーを待つ
+wait_for_shaders.help = オン：オブジェクトが欠けることはありませんが、エフェクトが初めて表示されるときに少しカクつきます。オフ：カクつきませんが、オブジェクトが遅れて表示されることがあります。再起動後に反映されます。
+
+prebuild_shaders = プレイ前にすべてのシェーダーをビルド
+prebuild_shaders.help = OpenGL：アップデートやドライバー変更後の最初の起動に最大 30 秒ほどかかります。ネイティブ Vulkan：シェーダーはタイトル画面でバックグラウンドで準備されます。再起動後に反映されます。
+
+low_priority_shader_compiler = シェーダーを低優先度でコンパイル
+low_priority_shader_compiler.help = 非力な CPU でのカクつきが減ります。再起動後に反映されます。
+
+sleep_waits = ドライバー待機中はスピンせずにスリープ
+sleep_waits.help = 2～4 コアの PC で CPU 時間を空けます。
+
+texture_threads = テクスチャ展開スレッド
+texture_threads.help = 再起動後に反映されます。
+texture_threads.choice.0 = 自動
+
+memory_gb = ゲームが認識するメモリ
+memory_gb.help = 大きな値が役立つのは、大量の Mod を入れたゲームだけです。再起動後に反映されます。
+memory_gb.choice.0 = 自動
+
+smooth_recording = F7 録画を滑らかに
+smooth_recording.help = PC の処理が追いつかないときは録画中にスローモーションになりますが、映像は通常速度で再生されます。Windows。
+
+recording_fps = 録画の FPS
+recording_fps.help = F7 での録画。Windows。
+
+log = ログの詳細度
+log.choice.0 = 通常
+log.choice.1 = すべて（低速）
+
+diag = 自動診断ダンプ
+diag.help = F5 でいつでも作成できます。
+
+profile = CPU プロファイラー
+profile.help = 10 秒ごとに profile.txt を書き出します。再起動後に反映されます。
+
+continue = 最新のセーブデータから開始
+continue.help = タイトルやメニューを経ずに、最後にセーブしたファイルからゲームが始まります。再起動後に反映されます。
+
+skip_launcher = ゲームを直接開始（プレイ画面をスキップ）
+skip_launcher.help = Infinity 以外からゲームを開いたとき。起動中に Shift を押し続けると、再びプレイ画面が表示されます。

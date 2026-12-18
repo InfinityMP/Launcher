@@ -1,0 +1,400 @@
+# Thai: Mario Tennis Fever's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Screen = หน้าจอ
+group.Graphics = กราฟิก
+group.Game = ตามเกม
+group.Sound = เสียง
+group.Controls = การควบคุม
+group.Multiplayer = ผู้เล่นหลายคน
+group.Cheats = สูตรโกง
+group.Menu = เมนู
+group.Advanced = ขั้นสูง
+
+fullscreen = โหมดหน้าต่าง
+fullscreen.help = หน้าต่าง เต็มจอแบบไร้ขอบ หรือเต็มจอแบบอยู่บนสุด กด F11 ในเกมเพื่อสลับเต็มจอ
+fullscreen.choice.0 = หน้าต่าง
+fullscreen.choice.1 = ไร้ขอบ
+fullscreen.choice.2 = เต็มจอ
+
+window_size = ขนาดหน้าต่าง
+window_size.help = ขนาดหน้าต่างเมื่อไม่เต็มจอ สูงสุดเท่ากับจอภาพของคุณ เกมวาดที่ความละเอียดของตัวเองและภาพจะถูกปรับสเกลให้เข้ากับหน้าต่าง
+
+output_res = ความละเอียดของเกม
+output_res.help = ขนาดที่เกมวาดภาพและ HUD อัตโนมัติ: 3840 × 2160 บนจอ 4K ไม่เช่นนั้น 2560 × 1440 หากสูงกว่า 1440p เกมต้องใช้หน่วยความจำวิดีโอและเวลา GPU มากขึ้น
+output_res.choice.0 = อัตโนมัติ (ตามจอแสดงผล)
+
+gpu_index = การ์ดจอ
+gpu_index.help = อุปกรณ์ Vulkan ที่วาดเกม นับตามลำดับของ Vulkan อัตโนมัติจะเลือกตัวที่ดีที่สุด มีผลหลังรีสตาร์ท
+gpu_index.choice.0 = อัตโนมัติ
+gpu_index.choice.1 = อุปกรณ์ Vulkan 0
+gpu_index.choice.2 = อุปกรณ์ Vulkan 1
+gpu_index.choice.3 = อุปกรณ์ Vulkan 2
+gpu_index.choice.4 = อุปกรณ์ Vulkan 3
+
+vsync = การแสดงภาพ
+vsync.help = วิธีที่เฟรมที่เสร็จแล้วไปถึงหน้าจอ Mailbox: เวลาแฝงต่ำและไม่ฉีกขาด VSync: รอจอแสดงผล Immediate: เวลาแฝงต่ำที่สุด อาจฉีกขาด
+vsync.choice.0 = Mailbox
+vsync.choice.2 = Immediate
+
+fps_limit = จำกัดเฟรมเรต
+fps_limit.help = 60 FPS คืออัตราการจำลองดั้งเดิมของคอนโซล ใช้การสร้างเฟรมเพื่อให้ได้ 120+ FPS ที่ความเร็วปกติ
+fps_limit.choice.0 = 60 FPS (ดั้งเดิม)
+
+dynamic_fps = FPS แบบไดนามิก
+dynamic_fps.help = คงความเร็วการเล่นแบบเรียลไทม์ที่ 60 Hz เมื่อเรนเดอร์ต่ำกว่า 60 FPS (ป้องกันสโลว์โมชัน)
+
+framegen = การสร้างเฟรม
+framegen.help = สังเคราะห์เฟรมแทรกด้วย optical flow เพื่อให้การเล่นที่ 60 FPS ดูเหมือน 120+ FPS โดยไม่ทำให้เกมเร็วขึ้น
+framegen.choice.2 = รีเฟรชเรตของจอ
+framegen.choice.3 = ไม่จำกัด
+
+background_fps = เฟรมเรตเมื่ออยู่เบื้องหลัง
+background_fps.help = เฟรมต่อวินาทีขณะหน้าต่างไม่ได้โฟกัสและไม่มีการใช้คอนโทรลเลอร์ เพื่อประหยัดพลังงาน ระหว่างนั้นเกมจะทำงานช้าลง
+
+perf_overlay = โอเวอร์เลย์ประสิทธิภาพ
+perf_overlay.help = เฟรมเรตที่มุมขวาบน แบบเต็มจะเพิ่มเวลาเฟรมพร้อมกราฟ การใช้งาน CPU, GPU และหน่วยความจำ และอุณหภูมิ
+perf_overlay.choice.2 = เต็ม
+
+aspect = รูปทรงภาพ
+aspect.help = เมื่อรูปทรงของหน้าต่างต่างจากของเกม (16:9 บนจอ 21:9): คงรูปทรงภาพไว้พร้อมแถบดำ หรือยืดให้เต็มหน้าต่าง
+aspect.choice.0 = แถบดำ
+aspect.choice.1 = ยืดภาพ
+
+ultrawide = สัดส่วนจอกว้างพิเศษ (ทดลอง)
+ultrawide.help = ขยายสนาม 3D ในแนวนอนสำหรับจอ 21:9 หรือ 32:9 เมนู 2D อาจถูกยืด และ HUD ของการแข่งขันจะอยู่ในพื้นที่ 16:9 มีผลหลังรีสตาร์ท
+
+hud_position = HUD จอกว้างพิเศษ
+hud_position.help = วางองค์ประกอบ HUD ที่ขอบของจอกว้างพิเศษ หรือตรงกลางในพื้นที่ปลอดภัย 16:9
+hud_position.choice.0 = ขอบ
+hud_position.choice.1 = ตรงกลาง
+
+fov = FOV ของกล้อง (%)
+fov.help = ปรับสเกลมุมมองภาพของกล้อง 3D 100 % คือของเกมเอง
+
+graphics_preset = พรีเซ็ตกราฟิก
+graphics_preset.help = ตั้งค่าสเกลการเรนเดอร์ การกรอง หญ้า การลบรอยหยัก และเงาพร้อมกัน แนะนำจะปรับตัวเลือกที่คุณยังไม่ได้ตั้งให้เหมาะกับ GPU ของคุณตอนเริ่ม การเปลี่ยนตัวเลือกที่เชื่อมโยงกันจะทำให้เป็นกำหนดเอง
+graphics_preset.choice.0 = แนะนำ (อัตโนมัติ)
+graphics_preset.choice.1 = ต่ำ (พีซีสเปกต่ำ)
+graphics_preset.choice.2 = สมดุล
+graphics_preset.choice.3 = สูง
+graphics_preset.choice.4 = Ultra
+graphics_preset.choice.5 = กำหนดเอง
+
+render_scale = สเกลการเรนเดอร์ 3D
+render_scale.help = ขนาดของฉาก 3D เป็นสัดส่วนของความละเอียดเกม HUD ยังคงขนาดเต็ม ค่าที่เกมเลือกเองในโหมด Docked คือ 80 % เอาต์พุต HDR จะคงไว้ที่ 100 %
+render_scale.choice.0 = ตามเกม (80 %)
+
+upscaler = การปรับสเกลให้เข้ากับหน้าต่าง
+upscaler.help = วิธีปรับสเกลภาพเมื่อหน้าต่างใหญ่กว่าความละเอียดของเกม FSR คงขอบและรายละเอียดให้คมกว่า bilinear เอาต์พุต HDR ใช้ bilinear
+upscaler.choice.1 = Bilinear
+
+fsr_sharpness = ความคมของ FSR (%)
+fsr_sharpness.help = เพิ่มความคมหลังการปรับสเกลด้วย FSR 0 คือปิด
+
+dlaa = NVIDIA DLSS / DLAA
+dlaa.help = GPU NVIDIA RTX ที่มี nvngx_dlss.dll อยู่ข้างเกม: ลบรอยหยักโดยใช้การเคลื่อนไหวของเกม คมชัดและนิ่งกว่า FXAA โหมด DLSS เป็นตัวกำหนดขนาดฉาก
+
+dlss_mode = โหมด DLSS
+dlss_mode.help = DLAA: ฉากที่ความละเอียดการเรนเดอร์ พร้อมลบรอยหยัก คุณภาพ สมดุล ประสิทธิภาพ และประสิทธิภาพสูงสุด วาดที่ 67, 58, 50 และ 33 % แล้ว DLSS จะขยายขึ้น
+dlss_mode.choice.0 = DLAA (เนทีฟ)
+dlss_mode.choice.1 = คุณภาพ
+dlss_mode.choice.2 = สมดุล
+dlss_mode.choice.3 = ประสิทธิภาพ
+dlss_mode.choice.4 = ประสิทธิภาพสูงสุด
+
+dlss_preset = โมเดล DLSS
+dlss_preset.help = อัตโนมัติจะทำตามคำแนะนำของ NVIDIA สำหรับแต่ละโหมด K: คมที่สุดในทุกโหมด J: ภาพซ้อนด้านหลังตัวละครที่เคลื่อนไหวน้อยลงเล็กน้อย แต่กะพริบมากขึ้นเล็กน้อย
+dlss_preset.choice.0 = อัตโนมัติ
+dlss_preset.choice.1 = K (คมที่สุด)
+dlss_preset.choice.2 = J (ภาพซ้อนน้อยลง)
+
+aniso = การกรองเทกซ์เจอร์
+aniso.help = การกรองแบบ Anisotropic: พื้นผิวที่มองจากมุมตื้นยังคมชัดไปจนถึงระยะไกล ตามเกม: ระดับที่เกมต้องการ เหมือนบน Switch
+aniso.choice.0 = ตามเกม
+
+shadow_scale = ความละเอียดเงา
+shadow_scale.help = คูณความละเอียดแผนที่เงาของเกม: 1x คือของ Switch, 2x ถึง 4x ให้เงาคมขึ้นแต่ใช้ GPU มากขึ้น
+
+tess = ใบหญ้า
+tess.help = ใบหญ้าของสนามหญ้า วาดด้วย tessellation เมื่อปิด สนามจะเรียบแบน
+
+fxaa = ลบรอยหยักของเกม (FXAA)
+fxaa.help = การลบรอยหยักของเกมเอง ขณะ DLAA ปิดอยู่ ปิด: ภาพตามที่วาด
+
+smaa = SMAA
+smaa.help = การลบรอยหยักแบบ morphological บนภาพที่เสร็จแล้ว: ทำให้ขอบเรียบบน GPU ใดก็ได้ (มีประโยชน์เมื่อใช้ NVIDIA DLAA ไม่ได้)
+smaa.choice.1 = ต่ำ
+smaa.choice.2 = ปานกลาง
+smaa.choice.3 = สูง
+
+hdr = เอาต์พุต HDR
+hdr.help = เอาต์พุต HDR10 บนจอ HDR (Windows: เปิด Use HDR) HUD คงสีขาวของตัวเอง มีผลหลังรีสตาร์ท
+
+hdr_peak = ความสว่างสูงสุด HDR (nits)
+hdr_peak.help = ค่าสูงสุดของจอคุณ ไฮไลต์ที่สว่างที่สุดจะหยุดที่ค่านี้
+
+hdr_paper_white = ความสว่างเกม HDR (nits)
+hdr_paper_white.help = สีขาวของภาพ (paper white) 203 คือค่าอ้างอิงของ HDR เพิ่มค่านี้ในห้องที่สว่าง
+
+hdr_ui = ความสว่าง HUD และเมนู HDR (nits)
+hdr_ui.help = สีขาวของ HUD และของเมนูในเกม
+
+color_preset = โปรไฟล์สี
+color_preset.help = ตั้งค่าสีสี่ค่าด้านล่าง สดใส: คอนทราสต์และความอิ่มตัวของสีมากขึ้น (ทำมาสำหรับจอ OLED) ชัดเจน: คอนทราสต์ ความอิ่มตัวของสี และความสว่างเพิ่มขึ้นเล็กน้อย เฉพาะ SDR
+color_preset.choice.0 = ของเกมเอง
+color_preset.choice.1 = สดใส (OLED)
+color_preset.choice.2 = ชัดเจน
+color_preset.choice.3 = กำหนดเอง
+
+color_brightness = ความสว่าง (%)
+color_brightness.help = บวกเพิ่มให้ทุกสี 0 คือไม่เปลี่ยน
+
+color_contrast = คอนทราสต์ (%)
+color_contrast.help = กระจายสีออกห่างจากสีเทากลาง (สูงกว่า 100 %) หรือเข้าหาสีเทากลาง 100 % คือไม่เปลี่ยน
+
+color_saturation = ความอิ่มตัวของสี (%)
+color_saturation.help = ความเข้มของสีเทียบกับสีเทา 100 % คือไม่เปลี่ยน
+
+color_gamma = แกมมา
+color_gamma.help = ต่ำกว่า 1 ทำให้โทนมืดและโทนกลางสว่างขึ้น สูงกว่า 1 ทำให้มืดลง 1 คือไม่เปลี่ยน
+
+frame_queue = คิวเฟรม
+frame_queue.help = เกมเริ่มเฟรมใหม่ขณะเฟรมก่อนหน้ารอหน้าจออยู่: เฟรมตกน้อยลงมากที่ขีดจำกัด แต่ความหน่วงของอินพุตเพิ่มขึ้นสูงสุดหนึ่งเฟรม
+
+game_lang = ภาษาของเกม
+game_lang.help = ภาษาที่เกมแสดง ภาษาที่เกมไม่มีจะใช้ภาษาอื่นแทน มีผลหลังรีสตาร์ท
+game_lang.choice.0 = อังกฤษ (สหรัฐฯ)
+game_lang.choice.1 = อังกฤษ (สหราชอาณาจักร)
+game_lang.choice.2 = ญี่ปุ่น
+game_lang.choice.3 = ฝรั่งเศส
+game_lang.choice.4 = ฝรั่งเศส (แคนาดา)
+game_lang.choice.5 = เยอรมัน
+game_lang.choice.6 = อิตาลี
+game_lang.choice.7 = สเปน (สเปน)
+game_lang.choice.8 = สเปน (ละตินอเมริกา)
+game_lang.choice.9 = โปรตุเกส (บราซิล)
+game_lang.choice.10 = ดัตช์
+game_lang.choice.11 = เกาหลี
+game_lang.choice.12 = จีน (ตัวย่อ)
+game_lang.choice.13 = จีน (ตัวเต็ม)
+game_lang.choice.14 = ภาษาของ Windows
+
+operation_mode = โหมดคอนโซล
+operation_mode.help = เกมคิดว่ากำลังทำงานในโหมด Docked หรือพกพา มีผลหลังรีสตาร์ท
+operation_mode.choice.0 = Docked
+operation_mode.choice.1 = พกพา
+
+assume_focus = ทำงานต่อเมื่อไม่ได้โฟกัส
+assume_focus.help = เปิด: เกมทำงานต่อขณะคุณอยู่ในหน้าต่างอื่น ปิด: เกมจะหยุดชั่วคราวเมื่อหน้าต่างเสียโฟกัส เหมือนบน Switch เมื่อกดปุ่ม Home
+
+volume = ระดับเสียง (%)
+volume.help = ระดับเสียงหลักของเกม
+
+audio_channels = ลำโพง
+audio_channels.help = เอาต์พุตสเตอริโอหรือเสียงรอบทิศทาง 5.1 อัตโนมัติจะตามการตั้งค่าลำโพงของ Windows สำหรับอุปกรณ์เอาต์พุต มีผลหลังรีสตาร์ท
+audio_channels.choice.0 = อัตโนมัติ
+audio_channels.choice.1 = สเตอริโอ
+audio_channels.choice.2 = เสียงรอบทิศทาง 5.1
+
+multiplayer_input = อินพุตผู้เล่นหลายคน
+multiplayer_input.help = แบบกำหนดเองจะกำหนดอุปกรณ์อินพุตแยกกัน (คีย์บอร์ดหรือคอนโทรลเลอร์) ให้ผู้เล่น 1 ถึง 4
+multiplayer_input.choice.0 = อัตโนมัติ
+multiplayer_input.choice.1 = กำหนดเอง
+
+p1_input = อินพุตผู้เล่น 1
+p1_input.help = อุปกรณ์อินพุตที่กำหนดให้ผู้เล่นคนนี้ คอนโทรลเลอร์นับตามลำดับที่เชื่อมต่อ
+p1_input.choice.0 = อัตโนมัติ (จอย 1 + คีย์บอร์ด)
+p1_input.choice.1 = คีย์บอร์ด
+p1_input.choice.2 = คอนโทรลเลอร์ 1
+p1_input.choice.3 = คอนโทรลเลอร์ 2
+p1_input.choice.4 = คอนโทรลเลอร์ 3
+p1_input.choice.5 = คอนโทรลเลอร์ 4
+
+p2_input = อินพุตผู้เล่น 2
+p2_input.help = อุปกรณ์อินพุตที่กำหนดให้ผู้เล่นคนนี้ คอนโทรลเลอร์นับตามลำดับที่เชื่อมต่อ
+p2_input.choice.0 = ไม่มี
+p2_input.choice.1 = คีย์บอร์ด
+p2_input.choice.2 = คอนโทรลเลอร์ 1
+p2_input.choice.3 = คอนโทรลเลอร์ 2
+p2_input.choice.4 = คอนโทรลเลอร์ 3
+p2_input.choice.5 = คอนโทรลเลอร์ 4
+
+p3_input = อินพุตผู้เล่น 3
+p3_input.help = อุปกรณ์อินพุตที่กำหนดให้ผู้เล่นคนนี้ คอนโทรลเลอร์นับตามลำดับที่เชื่อมต่อ
+p3_input.choice.0 = ไม่มี
+p3_input.choice.1 = คีย์บอร์ด
+p3_input.choice.2 = คอนโทรลเลอร์ 1
+p3_input.choice.3 = คอนโทรลเลอร์ 2
+p3_input.choice.4 = คอนโทรลเลอร์ 3
+p3_input.choice.5 = คอนโทรลเลอร์ 4
+
+p4_input = อินพุตผู้เล่น 4
+p4_input.help = อุปกรณ์อินพุตที่กำหนดให้ผู้เล่นคนนี้ คอนโทรลเลอร์นับตามลำดับที่เชื่อมต่อ
+p4_input.choice.0 = ไม่มี
+p4_input.choice.1 = คีย์บอร์ด
+p4_input.choice.2 = คอนโทรลเลอร์ 1
+p4_input.choice.3 = คอนโทรลเลอร์ 2
+p4_input.choice.4 = คอนโทรลเลอร์ 3
+p4_input.choice.5 = คอนโทรลเลอร์ 4
+
+pad_layout = ผังปุ่ม
+pad_layout.help = ตามป้าย: ปุ่มที่มีป้าย A คือ A ตามตำแหน่ง: ปุ่มหน้าด้านขวาคือ A เหมือนบน Switch
+pad_layout.choice.0 = ตามป้าย
+pad_layout.choice.1 = ตามตำแหน่ง (Nintendo)
+
+button_icons = ไอคอนปุ่ม
+button_icons.help = คำแนะนำปุ่มบนหน้าจอ อัตโนมัติจะตามอุปกรณ์ที่ใช้ล่าสุด
+button_icons.choice.0 = อัตโนมัติ
+button_icons.choice.4 = คีย์บอร์ด
+
+motion = การควบคุมด้วยการเคลื่อนไหว
+motion.help = ไจโรสโคปและมาตรวัดความเร่งของคอนโทรลเลอร์ส่งข้อมูลให้การควบคุมด้วยการเคลื่อนไหวของเกม
+
+rumble_strength = ความแรงการสั่น (%)
+rumble_strength.help = ระดับความแรงที่คอนโทรลเลอร์สั่น 0 คือปิด
+
+rumble_curve = เส้นโค้งการสั่น
+rumble_curve.help = ค่าที่ต่ำลงทำให้การสั่นเบา ๆ แรงขึ้น
+
+stick_deadzone = เดดโซนของสติ๊ก (%)
+stick_deadzone.help = ระยะที่สติ๊กต้องขยับก่อนที่เกมจะรับรู้ เป็น % ของระยะทั้งหมด
+
+stream_quality = คุณภาพสตรีม
+stream_quality.help = สตรีมผ่านเบราว์เซอร์: ภาพที่ส่งไปยังผู้เล่นระยะไกล ซึ่งเปิดลิงก์ใน Chrome หรือ Edge และเล่นเป็นผู้เล่น 2 ถึง 4
+stream_quality.choice.0 = ประสิทธิภาพ (540p, 2.2 Mbps)
+stream_quality.choice.1 = สมดุล (720p, 4.5 Mbps)
+stream_quality.choice.2 = คุณภาพ (720p, 7.5 Mbps)
+
+stream_codec = โคเดกสตรีม
+stream_codec.help = อัตโนมัติจะเลือก AV1 หรือ H.264 บน GPU ที่เข้ารหัสได้ ไม่เช่นนั้นใช้ VP8 บน CPU โคเดก GPU ที่การ์ดของคุณไม่มีจะกลับไปใช้อัตโนมัติ
+stream_codec.choice.0 = อัตโนมัติ (แนะนำ)
+
+cheat_chars = ปลดล็อกตัวละครทั้งหมด
+cheat_chars.help = ทำให้เลือกตัวละครได้ครบทุกตัว เฉพาะในหน่วยความจำเท่านั้น โปรไฟล์เซฟปัจจุบันจะถูกทำเครื่องหมายว่าใช้สูตรโกง: RecompAchievements จะปิดสำหรับโปรไฟล์นั้น
+
+cheat_costumes = ปลดล็อกชุดและสีทั้งหมด
+cheat_costumes.help = ปลดล็อกชุดทางเลือกและสีแบบต่าง ๆ เฉพาะในหน่วยความจำเท่านั้น โปรไฟล์เซฟปัจจุบันจะถูกทำเครื่องหมายว่าใช้สูตรโกง: RecompAchievements จะปิดสำหรับโปรไฟล์นั้น
+
+cheat_rackets = ปลดล็อกไม้เทนนิสทั้งหมด
+cheat_rackets.help = ทำให้เลือก Fever Racket ได้ทุกอัน เฉพาะในหน่วยความจำเท่านั้น โปรไฟล์เซฟปัจจุบันจะถูกทำเครื่องหมายว่าใช้สูตรโกง: RecompAchievements จะปิดสำหรับโปรไฟล์นั้น
+
+cheat_courts = ปลดล็อกคอร์ตทั้งหมด
+cheat_courts.help = ทำให้เลือกสนามกีฬาและคอร์ตพิเศษได้ทั้งหมด เฉพาะในหน่วยความจำเท่านั้น โปรไฟล์เซฟปัจจุบันจะถูกทำเครื่องหมายว่าใช้สูตรโกง: RecompAchievements จะปิดสำหรับโปรไฟล์นั้น
+
+cheat_modes = ปลดล็อกถ้วยและโหมดทั้งหมด
+cheat_modes.help = ปลดล็อกถ้วย Tournament ทั้งหมดและความคืบหน้าของโหมด เฉพาะในหน่วยความจำเท่านั้น โปรไฟล์เซฟปัจจุบันจะถูกทำเครื่องหมายว่าใช้สูตรโกง: RecompAchievements จะปิดสำหรับโปรไฟล์นั้น
+
+menu_lang = ภาษาเมนู
+menu_lang.help = ภาษาของเมนูในเกม (F1) อัตโนมัติจะตาม Windows: โปรตุเกสบนระบบภาษาโปรตุเกส ไม่เช่นนั้นเป็นอังกฤษ
+menu_lang.choice.0 = อัตโนมัติ (ตาม Windows)
+menu_lang.choice.1 = อังกฤษ (สหรัฐฯ)
+menu_lang.choice.2 = โปรตุเกส (บราซิล)
+
+async_preempt = การแทรกคิวคอร์เสมือน
+async_preempt.help = ให้เธรดของเกมขัดจังหวะเธรดอื่นบนคอร์เสมือนเดียวกันได้ สำหรับการทดสอบและแก้ปัญหา
+async_preempt.choice.2 = เฉพาะการสืบทอด
+
+replay_async = เตรียมเฟรม GPU บนเธรดของตัวเอง
+replay_async.help = เตรียมเฟรมสำหรับ GPU บนเธรดแยกแทนเธรดของเกม เพิ่มเวลาแฝงสูงสุดหนึ่งเฟรม
+
+replay_threads = เธรด replay แบบขนาน
+replay_threads.help = บันทึกพาสการเรนเดอร์ขนาดใหญ่โดยกระจายไปหลายเธรด อัตโนมัติใช้ 6 เธรดบน CPU 12+ คอร์, 4 เธรดบน CPU 8+ คอร์ (ปิดบน AMD)
+replay_threads.choice.0 = อัตโนมัติ
+
+timer_1ms = ตัวจับเวลา Windows 1 ms
+timer_1ms.help = เพิ่มความละเอียดของตัวจับเวลาระบบเป็น 1 ms เพื่อจังหวะเฟรมที่สม่ำเสมอขึ้น
+
+pipe_skip = draw ที่ข้ามขณะสร้างไปป์ไลน์
+pipe_skip.help = draw ใดที่ถูกทิ้งแทนที่จะรอไปป์ไลน์ของมัน
+pipe_skip.choice.0 = เข้มงวด
+pipe_skip.choice.1 = ทั้งหมด
+pipe_skip.choice.2 = พาสเต็มจอ
+
+pipe_prebuild = สร้างไปป์ไลน์ล่วงหน้า
+pipe_prebuild.help = สร้างไปป์ไลน์ที่เซสชันก่อน ๆ ใช้ไว้ระหว่างที่เกมเริ่ม: เริ่มนานขึ้น แต่กระตุกน้อยลงเมื่อมีสิ่งใดปรากฏเป็นครั้งแรก
+
+gpl = Graphics pipeline library
+gpl.help = ใช้ส่วนขยาย pipeline library ของ Vulkan ปิดหากไดรเวอร์ของคุณทำงานผิดปกติกับส่วนขยายนี้
+
+astc = การถอดรหัสเทกซ์เจอร์ ASTC
+astc.help = ที่ที่เทกซ์เจอร์ ASTC แบบบีบอัดถูกถอดรหัส
+astc.choice.0 = อัตโนมัติ
+astc.choice.1 = เชดเดอร์ GPU
+astc.choice.2 = เนทีฟ
+
+memory = โหมดหน่วยความจำ GPU
+memory.help = วิธีแบ่งปันหน่วยความจำของเกมกับ GPU
+memory.choice.0 = อัตโนมัติ
+memory.choice.1 = นำเข้า
+memory.choice.2 = มิเรอร์
+memory.choice.3 = ตรวจสอบ
+
+vram_headroom = จองพื้นที่ VRAM ล่วงหน้า
+vram_headroom.help = จองบล็อกหน่วยความจำวิดีโอล่วงหน้าบนเธรดเบื้องหลังเพื่อป้องกันการกระตุกจากการจอง และถอยออกเมื่อเกิน 85 % ของงบ VRAM
+
+heap_lazy = จอง heap ของเกมเมื่อจำเป็น
+heap_lazy.help = จองหน่วยความจำ heap ของเกมเมื่อต้องใช้เป็นหน้าละ 64 KiB ลดการจอง RAM บนระบบ 16 GB
+
+sparse_mirror_copy = เขียนกลับมิเรอร์แบบ sparse
+sparse_mirror_copy.help = รวมช่วงการเขียนกลับขนาดเล็กจาก GPU ไป CPU เป็น compute dispatch เดียวต่อพูล (อัตโนมัติ: เปิดเมื่อใช้ NVIDIA)
+sparse_mirror_copy.choice.0 = อัตโนมัติ
+
+tex_alias = Texture aliasing
+tex_alias.help = เทกซ์เจอร์ใหม่ที่สร้างทับหน่วยความจำของเทกซ์เจอร์ที่ยังใช้อยู่ จะเริ่มด้วยเนื้อหานั้นแทนที่จะว่างเปล่า
+
+tex_vram_pressure = ขีดจำกัดหน่วยความจำเทกซ์เจอร์ (%)
+tex_vram_pressure.help = เปอร์เซ็นต์ของหน่วยความจำวิดีโอที่เมื่อเกินแล้ว เทกซ์เจอร์ที่เกมปล่อยแล้วจะถูกทิ้ง (โหลดกลับจากที่เก็บข้อมูลเมื่อใช้อีกครั้ง) 0 คือเก็บไว้
+
+astc_bc = บีบอัด ASTC เป็น BC3
+astc_bc.help = เมื่อใช้ตัวถอดรหัสบน GPU: เข้ารหัสเทกซ์เจอร์ ASTC ที่ถอดรหัสแล้วใหม่เป็น BC3 ใช้หน่วยความจำวิดีโอหนึ่งในสี่ แต่เป็นบล็อกขึ้นเล็กน้อย อัตโนมัติ: เปิดเมื่อมีหน่วยความจำวิดีโอ 4 GB หรือน้อยกว่า
+astc_bc.choice.0 = อัตโนมัติ
+
+fix_c0 = แก้ไข constant buffer
+fix_c0.help = เติมข้อมูลใน constant bank c0 ที่ไดรเวอร์สงวนไว้ (ขนาดพื้นที่เก็บ ขนาด dispatch ขนาดจุด base instance) แทนการอ่านค่าศูนย์
+
+fix_zero = ล้างหน่วยความจำ GPU ใหม่เป็นศูนย์
+fix_zero.help = พูลหน่วยความจำ GPU ใหม่เริ่มด้วยค่าศูนย์ทั้งหมด เหมือนหน่วยความจำของ Switch
+
+bind_skip = ข้ามการ bind ซ้ำ
+bind_skip.help = การปรับแต่ง: ข้ามการ bind ที่ไม่ได้เปลี่ยนแปลง
+
+shader_memo = แคชเชดเดอร์
+shader_memo.help = การปรับแต่ง: จดจำการค้นหาเชดเดอร์
+
+pipe_memo = แคชไปป์ไลน์
+pipe_memo.help = การปรับแต่ง: ใช้ไปป์ไลน์ของ draw ก่อนหน้าซ้ำเมื่อสถานะซ้ำกัน
+
+tex_memo = แคชการ bind เทกซ์เจอร์
+tex_memo.help = การปรับแต่ง: จดจำ descriptor ของเทกซ์เจอร์ระหว่าง draw
+
+desc_template = Descriptor template
+desc_template.help = การปรับแต่ง: อัปเดต descriptor เป็นชุด
+
+push_skip = ข้าม push constant ที่ซ้ำ
+push_skip.help = การปรับแต่ง: ข้าม push constant ที่ไม่ได้เปลี่ยนแปลง
+
+split_draws = ส่งงานให้ GPU ก่อนกำหนด (draw)
+split_draws.help = ส่งงาน GPU เป็นส่วน ๆ ทุก N draw เพื่อให้ GPU เริ่มเร็วขึ้น 0 คือปิด
+
+vk_validation = Validation layer
+vk_validation.help = ตรวจสอบทุกการเรียก Vulkan และทำให้เกมช้าลงมาก ต้องติดตั้ง validation layer ของ Vulkan
+
+vk_dyn_vertex = Dynamic vertex state
+vk_dyn_vertex.help = บังคับเปิดหรือปิด dynamic vertex input อัตโนมัติขึ้นอยู่กับ GPU
+vk_dyn_vertex.choice.0 = อัตโนมัติ
+
+vk_dyn_a2c = Dynamic alpha to coverage
+vk_dyn_a2c.help = บังคับเปิดหรือปิด dynamic alpha to coverage อัตโนมัติ: ปิดบนไดรเวอร์ AMD สำหรับ RDNA 2 และเก่ากว่า (ทำให้ตัวละครเป็นสีดำ) เปิดในกรณีอื่น
+vk_dyn_a2c.choice.0 = อัตโนมัติ
+
+vk_subgroup_pin = ล็อกขนาด subgroup
+vk_subgroup_pin.help = กำหนดขนาด subgroup ของเชดเดอร์ให้คงที่ตามที่เชดเดอร์ถูกแปลไว้
+
+nan_guard = ป้องกัน NaN ใน fragment shader
+nan_guard.help = แทนที่เอาต์พุตสีที่เป็น NaN ด้วย 0 (ศูนย์) หรือสีดีบัก (ทำเครื่องหมาย) เพื่อป้องกันความผิดเพี้ยนของ bloom
+nan_guard.choice.1 = ศูนย์
+nan_guard.choice.2 = ทำเครื่องหมาย (ดีบัก)
+
+trace = บันทึกประสิทธิภาพ
+trace.help = เขียนเวลาเฟรมลง mtf.log ทุก 600 เฟรม

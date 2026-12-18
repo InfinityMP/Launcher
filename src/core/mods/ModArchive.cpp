@@ -48,7 +48,9 @@ ArchiveLook LookAtArchive(const std::vector<system::ArchiveEntry> &entries, cons
     std::vector<std::string> wanted;
     for (const std::string &m : markers) wanted.push_back(Lower(m));
     for (const system::ArchiveEntry &e : entries) {
-        if (look.unsafe.empty() && (e.link || !SafeEntryName(e.name))) look.unsafe = e.name;
+        const bool link_out = (e.link && !system::LinkStaysInside(e.name, e.target)) || (e.hard_link && !SafeEntryName(e.target));
+        if (look.unsafe.empty() && (link_out || !SafeEntryName(e.name))) look.unsafe = e.name;
+        if (look.locked.empty() && e.encrypted) look.locked = e.name;
         if (!e.folder) look.bytes += e.size, ++look.files;
         const std::vector<std::string> parts = Parts(e.name);
         std::string root;

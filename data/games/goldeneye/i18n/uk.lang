@@ -1,0 +1,137 @@
+# Ukrainian: GoldenEye 007's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Keyboard & Mouse = Клавіатура й миша
+group.Gamepad = Геймпад
+group.Gamepad Look = Огляд геймпадом
+group.Video = Відео
+group.Post-Processing = Постобробка
+group.Other Settings = Інші налаштування
+group.Advanced = Додатково
+
+invert_y = Інвертувати огляд угору/вниз
+
+invert_x = Інвертувати огляд уліво/вправо
+
+mouselook = Огляд мишею
+mouselook.help = Цілься мишею разом із контролером; курсор захоплюється грою.
+
+mouse_sens = Чутливість миші
+
+aim_sens = Чутливість точного прицілювання
+aim_sens.help = Чутливість миші під час утримання точного прицілювання.
+
+keyboard = Керування з клавіатури
+keyboard.help = Клавіші клавіатури керують кнопками контролера.
+
+vibration = Вібрація
+vibration.help = Вібрація контролера.
+
+pad_modern_look = Сучасний огляд стіком
+pad_modern_look.help = Стік огляду повертає камеру напряму: без прискорення, без пружинного повернення, з власною мертвою зоною. Рядкам нижче потрібно, щоб він був увімкнений.
+
+pad_look_curve = Відгук
+pad_look_curve.help = «Плавно» й «Точніше в центрі» дають тонший рух біля центру стіка.
+pad_look_curve.choice.0 = Лінійно
+pad_look_curve.choice.1 = Плавно
+pad_look_curve.choice.2 = Точніше в центрі
+
+pad_look_sens = Швидкість огляду
+pad_look_sens.help = 1 — це 210 градусів за секунду за повного нахилу.
+
+pad_look_sens_y = Швидкість угору/вниз
+pad_look_sens_y.help = Частка швидкості вліво/вправо.
+
+pad_aim_sens = Швидкість точного прицілювання
+pad_aim_sens.help = Частка швидкості огляду під час утримання точного прицілювання.
+
+pad_deadzone = Мертва зона
+pad_deadzone.help = Частка повного нахилу.
+
+pad_outer_deadzone = Зовнішня мертва зона
+pad_outer_deadzone.help = Нахил, на стільки менший за повний, уже вважається повною швидкістю.
+
+fullscreen = Режим відображення
+fullscreen.choice.0 = У вікні
+fullscreen.choice.1 = На весь екран
+
+window_size = Роздільність
+window_size.help = Розмір вікна. Повноекранний режим завжди використовує розмір екрана.
+
+screen_ratio = Співвідношення сторін екрана
+screen_ratio.help = Форма ТВ-екрана гри. «Автоматично» відповідає формі вікна (у повноекранному режимі — формі екрана).
+screen_ratio.choice.0 = Автоматично
+
+vsync = V-Sync
+
+render_scale = Масштаб рендерингу
+render_scale.help = Застосовується після перезапуску.
+render_scale.choice.1 = 1.5x (1920x1080, нативний рендерер)
+
+upscaling = Масштабування
+upscaling.help = FSR 1 або простий білінійний метод, щоб розтягнути зображення на вікно.
+
+texture_filtering = Фільтрація текстур
+texture_filtering.help = Чіткіші текстури, видимі під кутом.
+texture_filtering.choice.0 = Білінійна
+
+msaa = Згладжування
+msaa.help = MSAA нативного рендерера; 4x — як рендерить Xbox 360.
+
+native_fxaa = FXAA
+native_fxaa.help = На додачу до згладжування нативного рендерера.
+native_fxaa.choice.2 = Екстрим
+
+classic_aa = Згладжування (класичний рендерер)
+classic_aa.choice.2 = FXAA Екстрим
+
+show_fps = Показувати FPS
+
+frame_rate = Частота кадрів (експериментально)
+frame_rate.help = Гра все одно працює на своїх 60; додаткові зображення малюються між ними. «Екран» відповідає частоті оновлення екрана. Понад частоту оновлення V-Sync у грі вимикається.
+frame_rate.choice.0 = 60 (типово)
+frame_rate.choice.5 = Без обмеження
+frame_rate.choice.6 = Екран
+
+postfx = Постобробка
+postfx.help = Рядкам нижче потрібно, щоб він був увімкнений.
+
+postfx_brightness = Яскравість
+
+postfx_contrast = Контраст
+
+postfx_saturation = Насиченість
+
+postfx_vibrance = Соковитість
+
+postfx_temperature = Температура
+
+postfx_gamma = Гама
+
+postfx_vignette = Віньєтка
+
+postfx_scanlines = Скан-лінії
+
+center_dot = Показувати приціл
+center_dot.help = Біла точка в центрі екрана, коли не цілишся.
+
+view_bob = Похитування камери
+view_bob.help = Вимк.: камера лишається рівною й стабільною під час ходьби.
+
+gun_sway = Похитування зброї
+gun_sway.help = «Вимк.» тримає зброю, а з нею й напрямок пострілів, по центру, поки ти повертаєшся. Миша й контролер.
+
+renderer = Рендерер
+renderer.help = «Класичний» — це рендерер Xenos попередніх версій, на випадок неправильної чи відсутньої графіки або вильотів із нативним. Нативний рендерер — лише для Windows. Застосовується після перезапуску.
+renderer.choice.0 = Нативний
+renderer.choice.1 = Класичний
+
+graphics_api = Графічний API
+graphics_api.help = Автоматично: Direct3D 12 на картах NVIDIA, Vulkan на інших. Застосовується після перезапуску.
+graphics_api.choice.0 = Автоматично
+
+performance_diagnostics = Діагностика продуктивності
+performance_diagnostics.help = Детальні таймінги в журналі, для звітів про сповільнення, ривки чи зависання. Застосовується після перезапуску.
+
+npc_path_log = Журнал застряглих персонажів
+npc_path_log.help = Записує в журнал персонажів, які застрягли, і скрипти, які вони виконують, для звітів про помилки.

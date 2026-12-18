@@ -1,0 +1,294 @@
+# Vietnamese: Metroid Dread's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Display = Hiển thị
+group.Graphics = Đồ họa
+group.Gameplay = Lối chơi
+group.Audio = Âm thanh
+group.Controls = Điều khiển
+group.Advanced = Nâng cao
+
+fullscreen = Chế độ cửa sổ
+fullscreen.help = F11 hoặc Alt+Enter cũng chuyển đổi trong game.
+fullscreen.choice.0 = Toàn màn hình
+fullscreen.choice.1 = Cửa sổ
+
+docked = Chế độ dock (TV)
+docked.help = Dock: game kết xuất ở 1600x900. Cầm tay: 1280x720. Khởi động lại để áp dụng.
+
+aspect = Tỷ lệ khung hình
+aspect.help = 21:9 và 32:9 hiện nhiều hơn ở hai bên; 16:10 hợp với Steam Deck. Chúng cần chế độ dock và có thể bị cắt một chút ở vài menu. Khởi động lại để áp dụng.
+aspect.choice.1 = 21:9 siêu rộng
+aspect.choice.2 = 32:9 cực rộng
+
+videos_16x9 = Video cốt truyện ở 16:9
+videos_16x9.help = Với hình ảnh 21:9, 32:9 hoặc 16:10, video cốt truyện giữ tỷ lệ 16:9, có viền đen. Tắt: chúng lấp đầy màn hình và mất phần mép.
+
+resolution = Độ phân giải nội bộ
+resolution.help = Độ phân giải 3D của game: 1 là 1600x900 khi dock, 1.2 là 1080p, 1.6 là 1440p, 2.4 là 4K. Cao hơn kích thước màn hình của bạn thì hình được thu nhỏ lại.
+
+dynamic_resolution = Độ phân giải động
+dynamic_resolution.help = Hạ độ phân giải khi card đồ họa không theo kịp.
+
+dynamic_resolution_min = Độ phân giải động thấp nhất
+
+game_dynamic_resolution = Độ phân giải động của chính game
+game_dynamic_resolution.help = Cho phép game tự hạ độ phân giải, như trên máy console.
+
+language = Ngôn ngữ
+language.help = Khởi động lại để áp dụng. Bản dịch tiếng Bồ Đào Nha của người hâm mộ phải được thêm trước từ màn hình Chơi của chính game; không có nó, game hiển thị tiếng Anh.
+language.choice.0 = Tiếng Nhật
+language.choice.1 = Tiếng Anh (Mỹ)
+language.choice.2 = Tiếng Pháp
+language.choice.3 = Tiếng Đức
+language.choice.4 = Tiếng Ý
+language.choice.5 = Tiếng Tây Ban Nha
+language.choice.6 = Tiếng Trung
+language.choice.7 = Tiếng Hàn
+language.choice.8 = Tiếng Hà Lan
+language.choice.9 = Tiếng Bồ Đào Nha (Brazil): bản dịch của người hâm mộ
+language.choice.10 = Tiếng Nga
+language.choice.11 = Tiếng Đài Loan
+language.choice.12 = Tiếng Anh (Anh)
+language.choice.13 = Tiếng Pháp (Canada)
+language.choice.14 = Tiếng Tây Ban Nha (Mỹ Latinh)
+
+renderer = Trình kết xuất
+renderer.help = Vulkan gốc mượt nhất ở tốc độ khung hình cao; OpenGL tốt nhất trên card đồ họa cũ. Đầu ra Vulkan: OpenGL vẽ, Vulkan hiển thị. Trên card AMD, game khởi động bằng Vulkan gốc trừ khi chọn OpenGL trong menu của chính nó. Khởi động lại để áp dụng.
+renderer.choice.1 = Đầu ra Vulkan (Windows)
+renderer.choice.2 = Vulkan gốc
+
+hdr = Đầu ra HDR (thử nghiệm)
+hdr.help = Chỉ với Vulkan gốc, khi bật Use HDR trong cài đặt hiển thị của Windows. Khởi động lại để áp dụng.
+
+hdr_paper_white = Độ trắng giấy HDR (nits)
+hdr_paper_white.help = Màu trắng thông thường sáng đến mức nào trong HDR. Khởi động lại để áp dụng.
+
+taa = Khử răng cưa theo thời gian (TAA)
+taa.help = Làm mượt các cạnh và hiện tượng nhấp nháy bằng các khung hình trước. OpenGL và Vulkan gốc; không dùng khi DLAA đang chạy. Khởi động lại để áp dụng.
+
+antialiasing = Khử răng cưa (FXAA)
+antialiasing.help = Làm mượt các cạnh răng cưa trên hình ảnh cuối cùng. Không cần ở độ phân giải trên 1x.
+
+dlss = Khử răng cưa NVIDIA DLAA
+dlss.help = Cạnh sắc nét hơn TAA trên card NVIDIA RTX, với OpenGL hoặc Vulkan gốc. Cần DLSS của NVIDIA, do màn hình Chơi của chính game tải về (Graphics > GET). Khởi động lại để áp dụng.
+
+sharpening = Làm nét
+sharpening.help = Làm nét hình ảnh cuối cùng. Hữu ích nhất ở độ phân giải 1x.
+sharpening.choice.1 = Thấp
+sharpening.choice.2 = Trung bình
+sharpening.choice.3 = Cao
+sharpening.choice.4 = Tối đa
+
+shadows = Bóng đổ
+
+shadow_resolution = Độ phân giải bóng đổ
+shadow_resolution.help = Cạnh bóng đổ sắc nét hơn, cộng thêm với tỷ lệ độ phân giải; 4x cần card đồ họa mạnh. Khởi động lại để áp dụng.
+shadow_resolution.choice.0 = Game
+
+ambient_occlusion = Che khuất môi trường (XeGTAO)
+ambient_occlusion.help = Bóng mềm ở các góc, nếp gấp và chỗ các vật chạm nhau. OpenGL, và Vulkan gốc sau khi khởi động lại.
+ambient_occlusion.choice.1 = Thấp
+ambient_occlusion.choice.2 = Trung bình
+ambient_occlusion.choice.3 = Cao
+
+bloom_quality = Bloom và lóa ống kính
+bloom_quality.help = Mượt giữ ánh sáng tỏa của game mà không bị vỡ khối ở độ phân giải 2x trở lên. Tắt sẽ bỏ ánh sáng tỏa. Khởi động lại để áp dụng.
+bloom_quality.choice.0 = Game
+bloom_quality.choice.1 = Mượt
+
+anisotropy = Lọc bất đẳng hướng
+anisotropy.help = Sàn và tường nhìn nghiêng sắc nét hơn. Khởi động lại để áp dụng.
+anisotropy.choice.0 = Mặc định của game
+
+colour_filter = Bộ lọc màu
+colour_filter.help = Chuyển những màu mắt bạn dễ nhầm sang những màu mắt phân biệt được. Chỉ hình ảnh của game: menu giữ nguyên.
+colour_filter.choice.1 = Protanopia (mù màu đỏ)
+colour_filter.choice.2 = Deuteranopia (mù màu xanh lá)
+colour_filter.choice.3 = Tritanopia (mù màu xanh lam)
+
+brightness = Độ sáng
+brightness.help = 100 là game như được vẽ ban đầu. Cao hơn làm sáng vùng tối; màu đen và trắng giữ nguyên.
+
+contrast = Độ tương phản
+contrast.help = 100 là game như được vẽ ban đầu.
+
+flash_damping = Giảm chớp sáng
+flash_damping.help = Hạn chế chớp sáng toàn màn hình và cảnh đột ngột sáng lên: hình ảnh sáng dần lên.
+
+fps_limit = Tốc độ khung hình
+fps_limit.help = Game giữ đúng tốc độ ở bất kỳ mức nào PC của bạn duy trì ổn định; các khoảnh khắc quay chậm chạy ở 60. 40 chỉ đều trên màn hình 40 hoặc 120 Hz.
+fps_limit.choice.0 = 30 FPS (tiết kiệm pin)
+fps_limit.choice.1 = 40 FPS (tiết kiệm pin)
+fps_limit.choice.2 = 60 FPS (console)
+fps_limit.choice.7 = Không giới hạn
+
+forced_vsync = Bắt buộc VSync
+forced_vsync.help = Có thể làm giảm mạnh tốc độ khung hình trên PC chậm.
+
+show_fps = Bộ đếm FPS
+show_fps.help = Số khung hình mỗi giây đến được màn hình, ở góc trên bên trái.
+
+cutscenes_60fps = Đoạn cắt cảnh theo giới hạn khung hình
+cutscenes_60fps.help = Bản vá 60 FPS của theboy181: đoạn phim hiện hình mới ở mỗi khung hình. Tắt: 30 FPS của chính game.
+
+loading_60fps = Thang máy và màn hình tải ở 60 FPS
+loading_60fps.help = Game vẽ chúng ở 30.
+
+skip_cutscenes = Bỏ qua mọi đoạn cắt cảnh
+skip_cutscenes.help = Giữ -: giữ - để bỏ qua đoạn cắt cảnh, kể cả lần đầu. Tự bỏ qua: mọi đoạn cắt cảnh có thể bỏ qua, và các trang cốt truyện của game mới, tự bỏ qua mà không cần nút.
+skip_cutscenes.choice.1 = Giữ -
+skip_cutscenes.choice.2 = Tự bỏ qua
+
+fast_loading = Tải nhanh
+fast_loading.help = Rút ngắn các khoảng dừng cố định 60 ms của game khi tải (lần tải đầu nhanh hơn khoảng 1 s).
+
+fast_forward = Bật/tắt tua nhanh (Tab hoặc L3+R3)
+fast_forward.help = Dành cho các chuyến thang máy và tàu. Tắt lại trước khi chơi.
+
+fast_forward_speed = Tốc độ tua nhanh
+fast_forward_speed.help = Số lần tốc độ bình thường.
+
+volume = Âm lượng chính
+volume.help = Phần trăm. Trên 100 khuếch đại toàn bộ âm thanh.
+
+audio_channels = Loa
+audio_channels.help = Mono: cả hai bên phát toàn bộ âm thanh. 5.1: âm thanh vòm của chính game cho loa 5.1. Khởi động lại để áp dụng.
+audio_channels.choice.0 = Stereo
+audio_channels.choice.1 = Mono
+audio_channels.choice.2 = Âm thanh vòm 5.1
+
+audio_surround_downmix = Trộn cả sáu kênh âm thanh vòm thành stereo
+audio_surround_downmix.help = Thử nghiệm.
+
+music_volume = Nhạc
+music_volume.help = Nhạc khu vực, trùm, màn hình tiêu đề và nhạc nền đoạn cắt cảnh. 0: không có nhạc; hiệu ứng, âm thanh môi trường và giọng nói giữ nguyên mức.
+
+fanfare_volume = Nhạc hiệu
+fanfare_volume.help = Những đoạn nhạc ngắn khi bạn tìm thấy vật phẩm hoặc nâng cấp.
+
+ambience_volume = Âm thanh môi trường
+ambience_volume.help = Âm thanh của căn phòng: gió, máy móc, nước, sinh vật ở hậu cảnh.
+
+effects_volume = Hiệu ứng và giọng nói
+effects_volume.help = Mọi thứ còn lại: Samus, vũ khí, kẻ địch, giọng nói và âm thanh menu.
+
+controller_api = Hỗ trợ tay cầm
+controller_api.help = Tự động: SDL2 (Switch Pro, Joy-Con, DualShock 4, DualSense, 8BitDo, Xbox) khi SDL2.dll nằm cạnh game, nếu không thì XInput. Windows. Khởi động lại để áp dụng.
+controller_api.choice.0 = Tự động
+
+controller_index = Tay cầm người chơi 1
+controller_index.help = 0: bất kỳ tay cầm nào được kết nối. 1 trở lên: tay cầm đó, theo thứ tự kết nối.
+
+button_icons = Biểu tượng nút
+button_icons.help = Tự động: theo tay cầm được kết nối khi game khởi động. Biểu tượng Xbox và PlayStation cần các gói biểu tượng do màn hình Chơi của chính game tải về, hoặc Vẽ biểu tượng nút trực tiếp. Khởi động lại để áp dụng.
+button_icons.choice.0 = Tự động
+button_icons.choice.1 = Switch (gốc)
+
+live_button_icons = Vẽ biểu tượng nút trực tiếp
+live_button_icons.help = Game vẽ lại biểu tượng nút khi bạn chơi, không cần gói biểu tượng, theo tay cầm đang dùng.
+
+keyboard_icons = Hiện phím bàn phím trong gợi ý
+keyboard_icons.help = Khi bạn chơi bằng bàn phím hoặc chuột, gợi ý hiện các phím của bạn thay cho nút tay cầm.
+
+stick_deadzone = Vùng chết cần analog
+stick_deadzone.help = Trên 32767: 7000 là khoảng 21%.
+
+stick_sensitivity = Độ nhạy cần analog
+stick_sensitivity.help = Phần trăm. Trên 100, cần analog đạt độ nghiêng tối đa sớm hơn; dưới 100, chúng di chuyển tinh hơn.
+
+stick_deadzone_right = Vùng chết cần analog phải
+stick_deadzone_right.help = Giống cần trái: Vùng chết cần analog đặt cho cả hai cần. Giá trị khác: giá trị riêng của cần phải.
+stick_deadzone_right.choice.0 = Giống cần trái
+
+stick_sensitivity_right = Độ nhạy cần analog phải
+stick_sensitivity_right.help = Giống cần trái: Độ nhạy cần analog đặt cho cả hai cần. Giá trị khác: giá trị riêng của cần phải.
+stick_sensitivity_right.choice.0 = Giống cần trái
+
+stick_snapback = Bỏ qua bật ngược cần analog
+stick_snapback.help = Cần trái khi thả ra có thể bật quá tâm và làm Samus quay người. Bật: cú bật đó bị bỏ qua trong 60 ms.
+
+dpad_movement = Di chuyển bằng D-pad
+dpad_movement.help = D-pad cũng di chuyển Samus (di chuyển chính xác 8 hướng), và các nút riêng của D-pad chuyển sang cần phải.
+
+rumble = Cường độ rung
+rumble.help = Phần trăm. 0 là tắt; tối đa 200 khuếch đại các hiệu ứng rung nhẹ.
+
+hd_rumble = Rung HD
+hd_rumble.help = Switch Pro Controller, Joy-Con và DualSense phát rung của chính game, bên trái và bên phải. Khởi động lại để áp dụng.
+
+deck_trackpad_rumble = Rung trackpad Steam Deck
+deck_trackpad_rumble.help = Trackpad của Steam Deck cũng phát rung của game. Khởi động lại để áp dụng.
+
+auto_repeat_rate = Tốc độ tự lặp
+auto_repeat_rate.help = Số lần nhấn mỗi giây khi giữ một nút tự lặp (các nút được chọn trong menu của chính game).
+
+menu_buttons = Xác nhận / quay lại trong menu
+menu_buttons.help = Đảo: trong menu của game, nút dưới xác nhận, như trên Xbox và PlayStation. Nút khi chơi giữ nguyên.
+menu_buttons.choice.0 = Như trong game
+menu_buttons.choice.1 = Đảo (A = dưới)
+
+menu_shortcut = Nút menu trong game
+menu_shortcut.help = F1 trên bàn phím luôn mở menu.
+menu_shortcut.choice.0 = Home / Guide / PS
+menu_shortcut.choice.1 = - và + cùng lúc
+menu_shortcut.choice.2 = Giữ L3 + R3 trong 1 s
+
+launcher_nav = Điều hướng menu bằng tay cầm
+launcher_nav.help = Màn hình Chơi và menu trong game của chính game.
+
+launcher_prompts = Gợi ý nút
+launcher_prompts.help = Các nút mà màn hình Chơi và menu trong game của chính game hiển thị.
+launcher_prompts.choice.0 = Tự động
+launcher_prompts.choice.4 = Vị trí
+
+mouse_aim = Ngắm tự do bằng chuột
+mouse_aim.help = Giữ chuột phải và di chuyển chuột để ngắm theo mọi hướng. Chuột trái bắn, chuột giữa chuẩn bị tên lửa.
+
+mouse_aim_toggle = Nút ngắm bật/tắt (touchpad)
+mouse_aim_toggle.help = Một lần nhấp chuột phải bật ngắm tự do, lần tiếp theo tắt, để touchpad ngắm được bằng một ngón tay.
+
+mouse_sensitivity = Độ nhạy ngắm bằng chuột
+mouse_sensitivity.help = Phần trăm: cao hơn xoay tâm ngắm với ít chuyển động chuột hơn.
+
+wait_for_shaders = Chờ shader mới
+wait_for_shaders.help = Bật: không thiếu vật thể, khựng ngắn lần đầu một hiệu ứng xuất hiện. Tắt: không khựng, vật thể có thể hiện ra đột ngột. Khởi động lại để áp dụng.
+
+prebuild_shaders = Dựng tất cả shader trước khi chơi
+prebuild_shaders.help = OpenGL: lần khởi động đầu sau khi cập nhật hoặc đổi driver mất tới khoảng 30 s. Vulkan gốc: shader được chuẩn bị ngầm ở màn hình tiêu đề. Khởi động lại để áp dụng.
+
+low_priority_shader_compiler = Biên dịch shader ở mức ưu tiên thấp
+low_priority_shader_compiler.help = Ít khựng hơn trên CPU yếu. Khởi động lại để áp dụng.
+
+sleep_waits = Ngủ thay vì quay vòng khi chờ driver
+sleep_waits.help = Giải phóng thời gian CPU trên PC 2-4 nhân.
+
+texture_threads = Luồng giải nén texture
+texture_threads.help = Khởi động lại để áp dụng.
+texture_threads.choice.0 = Tự động
+
+memory_gb = Bộ nhớ game nhìn thấy
+memory_gb.help = Giá trị lớn hơn chỉ giúp game có nhiều mod. Khởi động lại để áp dụng.
+memory_gb.choice.0 = Tự động
+
+smooth_recording = Bản ghi F7 mượt
+smooth_recording.help = Quay chậm khi ghi nếu PC không theo kịp; video phát ở tốc độ bình thường. Windows.
+
+recording_fps = FPS ghi hình
+recording_fps.help = Bản ghi F7. Windows.
+
+log = Mức chi tiết nhật ký
+log.choice.0 = Bình thường
+log.choice.1 = Mọi thứ (chậm)
+
+diag = Tự động kết xuất chẩn đoán
+diag.help = F5 luôn tạo một bản.
+
+profile = Trình phân tích CPU
+profile.help = Ghi profile.txt mỗi 10 giây. Khởi động lại để áp dụng.
+
+continue = Bắt đầu ở bản lưu mới nhất
+continue.help = Game bắt đầu ở tệp bạn lưu gần nhất, không qua màn hình tiêu đề hay menu. Khởi động lại để áp dụng.
+
+skip_launcher = Khởi động game trực tiếp (bỏ qua màn hình Chơi)
+skip_launcher.help = Khi game được mở ngoài Infinity. Giữ Shift khi khởi động để thấy lại màn hình Chơi.

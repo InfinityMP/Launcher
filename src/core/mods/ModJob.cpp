@@ -167,7 +167,7 @@ std::optional<GameMods> ModManager::For(const games::InstallFacts &facts) {
     GameMods mods;
     mods.store = std::make_shared<FolderModStore>(*spec);
     if (loading.importer) mods.installer = std::make_shared<ImporterInstaller>(*loading.importer, facts.Places(), *spec, processes_);
-    else mods.installer = std::make_shared<UnzipInstaller>(*spec);
+    else mods.installer = std::make_shared<ArchiveInstaller>(*spec);
     mods.gamebanana = loading.gamebanana;
     return mods;
 }

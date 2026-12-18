@@ -1,0 +1,295 @@
+# Metroid Dread: its settings' words in English, the source of every other language of this folder.
+# Written by tools/i18n/game_texts.py from ../recomplauncher.json: run it again, never edit this file.
+# key = value; "\n" is a line break. Keys: see the script.
+
+group.Display = Display
+group.Graphics = Graphics
+group.Gameplay = Gameplay
+group.Audio = Audio
+group.Controls = Controls
+group.Advanced = Advanced
+
+fullscreen = Window mode
+fullscreen.help = F11 or Alt+Enter also switches it in the game.
+fullscreen.choice.0 = Fullscreen
+fullscreen.choice.1 = Window
+
+docked = Docked (TV) mode
+docked.help = Docked: the game renders 1600x900. Handheld: 1280x720. Restart to apply.
+
+aspect = Picture shape
+aspect.help = 21:9 and 32:9 show more to the sides; 16:10 suits the Steam Deck. They need Docked mode and may cut off a little in some menus. Restart to apply.
+aspect.choice.1 = 21:9 ultrawide
+aspect.choice.2 = 32:9 super-ultrawide
+
+videos_16x9 = Story videos at 16:9
+videos_16x9.help = With a 21:9, 32:9 or 16:10 picture the story videos keep their 16:9 shape, with black bars. Off: they fill the screen and lose their edges.
+
+resolution = Internal resolution
+resolution.help = The game's 3D resolution: 1 is 1600x900 docked, 1.2 is 1080p, 1.6 is 1440p, 2.4 is 4K. Above your screen's size it is averaged down.
+
+dynamic_resolution = Dynamic resolution
+dynamic_resolution.help = Lowers the resolution when the graphics card can't keep up.
+
+dynamic_resolution_min = Lowest dynamic resolution
+
+game_dynamic_resolution = Game's own dynamic resolution
+game_dynamic_resolution.help = Lets the game lower its own resolution, as on the console.
+
+language = Language
+language.help = Restart to apply. The Portuguese fan translation must be added from the game's own Play screen first; without it the game shows English.
+language.choice.0 = Japanese
+language.choice.1 = English (US)
+language.choice.2 = French
+language.choice.3 = German
+language.choice.4 = Italian
+language.choice.5 = Spanish
+language.choice.6 = Chinese
+language.choice.7 = Korean
+language.choice.8 = Dutch
+language.choice.9 = Portuguese (Brazil): fan translation
+language.choice.10 = Russian
+language.choice.11 = Taiwanese
+language.choice.12 = English (UK)
+language.choice.13 = French (Canada)
+language.choice.14 = Spanish (Latin America)
+
+renderer = Renderer
+renderer.help = Native Vulkan is smoothest at high frame rates; OpenGL is best on older graphics cards. Vulkan output: OpenGL draws, Vulkan presents. On AMD cards the game starts Native Vulkan unless OpenGL is picked in its own menu. Restart to apply.
+renderer.choice.1 = Vulkan output (Windows)
+renderer.choice.2 = Native Vulkan
+
+hdr = HDR output (experimental)
+hdr.help = Native Vulkan only, with Use HDR on in Windows display settings. Restart to apply.
+
+hdr_paper_white = HDR paper white (nits)
+hdr_paper_white.help = How bright normal white is in HDR. Restart to apply.
+
+taa = Temporal anti-aliasing (TAA)
+taa.help = Smooths edges and shimmer using the previous frames. OpenGL and Native Vulkan; not used while DLAA runs. Restart to apply.
+
+antialiasing = Anti-aliasing (FXAA)
+antialiasing.help = Smooths jagged edges on the final picture. Not needed above 1x resolution.
+
+dlss = NVIDIA DLAA anti-aliasing
+dlss.help = Cleaner edges than TAA on NVIDIA RTX cards, with OpenGL or Native Vulkan. Needs NVIDIA's DLSS, which the game's own Play screen downloads (Graphics > GET). Restart to apply.
+
+sharpening = Sharpening
+sharpening.help = Sharpens the final picture. Helps most at 1x resolution.
+sharpening.choice.1 = Low
+sharpening.choice.2 = Medium
+sharpening.choice.3 = High
+sharpening.choice.4 = Maximum
+
+shadows = Shadows
+
+shadow_resolution = Shadow resolution
+shadow_resolution.help = Sharper shadow edges, on top of the resolution scale; 4x needs a strong graphics card. Restart to apply.
+shadow_resolution.choice.0 = Game
+
+ambient_occlusion = Ambient occlusion (XeGTAO)
+ambient_occlusion.help = Soft shadows in corners, creases and where things touch. OpenGL, and Native Vulkan after a restart.
+ambient_occlusion.choice.1 = Low
+ambient_occlusion.choice.2 = Medium
+ambient_occlusion.choice.3 = High
+
+bloom_quality = Bloom and lens flares
+bloom_quality.help = Smooth keeps the game's glow without blocky steps at 2x resolution and above. Off removes the glow. Restart to apply.
+bloom_quality.choice.0 = Game
+bloom_quality.choice.1 = Smooth
+
+anisotropy = Anisotropic filtering
+anisotropy.help = Sharper floors and walls seen at an angle. Restart to apply.
+anisotropy.choice.0 = Game default
+
+colour_filter = Colour filter
+colour_filter.help = Shifts the colours your eyes confuse toward ones they tell apart. The game's picture only: menus stay as they are.
+colour_filter.choice.1 = Protanopia (red-blind)
+colour_filter.choice.2 = Deuteranopia (green-blind)
+colour_filter.choice.3 = Tritanopia (blue-blind)
+
+brightness = Brightness
+brightness.help = 100 is the game as drawn. Higher lifts dark areas; black and white stay as they are.
+
+contrast = Contrast
+contrast.help = 100 is the game as drawn.
+
+flash_damping = Flash damping
+flash_damping.help = Limits full-screen flashes and sudden bright scenes: the picture brightens gradually.
+
+fps_limit = Frame rate
+fps_limit.help = The game keeps its speed at any rate your PC holds steadily; slow-motion moments run at 60. 40 looks even only on a 40 or 120 Hz screen.
+fps_limit.choice.0 = 30 FPS (saves battery)
+fps_limit.choice.1 = 40 FPS (saves battery)
+fps_limit.choice.2 = 60 FPS (console)
+fps_limit.choice.7 = Unlimited
+
+forced_vsync = Force VSync
+forced_vsync.help = Can lower the frame rate a lot on slow PCs.
+
+show_fps = FPS counter
+show_fps.help = Frames per second that reach the screen, in the top-left corner.
+
+cutscenes_60fps = Cutscenes at the frame-rate limit
+cutscenes_60fps.help = theboy181's 60 FPS patch: cinematics show a new picture every frame. Off: the game's own 30 FPS.
+
+loading_60fps = 60 FPS elevators and loading screens
+loading_60fps.help = The game draws them at 30.
+
+skip_cutscenes = Skip any cutscene
+skip_cutscenes.help = Hold -: hold - to skip a cutscene, even the first time. By themselves: every skippable cutscene, and a new game's story pages, skip without a button.
+skip_cutscenes.choice.1 = Hold -
+skip_cutscenes.choice.2 = By themselves
+
+fast_loading = Fast loading
+fast_loading.help = Shortens the game's fixed 60 ms pauses during loads (about 1 s faster first load).
+
+fast_forward = Fast-forward toggle (Tab or L3+R3)
+fast_forward.help = For elevator and train rides. Turn it off again before playing.
+
+fast_forward_speed = Fast-forward speed
+fast_forward_speed.help = Times the normal speed.
+
+volume = Master volume
+volume.help = Percent. Above 100 boosts the whole mix.
+
+audio_channels = Speakers
+audio_channels.help = Mono: both sides play the whole mix. 5.1: the game's own surround mix to 5.1 speakers. Restart to apply.
+audio_channels.choice.0 = Stereo
+audio_channels.choice.1 = Mono
+audio_channels.choice.2 = 5.1 surround
+
+audio_surround_downmix = Mix all six surround channels into stereo
+audio_surround_downmix.help = Experimental.
+
+music_volume = Music
+music_volume.help = Area, boss and title music and cutscene scores. 0: no music; effects, ambience and voices keep their level.
+
+fanfare_volume = Fanfares
+fanfare_volume.help = The short jingles when you find an item or an upgrade.
+
+ambience_volume = Ambience
+ambience_volume.help = Room sounds: wind, machines, water, creatures in the background.
+
+effects_volume = Effects and voices
+effects_volume.help = Everything else: Samus, weapons, enemies, voices and menu sounds.
+
+controller_api = Controller support
+controller_api.help = Automatic: SDL2 (Switch Pro, Joy-Con, DualShock 4, DualSense, 8BitDo, Xbox) when SDL2.dll is next to the game, else XInput. Windows. Restart to apply.
+controller_api.choice.0 = Automatic
+
+controller_index = Player 1 controller
+controller_index.help = 0: any connected controller. 1 and up: that controller, in the order they were connected.
+
+button_icons = Button icons
+button_icons.help = Automatic: from the controller connected when the game starts. Xbox and PlayStation icons need the icon packs the game's own Play screen downloads, or Draw the button icons live. Restart to apply.
+button_icons.choice.0 = Automatic
+button_icons.choice.1 = Switch (original)
+
+live_button_icons = Draw the button icons live
+live_button_icons.help = The game redraws its button icons as you play, with no icon pack, following the controller in use.
+
+keyboard_icons = Show keyboard keys in prompts
+keyboard_icons.help = While you play with the keyboard or mouse, prompts show your keys instead of controller buttons.
+
+stick_deadzone = Stick dead zone
+stick_deadzone.help = Out of 32767: 7000 is about 21%.
+
+stick_sensitivity = Stick sensitivity
+stick_sensitivity.help = Percent. Above 100 the sticks reach full tilt sooner; below 100 they move more finely.
+
+stick_deadzone_right = Right stick dead zone
+stick_deadzone_right.help = Same as left stick: Stick dead zone sets both sticks. Any other value: the right stick's own.
+stick_deadzone_right.choice.0 = Same as left stick
+
+stick_sensitivity_right = Right stick sensitivity
+stick_sensitivity_right.help = Same as left stick: Stick sensitivity sets both sticks. Any other value: the right stick's own.
+stick_sensitivity_right.choice.0 = Same as left stick
+
+stick_snapback = Ignore stick snap-back
+stick_snapback.help = A released left stick can spring past the centre and turn Samus around. On: that bounce is ignored for 60 ms.
+
+dpad_movement = Move with the D-pad
+dpad_movement.help = The D-pad moves Samus too (exact 8-way movement), and the D-pad's own buttons move to the right stick.
+
+rumble = Rumble strength
+rumble.help = Percent. 0 is off; up to 200 boosts soft effects.
+
+hd_rumble = HD rumble
+hd_rumble.help = Switch Pro Controller, Joy-Con and DualSense play the game's own vibration, left and right. Restart to apply.
+
+deck_trackpad_rumble = Steam Deck trackpad rumble
+deck_trackpad_rumble.help = The Steam Deck's trackpads also play the game's vibration. Restart to apply.
+
+auto_repeat_rate = Auto-repeat speed
+auto_repeat_rate.help = Presses per second while an auto-repeat button is held (the buttons are picked in the game's own menu).
+
+menu_buttons = Confirm / back in menus
+menu_buttons.help = Swapped: in the game's menus the bottom button confirms, as on Xbox and PlayStation. Gameplay buttons stay the same.
+menu_buttons.choice.0 = As in the game
+menu_buttons.choice.1 = Swapped (A = bottom)
+
+menu_shortcut = In-game menu button
+menu_shortcut.help = F1 on the keyboard always opens the menu.
+menu_shortcut.choice.0 = Home / Guide / PS
+menu_shortcut.choice.1 = - and + together
+menu_shortcut.choice.2 = L3 + R3 held 1 s
+
+launcher_nav = Navigate menus with a controller
+launcher_nav.help = The game's Play screen and in-game menu.
+
+launcher_prompts = Button prompts
+launcher_prompts.help = The buttons the game's Play screen and in-game menu show.
+launcher_prompts.choice.0 = Automatic
+launcher_prompts.choice.4 = Positions
+
+mouse_aim = Mouse free aim
+mouse_aim.help = Hold the right mouse button and move the mouse to aim in any direction. Left click shoots, middle click arms missiles.
+
+mouse_aim_toggle = Aim button toggles (touchpads)
+mouse_aim_toggle.help = A right click turns free aim on, the next one off, so a touchpad aims with one finger.
+
+mouse_sensitivity = Mouse aim sensitivity
+mouse_sensitivity.help = Percent: higher turns the aim with less mouse movement.
+
+wait_for_shaders = Wait for new shaders
+wait_for_shaders.help = On: no missing objects, a short stutter the first time an effect appears. Off: no stutter, objects can pop in. Restart to apply.
+
+prebuild_shaders = Build all shaders before playing
+prebuild_shaders.help = OpenGL: the first start after an update or driver change takes up to about 30 s. Native Vulkan: shaders are prepared in the background on the title screen. Restart to apply.
+
+low_priority_shader_compiler = Compile shaders at low priority
+low_priority_shader_compiler.help = Less stutter on weak CPUs. Restart to apply.
+
+sleep_waits = Sleep instead of spinning while waiting for the driver
+sleep_waits.help = Frees CPU time on 2-4 core PCs.
+
+texture_threads = Texture unpacking threads
+texture_threads.help = Restart to apply.
+texture_threads.choice.0 = Automatic
+
+memory_gb = Memory the game sees
+memory_gb.help = Larger values only help heavily modded games. Restart to apply.
+memory_gb.choice.0 = Automatic
+
+smooth_recording = Smooth F7 recordings
+smooth_recording.help = Slow motion while recording if the PC can't keep up; the video plays at normal speed. Windows.
+
+recording_fps = Recording FPS
+recording_fps.help = F7 recordings. Windows.
+
+log = Log detail
+log.choice.0 = Normal
+log.choice.1 = Everything (slow)
+
+diag = Automatic diagnostic dumps
+diag.help = F5 always makes one.
+
+profile = CPU profiler
+profile.help = Writes profile.txt every 10 seconds. Restart to apply.
+
+continue = Start in the newest save
+continue.help = The game starts in the file you saved last, without the title or a menu. Restart to apply.
+
+skip_launcher = Start the game directly (skip the Play screen)
+skip_launcher.help = When the game is opened outside Infinity. Hold Shift while starting it to see the Play screen again.

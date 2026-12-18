@@ -1,0 +1,137 @@
+# French: GoldenEye 007's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Keyboard & Mouse = Clavier et souris
+group.Gamepad = Manette
+group.Gamepad Look = Vue à la manette
+group.Video = Vidéo
+group.Post-Processing = Post-traitement
+group.Other Settings = Autres paramètres
+group.Advanced = Avancé
+
+invert_y = Inverser la vue haut/bas
+
+invert_x = Inverser la vue gauche/droite
+
+mouselook = Vue à la souris
+mouselook.help = Visez à la souris en plus de la manette ; le curseur est capturé dans le jeu.
+
+mouse_sens = Sensibilité de la souris
+
+aim_sens = Sensibilité de la visée précise
+aim_sens.help = Sensibilité de la souris pendant la visée précise.
+
+keyboard = Commandes au clavier
+keyboard.help = Les touches du clavier actionnent les boutons de la manette.
+
+vibration = Vibrations
+vibration.help = Vibrations de la manette.
+
+pad_modern_look = Vue moderne au stick
+pad_modern_look.help = Le stick de vue tourne directement la caméra : sans accélération, sans retour élastique, avec sa propre zone morte. Les lignes ci-dessous en ont besoin.
+
+pad_look_curve = Réponse
+pad_look_curve.help = Lisse et Centre précis bougent plus finement près du centre du stick.
+pad_look_curve.choice.0 = Linéaire
+pad_look_curve.choice.1 = Lisse
+pad_look_curve.choice.2 = Centre précis
+
+pad_look_sens = Vitesse de la vue
+pad_look_sens.help = 1 correspond à 210 degrés par seconde à inclinaison maximale.
+
+pad_look_sens_y = Vitesse haut/bas
+pad_look_sens_y.help = Une part de la vitesse gauche/droite.
+
+pad_aim_sens = Vitesse de la visée précise
+pad_aim_sens.help = Une part de la vitesse de la vue pendant la visée précise.
+
+pad_deadzone = Zone morte
+pad_deadzone.help = Une part de l'inclinaison maximale.
+
+pad_outer_deadzone = Zone morte extérieure
+pad_outer_deadzone.help = Cette marge avant l'inclinaison maximale compte déjà comme vitesse maximale.
+
+fullscreen = Mode d'affichage
+fullscreen.choice.0 = Fenêtré
+fullscreen.choice.1 = Plein écran
+
+window_size = Résolution
+window_size.help = La taille de la fenêtre. Le plein écran utilise toujours la taille de l'écran.
+
+screen_ratio = Format d'écran
+screen_ratio.help = Le format TV du jeu. Automatique suit le format de la fenêtre (celui de l'écran en plein écran).
+screen_ratio.choice.0 = Automatique
+
+vsync = V-Sync
+
+render_scale = Échelle de rendu
+render_scale.help = Redémarrez pour appliquer.
+render_scale.choice.1 = 1.5x (1920x1080, moteur natif)
+
+upscaling = Mise à l'échelle
+upscaling.help = FSR 1 ou bilinéaire simple pour étirer l'image à la fenêtre.
+
+texture_filtering = Filtrage des textures
+texture_filtering.help = Des textures plus nettes vues en biais.
+texture_filtering.choice.0 = Bilinéaire
+
+msaa = Anticrénelage
+msaa.help = MSAA du moteur natif ; 4x comme le rendu de la Xbox 360.
+
+native_fxaa = FXAA
+native_fxaa.help = En plus de l'anticrénelage du moteur natif.
+native_fxaa.choice.2 = Extrême
+
+classic_aa = Anticrénelage (moteur classique)
+classic_aa.choice.2 = FXAA extrême
+
+show_fps = Afficher les FPS
+
+frame_rate = Fréquence d'images (expérimental)
+frame_rate.help = Le jeu tourne toujours à ses propres 60 ; des images supplémentaires sont dessinées entre elles. Écran suit la fréquence de rafraîchissement de l'écran. Au-delà de celle-ci, la V-Sync se désactive dans le jeu.
+frame_rate.choice.0 = 60 (par défaut)
+frame_rate.choice.5 = Illimitée
+frame_rate.choice.6 = Affichage
+
+postfx = Post-traitement
+postfx.help = Les lignes ci-dessous en ont besoin.
+
+postfx_brightness = Luminosité
+
+postfx_contrast = Contraste
+
+postfx_saturation = Saturation
+
+postfx_vibrance = Vibrance
+
+postfx_temperature = Température
+
+postfx_gamma = Gamma
+
+postfx_vignette = Vignette
+
+postfx_scanlines = Lignes de balayage
+
+center_dot = Afficher le réticule
+center_dot.help = Un point blanc au centre de l'écran quand vous ne visez pas.
+
+view_bob = Balancement de la caméra
+view_bob.help = Désactivé : la caméra reste droite et stable pendant la marche.
+
+gun_sway = Balancement de l'arme
+gun_sway.help = Désactivé garde l'arme, et la direction des tirs, centrée pendant que vous tournez. Souris et manette.
+
+renderer = Moteur de rendu
+renderer.help = Classique est le moteur Xenos des versions précédentes, en cas de graphismes erronés ou manquants, ou de plantages avec le moteur natif. Le moteur natif est réservé à Windows. Redémarrez pour appliquer.
+renderer.choice.0 = Natif
+renderer.choice.1 = Classique
+
+graphics_api = API graphique
+graphics_api.help = Automatique : Direct3D 12 sur les cartes NVIDIA, Vulkan sur les autres. Redémarrez pour appliquer.
+graphics_api.choice.0 = Automatique
+
+performance_diagnostics = Diagnostic des performances
+performance_diagnostics.help = Des mesures de temps détaillées dans le journal, pour signaler des ralentissements, des saccades ou des blocages. Redémarrez pour appliquer.
+
+npc_path_log = Journal des personnages bloqués
+npc_path_log.help = Consigne les personnages qui restent bloqués et les scripts qu'ils exécutent, pour les rapports de bugs.

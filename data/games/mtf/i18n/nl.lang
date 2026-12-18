@@ -1,0 +1,400 @@
+# Dutch: Mario Tennis Fever's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Screen = Scherm
+group.Graphics = Graphics
+group.Game = Game
+group.Sound = Geluid
+group.Controls = Besturing
+group.Multiplayer = Multiplayer
+group.Cheats = Cheats
+group.Menu = Menu
+group.Advanced = Geavanceerd
+
+fullscreen = Venstermodus
+fullscreen.help = In venster, randloos volledig scherm of volledig scherm bovenop. F11 schakelt volledig scherm in de game om.
+fullscreen.choice.0 = In venster
+fullscreen.choice.1 = Randloos
+fullscreen.choice.2 = Volledig scherm
+
+window_size = Venstergrootte
+window_size.help = De grootte van het venster buiten volledig scherm, hooguit die van je monitor. De game tekent op zijn eigen resolutie en het beeld wordt naar het venster geschaald.
+
+output_res = Gameresolutie
+output_res.help = De grootte waarop de game zijn beeld en HUD tekent. Automatisch: 3840 × 2160 op een 4K-scherm, anders 2560 × 1440. Boven 1440p heeft de game meer videogeheugen en GPU-tijd nodig.
+output_res.choice.0 = Automatisch (die van het scherm)
+
+gpu_index = Videokaart
+gpu_index.help = Het Vulkan-apparaat dat de game tekent, geteld in de volgorde van Vulkan. Automatisch kiest het beste. Geldt na een herstart.
+gpu_index.choice.0 = Automatisch
+gpu_index.choice.1 = Vulkan-apparaat 0
+gpu_index.choice.2 = Vulkan-apparaat 1
+gpu_index.choice.3 = Vulkan-apparaat 2
+gpu_index.choice.4 = Vulkan-apparaat 3
+
+vsync = Presentatie
+vsync.help = Hoe klaargemaakte frames het scherm bereiken. Mailbox: lage latentie zonder tearing. VSync: wacht op het scherm. Immediate: laagste latentie, kan tearing geven.
+vsync.choice.0 = Mailbox
+vsync.choice.2 = Immediate
+
+fps_limit = Framerate-limiet
+fps_limit.help = 60 FPS is de native simulatiesnelheid van de console. Gebruik Framegeneratie voor 120+ FPS op normale snelheid.
+fps_limit.choice.0 = 60 FPS (native)
+
+dynamic_fps = Dynamische FPS
+dynamic_fps.help = Houdt de gameplay op 60 Hz-snelheid in echte tijd als er onder 60 FPS wordt gerenderd (voorkomt slow motion).
+
+framegen = Framegeneratie
+framegen.help = Maakt tussenframes met optical flow, zodat gameplay op 60 FPS eruitziet als 120+ FPS zonder de game te versnellen.
+framegen.choice.2 = Verversingssnelheid van het scherm
+framegen.choice.3 = Onbeperkt
+
+background_fps = Framerate op de achtergrond
+background_fps.help = Frames per seconde als het venster geen focus heeft en er geen controller wordt gebruikt, om energie te besparen. De game loopt intussen trager.
+
+perf_overlay = Prestatie-overlay
+perf_overlay.help = De framerate in de rechterbovenhoek. Volledig voegt frametijden met een grafiek toe, plus belasting en temperaturen van CPU, GPU en geheugen.
+perf_overlay.choice.2 = Volledig
+
+aspect = Beeldverhouding
+aspect.help = Als de vorm van het venster verschilt van die van de game (16:9 op een 21:9-scherm): de vorm van het beeld behouden met zwarte balken, of het over het venster uitrekken.
+aspect.choice.0 = Zwarte balken
+aspect.choice.1 = Uitrekken
+
+ultrawide = Ultrawide beeldverhouding (experimenteel)
+ultrawide.help = Breidt de 3D-baan horizontaal uit voor 21:9- of 32:9-monitors. 2D-menu's kunnen uitgerekt worden en de wedstrijd-HUD blijft in het 16:9-gebied. Geldt na een herstart.
+
+hud_position = Ultrawide HUD
+hud_position.help = Plaatst HUD-elementen aan de ultrawide randen of gecentreerd in het veilige 16:9-gebied.
+hud_position.choice.0 = Randen
+hud_position.choice.1 = Gecentreerd
+
+fov = Camera-FOV (%)
+fov.help = Schaalt het gezichtsveld van de 3D-camera; 100 % is dat van de game zelf.
+
+graphics_preset = Grafische preset
+graphics_preset.help = Stelt renderschaal, filtering, gras, anti-aliasing en schaduwen in één keer in. Aanbevolen stemt bij het starten de opties die je niet zelf hebt ingesteld af op je GPU. Een gekoppelde optie wijzigen maakt het Aangepast.
+graphics_preset.choice.0 = Aanbevolen (automatisch)
+graphics_preset.choice.1 = Laag (zwakke pc)
+graphics_preset.choice.2 = Gebalanceerd
+graphics_preset.choice.3 = Hoog
+graphics_preset.choice.4 = Ultra
+graphics_preset.choice.5 = Aangepast
+
+render_scale = 3D-renderschaal
+render_scale.help = De grootte van de 3D-scène als deel van de gameresolutie; de HUD houdt de volle grootte. De eigen keuze van de game in gedockte modus is 80 %. HDR-uitvoer houdt hem op 100 %.
+render_scale.choice.0 = Game (80 %)
+
+upscaler = Schalen naar het venster
+upscaler.help = Hoe het beeld wordt geschaald als het venster groter is dan de gameresolutie. FSR houdt randen en details scherper dan bilineair. HDR-uitvoer gebruikt bilineair.
+upscaler.choice.1 = Bilineair
+
+fsr_sharpness = FSR-scherpte (%)
+fsr_sharpness.help = Verscherping na het schalen met FSR; 0 zet het uit.
+
+dlaa = NVIDIA DLSS / DLAA
+dlaa.help = NVIDIA RTX-GPU's, met nvngx_dlss.dll naast de game: anti-aliasing op basis van de beweging in de game, scherper en stabieler dan FXAA. De DLSS-modus kiest de grootte van de scène.
+
+dlss_mode = DLSS-modus
+dlss_mode.help = DLAA: de scène op de renderresolutie, met anti-aliasing. Kwaliteit, Gebalanceerd, Prestaties en Ultraprestaties tekenen hem op 67, 58, 50 en 33 % en DLSS schaalt hem op.
+dlss_mode.choice.0 = DLAA (native)
+dlss_mode.choice.1 = Kwaliteit
+dlss_mode.choice.2 = Gebalanceerd
+dlss_mode.choice.3 = Prestaties
+dlss_mode.choice.4 = Ultraprestaties
+
+dlss_preset = DLSS-model
+dlss_preset.help = Automatisch volgt het advies van NVIDIA per modus. K: het scherpst in elke modus. J: iets minder ghosting achter bewegende personages, iets meer flikkering.
+dlss_preset.choice.0 = Automatisch
+dlss_preset.choice.1 = K (scherpst)
+dlss_preset.choice.2 = J (minder ghosting)
+
+aniso = Texturefiltering
+aniso.help = Anisotrope filtering: oppervlakken die onder een vlakke hoek worden gezien, blijven tot in de verte scherp. Game: het niveau waar de game om vraagt, zoals op de Switch.
+aniso.choice.0 = Game
+
+shadow_scale = Schaduwresolutie
+shadow_scale.help = Vermenigvuldigt de resolutie van de shadow map van de game: 1x is die van de Switch, 2x tot 4x geven scherpere schaduwen tegen hogere GPU-kosten.
+
+tess = Grassprieten
+tess.help = De sprieten van de grasbanen, getekend met tessellatie. Uit: de banen zijn plat.
+
+fxaa = Anti-aliasing van de game (FXAA)
+fxaa.help = De eigen anti-aliasing van de game, terwijl DLAA uit staat. Uit: het beeld zoals getekend.
+
+smaa = SMAA
+smaa.help = Morfologische anti-aliasing op het voltooide beeld: strijkt randen glad op elke GPU (handig als NVIDIA DLAA niet beschikbaar is).
+smaa.choice.1 = Laag
+smaa.choice.2 = Gemiddeld
+smaa.choice.3 = Hoog
+
+hdr = HDR-uitvoer
+hdr.help = HDR10-uitvoer op een HDR-scherm (Windows: HDR gebruiken aan). De HUD blijft op zijn eigen wit. Geldt na een herstart.
+
+hdr_peak = HDR-piekhelderheid (nits)
+hdr_peak.help = De piek van je scherm; de helderste hoge lichten stoppen daar.
+
+hdr_paper_white = HDR-helderheid van de game (nits)
+hdr_paper_white.help = Het wit van het beeld (papierwit). 203 is de HDR-referentie; verhoog het in een lichte ruimte.
+
+hdr_ui = HDR-helderheid van HUD en menu (nits)
+hdr_ui.help = Het wit van de HUD en van het menu in de game.
+
+color_preset = Kleurprofiel
+color_preset.help = Stelt de vier kleurwaarden hieronder in. Levendig: meer contrast en verzadiging (gemaakt voor OLED-schermen). Helderheid+: iets meer contrast, verzadiging en helderheid. Alleen SDR.
+color_preset.choice.0 = Eigen van de game
+color_preset.choice.1 = Levendig (OLED)
+color_preset.choice.2 = Helderheid+
+color_preset.choice.3 = Aangepast
+
+color_brightness = Helderheid (%)
+color_brightness.help = Opgeteld bij elke kleur; 0 laat het ongemoeid.
+
+color_contrast = Contrast (%)
+color_contrast.help = Spreidt kleuren weg van middengrijs (boven 100 %) of ernaartoe; 100 % laat ze ongemoeid.
+
+color_saturation = Verzadiging (%)
+color_saturation.help = Kleursterkte ten opzichte van grijs; 100 % laat het ongemoeid.
+
+color_gamma = Gamma
+color_gamma.help = Onder 1 maakt donkere en middentonen lichter, boven 1 donkerder; 1 laat ze ongemoeid.
+
+frame_queue = Framewachtrij
+frame_queue.help = De game begint aan een frame terwijl de vorige op het scherm wacht: veel minder overgeslagen frames bij de limiet, tot één frame meer invoervertraging.
+
+game_lang = Taal van de game
+game_lang.help = De taal die de game toont. Een taal die de game niet heeft, valt terug op een andere. Geldt na een herstart.
+game_lang.choice.0 = Engels (VS)
+game_lang.choice.1 = Engels (VK)
+game_lang.choice.2 = Japans
+game_lang.choice.3 = Frans
+game_lang.choice.4 = Frans (Canada)
+game_lang.choice.5 = Duits
+game_lang.choice.6 = Italiaans
+game_lang.choice.7 = Spaans (Spanje)
+game_lang.choice.8 = Spaans (Latijns-Amerika)
+game_lang.choice.9 = Portugees (Brazilië)
+game_lang.choice.10 = Nederlands
+game_lang.choice.11 = Koreaans
+game_lang.choice.12 = Chinees (vereenvoudigd)
+game_lang.choice.13 = Chinees (traditioneel)
+game_lang.choice.14 = Taal van Windows
+
+operation_mode = Consolemodus
+operation_mode.help = Of de game denkt dat hij gedockt of handheld draait. Geldt na een herstart.
+operation_mode.choice.0 = Gedockt
+operation_mode.choice.1 = Handheld
+
+assume_focus = Blijven draaien zonder focus
+assume_focus.help = Aan: de game blijft draaien terwijl je in een ander venster bent. Uit: hij pauzeert als zijn venster de focus verliest, zoals op de Switch als je op Home drukt.
+
+volume = Volume (%)
+volume.help = Hoofdvolume van de game.
+
+audio_channels = Luidsprekers
+audio_channels.help = Stereo- of 5.1-surrounduitvoer. Automatisch volgt de luidsprekerinstelling van Windows voor het uitvoerapparaat. Geldt na een herstart.
+audio_channels.choice.0 = Automatisch
+audio_channels.choice.1 = Stereo
+audio_channels.choice.2 = 5.1-surround
+
+multiplayer_input = Multiplayerinvoer
+multiplayer_input.help = Handmatig wijst aparte invoerapparaten (het toetsenbord of een controller) toe aan spelers 1 tot 4.
+multiplayer_input.choice.0 = Automatisch
+multiplayer_input.choice.1 = Handmatig
+
+p1_input = Invoer van speler 1
+p1_input.help = Het invoerapparaat dat aan deze speler is toegewezen. Controllers worden geteld in de volgorde waarin ze zijn aangesloten.
+p1_input.choice.0 = Automatisch (controller 1 + toetsenbord)
+p1_input.choice.1 = Toetsenbord
+p1_input.choice.2 = Controller 1
+p1_input.choice.3 = Controller 2
+p1_input.choice.4 = Controller 3
+p1_input.choice.5 = Controller 4
+
+p2_input = Invoer van speler 2
+p2_input.help = Het invoerapparaat dat aan deze speler is toegewezen. Controllers worden geteld in de volgorde waarin ze zijn aangesloten.
+p2_input.choice.0 = Geen
+p2_input.choice.1 = Toetsenbord
+p2_input.choice.2 = Controller 1
+p2_input.choice.3 = Controller 2
+p2_input.choice.4 = Controller 3
+p2_input.choice.5 = Controller 4
+
+p3_input = Invoer van speler 3
+p3_input.help = Het invoerapparaat dat aan deze speler is toegewezen. Controllers worden geteld in de volgorde waarin ze zijn aangesloten.
+p3_input.choice.0 = Geen
+p3_input.choice.1 = Toetsenbord
+p3_input.choice.2 = Controller 1
+p3_input.choice.3 = Controller 2
+p3_input.choice.4 = Controller 3
+p3_input.choice.5 = Controller 4
+
+p4_input = Invoer van speler 4
+p4_input.help = Het invoerapparaat dat aan deze speler is toegewezen. Controllers worden geteld in de volgorde waarin ze zijn aangesloten.
+p4_input.choice.0 = Geen
+p4_input.choice.1 = Toetsenbord
+p4_input.choice.2 = Controller 1
+p4_input.choice.3 = Controller 2
+p4_input.choice.4 = Controller 3
+p4_input.choice.5 = Controller 4
+
+pad_layout = Knopindeling
+pad_layout.help = Op label: de knop met A erop is A. Op positie: de rechter knop aan de voorkant is A, zoals op een Switch.
+pad_layout.choice.0 = Op label
+pad_layout.choice.1 = Op positie (Nintendo)
+
+button_icons = Knoppictogrammen
+button_icons.help = Knopaanwijzingen op het scherm. Automatisch volgt het laatst gebruikte apparaat.
+button_icons.choice.0 = Automatisch
+button_icons.choice.4 = Toetsenbord
+
+motion = Bewegingsbesturing
+motion.help = De gyroscoop en versnellingsmeter van de controller sturen de bewegingsbesturing van de game.
+
+rumble_strength = Trilsterkte (%)
+rumble_strength.help = Hoe sterk de controller trilt; 0 zet het uit.
+
+rumble_curve = Trilcurve
+rumble_curve.help = Lagere waarden maken zwakke trilling sterker.
+
+stick_deadzone = Dode zone van de sticks (%)
+stick_deadzone.help = Hoe ver een stick beweegt voordat de game het ziet, in % van zijn uitslag.
+
+stream_quality = Streamkwaliteit
+stream_quality.help = Streamen via de browser: het beeld dat naar spelers op afstand wordt gestuurd, die de link openen in Chrome of Edge en spelen als spelers 2 tot 4.
+stream_quality.choice.0 = Prestaties (540p, 2.2 Mbps)
+stream_quality.choice.1 = Gebalanceerd (720p, 4.5 Mbps)
+stream_quality.choice.2 = Kwaliteit (720p, 7.5 Mbps)
+
+stream_codec = Streamcodec
+stream_codec.help = Automatisch kiest AV1 of H.264 op een GPU die ze codeert, anders VP8 op de CPU. Een GPU-codec die je kaart niet heeft, valt terug op Automatisch.
+stream_codec.choice.0 = Automatisch (aanbevolen)
+
+cheat_chars = Alle personages ontgrendelen
+cheat_chars.help = Maakt de volledige selectie kiesbaar, alleen in het geheugen. Markeert het huidige saveprofiel als valsgespeeld: RecompAchievements gaan erop uit.
+
+cheat_costumes = Alle kostuums en kleuren ontgrendelen
+cheat_costumes.help = Ontgrendelt alternatieve outfits en kleurvarianten, alleen in het geheugen. Markeert het huidige saveprofiel als valsgespeeld: RecompAchievements gaan erop uit.
+
+cheat_rackets = Alle rackets ontgrendelen
+cheat_rackets.help = Maakt elk Fever Racket kiesbaar, alleen in het geheugen. Markeert het huidige saveprofiel als valsgespeeld: RecompAchievements gaan erop uit.
+
+cheat_courts = Alle banen ontgrendelen
+cheat_courts.help = Maakt elk stadion en elke speciale baan kiesbaar, alleen in het geheugen. Markeert het huidige saveprofiel als valsgespeeld: RecompAchievements gaan erop uit.
+
+cheat_modes = Alle cups en modi ontgrendelen
+cheat_modes.help = Ontgrendelt alle toernooicups en de voortgang van de modi, alleen in het geheugen. Markeert het huidige saveprofiel als valsgespeeld: RecompAchievements gaan erop uit.
+
+menu_lang = Menutaal
+menu_lang.help = De taal van het menu in de game (F1). Automatisch volgt Windows: Portugees op een Portugees systeem, anders Engels.
+menu_lang.choice.0 = Automatisch (van Windows)
+menu_lang.choice.1 = Engels (VS)
+menu_lang.choice.2 = Portugees (Brazilië)
+
+async_preempt = Preëmptie van virtuele cores
+async_preempt.help = Laat een gamethread een andere onderbreken op dezelfde virtuele core. Om te testen en problemen op te lossen.
+async_preempt.choice.2 = Alleen overerving
+
+replay_async = GPU-framevoorbereiding op een eigen thread
+replay_async.help = Bereidt frames voor de GPU voor op een aparte thread in plaats van de gamethread. Voegt tot één frame latentie toe.
+
+replay_threads = Parallelle replaythreads
+replay_threads.help = Neemt grote render passes op over meerdere threads. Automatisch gebruikt 6 threads bij 12+ CPU's, 4 bij 8+ CPU's (uit op AMD).
+replay_threads.choice.0 = Automatisch
+
+timer_1ms = Windows-timer van 1 ms
+timer_1ms.help = Verhoogt de resolutie van de systeemtimer naar 1 ms voor een stabielere frame pacing.
+
+pipe_skip = Overgeslagen draws terwijl een pipeline wordt gebouwd
+pipe_skip.help = Welke draws worden weggelaten in plaats van op hun pipeline te wachten.
+pipe_skip.choice.0 = Strikt
+pipe_skip.choice.1 = Alle
+pipe_skip.choice.2 = Volledig-schermpasses
+
+pipe_prebuild = Pipelines vooraf bouwen
+pipe_prebuild.help = Bouwt bij het starten van de game de pipelines die eerdere sessies gebruikten: een langere start, minder haperingen als iets voor het eerst verschijnt.
+
+gpl = Graphics pipeline library
+gpl.help = Gebruikt de Vulkan-extensie voor de pipeline library; zet hem uit als je driver zich ermee misdraagt.
+
+astc = ASTC-texturedecodering
+astc.help = Waar gecomprimeerde ASTC-textures worden gedecodeerd.
+astc.choice.0 = Automatisch
+astc.choice.1 = GPU-shader
+astc.choice.2 = Native
+
+memory = GPU-geheugenmodus
+memory.help = Hoe het geheugen van de game met de GPU wordt gedeeld.
+memory.choice.0 = Automatisch
+memory.choice.1 = Importeren
+memory.choice.2 = Spiegelen
+memory.choice.3 = Verifiëren
+
+vram_headroom = VRAM-reserve vooraf toewijzen
+vram_headroom.help = Wijst vooraf blokken videogeheugen toe op een achtergrondthread om haperingen bij toewijzing te voorkomen, en houdt in boven 85 % van het VRAM-budget.
+
+heap_lazy = Lazy commit van de guest-heap
+heap_lazy.help = Commit heapgeheugen van de game op aanvraag in pagina's van 64 KiB, wat de RAM-commit op systemen met 16 GB verlaagt.
+
+sparse_mirror_copy = Sparse write-back van de mirror
+sparse_mirror_copy.help = Bundelt kleine write-back-bereiken van GPU naar CPU in één compute-dispatch per pool (automatisch: aan met NVIDIA).
+sparse_mirror_copy.choice.0 = Automatisch
+
+tex_alias = Texture-aliasing
+tex_alias.help = Een nieuwe texture die over het geheugen van een levende texture wordt gemaakt, begint met die inhoud in plaats van leeg.
+
+tex_vram_pressure = Limiet voor texturegeheugen (%)
+tex_vram_pressure.help = Percentage videogeheugen waarboven textures die de game heeft vrijgegeven worden weggegooid (ze komen terug uit de opslag als ze weer worden gebruikt). 0 bewaart ze.
+
+astc_bc = ASTC naar BC3 comprimeren
+astc_bc.help = Met de GPU-decoder: codeert gedecodeerde ASTC-textures opnieuw naar BC3, een kwart van het videogeheugen, iets blokkeriger. Automatisch: aan met 4 GB videogeheugen of minder.
+astc_bc.choice.0 = Automatisch
+
+fix_c0 = Fix voor constant buffer
+fix_c0.help = Vult de voor de driver gereserveerde constantenbank c0 (opslaggroottes, dispatchgrootte, puntgrootte, basisinstantie) in plaats van nullen te lezen.
+
+fix_zero = Nieuw GPU-geheugen op nul zetten
+fix_zero.help = Nieuwe GPU-geheugenpools beginnen met nullen gevuld, zoals het geheugen van de Switch.
+
+bind_skip = Herhaalde binds overslaan
+bind_skip.help = Optimalisatie: slaat bindings over die niet zijn veranderd.
+
+shader_memo = Shader-memo
+shader_memo.help = Optimalisatie: onthoudt shaderopzoekingen.
+
+pipe_memo = Pipeline-memo
+pipe_memo.help = Optimalisatie: hergebruikt de pipeline van de vorige draw als de toestand herhaald wordt.
+
+tex_memo = Memo voor texturebindings
+tex_memo.help = Optimalisatie: onthoudt texturedescriptors tussen draws.
+
+desc_template = Descriptor-templates
+desc_template.help = Optimalisatie: werkt descriptors in bulk bij.
+
+push_skip = Herhaalde push constants overslaan
+push_skip.help = Optimalisatie: slaat push constants over die niet zijn veranderd.
+
+split_draws = Vroege GPU-verzending (draws)
+split_draws.help = Verstuurt GPU-werk in delen elke N draws zodat de GPU eerder begint; 0 zet het uit.
+
+vk_validation = Validatielaag
+vk_validation.help = Controleert elke Vulkan-aanroep en maakt de game veel trager. Vereist dat de Vulkan-validatielaag is geïnstalleerd.
+
+vk_dyn_vertex = Dynamische vertex-state
+vk_dyn_vertex.help = Forceert dynamische vertexinvoer aan of uit; Automatisch hangt af van de GPU.
+vk_dyn_vertex.choice.0 = Automatisch
+
+vk_dyn_a2c = Dynamische alpha to coverage
+vk_dyn_a2c.help = Forceert dynamische alpha to coverage aan of uit. Automatisch: uit op de driver van AMD voor RDNA 2 en ouder (die tekent personages zwart), elders aan.
+vk_dyn_a2c.choice.0 = Automatisch
+
+vk_subgroup_pin = Subgroepgrootte vastzetten
+vk_subgroup_pin.help = Zet de subgroepgrootte vast waarvoor de shaders zijn vertaald.
+
+nan_guard = NaN-bescherming voor fragment shaders
+nan_guard.help = Vervangt NaN-kleuruitvoer door 0 (Nul) of een debugkleur (Markeren) om bloom-artefacten te voorkomen.
+nan_guard.choice.1 = Nul
+nan_guard.choice.2 = Markeren (debug)
+
+trace = Prestatielog
+trace.help = Schrijft elke 600 frames frametijden naar mtf.log.

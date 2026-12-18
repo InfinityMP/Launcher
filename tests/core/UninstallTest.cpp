@@ -188,8 +188,10 @@ TEST_CASE("uninstall: never a drive, a guarded folder or one holding it, nor a c
     const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
     const MkwInstall mkw;
     CHECK(PathGuarded(mkw.root.root_path(), {}));
+#ifdef _WIN32 // a share's root is a root only where \ separates
     CHECK(PathGuarded(fs::path("\\\\server\\share"), {}));
     CHECK_FALSE(PathGuarded(fs::path("\\\\server\\share\\games"), {}));
+#endif
     CHECK(PathOnNetwork(fs::path("\\\\192.168.68.91\\games\\Bean")));
     CHECK(PathGuarded(mkw.root, {mkw.root / "other"}));        // it holds a guarded folder
     CHECK_FALSE(PathGuarded(mkw.install, {mkw.root / "other"}));

@@ -100,8 +100,9 @@
     "list": { "file": "{data}/mkw.ini", "section": "launcher", "key": "mods" },
     "importer": {
       "program": ["setup/python/python.exe", "setup/python/bin/python3"],
-      "args": ["-I", "{install}/setup/src/tools/mod/import.py", "--game", "{data}", "--romfs", "{romfs}", "--exefs", "{exefs}",
-               "--zip", "{archive}"],
+      "args": ["-I", "{install}/setup/src/tools/mod/import.py", "--game", "{data}", "--romfs", "{romfs}", "--exefs", "{exefs}"],
+      "archive_args": ["--zip", "{archive}"],
+      "folder_args": ["--folder", "{folder}"],
       "name_args": ["--name", "{name}"],
       "variant_args": ["--variant", "{variant}"],
       "formats": ["zip", "rar", "7z"],

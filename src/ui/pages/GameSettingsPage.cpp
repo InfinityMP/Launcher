@@ -9,18 +9,21 @@
 
 namespace infinity::ui {
 
-GameSettingsPage::GameSettingsPage(core::games::IGameService &games, GameSelection &selection, const core::i18n::ITextCatalog &text)
-    : games_(games), selection_(selection), text_(text) {}
+GameSettingsPage::GameSettingsPage(core::games::IGameService &games, GameSelection &selection, const core::i18n::ITextCatalog &text,
+                                   const core::i18n::IGameTexts &game_texts)
+    : games_(games), selection_(selection), text_(text), game_texts_(game_texts) {}
 
 void GameSettingsPage::OnEnter() {
     settings_.reset();
     error_.clear();
+    game_id_.clear();
     slides_.clear();
     if (selection_.game_id != shown_game_) category_ = 0, shown_game_ = selection_.game_id;
     games_.Refresh();
     const core::games::LibraryGame *g = games_.Find(selection_.game_id);
     if (!g || !g->facts.game) return;
     name_ = g->facts.game->Name();
+    game_id_ = g->facts.game->Id();
     if (!g->facts.installed) {
         error_ = Fill(text_, "settings.not_installed");
         return;
@@ -44,11 +47,13 @@ void GameSettingsPage::Frame(kit::Ui &ui) {
     }
 
     // [categories | the chosen one's settings], as the launcher's own settings and the recomps' menus
+    const std::shared_ptr<const core::i18n::ITextCatalog> own = game_texts_.For(game_id_); // asked each frame: a language switch shows
+    const core::games::ManifestText words(own.get(), text_);
     std::vector<kit::SidebarItem> items;
     for (const core::games::ManifestGroup &g : groups) {
         kit::SidebarItem item;
         item.key = g.name;
-        item.title = g.name.empty() ? Fill(text_, "settings.general") : g.name;
+        item.title = words.Group(g);
         item.icon = g.icon.empty() ? "settings" : g.icon;
         items.push_back(std::move(item));
     }
@@ -71,7 +76,7 @@ void GameSettingsPage::Frame(kit::Ui &ui) {
         if (s.group != shown.key) continue;
         if (s.advanced) any_advanced = true;
         if (s.advanced && !advanced_) continue;
-        y += Setting(ui, view, x0, y, x1);
+        y += SettingRow(ui, *settings_, view, words, text_, slides_, "gamesettings.", x0, y, x1);
     }
     if (any_advanced) {
         kit::RowSpec more;
@@ -85,9 +90,6 @@ void GameSettingsPage::Frame(kit::Ui &ui) {
     ui.EndScroll(y + off - top + 40);
     ui.EndGroup();
     ui.HintBar({{kit::Pad::LB, ""}, {kit::Pad::RB, Fill(text_, "settings.categories")}, {kit::Pad::Back, Fill(text_, "hint.back")}});
-}
-float GameSettingsPage::Setting(kit::Ui &ui, const core::games::SettingView &view, float x0, float y, float x1) {
-    return SettingRow(ui, *settings_, view, text_, slides_, "gamesettings.", x0, y, x1);
 }
 
 } // namespace infinity::ui

@@ -29,6 +29,9 @@ class IAppControl {
     virtual bool IsFullscreen() const = 0;
     // Opens a web page in the system's browser. false when none could open it.
     virtual bool OpenUrl(const std::string &url) = 0;
+    // Shows a folder: in the system's file manager, or in the launcher's own explorer where there is none (Steam's
+    // Game Mode).
+    virtual void OpenFolder(const std::string &folder) = 0;
 
     // The system's folder or file picker. It answers later: TakePicked(id) gives the path once, after the player
     // chose ("" when they cancelled); nullopt while it is open or when nothing was asked under id.
@@ -36,6 +39,9 @@ class IAppControl {
     virtual void PickFolder(const std::string &id, const std::string &title) = 0;
     virtual void PickFile(const std::string &id, const std::string &title, const std::string &extensions) = 0;
     virtual std::optional<std::string> TakePicked(const std::string &id) = 0;
+    // A picked path is a copy the launcher made of what was picked in a network share it reads itself (no folder of the
+    // share on this machine): it cannot be used where it is (in place), only copied.
+    virtual bool IsShareCopy(const std::string & /*path*/) const { return false; }
 };
 
 } // namespace infinity::ui

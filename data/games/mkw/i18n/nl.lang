@@ -1,0 +1,491 @@
+# Dutch: Mario Kart World's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Screen = Scherm
+group.Graphics = Graphics
+group.Sound = Geluid
+group.Controls = Besturing
+group.General = Algemeen
+group.Advanced = Geavanceerd
+group.Hacks = Hacks
+
+fullscreen = Volledig scherm
+fullscreen.help = Vult het scherm met de game; F11 schakelt het om.
+fullscreen.choice.0 = In venster
+fullscreen.choice.1 = Volledig scherm
+
+window_size = Venstergrootte
+window_size.help = Grootte van het gamevenster als het niet op volledig scherm staat.
+
+gpu = Videokaart
+gpu.help = Het Vulkan-apparaat dat de game tekent. Automatisch geeft de voorkeur aan een losse kaart; de nummers volgen de apparaatvolgorde van Vulkan (het eigen menu van de game geeft hun namen).
+gpu.choice.0 = Automatisch
+gpu.choice.1 = Videokaart 1
+gpu.choice.2 = Videokaart 2
+gpu.choice.3 = Videokaart 3
+gpu.choice.4 = Videokaart 4
+
+vsync = Presentatie
+vsync.help = Hoe klaargemaakte frames het scherm bereiken. Mailbox heeft een lage latentie zonder tearing, VSync wacht op het scherm, Immediate kan tearing geven.
+vsync.choice.0 = Mailbox
+vsync.choice.2 = Immediate
+
+picture_fit = Beeldverhouding
+picture_fit.help = Als de vorm van het venster verschilt van die van de gameresolutie (een 16:9-game op het 16:10-scherm van de Steam Deck): de verhoudingen van het beeld behouden met zwarte balken, of het over het hele venster uitrekken.
+picture_fit.choice.0 = Behouden (balken)
+picture_fit.choice.1 = Uitrekken
+
+aspect = Beeldverhouding
+aspect.help = Breder dan 16:9 toont meer van de baan aan de zijkanten, voor ultrawide schermen. 16:9 is die van de console; Venster neemt de vorm van het venster of de monitor over. Menu's blijven voorlopig uitgerekt.
+aspect.choice.1 = Venster
+
+hud_position = HUD-positie
+hud_position.help = Bij een beeld breder of hoger dan 16:9: de race-HUD in het middelste 16:9-gebied houden (de plek van de console) of naar de randen en hoeken van het scherm zetten. Geldt vanaf de volgende start.
+hud_position.choice.0 = 16:9-gebied
+hud_position.choice.1 = Schermranden
+
+hdr = HDR
+hdr.help = Automatisch toont het eigen HDR-beeld van de game als het scherm in HDR staat, zoals de console doet. Uit toont altijd het standaardbeeld.
+hdr.choice.0 = Automatisch
+
+hdr_tonemap = HDR-tonemapper
+hdr_tonemap.help = Hoe de helderheid van de scène in HDR op het scherm wordt afgestemd. Vanilla is de eigen curve van de game; PsychoV35 (RenoDX) behoudt de middentonen en laat hoge lichten zacht aflopen tot de piek van het scherm. Geldt na een herstart.
+hdr_tonemap.choice.0 = Vanilla
+
+hdr_peak = HDR-piekhelderheid
+hdr_peak.help = Het helderste dat de game tekent. Automatisch gebruikt de piek van het scherm zoals het systeem die meldt. Alleen met de PsychoV35-tonemapper.
+hdr_peak.choice.0 = Automatisch
+
+hdr_white = HDR-papierwit
+hdr_white.help = Hoe helder witte menu's en de middentonen van de scène zijn. Automatisch gebruikt de SDR-inhoudshelderheid van het systeem; 203 nits is de HDR-referentie. Alleen met de PsychoV35-tonemapper.
+hdr_white.choice.0 = Automatisch
+
+quality = Kwaliteit
+quality.help = Stelt de vier rijen hieronder in één keer in. Console ziet eruit als de Switch 2; Laag en Gemiddeld zijn lichter voor de videokaart, Hoog en Zeer hoog scherper. De interne resolutie verandert de framerate het meest.
+quality.choice.0 = Laag
+quality.choice.1 = Gemiddeld
+quality.choice.2 = Console
+quality.choice.3 = Hoog
+quality.choice.4 = Zeer hoog
+quality.choice.5 = Aangepast
+
+aniso = Texturefiltering
+aniso.help = Scherpte van textures die ver weg of onder een lage hoek worden gezien, zoals de weg vooruit. Game gebruikt wat elke texture vraagt. Invloed op framerate: laag.
+aniso.choice.0 = Game
+
+tex_quality = Texturekwaliteit
+tex_quality.help = Detail van de eigen textures van de game. Half en Kwart slaan hun fijnste niveaus over: minder geheugenverkeer, wazigere oppervlakken van dichtbij. Invloed op framerate: laag.
+tex_quality.choice.0 = Volledig
+tex_quality.choice.1 = Half
+tex_quality.choice.2 = Kwart
+
+detail_distance = Detailafstand
+detail_distance.help = Hoe ver objecten hun gedetailleerde modellen houden voordat ze naar eenvoudigere overschakelen. Console is die van de Switch 2. Invloed op framerate: laag.
+detail_distance.choice.0 = Laag
+detail_distance.choice.1 = Gemiddeld
+detail_distance.choice.2 = Console
+detail_distance.choice.3 = Hoog
+detail_distance.choice.4 = Zeer hoog
+
+shadow_size = Schaduwkwaliteit
+shadow_size.help = Grootte van de map waaruit de game schaduwen tekent. Kleiner is lichter voor de videokaart, met wazigere schaduwranden. Console is 3072 gedockt en 2048 handheld. Invloed op framerate: laag.
+shadow_size.choice.0 = Console
+
+resolution = Interne resolutie
+resolution.help = Lijnen waarop de game zijn scènes rendert, daarna geschaald naar het venster. Lager is sneller: 720p past bij geïntegreerde graphics. Origineel is die van de console (tot 1440p). Geldt vanaf de volgende start.
+resolution.choice.0 = Origineel
+
+upscaler = Schalen naar het venster
+upscaler.help = Hoe het beeld wordt geschaald als het venster groter is dan de gameresolutie. FSR houdt randen en details scherper dan bilineair.
+upscaler.choice.1 = Bilineair
+
+sharpness = FSR-scherpte
+sharpness.help = Verscherping na het schalen met FSR; 0 zet het uit.
+
+temporal = AI-upscaling
+temporal.help = Rendert de race op een lagere resolutie en bouwt die opnieuw op uit meerdere frames: NVIDIA DLSS (RTX-GPU's) of AMD FSR 3.1 (elke GPU, Windows). De game downloadt de bestanden als je er een kiest.
+
+temporal_quality = Upscalingkwaliteit
+temporal_quality.help = Het deel van de schermresolutie waarop de race rendert: Native (DLAA) 100 %, Kwaliteit 67 %, Gebalanceerd 58 %, Prestaties 50 %, Ultraprestaties 33 %. Geldt vanaf de volgende start.
+temporal_quality.choice.0 = Native (DLAA)
+temporal_quality.choice.1 = Kwaliteit
+temporal_quality.choice.2 = Gebalanceerd
+temporal_quality.choice.3 = Prestaties
+temporal_quality.choice.4 = Ultraprestaties
+
+dlss_preset = DLSS-model
+dlss_preset.help = Het model van NVIDIA dat DLSS gebruikt: de standaard van de DLSS-versie naast de game, of de presets J, K, L, M.
+dlss_preset.choice.0 = Standaard
+
+cas = CAS-verscherping
+cas.help = AMD's contrastadaptieve verscherping van de race na DLSS of FSR 3.1, voordat de HUD wordt getekend. Vereist dat AI-upscaling aan staat.
+
+cas_sharpness = CAS-sterkte
+cas_sharpness.help = Hoe sterk CAS verscherpt: 0 is het lichtst, 100 het sterkst.
+
+operation_mode = Consolemodus
+operation_mode.help = Of de game denkt dat hij gedockt of handheld draait. Handheld tekent op de volledige interne resolutie met kleinere schaduwen: scherper, maar meer werk voor de videokaart.
+operation_mode.choice.0 = Gedockt
+operation_mode.choice.1 = Handheld
+
+fps = Framerate
+fps.help = Frames per seconde waar de game naar streeft. Automatisch verlaagt het van 60 naar 30, 20 of 15 als frames te lang duren, zodat de race altijd op zijn echte snelheid loopt. 20 en 15 gelden alleen in races.
+fps.choice.0 = Automatisch
+
+framegen = Framegeneratie
+framegen.help = Toont frames die tussen de eigen frames van de game worden gemaakt: 2x maakt van 30 fps 60. Automatisch maakt er alleen zoveel als de verversingssnelheid van je monitor gelijkmatig delen. Voegt tot één frame vertraging toe.
+framegen.choice.1 = Automatisch
+
+fg_engine = Framegeneratie door
+fg_engine.help = Wie de frames tussen de eigen frames van de game maakt. Die van de port zelf werkt overal. NVIDIA DLSS Frame Generation (RTX 40 en 50) en AMD FSR 3.1 vereisen dat DLSS- of FSR 3.1-upscaling aan staat.
+
+reflex = NVIDIA Reflex
+reflex.help = Start elke frame zo laat als de GPU toelaat, zodat wat je indrukt eerder op het scherm komt. Boost houdt ook de kloksnelheden van de GPU hoog. Alleen NVIDIA-GPU's.
+reflex.choice.2 = Aan + Boost
+
+vrr = Scherm met variabele verversing
+vrr.help = Zet aan als je scherm FreeSync of G-Sync heeft en dat aan staat. Uit: automatische framegeneratie maakt alleen de frames die de verversingssnelheid gelijkmatig delen.
+
+low_latency = Lage latentie
+low_latency.help = Start elke frame zo laat als je computer toelaat, zodat wat je indrukt eerder op het scherm komt. Zet het uit als het beeld hapert.
+
+power_profile = Energieprofiel Prestaties
+power_profile.help = Linux: terwijl de game draait, wordt het energieprofiel van het systeem op Prestaties gezet, en het gaat terug naar het jouwe als de game sluit. Verbruikt meer batterij op een laptop.
+
+perf_overlay = Prestatie-overlay
+perf_overlay.help = Framerate in de rechterbovenhoek. Volledig voegt frametijden met een grafiek toe, plus belasting en temperaturen van CPU, GPU en geheugen. F10 wisselt tussen de modi.
+perf_overlay.choice.2 = Volledig
+
+volume = Volume
+volume.help = Hoofdvolume van de game.
+
+audio_channels = Luidsprekers
+audio_channels.help = Automatisch geeft de 5.1-surroundmix van de game als de geluidsuitvoer van het systeem 6 kanalen of meer heeft, en anders stereo. Geldt vanaf de volgende start.
+audio_channels.choice.0 = Automatisch
+audio_channels.choice.1 = Stereo
+audio_channels.choice.2 = 5.1-surround
+
+background_mute = Dempen op de achtergrond
+background_mute.help = Geen geluid als het gamevenster niet op de voorgrond staat.
+
+mute = Dempen
+mute.help = Geen geluid. De toets Dempen aan/uit (standaard \\) zet het op elk moment aan en uit.
+
+pad_layout = Knopindeling
+pad_layout.help = Welke knop A is. Nintendo: de rechter, zoals op een Switch. Xbox: de onderste. Automatisch kiest Nintendo voor controllers met Nintendo-labels en Xbox voor de andere.
+pad_layout.choice.0 = Automatisch
+pad_layout.choice.1 = Nintendo (A rechts)
+pad_layout.choice.2 = Xbox (A onder)
+
+button_icons = Knoppictogrammen
+button_icons.help = Welke knoppen de aanwijzingen van de game tonen. Automatisch volgt het apparaat dat je het laatst hebt gebruikt.
+button_icons.choice.0 = Automatisch
+button_icons.choice.4 = Toetsenbord
+
+menu_shortcut = Menusnelkoppeling
+menu_shortcut.help = Welke controllerinvoer het menu van de game opent. Op het toetsenbord is dat F1 of Esc.
+menu_shortcut.choice.0 = Start + Select
+menu_shortcut.choice.1 = Guide-knop
+
+menu_touchpad = Touchpad opent het menu
+menu_touchpad.help = Op de touchpad van een DualShock 4 of DualSense drukken opent of sluit het menu van de game.
+
+motion = Bewegingsbesturing
+motion.help = Sturen door de controller te kantelen.
+
+rumble_strength = Trilsterkte
+rumble_strength.help = Hoe sterk de controller trilt.
+
+rumble_curve = Trilcurve
+rumble_curve.help = Lagere waarden maken zwakke trilling sterker.
+
+rumble_triggers = Triggertrilling (Xbox)
+rumble_triggers.help = Laat ook de triggers van een Xbox-controller trillen.
+
+renhdrum = HD-trilling (RenHDrum)
+renhdrum.help = Windows: speelt de eigen HD-trilling van de game af op de DualSense, Pro Controller, Xbox One S of Steam Controller van speler 1 via RenHDrum, dat wordt gedownload als je het aanzet. Geldt vanaf de volgende start.
+
+switch2 = Switch 2-controllers (Bluetooth)
+switch2.help = Joy-Con 2 en Pro Controller 2 via Bluetooth. Om er een te koppelen, houd je de Sync-knop ingedrukt terwijl de game open is. Geldt vanaf de volgende start.
+
+dsu = Beweging van een DSU-server
+dsu.help = De gyro van een controller die de game er geen geeft, gelezen van een Cemuhook-/DSU-server (DS4Windows, BetterJoy...) op 127.0.0.1:26760.
+
+joycon_combine = Linker en rechter Joy-Con samenvoegen
+joycon_combine.help = Aan: een linker en een rechter Joy-Con die samen gekoppeld zijn, werken als één controller. Uit: elk blijft een eigen kleine controller. Geldt vanaf de volgende start.
+
+pad_p2 = Toetsenbord + één controller
+pad_p2.help = Aan: het toetsenbord is speler 1 en de eerste controller speler 2. Uit: de eerste controller is ook speler 1.
+
+stick_deadzone = Dode zone van de sticks
+stick_deadzone.help = Hoe ver een stick moet kantelen voordat het telt. Verhoog het als de kart wegdrijft terwijl de stick in rust is.
+
+keyboard_mouse = Toetsenbord en muis
+keyboard_mouse.help = Uit: de game negeert toetsenbord en muis (alleen controllers). Esc opent nog steeds het menu.
+
+mouse_sens = Muisgevoeligheid van de camera
+mouse_sens.help = Hoe snel de muis de camera draait.
+
+wheel = Sturen met het stuur
+wheel.help = Racestuur: leest de hoek van het stuur ten opzichte van de stuuruitslag, met de pedalen en paddles. Uit: het stuur werkt zoals zijn controllertoewijzing het laat werken.
+
+wheel_range = Stuurrotatie
+wheel_range.help = De rotatie waarop de driver van je stuur is ingesteld, van aanslag tot aanslag. Stel hier hetzelfde in zodat de hoek klopt.
+
+wheel_lock = Stuuruitslag
+wheel_lock.help = Hoe ver je het stuur draait voor de volledige besturing van de game, van aanslag tot aanslag. Lager is sneller.
+
+wheel_dz_in = Dode zone van het stuur in het midden
+wheel_dz_in.help = Draaiing rond het midden die niets doet, als deel van de halve stuuruitslag.
+
+wheel_linearity = Lineariteit van het sturen
+wheel_linearity.help = 1 is recht. Hoger is fijner rond het midden en sneller richting de aanslag; lager is het omgekeerde.
+
+wheel_invert = Sturen omkeren
+wheel_invert.help = Voor een stuur dat links als rechts leest.
+
+wheel_throttle_on = Drempel van het gaspedaal
+wheel_throttle_on.help = Hoe ver het gaspedaal ingetrapt wordt voordat de kart optrekt.
+
+wheel_throttle_pulse = Gedeeltelijk gas
+wheel_throttle_pulse.help = Gedeeltelijk gas drukt het gaspedaal dat deel van de tijd in. Uit: aan of uit bij de drempel.
+
+wheel_brake_on = Drempel van de rem
+wheel_brake_on.help = Hoe ver de rem ingetrapt wordt voordat de kart remt of achteruitrijdt.
+
+wheel_paddle_right = Rechter paddle
+wheel_paddle_right.help = Wat de paddle in de game doet. Kalibreer eerst in het menu van de game.
+wheel_paddle_right.choice.0 = Niets
+wheel_paddle_right.choice.1 = Drift / sprong
+wheel_paddle_right.choice.2 = Item
+wheel_paddle_right.choice.3 = Remmen
+wheel_paddle_right.choice.4 = Gas geven
+
+wheel_paddle_left = Linker paddle
+wheel_paddle_left.help = Wat de paddle in de game doet. Kalibreer eerst in het menu van de game.
+wheel_paddle_left.choice.0 = Niets
+wheel_paddle_left.choice.1 = Drift / sprong
+wheel_paddle_left.choice.2 = Item
+wheel_paddle_left.choice.3 = Remmen
+wheel_paddle_left.choice.4 = Gas geven
+
+wheel_clutch = Koppelingspedaal
+wheel_clutch.help = Wat de koppeling in de game doet. Drift laat een tik op de koppeling een drift starten.
+wheel_clutch.choice.0 = Niets
+wheel_clutch.choice.1 = Drift / sprong
+wheel_clutch.choice.2 = Item
+wheel_clutch.choice.3 = Remmen
+wheel_clutch.choice.4 = Gas geven
+
+wheel_ffb_on = Force feedback
+wheel_ffb_on.help = De weg, de zachte aanslag en de eigen trilling van de game via de motor van het stuur.
+
+wheel_ffb = Totale sterkte
+wheel_ffb.help = Schaalt elke kracht. Verlaag het als het stuur clipt.
+
+wheel_ffb_spring = Centrering
+wheel_ffb_spring.help = De trek terug naar het midden: licht bij lage snelheid, sterk bij hoge snelheid, bijna weg in de lucht.
+
+wheel_ffb_road = Weggevoel
+wheel_ffb_road.help = De trek van het glijden door bochten en drifts.
+
+wheel_ffb_bumps = Hobbels en botsingen
+wheel_ffb_bumps.help = Een dreun bij landingen en bij het raken van een muur, een kart of een item.
+
+wheel_ffb_rumble = Trilling van de game
+wheel_ffb_rumble.help = De eigen trilling van de game (items, boosts, botsingen, ruwe ondergrond) afgespeeld op het stuur.
+
+wheel_ffb_softlock = Zachte aanslag
+wheel_ffb_softlock.help = Een muur bij de stuuruitslag, zodat een stuur met een grotere rotatie stopt waar de besturing van de game stopt.
+
+wheel_ffb_invert = Kracht omkeren
+wheel_ffb_invert.help = Zet dit alleen aan als de zachte aanslag voorbij de uitslag duwt in plaats van te stoppen.
+
+game_language = Taal van de game
+game_language.help = Taal van de teksten en stemmen van de game. Pools en Thai vereisen een exemplaar van de game dat ze bevat.
+game_language.choice.0 = Automatisch
+game_language.choice.1 = English
+game_language.choice.4 = Deutsch
+game_language.choice.5 = Italiano
+game_language.choice.7 = Nederlands
+game_language.choice.8 = Português (Portugal)
+game_language.choice.9 = Português (Brasil)
+game_language.choice.15 = Galego
+game_language.choice.16 = Euskara
+game_language.choice.20 = Bahasa Indonesia
+game_language.choice.23 = Polski
+
+menu_language = Menutaal
+menu_language.help = Taal van het menu en de overlay van de game.
+menu_language.choice.0 = Automatisch (van het systeem)
+menu_language.choice.1 = English
+menu_language.choice.4 = Deutsch
+menu_language.choice.5 = Italiano
+menu_language.choice.7 = Nederlands
+menu_language.choice.8 = Português (Portugal)
+menu_language.choice.9 = Português (Brasil)
+menu_language.choice.16 = Galego
+menu_language.choice.17 = Euskara
+menu_language.choice.18 = Polski
+menu_language.choice.23 = Bahasa Indonesia
+
+lan = LAN-spel
+lan.help = Draadloos spelen in het titelmenu wordt LAN-spel, om tegen andere pc's op hetzelfde lokale netwerk te racen (UDP-poorten 49152 en 35000). Geldt vanaf de volgende start.
+
+update_check = Controleren op updates
+update_check.help = Bij het starten vraagt de game GitHub om een nieuwere release van de port en biedt die aan op het startscherm.
+
+start_screen = Startscherm
+start_screen.help = Als mkw.exe los wordt gestart: Automatisch slaat het startscherm over vanuit Big Picture of de gamemodus van Steam. Infinity start de game altijd voorbij het startscherm.
+start_screen.choice.0 = Automatisch
+start_screen.choice.1 = Altijd
+start_screen.choice.2 = Overslaan
+
+shell = Interface
+shell.help = Het startscherm en menu van de game: Nieuw is het ontwerp voor controllers, Klassiek het vorige.
+shell.choice.0 = Klassiek
+shell.choice.1 = Nieuw
+
+ui_theme = Thema
+ui_theme.help = De kleuren en vormen van de nieuwe interface. Een mod kan een eigen thema meebrengen.
+ui_theme.choice.0 = Licht
+ui_theme.choice.1 = Donker
+
+ui_contrast = Contrast
+ui_contrast.help = Hoe sterk de nieuwe interface tekst en randen van de achtergrond laat afsteken.
+ui_contrast.choice.0 = Laag
+ui_contrast.choice.1 = Normaal
+ui_contrast.choice.2 = Hoog
+ui_contrast.choice.3 = Hoger
+
+discord = Discord-status
+discord.help = Terwijl de game draait, toont je Discord-profiel dat je speelt, hoe lang al en of je aan het racen bent of in de menu's zit.
+
+async_preempt = Preëmptie van virtuele cores
+async_preempt.help = Laat een gamethread een andere onderbreken op dezelfde virtuele core.
+async_preempt.choice.2 = Alleen overerving
+
+replay_async = GPU-framevoorbereiding op een eigen thread
+replay_async.help = Bereidt frames voor de GPU voor op een aparte thread. Voegt tot één frame latentie toe.
+
+free_cores = Poort voor virtuele cores
+free_cores.help = Laat maar één thread per virtuele core draaien, zoals op de console. Uit kan de game bij het starten laten crashen.
+
+timer_1ms = Windows-timer van 1 ms
+timer_1ms.help = Verhoogt de resolutie van de systeemtimer naar 1 ms voor een stabielere frame pacing.
+
+pipe_wait = Afhandeling van wachtende draws
+pipe_wait.help = Standaard houdt een gereserveerde worker voor wachtende draws; Oud (draw) gebruikt de vorige planning.
+pipe_wait.choice.0 = Standaard
+pipe_wait.choice.1 = Oud (draw)
+
+pipe_skip = Overgeslagen draws terwijl een pipeline wordt gebouwd
+pipe_skip.help = Welke draws worden weggelaten in plaats van op hun pipeline te wachten.
+pipe_skip.choice.0 = Strikt
+pipe_skip.choice.1 = Alle
+pipe_skip.choice.2 = Volledig-schermpasses
+
+pipe_prebuild = Pipelines vooraf bouwen
+pipe_prebuild.help = Bouwt bekende pipelines van tevoren.
+
+gpl = Graphics pipeline library
+gpl.help = Gebruikt de Vulkan-extensie voor de pipeline library; zet uit als je driver zich ermee misdraagt.
+
+astc = ASTC-texturedecodering
+astc.help = Waar gecomprimeerde ASTC-textures worden gedecodeerd.
+astc.choice.0 = Automatisch
+astc.choice.1 = GPU-shader
+astc.choice.2 = Native
+
+memory = GPU-geheugenmodus
+memory.help = Hoe het geheugen van de game met de GPU wordt gedeeld.
+memory.choice.0 = Automatisch
+memory.choice.1 = Importeren
+memory.choice.2 = Spiegelen
+memory.choice.3 = Verifiëren
+
+tex_alias = Texture-aliasing
+tex_alias.help = Een nieuwe texture die over het geheugen van een levende texture wordt gemaakt, begint met die inhoud in plaats van leeg.
+
+fix_c0 = Fix voor constant buffer
+fix_c0.help = Vult de voor de driver gereserveerde constantenbank c0 in plaats van nullen te lezen.
+
+fix_zero = Nieuw GPU-geheugen op nul zetten
+fix_zero.help = Nieuwe GPU-geheugenpools beginnen met nullen gevuld, zoals het geheugen van de Switch.
+
+bind_skip = Herhaalde binds overslaan
+bind_skip.help = Optimalisatie: slaat bindings over die niet zijn veranderd.
+
+shader_memo = Shader-memo
+shader_memo.help = Optimalisatie: onthoudt shaderopzoekingen.
+
+pipe_memo = Pipeline-memo
+pipe_memo.help = Optimalisatie: hergebruikt de pipeline van de vorige draw als de toestand herhaald wordt.
+
+tex_memo = Memo voor texturebindings
+tex_memo.help = Optimalisatie: onthoudt texturedescriptors tussen draws.
+
+desc_template = Descriptor-templates
+desc_template.help = Optimalisatie: werkt descriptors in bulk bij.
+
+push_skip = Herhaalde push constants overslaan
+push_skip.help = Optimalisatie: slaat push constants over die niet zijn veranderd.
+
+split_draws = Vroege GPU-verzending
+split_draws.help = Verstuurt GPU-werk in delen elke N draws tussen passes zodat de GPU eerder begint; 0 zet het uit.
+
+vk_validation = Validatielaag
+vk_validation.help = Controleert elke Vulkan-aanroep en maakt de game veel trager. Vereist de validatielaag van de Vulkan SDK.
+
+vk_dyn_vertex = Dynamische vertex-state
+vk_dyn_vertex.help = Forceert dynamische vertexinvoer aan of uit; Automatisch hangt af van de GPU.
+vk_dyn_vertex.choice.0 = Automatisch
+
+vk_subgroup_pin = Subgroepgrootte vastzetten
+vk_subgroup_pin.help = Zet de subgroepgrootte van de shaders vast.
+
+trace = Prestatielog
+trace.help = Schrijft frametijden naar een bestand.
+
+flight = Vluchtrecorder
+flight.help = Bewaart een korte geschiedenis en slaat die op als een frame vastloopt.
+
+flight_spike_ms = Drempel voor vastlopen (ms)
+flight_spike_ms.help = Frametijd die als vastloper telt.
+
+turbo = Turbo
+turbo.help = Experimenteel. De hele game draait sneller: menu's, filmpjes, laden en races. Houd F2 ingedrukt of druk erop.
+turbo.choice.1 = F2 ingedrukt houden
+turbo.choice.2 = F2 aan/uit
+
+turbo_speed = Turbosnelheid
+turbo_speed.help = Hoeveel keer sneller. Een trage pc haalt het misschien niet.
+
+skip_movies = Filmpjes overslaan
+skip_movies.help = Slaat de openingen van cups en banen over zodra ze beginnen.
+
+seed = Elke keer dezelfde willekeur
+seed.help = De game trekt in elke sessie dezelfde willekeurige getallen: dezelfde titelbaan, dezelfde items. Om te testen.
+
+unlock_all = Alles ontgrendelen
+unlock_all.help = Elke coureur en outfit, elk voertuig en elke sticker, de Special Cup en Mirror. Het gaat in je save: uitzetten vergrendelt ze niet opnieuw.
+
+quick_race = Direct naar
+quick_race.help = Gaat bij het starten vanzelf door de menu's, naar een tijdrace, een Grand Prix of vrij rondrijden.
+quick_race.choice.1 = Tijdrace
+quick_race.choice.2 = Grand Prix
+quick_race.choice.3 = Vrij rondrijden
+
+freeze_keys = Bevriestoetsen
+freeze_keys.help = F3 stopt de game op de frame die op het scherm staat en zet hem weer in gang; F4 gaat één frame verder.
+
+hack_pad = Controllersneltoetsen
+hack_pad.help = Turbo en de bevriestoetsen zonder toetsenbord: houd deze knop ingedrukt en druk op ZR (RT) voor turbo, ZL (LT) om te bevriezen, R (RB) voor nog één frame. Alleen terwijl die hacks aan staan.
+hack_pad.choice.1 = Select + ZR, ZL, R
+hack_pad.choice.2 = Linkerstick indrukken + ZR, ZL, R
+
+classic_gp = Klassieke Grand Prix
+classic_gp.help = Grand Prix-races vinden op elke baan plaats in plaats van op de weg ernaartoe. Knockout Tour blijft ongewijzigd.
+
+classic_vs = Klassieke VS-races
+classic_vs.help = VS-races na de eerste vinden plaats op de volgende baan in plaats van op de weg ernaartoe.

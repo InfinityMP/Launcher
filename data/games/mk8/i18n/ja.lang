@@ -1,0 +1,125 @@
+# Japanese: Mario Kart 8 Deluxe's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Video = 映像
+group.Audio = オーディオ
+group.Controls and language = 操作と言語
+group.Experimental = 実験的
+
+theme = メニューテーマ
+theme.help = ゲーム自体の設定メニューの見た目。
+theme.choice.0 = ネイティブ
+theme.choice.1 = ネオン
+theme.choice.2 = グレイシャー
+theme.choice.3 = エンバー
+
+aspect = アスペクト比
+aspect.help = 「引き伸ばし」は画像がゆがみます。「オリジナル 16:9」は黒帯が残ります。「ウルトラワイド（実験的）」はソロレースで景色が広く見え、16:9 から 32:9 まで対応します。
+aspect.choice.0 = 引き伸ばし
+aspect.choice.1 = オリジナル 16:9
+aspect.choice.2 = ウルトラワイド（実験的）
+
+camera_distance = 運転中のカメラ距離
+camera_distance.help = 対応しているレースとバトルで、ローカルプレイヤーが 1 人のとき 75%～150%。100% が元の距離です。
+
+split_screen_60fps = 3～8 人の画面分割で 60 FPS
+
+bloom = ブルーム
+
+fullscreen = 表示モード
+fullscreen.help = ゲーム中は F11 または Alt+Enter で切り替えられます。
+fullscreen.choice.0 = ウィンドウ
+fullscreen.choice.1 = フルスクリーン
+
+auto_hide_cursor = カーソルを自動で隠す
+auto_hide_cursor.help = フルスクリーンで 2 秒間操作がないとマウスポインターを隠します。
+
+frame_skipping = フレームスキップ
+
+show_fps = FPS を表示
+show_fps.help = ゲームとディスプレイのフレームレートを表示します。
+
+show_memory = メモリ使用量を表示
+show_memory.help = ゲームが使っているメモリの量を表示します。
+
+resolution = 内部解像度
+resolution.help = ゲームが描画する解像度。低い値では細部が減ります。「ダイナミック」は解像度を自動で調整します。
+resolution.choice.3 = ディスプレイに合わせる
+resolution.choice.4 = ダイナミック
+
+upscaler = アップスケーラー
+upscaler.help = FSR 3、FSR 4、DLSS は実験的です。FSR 4 には AMD RDNA 4、DLSS には NVIDIA RTX カードが必要で、それらのコンポーネントは MK8-online のランチャーからインストールされます。
+upscaler.choice.0 = バイリニア
+upscaler.choice.4 = NVIDIA DLSS 超解像
+
+antialias = アンチエイリアス
+antialias.help = SMAA はギザギザのエッジを滑らかにします。
+
+anisotropy = 異方性フィルタリング
+anisotropy.choice.0 = ゲームのデフォルト
+
+frame_gen = フレーム生成
+frame_gen.help = ゲーム速度は同じまま、表示フレームを追加します。
+
+skip_intro = イントロをスキップ
+skip_intro.help = ゲーム起動時のイントロをスキップします。
+
+ahead_fast = シェーダーを全速で準備
+ahead_fast.help = 次回起動時に CPU の全コアを使ってシェーダーを準備します。
+
+volume = 音量
+volume.help = 0 から 2（200%）まで。1 を超えると信号を増幅します。
+
+reverb = リバーブ
+reverb.help = ゲーム音声のリバーブをオン／オフします。
+
+movie_audio = ムービーの音声
+movie_audio.help = ゲーム内映像の音声を再生します。
+
+mute_in_background = バックグラウンドでミュート
+
+course_music = コースの音楽
+course_music.help = オフにすると、オンラインでもコースの音楽が流れません。効果音、ボイス、メニューの音はそのままです。
+
+dualsense_hd = DualSense HD振動（USB）
+dualsense_hd.help = Windows：MK8-online のランチャーがゲーム起動時にダウンロードする RenHDrum を通じて、USB 接続の DualSense で HD振動を使います。
+
+rumble_intensity = 振動の強度
+rumble_intensity.help = 0% で振動がオフになります。未設定の場合、USB 接続の DualSense HD は 50%、その他のコントローラーは 25% です。
+
+home_opens_menu = Home で設定を開く
+home_opens_menu.help = オフ：Home はシステム（Steam）に任せます。Select+Start、F1、レンチのアイコンでは引き続き設定を開けます。
+
+language = ゲームの言語
+language.help = ランチャーとは別に設定するゲームの言語。
+language.choice.0 = 自動
+language.choice.2 = English
+language.choice.5 = Português (Portugal)
+language.choice.7 = Deutsch
+language.choice.8 = Italiano
+language.choice.9 = Nederlands
+
+prompts = ボタンアイコン
+prompts.help = 操作に表示される記号。物理的なボタン割り当ては変わりません。
+prompts.choice.0 = 自動
+
+stick_deadzone = スティックのデッドゾーン（%）
+stick_deadzone.help = 両方のスティックの中心付近の小さな動きを無視します。すべてのコントローラーに適用されます。
+
+eight_players = 5～8 人のローカル画面分割
+eight_players.help = 次にゲームを開いたときから、実験的な 5～8 人のローカル画面分割を有効にします。
+
+parallel_record = マルチスレッドのコマンド記録
+parallel_record.help = Vulkan コマンドの記録とディスクリプタセットの構築を補助スレッドで行います。5～8 人では既にオン。DLSS または FSR ではオフ。
+
+prefetch_thread = シェーダーのプリフェッチを専用スレッドで
+prefetch_thread.help = フレームの変換中に、シェーダーとパイプラインを専用スレッドで準備します。5～8 人では既にオン。
+
+chunk_submit = フレームを分割して GPU に送る
+chunk_submit.help = 300 回の描画ごとにフレームを GPU に送り、早く処理を始めさせます。5～8 人では既にオン。
+
+occlusion_visible = 未確定のオクルージョンを待たずに描画
+occlusion_visible.help = オクルージョンがまだ測定されていない不透明オブジェクトを、GPU を待たずに描画します。5～8 人では既にオン。
+
+occlusion_known = 既知のオクルージョンを待たずに判定
+occlusion_known.help = オクルージョンの結果が既にわかっている場合、GPU を待たずに判定します。5～8 人では既にオン。

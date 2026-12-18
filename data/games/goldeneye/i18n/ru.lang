@@ -1,0 +1,137 @@
+# Russian: GoldenEye 007's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Keyboard & Mouse = Клавиатура и мышь
+group.Gamepad = Геймпад
+group.Gamepad Look = Обзор геймпадом
+group.Video = Видео
+group.Post-Processing = Постобработка
+group.Other Settings = Прочие настройки
+group.Advanced = Дополнительно
+
+invert_y = Инвертировать обзор вверх/вниз
+
+invert_x = Инвертировать обзор влево/вправо
+
+mouselook = Обзор мышью
+mouselook.help = Прицеливание мышью вместе с контроллером; курсор захватывается игрой.
+
+mouse_sens = Чувствительность мыши
+
+aim_sens = Чувствительность точного прицеливания
+aim_sens.help = Чувствительность мыши при удержании точного прицеливания.
+
+keyboard = Управление с клавиатуры
+keyboard.help = Клавиши клавиатуры нажимают кнопки контроллера.
+
+vibration = Вибрация
+vibration.help = Вибрация контроллера.
+
+pad_modern_look = Современный обзор стиком
+pad_modern_look.help = Стик обзора поворачивает камеру напрямую: без ускорения, без возврата, со своей мёртвой зоной. Строкам ниже нужно, чтобы это было включено.
+
+pad_look_curve = Отклик
+pad_look_curve.help = «Плавный» и «Точный центр» двигаются точнее у центра стика.
+pad_look_curve.choice.0 = Линейный
+pad_look_curve.choice.1 = Плавно
+pad_look_curve.choice.2 = Точный центр
+
+pad_look_sens = Скорость обзора
+pad_look_sens.help = 1 — это 210 градусов в секунду при полном наклоне.
+
+pad_look_sens_y = Скорость вверх/вниз
+pad_look_sens_y.help = Доля от скорости влево/вправо.
+
+pad_aim_sens = Скорость точного прицеливания
+pad_aim_sens.help = Доля от скорости обзора при удержании точного прицеливания.
+
+pad_deadzone = Мёртвая зона
+pad_deadzone.help = Доля от полного наклона.
+
+pad_outer_deadzone = Внешняя мёртвая зона
+pad_outer_deadzone.help = Наклон, на столько не доходящий до полного, уже считается полной скоростью.
+
+fullscreen = Режим экрана
+fullscreen.choice.0 = В окне
+fullscreen.choice.1 = Полный экран
+
+window_size = Разрешение
+window_size.help = Размер окна. В полноэкранном режиме всегда используется размер экрана.
+
+screen_ratio = Соотношение сторон экрана
+screen_ratio.help = Форма ТВ в игре. «Автоматически» следует форме окна (в полноэкранном режиме — экрана).
+screen_ratio.choice.0 = Автоматически
+
+vsync = V-Sync
+
+render_scale = Масштаб рендеринга
+render_scale.help = Перезапустите, чтобы применить.
+render_scale.choice.1 = 1.5x (1920x1080, нативный рендерер)
+
+upscaling = Масштабирование
+upscaling.help = FSR 1 или простое билинейное растяжение изображения до окна.
+
+texture_filtering = Фильтрация текстур
+texture_filtering.help = Более чёткие текстуры под углом.
+texture_filtering.choice.0 = Билинейная
+
+msaa = Сглаживание
+msaa.help = MSAA нативного рендерера; 4x — как рендерит Xbox 360.
+
+native_fxaa = FXAA
+native_fxaa.help = Поверх сглаживания нативного рендерера.
+native_fxaa.choice.2 = Экстремальное
+
+classic_aa = Сглаживание (классический рендерер)
+classic_aa.choice.2 = FXAA Extreme
+
+show_fps = Показывать FPS
+
+frame_rate = Частота кадров (экспериментально)
+frame_rate.help = Игра по-прежнему работает на своих 60; дополнительные кадры рисуются между ними. «Экран» следует частоте обновления экрана. Выше частоты обновления V-Sync в игре отключается.
+frame_rate.choice.0 = 60 (по умолчанию)
+frame_rate.choice.5 = Без ограничения
+frame_rate.choice.6 = Экран
+
+postfx = Постобработка
+postfx.help = Строкам ниже нужно, чтобы это было включено.
+
+postfx_brightness = Яркость
+
+postfx_contrast = Контрастность
+
+postfx_saturation = Насыщенность
+
+postfx_vibrance = Сочность
+
+postfx_temperature = Цветовая температура
+
+postfx_gamma = Гамма
+
+postfx_vignette = Виньетка
+
+postfx_scanlines = Строки развёртки
+
+center_dot = Показывать прицел
+center_dot.help = Белая точка в центре экрана, когда вы не целитесь.
+
+view_bob = Покачивание камеры
+view_bob.help = Выкл.: камера остаётся ровной и устойчивой при ходьбе.
+
+gun_sway = Покачивание оружия
+gun_sway.help = «Выкл.» держит оружие и точку попадания по центру, пока вы поворачиваетесь. Мышь и контроллер.
+
+renderer = Рендерер
+renderer.help = «Классический» — рендерер Xenos из прежних версий, на случай неправильной или пропавшей графики либо вылетов с нативным. Нативный рендерер только для Windows. Перезапустите, чтобы применить.
+renderer.choice.0 = Нативный
+renderer.choice.1 = Классический
+
+graphics_api = Графический API
+graphics_api.help = Автоматически: Direct3D 12 на картах NVIDIA, Vulkan на остальных. Перезапустите, чтобы применить.
+graphics_api.choice.0 = Автоматически
+
+performance_diagnostics = Диагностика производительности
+performance_diagnostics.help = Подробные замеры времени в журнале, для отчётов о замедлениях, рывках или зависаниях. Перезапустите, чтобы применить.
+
+npc_path_log = Журнал застрявших персонажей
+npc_path_log.help = Записывает застрявших персонажей и выполняемые ими скрипты, для отчётов об ошибках.

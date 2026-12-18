@@ -5,10 +5,14 @@
 | Dear ImGui | `third_party/imgui` | 1.91.9, as [mkw-recomp](https://github.com/adriadam10/mkw-recomp) v0.1.26 ships it, with its text patches (marked `mkw-recomp:` in `imgui_draw.cpp`) | MIT (`LICENSE.txt`) |
 | UI kit | `src/ui/kit` | mkw-recomp v0.1.26 `runtime/ui/kit` | MIT (`src/ui/kit/LICENSE`) |
 | Nunito | `src/ui/fonts` | as mkw-recomp v0.1.26 | SIL OFL 1.1 (`src/ui/fonts/LICENSE-Nunito.txt`) |
-| npln core (C) | `third_party/npln` | [mkwmp](https://github.com/anarqz/mkwmp) `npln/mod-core/src` at f743dc2: the Identity Provider API, HTTP, secrets and the shared Infinity account store | GPL-3.0 (`third_party/npln/LICENSE`) |
+| npln core (C) | `third_party/npln` | [NobodyPlaysLonelyNow](https://github.com/InfinityMP/NobodyPlaysLonelyNow) `mod-core/src` at 5afdc87: the Identity Provider API, HTTP, secrets and the shared Infinity account store | AGPL-3.0-or-later with additional terms (`third_party/npln/LICENSE`, `third_party/npln/ADDITIONAL-TERMS.md`); its attribution line is shown in Settings > About |
 | qrcodegen | `third_party/npln/third_party` | as the npln core ships it | MIT |
 | stb_image | `third_party/stb` | v2.30 from [nothings/stb](https://github.com/nothings/stb) @ 048d2aa5, as mkw-recomp ships it, unchanged: the JPEG and PNG decoders of the mods' preview pictures | MIT or public domain (both texts at the end of the file) |
 | SDL3 | fetched at configure time | 3.4.18, SHA-256 pinned in `cmake/Dependencies.cmake` | zlib |
 | doctest | fetched at configure time (tests only) | 2.4.12, SHA-256 pinned | MIT |
+| libarchive | fetched at configure time, linked statically | 3.8.11, SHA-256 pinned: reads the ZIP, RAR 4/5 and 7z archives of mods and games (no writing, crypto, iconv, ACL or xattr) | BSD-2-Clause |
+| zlib | fetched at configure time, linked statically | 1.4, SHA-256 pinned: libarchive's Deflate | zlib |
+| liblzma (xz) | fetched at configure time, linked statically | 5.8.5, SHA-256 pinned: libarchive's LZMA, LZMA2 and XZ | 0BSD |
+| RAR 4 test archives | `tests/fixtures/archives/rar4*.rar` | libarchive 3.8.11 `libarchive/test/test_read_format_rar*.rar.uu`, decoded (`tools/fixtures/make_archives.py`) | BSD-2-Clause |
 
 Files taken from elsewhere say so in their header. Changes to vendored code stay small and are marked.

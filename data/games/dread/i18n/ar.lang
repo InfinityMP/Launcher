@@ -1,0 +1,294 @@
+# Arabic: Metroid Dread's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Display = العرض
+group.Graphics = الرسوميات
+group.Gameplay = اللعب
+group.Audio = الصوت
+group.Controls = التحكم
+group.Advanced = متقدم
+
+fullscreen = وضع النافذة
+fullscreen.help = يبدله أيضا F11 أو Alt+Enter داخل اللعبة.
+fullscreen.choice.0 = ملء الشاشة
+fullscreen.choice.1 = نافذة
+
+docked = وضع الإرساء (التلفاز)
+docked.help = الإرساء: ترسم اللعبة بدقة 1600x900. المحمول: 1280x720. أعد التشغيل لتطبيق التغيير.
+
+aspect = شكل الصورة
+aspect.help = تعرض نسبتا 21:9 و32:9 المزيد على الجانبين؛ وتناسب 16:10 جهاز Steam Deck. تحتاجان إلى وضع الإرساء وقد تقصان جزءا صغيرا في بعض القوائم. أعد التشغيل لتطبيق التغيير.
+aspect.choice.1 = 21:9 عريضة جدا
+aspect.choice.2 = 32:9 فائقة العرض
+
+videos_16x9 = مقاطع القصة بنسبة 16:9
+videos_16x9.help = مع صورة بنسبة 21:9 أو 32:9 أو 16:10 تحتفظ مقاطع القصة بشكلها 16:9 مع أشرطة سوداء. عند الإيقاف: تملأ الشاشة وتفقد حوافها.
+
+resolution = الدقة الداخلية
+resolution.help = دقة اللعبة ثلاثية الأبعاد: 1 تعني 1600x900 في وضع الإرساء، و1.2 تعني 1080p، و1.6 تعني 1440p، و2.4 تعني 4K. ما يتجاوز حجم شاشتك يتم تصغيره بالمتوسط.
+
+dynamic_resolution = الدقة الديناميكية
+dynamic_resolution.help = تخفض الدقة عندما لا تستطيع بطاقة الرسوميات المواكبة.
+
+dynamic_resolution_min = أدنى دقة ديناميكية
+
+game_dynamic_resolution = الدقة الديناميكية الخاصة باللعبة
+game_dynamic_resolution.help = تسمح للعبة بخفض دقتها بنفسها، كما على الجهاز الأصلي.
+
+language = اللغة
+language.help = أعد التشغيل لتطبيق التغيير. يجب إضافة الترجمة البرتغالية التي أعدها المعجبون من شاشة اللعب الخاصة باللعبة أولا؛ ومن دونها تعرض اللعبة الإنجليزية.
+language.choice.0 = اليابانية
+language.choice.1 = الإنجليزية (الولايات المتحدة)
+language.choice.2 = الفرنسية
+language.choice.3 = الألمانية
+language.choice.4 = الإيطالية
+language.choice.5 = الإسبانية
+language.choice.6 = الصينية
+language.choice.7 = الكورية
+language.choice.8 = الهولندية
+language.choice.9 = البرتغالية (البرازيل): ترجمة المعجبين
+language.choice.10 = الروسية
+language.choice.11 = التايوانية
+language.choice.12 = الإنجليزية (المملكة المتحدة)
+language.choice.13 = الفرنسية (كندا)
+language.choice.14 = الإسبانية (أمريكا اللاتينية)
+
+renderer = أداة العرض
+renderer.help = Vulkan الأصلي هو الأكثر سلاسة بمعدلات إطارات عالية؛ وOpenGL هو الأفضل على بطاقات الرسوميات القديمة. مخرج Vulkan: يرسم OpenGL ويعرض Vulkan. على بطاقات AMD تبدأ اللعبة بـ Vulkan الأصلي ما لم يختر OpenGL في قائمتها الخاصة. أعد التشغيل لتطبيق التغيير.
+renderer.choice.1 = مخرج Vulkan (Windows)
+renderer.choice.2 = Vulkan الأصلي
+
+hdr = مخرج HDR (تجريبي)
+hdr.help = مع Vulkan الأصلي فقط، ومع تشغيل "استخدام HDR" في إعدادات العرض في Windows. أعد التشغيل لتطبيق التغيير.
+
+hdr_paper_white = أبيض الورق في HDR (nits)
+hdr_paper_white.help = مدى سطوع الأبيض العادي في HDR. أعد التشغيل لتطبيق التغيير.
+
+taa = منع التعرج الزمني (TAA)
+taa.help = ينعم الحواف والوميض باستخدام الإطارات السابقة. مع OpenGL وVulkan الأصلي؛ ولا يستخدم أثناء عمل DLAA. أعد التشغيل لتطبيق التغيير.
+
+antialiasing = منع التعرج (FXAA)
+antialiasing.help = ينعم الحواف المسننة في الصورة النهائية. لا حاجة إليه فوق دقة 1x.
+
+dlss = منع التعرج NVIDIA DLAA
+dlss.help = حواف أنظف من TAA على بطاقات NVIDIA RTX، مع OpenGL أو Vulkan الأصلي. يحتاج إلى DLSS من NVIDIA، الذي تنزله شاشة اللعب الخاصة باللعبة (Graphics > GET). أعد التشغيل لتطبيق التغيير.
+
+sharpening = زيادة الحدة
+sharpening.help = يزيد حدة الصورة النهائية. يفيد أكثر مع دقة 1x.
+sharpening.choice.1 = منخفض
+sharpening.choice.2 = متوسط
+sharpening.choice.3 = عال
+sharpening.choice.4 = أقصى
+
+shadows = الظلال
+
+shadow_resolution = دقة الظلال
+shadow_resolution.help = حواف ظلال أكثر حدة، فوق مقياس الدقة؛ يحتاج 4x إلى بطاقة رسوميات قوية. أعد التشغيل لتطبيق التغيير.
+shadow_resolution.choice.0 = اللعبة
+
+ambient_occlusion = الحجب المحيطي (XeGTAO)
+ambient_occlusion.help = ظلال ناعمة في الزوايا والثنايا وحيث تتلامس الأشياء. مع OpenGL، ومع Vulkan الأصلي بعد إعادة التشغيل.
+ambient_occlusion.choice.1 = منخفض
+ambient_occlusion.choice.2 = متوسط
+ambient_occlusion.choice.3 = عال
+
+bloom_quality = التوهج ووهج العدسة
+bloom_quality.help = الخيار "ناعم" يحتفظ بتوهج اللعبة من دون درجات مربعة بدقة 2x وما فوق. الإيقاف يزيل التوهج. أعد التشغيل لتطبيق التغيير.
+bloom_quality.choice.0 = اللعبة
+bloom_quality.choice.1 = ناعم
+
+anisotropy = التصفية متباينة الخواص
+anisotropy.help = أرضيات وجدران أكثر حدة عند رؤيتها بزاوية. أعد التشغيل لتطبيق التغيير.
+anisotropy.choice.0 = افتراضي اللعبة
+
+colour_filter = مرشح الألوان
+colour_filter.help = يحول الألوان التي تخلط بينها عيناك نحو ألوان تميزها. صورة اللعبة فقط: تبقى القوائم كما هي.
+colour_filter.choice.1 = عمى الأحمر (Protanopia)
+colour_filter.choice.2 = عمى الأخضر (Deuteranopia)
+colour_filter.choice.3 = عمى الأزرق (Tritanopia)
+
+brightness = السطوع
+brightness.help = 100 هي اللعبة كما رسمت. القيم الأعلى ترفع المناطق المظلمة؛ ويبقى الأسود والأبيض كما هما.
+
+contrast = التباين
+contrast.help = 100 هي اللعبة كما رسمت.
+
+flash_damping = تخفيف الومضات
+flash_damping.help = يحد من الومضات التي تملأ الشاشة والمشاهد الساطعة المفاجئة: تزداد إضاءة الصورة تدريجيا.
+
+fps_limit = معدل الإطارات
+fps_limit.help = تحافظ اللعبة على سرعتها بأي معدل يثبت عليه حاسوبك؛ ولحظات الحركة البطيئة تعمل بمعدل 60. لا يبدو 40 منتظما إلا على شاشة 40 أو 120 Hz.
+fps_limit.choice.0 = 30 FPS (يوفر البطارية)
+fps_limit.choice.1 = 40 FPS (يوفر البطارية)
+fps_limit.choice.2 = 60 FPS (الجهاز الأصلي)
+fps_limit.choice.7 = غير محدود
+
+forced_vsync = فرض VSync
+forced_vsync.help = قد يخفض معدل الإطارات كثيرا على الحواسيب البطيئة.
+
+show_fps = عداد FPS
+show_fps.help = الإطارات في الثانية التي تصل إلى الشاشة، في الزاوية العلوية اليسرى.
+
+cutscenes_60fps = المشاهد السينمائية بحد معدل الإطارات
+cutscenes_60fps.help = رقعة 60 FPS من theboy181: تعرض المشاهد السينمائية صورة جديدة في كل إطار. عند الإيقاف: معدل 30 FPS الخاص باللعبة.
+
+loading_60fps = المصاعد وشاشات التحميل بمعدل 60 FPS
+loading_60fps.help = ترسمها اللعبة بمعدل 30.
+
+skip_cutscenes = تخطي أي مشهد سينمائي
+skip_cutscenes.help = اضغط مطولا على -: اضغط مطولا على - لتخطي مشهد سينمائي، حتى في المرة الأولى. تلقائيا: كل مشهد قابل للتخطي، وصفحات قصة اللعبة الجديدة، تتخطى من دون زر.
+skip_cutscenes.choice.1 = الضغط المطول على -
+skip_cutscenes.choice.2 = تلقائيا
+
+fast_loading = تحميل سريع
+fast_loading.help = يقصر توقفات اللعبة الثابتة البالغة 60 ms أثناء التحميل (التحميل الأول أسرع بنحو 1 s).
+
+fast_forward = تبديل التقديم السريع (Tab أو L3+R3)
+fast_forward.help = لركوب المصاعد والقطارات. أوقفه مرة أخرى قبل اللعب.
+
+fast_forward_speed = سرعة التقديم السريع
+fast_forward_speed.help = أضعاف السرعة العادية.
+
+volume = مستوى الصوت الرئيسي
+volume.help = نسبة مئوية. ما فوق 100 يعزز المزيج كله.
+
+audio_channels = السماعات
+audio_channels.help = أحادي: يشغل الجانبان المزيج كله. 5.1: مزيج الصوت المحيطي الخاص باللعبة إلى سماعات 5.1. أعد التشغيل لتطبيق التغيير.
+audio_channels.choice.0 = ستيريو
+audio_channels.choice.1 = أحادي
+audio_channels.choice.2 = صوت محيطي 5.1
+
+audio_surround_downmix = دمج قنوات الصوت المحيطي الست في الستيريو
+audio_surround_downmix.help = تجريبي.
+
+music_volume = الموسيقى
+music_volume.help = موسيقى المناطق والزعماء والعنوان وموسيقى المشاهد السينمائية. 0: بلا موسيقى؛ وتحتفظ المؤثرات والأجواء والأصوات بمستواها.
+
+fanfare_volume = مقطوعات الاحتفال
+fanfare_volume.help = النغمات القصيرة عند العثور على عنصر أو ترقية.
+
+ambience_volume = الأجواء
+ambience_volume.help = أصوات الغرف: الرياح والآلات والماء والمخلوقات في الخلفية.
+
+effects_volume = المؤثرات والأصوات
+effects_volume.help = كل ما عدا ذلك: Samus والأسلحة والأعداء والأصوات وأصوات القوائم.
+
+controller_api = دعم وحدات التحكم
+controller_api.help = تلقائي: SDL2 (Switch Pro وJoy-Con وDualShock 4 وDualSense و8BitDo وXbox) عندما يكون SDL2.dll بجانب اللعبة، وإلا فـ XInput. Windows. أعد التشغيل لتطبيق التغيير.
+controller_api.choice.0 = تلقائي
+
+controller_index = وحدة تحكم اللاعب 1
+controller_index.help = 0: أي وحدة تحكم متصلة. 1 وما فوق: تلك الوحدة، بترتيب توصيلها.
+
+button_icons = أيقونات الأزرار
+button_icons.help = تلقائي: حسب وحدة التحكم المتصلة عند بدء اللعبة. تحتاج أيقونات Xbox وPlayStation إلى حزم الأيقونات التي تنزلها شاشة اللعب الخاصة باللعبة، أو إلى "رسم أيقونات الأزرار مباشرة". أعد التشغيل لتطبيق التغيير.
+button_icons.choice.0 = تلقائي
+button_icons.choice.1 = Switch (الأصلية)
+
+live_button_icons = رسم أيقونات الأزرار مباشرة
+live_button_icons.help = تعيد اللعبة رسم أيقونات أزرارها أثناء اللعب، من دون حزمة أيقونات، حسب وحدة التحكم المستخدمة.
+
+keyboard_icons = عرض مفاتيح لوحة المفاتيح في التلميحات
+keyboard_icons.help = أثناء اللعب بلوحة المفاتيح أو الفأرة، تعرض التلميحات مفاتيحك بدلا من أزرار وحدة التحكم.
+
+stick_deadzone = المنطقة الميتة لعصا التحكم
+stick_deadzone.help = من أصل 32767: قيمة 7000 تعادل نحو 21%.
+
+stick_sensitivity = حساسية عصا التحكم
+stick_sensitivity.help = نسبة مئوية. فوق 100 تصل العصي إلى أقصى ميل أسرع؛ وتحت 100 تتحرك بدقة أكبر.
+
+stick_deadzone_right = المنطقة الميتة للعصا اليمنى
+stick_deadzone_right.help = مثل العصا اليسرى: "المنطقة الميتة لعصا التحكم" تضبط العصاتين معا. أي قيمة أخرى: قيمة خاصة بالعصا اليمنى.
+stick_deadzone_right.choice.0 = مثل العصا اليسرى
+
+stick_sensitivity_right = حساسية العصا اليمنى
+stick_sensitivity_right.help = مثل العصا اليسرى: "حساسية عصا التحكم" تضبط العصاتين معا. أي قيمة أخرى: قيمة خاصة بالعصا اليمنى.
+stick_sensitivity_right.choice.0 = مثل العصا اليسرى
+
+stick_snapback = تجاهل ارتداد العصا
+stick_snapback.help = قد ترتد العصا اليسرى عند إفلاتها متجاوزة المركز فتدير Samus. عند التشغيل: يتم تجاهل ذلك الارتداد لمدة 60 ms.
+
+dpad_movement = التحرك بأزرار الاتجاهات
+dpad_movement.help = تحرك أزرار الاتجاهات Samus أيضا (حركة دقيقة في 8 اتجاهات)، وتنتقل وظائف أزرار الاتجاهات إلى العصا اليمنى.
+
+rumble = قوة الاهتزاز
+rumble.help = نسبة مئوية. 0 يعني الإيقاف؛ وحتى 200 تعزز المؤثرات الخفيفة.
+
+hd_rumble = اهتزاز HD
+hd_rumble.help = تشغل Switch Pro Controller وJoy-Con وDualSense اهتزاز اللعبة الخاص، يسارا ويمينا. أعد التشغيل لتطبيق التغيير.
+
+deck_trackpad_rumble = اهتزاز لوحات اللمس في Steam Deck
+deck_trackpad_rumble.help = تشغل لوحات اللمس في Steam Deck اهتزاز اللعبة أيضا. أعد التشغيل لتطبيق التغيير.
+
+auto_repeat_rate = سرعة التكرار التلقائي
+auto_repeat_rate.help = عدد الضغطات في الثانية أثناء الضغط المطول على زر تكرار تلقائي (تختار الأزرار في قائمة اللعبة الخاصة).
+
+menu_buttons = التأكيد / الرجوع في القوائم
+menu_buttons.help = مبدل: في قوائم اللعبة يؤكد الزر السفلي، كما في Xbox وPlayStation. تبقى أزرار اللعب كما هي.
+menu_buttons.choice.0 = كما في اللعبة
+menu_buttons.choice.1 = مبدل (A = السفلي)
+
+menu_shortcut = زر القائمة داخل اللعبة
+menu_shortcut.help = يفتح F1 على لوحة المفاتيح القائمة دائما.
+menu_shortcut.choice.0 = Home / Guide / PS
+menu_shortcut.choice.1 = - و+ معا
+menu_shortcut.choice.2 = الضغط المطول على L3 + R3 لمدة 1 s
+
+launcher_nav = التنقل في القوائم بوحدة التحكم
+launcher_nav.help = شاشة اللعب الخاصة باللعبة والقائمة داخل اللعبة.
+
+launcher_prompts = تلميحات الأزرار
+launcher_prompts.help = الأزرار التي تعرضها شاشة اللعب الخاصة باللعبة والقائمة داخل اللعبة.
+launcher_prompts.choice.0 = تلقائي
+launcher_prompts.choice.4 = المواضع
+
+mouse_aim = التصويب الحر بالفأرة
+mouse_aim.help = اضغط مطولا على زر الفأرة الأيمن وحرك الفأرة للتصويب في أي اتجاه. النقر الأيسر يطلق النار، والنقر الأوسط يجهز الصواريخ.
+
+mouse_aim_toggle = زر التصويب يبدل (لوحات اللمس)
+mouse_aim_toggle.help = نقرة يمنى تشغل التصويب الحر، والتالية توقفه، فتصوب لوحة اللمس بإصبع واحد.
+
+mouse_sensitivity = حساسية التصويب بالفأرة
+mouse_sensitivity.help = نسبة مئوية: القيم الأعلى تدير التصويب بحركة أقل للفأرة.
+
+wait_for_shaders = انتظار التظليلات الجديدة
+wait_for_shaders.help = عند التشغيل: لا كائنات مفقودة، وتقطع قصير في أول مرة يظهر فيها مؤثر. عند الإيقاف: لا تقطع، وقد تظهر الكائنات فجأة. أعد التشغيل لتطبيق التغيير.
+
+prebuild_shaders = بناء كل التظليلات قبل اللعب
+prebuild_shaders.help = OpenGL: يستغرق أول تشغيل بعد تحديث أو تغيير برنامج التشغيل حتى نحو 30 s. Vulkan الأصلي: تجهز التظليلات في الخلفية على شاشة العنوان. أعد التشغيل لتطبيق التغيير.
+
+low_priority_shader_compiler = ترجمة التظليلات بأولوية منخفضة
+low_priority_shader_compiler.help = تقطع أقل على المعالجات الضعيفة. أعد التشغيل لتطبيق التغيير.
+
+sleep_waits = السكون بدلا من الدوران أثناء انتظار برنامج التشغيل
+sleep_waits.help = يحرر وقت المعالج على الحواسيب ذات 2-4 أنوية.
+
+texture_threads = خيوط فك ضغط الخامات
+texture_threads.help = أعد التشغيل لتطبيق التغيير.
+texture_threads.choice.0 = تلقائي
+
+memory_gb = الذاكرة التي تراها اللعبة
+memory_gb.help = القيم الأكبر لا تفيد إلا الألعاب المعدلة بكثرة. أعد التشغيل لتطبيق التغيير.
+memory_gb.choice.0 = تلقائي
+
+smooth_recording = تسجيلات F7 سلسة
+smooth_recording.help = حركة بطيئة أثناء التسجيل إذا لم يستطع الحاسوب المواكبة؛ ويشغل الفيديو بالسرعة العادية. Windows.
+
+recording_fps = FPS التسجيل
+recording_fps.help = تسجيلات F7. Windows.
+
+log = تفاصيل السجل
+log.choice.0 = عادي
+log.choice.1 = كل شيء (بطيء)
+
+diag = تفريغات تشخيص تلقائية
+diag.help = يصنع F5 واحدا دائما.
+
+profile = محلل أداء المعالج
+profile.help = يكتب profile.txt كل 10 ثوان. أعد التشغيل لتطبيق التغيير.
+
+continue = البدء من أحدث حفظ
+continue.help = تبدأ اللعبة من الملف الذي حفظته آخر مرة، من دون شاشة العنوان أو قائمة. أعد التشغيل لتطبيق التغيير.
+
+skip_launcher = بدء اللعبة مباشرة (تخطي شاشة اللعب)
+skip_launcher.help = عند فتح اللعبة خارج Infinity. اضغط مطولا على Shift أثناء تشغيلها لرؤية شاشة اللعب مجددا.

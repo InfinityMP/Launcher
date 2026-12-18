@@ -1,0 +1,294 @@
+# Dutch: Metroid Dread's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Display = Beeld
+group.Graphics = Graphics
+group.Gameplay = Gameplay
+group.Audio = Audio
+group.Controls = Besturing
+group.Advanced = Geavanceerd
+
+fullscreen = Venstermodus
+fullscreen.help = F11 of Alt+Enter schakelt dit ook in de game om.
+fullscreen.choice.0 = Volledig scherm
+fullscreen.choice.1 = Venster
+
+docked = Gedockte modus (tv)
+docked.help = Gedockt: de game rendert in 1600x900. Handheld: 1280x720. Herstart om toe te passen.
+
+aspect = Beeldverhouding
+aspect.help = 21:9 en 32:9 tonen meer aan de zijkanten; 16:10 past bij de Steam Deck. Ze vereisen de gedockte modus en kunnen in sommige menu's een beetje afsnijden. Herstart om toe te passen.
+aspect.choice.1 = 21:9 ultrawide
+aspect.choice.2 = 32:9 super-ultrawide
+
+videos_16x9 = Verhaalvideo's in 16:9
+videos_16x9.help = Met een 21:9-, 32:9- of 16:10-beeld behouden de verhaalvideo's hun 16:9-vorm, met zwarte balken. Uit: ze vullen het scherm en verliezen hun randen.
+
+resolution = Interne resolutie
+resolution.help = De 3D-resolutie van de game: 1 is 1600x900 gedockt, 1.2 is 1080p, 1.6 is 1440p, 2.4 is 4K. Boven de grootte van je scherm wordt het beeld uitgemiddeld naar beneden.
+
+dynamic_resolution = Dynamische resolutie
+dynamic_resolution.help = Verlaagt de resolutie als de videokaart het niet bijhoudt.
+
+dynamic_resolution_min = Laagste dynamische resolutie
+
+game_dynamic_resolution = Eigen dynamische resolutie van de game
+game_dynamic_resolution.help = Laat de game zijn eigen resolutie verlagen, zoals op de console.
+
+language = Taal
+language.help = Herstart om toe te passen. De Portugese fanvertaling moet eerst worden toegevoegd via het eigen Play-scherm van de game; zonder die vertaling toont de game Engels.
+language.choice.0 = Japans
+language.choice.1 = Engels (VS)
+language.choice.2 = Frans
+language.choice.3 = Duits
+language.choice.4 = Italiaans
+language.choice.5 = Spaans
+language.choice.6 = Chinees
+language.choice.7 = Koreaans
+language.choice.8 = Nederlands
+language.choice.9 = Portugees (Brazilië): fanvertaling
+language.choice.10 = Russisch
+language.choice.11 = Taiwanees
+language.choice.12 = Engels (VK)
+language.choice.13 = Frans (Canada)
+language.choice.14 = Spaans (Latijns-Amerika)
+
+renderer = Renderer
+renderer.help = Native Vulkan is het vloeiendst bij hoge framerates; OpenGL werkt het best op oudere videokaarten. Vulkan-uitvoer: OpenGL tekent, Vulkan presenteert. Op AMD-kaarten start de game Native Vulkan, tenzij OpenGL in het eigen menu van de game is gekozen. Herstart om toe te passen.
+renderer.choice.1 = Vulkan-uitvoer (Windows)
+renderer.choice.2 = Native Vulkan
+
+hdr = HDR-uitvoer (experimenteel)
+hdr.help = Alleen Native Vulkan, met HDR gebruiken aan in de beeldscherminstellingen van Windows. Herstart om toe te passen.
+
+hdr_paper_white = HDR-papierwit (nits)
+hdr_paper_white.help = Hoe helder normaal wit is in HDR. Herstart om toe te passen.
+
+taa = Temporele anti-aliasing (TAA)
+taa.help = Strijkt randen en flikkering glad met de vorige frames. OpenGL en Native Vulkan; niet gebruikt terwijl DLAA actief is. Herstart om toe te passen.
+
+antialiasing = Anti-aliasing (FXAA)
+antialiasing.help = Strijkt kartelranden in het uiteindelijke beeld glad. Niet nodig boven 1x resolutie.
+
+dlss = NVIDIA DLAA-anti-aliasing
+dlss.help = Schonere randen dan TAA op NVIDIA RTX-kaarten, met OpenGL of Native Vulkan. Vereist NVIDIA's DLSS, dat het eigen Play-scherm van de game downloadt (Graphics > GET). Herstart om toe te passen.
+
+sharpening = Verscherping
+sharpening.help = Verscherpt het uiteindelijke beeld. Helpt het meest bij 1x resolutie.
+sharpening.choice.1 = Laag
+sharpening.choice.2 = Gemiddeld
+sharpening.choice.3 = Hoog
+sharpening.choice.4 = Maximaal
+
+shadows = Schaduwen
+
+shadow_resolution = Schaduwresolutie
+shadow_resolution.help = Scherpere schaduwranden, bovenop de resolutieschaal; 4x vereist een sterke videokaart. Herstart om toe te passen.
+shadow_resolution.choice.0 = Game
+
+ambient_occlusion = Ambient occlusion (XeGTAO)
+ambient_occlusion.help = Zachte schaduwen in hoeken, plooien en waar dingen elkaar raken. OpenGL, en Native Vulkan na een herstart.
+ambient_occlusion.choice.1 = Laag
+ambient_occlusion.choice.2 = Gemiddeld
+ambient_occlusion.choice.3 = Hoog
+
+bloom_quality = Bloom en lensflares
+bloom_quality.help = Vloeiend behoudt de gloed van de game zonder blokkerige trapjes bij 2x resolutie en hoger. Uit verwijdert de gloed. Herstart om toe te passen.
+bloom_quality.choice.0 = Game
+bloom_quality.choice.1 = Vloeiend
+
+anisotropy = Anisotrope filtering
+anisotropy.help = Scherpere vloeren en muren onder een hoek gezien. Herstart om toe te passen.
+anisotropy.choice.0 = Standaard van de game
+
+colour_filter = Kleurfilter
+colour_filter.help = Verschuift de kleuren die je ogen verwarren naar kleuren die ze wel uit elkaar houden. Alleen het beeld van de game: menu's blijven zoals ze zijn.
+colour_filter.choice.1 = Protanopie (roodblind)
+colour_filter.choice.2 = Deuteranopie (groenblind)
+colour_filter.choice.3 = Tritanopie (blauwblind)
+
+brightness = Helderheid
+brightness.help = 100 is de game zoals getekend. Hoger maakt donkere delen lichter; zwart en wit blijven zoals ze zijn.
+
+contrast = Contrast
+contrast.help = 100 is de game zoals getekend.
+
+flash_damping = Flitsdemping
+flash_damping.help = Beperkt flitsen over het hele scherm en plotseling heldere scènes: het beeld wordt geleidelijk lichter.
+
+fps_limit = Framerate
+fps_limit.help = De game houdt zijn snelheid bij elke framerate die je pc stabiel aanhoudt; slow-motionmomenten draaien op 60. 40 ziet er alleen gelijkmatig uit op een scherm van 40 of 120 Hz.
+fps_limit.choice.0 = 30 FPS (spaart batterij)
+fps_limit.choice.1 = 40 FPS (spaart batterij)
+fps_limit.choice.2 = 60 FPS (console)
+fps_limit.choice.7 = Onbeperkt
+
+forced_vsync = VSync forceren
+forced_vsync.help = Kan de framerate op trage pc's flink verlagen.
+
+show_fps = FPS-teller
+show_fps.help = Frames per seconde die het scherm bereiken, in de linkerbovenhoek.
+
+cutscenes_60fps = Tussenfilmpjes op de framerate-limiet
+cutscenes_60fps.help = De 60 FPS-patch van theboy181: filmpjes tonen elke frame een nieuw beeld. Uit: de eigen 30 FPS van de game.
+
+loading_60fps = Liften en laadschermen in 60 FPS
+loading_60fps.help = De game tekent ze op 30.
+
+skip_cutscenes = Elk tussenfilmpje overslaan
+skip_cutscenes.help = - ingedrukt houden: houd - ingedrukt om een tussenfilmpje over te slaan, zelfs de eerste keer. Vanzelf: elk overslaanbaar tussenfilmpje, en de verhaalpagina's van een nieuwe game, worden zonder knop overgeslagen.
+skip_cutscenes.choice.1 = - ingedrukt houden
+skip_cutscenes.choice.2 = Vanzelf
+
+fast_loading = Snel laden
+fast_loading.help = Verkort de vaste pauzes van 60 ms van de game tijdens het laden (eerste keer laden ongeveer 1 s sneller).
+
+fast_forward = Versnellen aan/uit (Tab of L3+R3)
+fast_forward.help = Voor ritten met de lift en de trein. Zet het weer uit voordat je speelt.
+
+fast_forward_speed = Versnellingssnelheid
+fast_forward_speed.help = Keer de normale snelheid.
+
+volume = Hoofdvolume
+volume.help = Procent. Boven 100 wordt de hele mix versterkt.
+
+audio_channels = Luidsprekers
+audio_channels.help = Mono: beide kanten spelen de hele mix. 5.1: de eigen surroundmix van de game naar 5.1-luidsprekers. Herstart om toe te passen.
+audio_channels.choice.0 = Stereo
+audio_channels.choice.1 = Mono
+audio_channels.choice.2 = 5.1-surround
+
+audio_surround_downmix = Alle zes surroundkanalen naar stereo mixen
+audio_surround_downmix.help = Experimenteel.
+
+music_volume = Muziek
+music_volume.help = Muziek van gebieden, bazen en het titelscherm, en de muziek van tussenfilmpjes. 0: geen muziek; effecten, omgevingsgeluid en stemmen houden hun niveau.
+
+fanfare_volume = Fanfares
+fanfare_volume.help = De korte deuntjes als je een voorwerp of een upgrade vindt.
+
+ambience_volume = Omgevingsgeluid
+ambience_volume.help = Geluiden van de ruimte: wind, machines, water, wezens op de achtergrond.
+
+effects_volume = Effecten en stemmen
+effects_volume.help = Al het andere: Samus, wapens, vijanden, stemmen en menugeluiden.
+
+controller_api = Controllerondersteuning
+controller_api.help = Automatisch: SDL2 (Switch Pro, Joy-Con, DualShock 4, DualSense, 8BitDo, Xbox) als SDL2.dll naast de game staat, anders XInput. Windows. Herstart om toe te passen.
+controller_api.choice.0 = Automatisch
+
+controller_index = Controller van speler 1
+controller_index.help = 0: elke aangesloten controller. 1 en hoger: die controller, in de volgorde waarin ze zijn aangesloten.
+
+button_icons = Knoppictogrammen
+button_icons.help = Automatisch: van de controller die is aangesloten als de game start. Xbox- en PlayStation-pictogrammen vereisen de pictogrampakketten die het eigen Play-scherm van de game downloadt, of Knoppictogrammen live tekenen. Herstart om toe te passen.
+button_icons.choice.0 = Automatisch
+button_icons.choice.1 = Switch (origineel)
+
+live_button_icons = Knoppictogrammen live tekenen
+live_button_icons.help = De game tekent zijn knoppictogrammen opnieuw terwijl je speelt, zonder pictogrampakket, volgens de controller die je gebruikt.
+
+keyboard_icons = Toetsen in aanwijzingen tonen
+keyboard_icons.help = Terwijl je met toetsenbord of muis speelt, tonen aanwijzingen je toetsen in plaats van controllerknoppen.
+
+stick_deadzone = Dode zone van de sticks
+stick_deadzone.help = Op 32767: 7000 is ongeveer 21%.
+
+stick_sensitivity = Gevoeligheid van de sticks
+stick_sensitivity.help = Procent. Boven 100 bereiken de sticks sneller de volle uitslag; onder 100 bewegen ze fijner.
+
+stick_deadzone_right = Dode zone van de rechterstick
+stick_deadzone_right.help = Gelijk aan linkerstick: Dode zone van de sticks geldt voor beide sticks. Elke andere waarde: die van de rechterstick zelf.
+stick_deadzone_right.choice.0 = Gelijk aan linkerstick
+
+stick_sensitivity_right = Gevoeligheid van de rechterstick
+stick_sensitivity_right.help = Gelijk aan linkerstick: Gevoeligheid van de sticks geldt voor beide sticks. Elke andere waarde: die van de rechterstick zelf.
+stick_sensitivity_right.choice.0 = Gelijk aan linkerstick
+
+stick_snapback = Terugveren van de stick negeren
+stick_snapback.help = Een losgelaten linkerstick kan voorbij het midden terugveren en Samus omdraaien. Aan: die terugslag wordt 60 ms genegeerd.
+
+dpad_movement = Bewegen met de D-pad
+dpad_movement.help = De D-pad beweegt Samus ook (exacte beweging in 8 richtingen), en de eigen knoppen van de D-pad gaan naar de rechterstick.
+
+rumble = Trilsterkte
+rumble.help = Procent. 0 is uit; tot 200 versterkt zwakke effecten.
+
+hd_rumble = HD-trilling
+hd_rumble.help = Switch Pro Controller, Joy-Con en DualSense spelen de eigen trilling van de game af, links en rechts. Herstart om toe te passen.
+
+deck_trackpad_rumble = Trilling van de Steam Deck-trackpads
+deck_trackpad_rumble.help = De trackpads van de Steam Deck spelen ook de trilling van de game af. Herstart om toe te passen.
+
+auto_repeat_rate = Snelheid van automatisch herhalen
+auto_repeat_rate.help = Drukken per seconde terwijl een knop met automatisch herhalen wordt ingedrukt (de knoppen kies je in het eigen menu van de game).
+
+menu_buttons = Bevestigen / terug in menu's
+menu_buttons.help = Omgewisseld: in de menu's van de game bevestigt de onderste knop, zoals op Xbox en PlayStation. De gameplayknoppen blijven hetzelfde.
+menu_buttons.choice.0 = Zoals in de game
+menu_buttons.choice.1 = Omgewisseld (A = onder)
+
+menu_shortcut = Menuknop in de game
+menu_shortcut.help = F1 op het toetsenbord opent altijd het menu.
+menu_shortcut.choice.0 = Home / Guide / PS
+menu_shortcut.choice.1 = - en + samen
+menu_shortcut.choice.2 = L3 + R3 1 s ingedrukt
+
+launcher_nav = Menu's bedienen met een controller
+launcher_nav.help = Het Play-scherm en het menu in de game.
+
+launcher_prompts = Knopaanwijzingen
+launcher_prompts.help = De knoppen die het Play-scherm en het menu in de game tonen.
+launcher_prompts.choice.0 = Automatisch
+launcher_prompts.choice.4 = Posities
+
+mouse_aim = Vrij richten met de muis
+mouse_aim.help = Houd de rechtermuisknop ingedrukt en beweeg de muis om in elke richting te richten. Linksklik schiet, middelklik maakt raketten gereed.
+
+mouse_aim_toggle = Richtknop schakelt (touchpads)
+mouse_aim_toggle.help = Een rechtsklik zet vrij richten aan, de volgende weer uit, zodat een touchpad met één vinger richt.
+
+mouse_sensitivity = Gevoeligheid van richten met de muis
+mouse_sensitivity.help = Procent: hoger draait het vizier met minder muisbeweging.
+
+wait_for_shaders = Wachten op nieuwe shaders
+wait_for_shaders.help = Aan: geen ontbrekende objecten, een korte hapering de eerste keer dat een effect verschijnt. Uit: geen hapering, objecten kunnen plots verschijnen. Herstart om toe te passen.
+
+prebuild_shaders = Alle shaders bouwen voor het spelen
+prebuild_shaders.help = OpenGL: de eerste start na een update of driverwissel duurt tot ongeveer 30 s. Native Vulkan: shaders worden op de achtergrond voorbereid op het titelscherm. Herstart om toe te passen.
+
+low_priority_shader_compiler = Shaders met lage prioriteit compileren
+low_priority_shader_compiler.help = Minder haperingen op zwakke CPU's. Herstart om toe te passen.
+
+sleep_waits = Slapen in plaats van draaien tijdens het wachten op de driver
+sleep_waits.help = Maakt CPU-tijd vrij op pc's met 2-4 cores.
+
+texture_threads = Threads voor het uitpakken van textures
+texture_threads.help = Herstart om toe te passen.
+texture_threads.choice.0 = Automatisch
+
+memory_gb = Geheugen dat de game ziet
+memory_gb.help = Hogere waarden helpen alleen zwaar gemodde games. Herstart om toe te passen.
+memory_gb.choice.0 = Automatisch
+
+smooth_recording = Vloeiende F7-opnames
+smooth_recording.help = Slow motion tijdens het opnemen als de pc het niet bijhoudt; de video speelt op normale snelheid. Windows.
+
+recording_fps = FPS van opnames
+recording_fps.help = F7-opnames. Windows.
+
+log = Logdetail
+log.choice.0 = Normaal
+log.choice.1 = Alles (traag)
+
+diag = Automatische diagnostische dumps
+diag.help = F5 maakt er altijd een.
+
+profile = CPU-profiler
+profile.help = Schrijft elke 10 seconden profile.txt. Herstart om toe te passen.
+
+continue = Starten in de nieuwste save
+continue.help = De game start in het bestand dat je het laatst hebt opgeslagen, zonder titelscherm of menu. Herstart om toe te passen.
+
+skip_launcher = De game direct starten (Play-scherm overslaan)
+skip_launcher.help = Als de game buiten Infinity wordt geopend. Houd Shift ingedrukt tijdens het starten om het Play-scherm weer te zien.

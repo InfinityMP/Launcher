@@ -1,0 +1,400 @@
+# Arabic: Mario Tennis Fever's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Screen = الشاشة
+group.Graphics = الرسوميات
+group.Game = اللعبة
+group.Sound = الصوت
+group.Controls = التحكم
+group.Multiplayer = اللعب الجماعي
+group.Cheats = الغش
+group.Menu = القائمة
+group.Advanced = متقدم
+
+fullscreen = وضع النافذة
+fullscreen.help = نافذة، أو ملء الشاشة بلا حدود، أو ملء الشاشة في المقدمة. F11 يبدل ملء الشاشة داخل اللعبة.
+fullscreen.choice.0 = نافذة
+fullscreen.choice.1 = بلا حدود
+fullscreen.choice.2 = ملء الشاشة
+
+window_size = حجم النافذة
+window_size.help = حجم النافذة خارج وضع ملء الشاشة، بحد أقصى حجم شاشتك. ترسم اللعبة بدقتها الخاصة وتحجم الصورة إلى النافذة.
+
+output_res = دقة اللعبة
+output_res.help = الحجم الذي ترسم به اللعبة صورتها وواجهة العرض. تلقائي: 3840 × 2160 على شاشة 4K، وإلا 2560 × 1440. فوق 1440p تحتاج اللعبة إلى ذاكرة فيديو ووقت GPU أكثر.
+output_res.choice.0 = تلقائي (دقة الشاشة)
+
+gpu_index = بطاقة الرسوميات
+gpu_index.help = جهاز Vulkan الذي يرسم اللعبة، معدودا بترتيب Vulkan. "تلقائي" يختار الأفضل. يسري بعد إعادة التشغيل.
+gpu_index.choice.0 = تلقائي
+gpu_index.choice.1 = جهاز Vulkan 0
+gpu_index.choice.2 = جهاز Vulkan 1
+gpu_index.choice.3 = جهاز Vulkan 2
+gpu_index.choice.4 = جهاز Vulkan 3
+
+vsync = العرض على الشاشة
+vsync.help = كيف تصل الإطارات المكتملة إلى الشاشة. Mailbox: زمن استجابة منخفض بلا تمزق. VSync: ينتظر الشاشة. Immediate: أقل زمن استجابة، وقد يسبب التمزق.
+vsync.choice.0 = Mailbox
+vsync.choice.2 = Immediate
+
+fps_limit = حد معدل الإطارات
+fps_limit.help = 60 FPS هو معدل المحاكاة الأصلي للجهاز. استخدم توليد الإطارات للحصول على 120+ FPS بالسرعة العادية.
+fps_limit.choice.0 = 60 FPS (أصلي)
+
+dynamic_fps = FPS ديناميكي
+dynamic_fps.help = يبقي اللعب بسرعة 60 Hz الحقيقية عند العرض بأقل من 60 FPS (يمنع الحركة البطيئة).
+
+framegen = توليد الإطارات
+framegen.help = يصنع إطارات وسيطة بالتدفق البصري فيبدو اللعب بمعدل 60 FPS كأنه 120+ FPS من دون تسريع اللعبة.
+framegen.choice.2 = معدل تحديث الشاشة
+framegen.choice.3 = غير محدود
+
+background_fps = معدل الإطارات في الخلفية
+background_fps.help = الإطارات في الثانية عندما لا تكون النافذة في التركيز ولا تستخدم وحدة تحكم، لتوفير الطاقة. تعمل اللعبة أبطأ في أثناء ذلك.
+
+perf_overlay = طبقة الأداء
+perf_overlay.help = معدل الإطارات في الزاوية العلوية اليمنى. "كامل" يضيف أزمنة الإطارات مع رسم بياني، وحمل المعالج وGPU والذاكرة ودرجات الحرارة.
+perf_overlay.choice.2 = كاملة
+
+aspect = شكل الصورة
+aspect.help = عندما يختلف شكل النافذة عن شكل اللعبة (16:9 على شاشة 21:9): احتفظ بشكل الصورة مع أشرطة سوداء، أو مدها على النافذة.
+aspect.choice.0 = أشرطة سوداء
+aspect.choice.1 = مد
+
+ultrawide = نسبة العرض الفائق (تجريبي)
+ultrawide.help = يوسع الملعب ثلاثي الأبعاد أفقيا لشاشات 21:9 أو 32:9. قد تتمدد القوائم ثنائية الأبعاد وتبقى واجهة المباراة في منطقة 16:9. يسري بعد إعادة التشغيل.
+
+hud_position = واجهة العرض الفائق
+hud_position.help = يضع عناصر واجهة العرض عند حواف العرض الفائق أو في المنتصف داخل منطقة 16:9 الآمنة.
+hud_position.choice.0 = الحواف
+hud_position.choice.1 = في المنتصف
+
+fov = مجال رؤية الكاميرا (%)
+fov.help = يغير مجال رؤية الكاميرا ثلاثية الأبعاد؛ و100 % هو مجال اللعبة الخاص.
+
+graphics_preset = الإعداد المسبق للرسوميات
+graphics_preset.help = يضبط مقياس العرض والتصفية والعشب ومنع التعرج والظلال دفعة واحدة. "موصى به" يضبط ما لم تضبطه أنت حسب معالجك الرسومي عند البدء. تغيير خيار مرتبط يجعله "مخصص".
+graphics_preset.choice.0 = موصى به (تلقائي)
+graphics_preset.choice.1 = منخفض (حاسوب ضعيف)
+graphics_preset.choice.2 = متوازن
+graphics_preset.choice.3 = عال
+graphics_preset.choice.4 = فائق
+graphics_preset.choice.5 = مخصص
+
+render_scale = مقياس العرض ثلاثي الأبعاد
+render_scale.help = حجم المشهد ثلاثي الأبعاد كنسبة من دقة اللعبة؛ وتحتفظ واجهة العرض بالحجم الكامل. اختيار اللعبة الخاص في وضع الإرساء هو 80 %. مخرج HDR يبقيه على 100 %.
+render_scale.choice.0 = اللعبة (80 %)
+
+upscaler = التحجيم إلى النافذة
+upscaler.help = كيف تحجم الصورة عندما تكون النافذة أكبر من دقة اللعبة. FSR يبقي الحواف والتفاصيل أكثر حدة من ثنائي الخطية. مخرج HDR يستخدم ثنائي الخطية.
+upscaler.choice.1 = ثنائي الخطية
+
+fsr_sharpness = حدة FSR (%)
+fsr_sharpness.help = زيادة الحدة بعد تحجيم FSR؛ و0 يوقفها.
+
+dlaa = NVIDIA DLSS / DLAA
+dlaa.help = معالجات NVIDIA RTX الرسومية، مع nvngx_dlss.dll بجانب اللعبة: منع تعرج من حركة اللعبة، أكثر حدة وثباتا من FXAA. وضع DLSS يحدد حجم المشهد.
+
+dlss_mode = وضع DLSS
+dlss_mode.help = DLAA: المشهد بدقة العرض، مع منع التعرج. الجودة والمتوازن والأداء والأداء الفائق ترسمه بنسبة 67 و58 و50 و33 % ثم يكبره DLSS.
+dlss_mode.choice.0 = DLAA (أصلي)
+dlss_mode.choice.1 = الجودة
+dlss_mode.choice.2 = متوازن
+dlss_mode.choice.3 = الأداء
+dlss_mode.choice.4 = الأداء الفائق
+
+dlss_preset = نموذج DLSS
+dlss_preset.help = "تلقائي" يتبع نصيحة NVIDIA لكل وضع. K: الأكثر حدة في كل وضع. J: أثر شبحي أقل قليلا خلف الشخصيات المتحركة، ووميض أكثر قليلا.
+dlss_preset.choice.0 = تلقائي
+dlss_preset.choice.1 = K (الأكثر حدة)
+dlss_preset.choice.2 = J (أثر شبحي أقل)
+
+aniso = تصفية الخامات
+aniso.help = التصفية متباينة الخواص: الأسطح المرئية بزاوية ضحلة تبقى حادة حتى البعيد. اللعبة: المستوى الذي تطلبه اللعبة، كما على Switch.
+aniso.choice.0 = اللعبة
+
+shadow_scale = دقة الظلال
+shadow_scale.help = يضاعف دقة خريطة ظلال اللعبة: 1x هي دقة Switch، و2x إلى 4x تعطي ظلالا أكثر حدة بتكلفة أعلى على GPU.
+
+tess = شفرات العشب
+tess.help = شفرات عشب الملاعب العشبية، مرسومة بالتقسيم الهندسي (tessellation). عند الإيقاف، تكون الملاعب مسطحة.
+
+fxaa = منع التعرج في اللعبة (FXAA)
+fxaa.help = منع التعرج الخاص باللعبة، أثناء إيقاف DLAA. عند الإيقاف: الصورة كما رسمت.
+
+smaa = SMAA
+smaa.help = منع تعرج شكلي على الصورة المكتملة: ينعم الحواف على أي معالج رسومي (مفيد عندما لا يتوفر NVIDIA DLAA).
+smaa.choice.1 = منخفض
+smaa.choice.2 = متوسط
+smaa.choice.3 = عال
+
+hdr = مخرج HDR
+hdr.help = مخرج HDR10 على شاشة HDR (في Windows: تشغيل "استخدام HDR"). تبقى واجهة العرض على أبيضها الخاص. يسري بعد إعادة التشغيل.
+
+hdr_peak = ذروة سطوع HDR (nits)
+hdr_peak.help = ذروة شاشتك؛ أسطع الإضاءات تتوقف عندها.
+
+hdr_paper_white = سطوع اللعبة في HDR (nits)
+hdr_paper_white.help = أبيض الصورة (أبيض الورق). 203 هو مرجع HDR؛ ارفعه في غرفة مضيئة.
+
+hdr_ui = سطوع واجهة العرض والقائمة في HDR (nits)
+hdr_ui.help = أبيض واجهة العرض والقائمة داخل اللعبة.
+
+color_preset = ملف الألوان
+color_preset.help = يضبط قيم الألوان الأربع أدناه. زاه: تباين وتشبع أكثر (مصمم لشاشات OLED). وضوح: تباين وتشبع وسطوع أكثر قليلا. SDR فقط.
+color_preset.choice.0 = ألوان اللعبة
+color_preset.choice.1 = زاه (OLED)
+color_preset.choice.2 = وضوح
+color_preset.choice.3 = مخصص
+
+color_brightness = السطوع (%)
+color_brightness.help = يضاف إلى كل لون؛ و0 يتركه كما هو.
+
+color_contrast = التباين (%)
+color_contrast.help = يبعد الألوان عن الرمادي المتوسط (فوق 100 %) أو يقربها منه؛ و100 % يتركها كما هي.
+
+color_saturation = التشبع (%)
+color_saturation.help = قوة اللون مقارنة بالرمادي؛ و100 % يتركها كما هي.
+
+color_gamma = جاما
+color_gamma.help = تحت 1 يفتح الدرجات الداكنة والمتوسطة، وفوق 1 يعتمها؛ و1 يتركها كما هي.
+
+frame_queue = طابور الإطارات
+frame_queue.help = تبدأ اللعبة إطارا بينما ينتظر الإطار السابق الشاشة: إطارات مفقودة أقل بكثير عند الحد، وتأخير إدخال يزيد حتى إطار واحد.
+
+game_lang = لغة اللعبة
+game_lang.help = اللغة التي تعرضها اللعبة. اللغة غير المتوفرة في اللعبة تستبدل بلغة أخرى. يسري بعد إعادة التشغيل.
+game_lang.choice.0 = الإنجليزية (الولايات المتحدة)
+game_lang.choice.1 = الإنجليزية (المملكة المتحدة)
+game_lang.choice.2 = اليابانية
+game_lang.choice.3 = الفرنسية
+game_lang.choice.4 = الفرنسية (كندا)
+game_lang.choice.5 = الألمانية
+game_lang.choice.6 = الإيطالية
+game_lang.choice.7 = الإسبانية (إسبانيا)
+game_lang.choice.8 = الإسبانية (أمريكا اللاتينية)
+game_lang.choice.9 = البرتغالية (البرازيل)
+game_lang.choice.10 = الهولندية
+game_lang.choice.11 = الكورية
+game_lang.choice.12 = الصينية (المبسطة)
+game_lang.choice.13 = الصينية (التقليدية)
+game_lang.choice.14 = لغة Windows
+
+operation_mode = وضع الجهاز
+operation_mode.help = هل تظن اللعبة أنها تعمل في وضع الإرساء أم المحمول. يسري بعد إعادة التشغيل.
+operation_mode.choice.0 = الإرساء
+operation_mode.choice.1 = محمول
+
+assume_focus = مواصلة العمل خارج التركيز
+assume_focus.help = عند التشغيل، تواصل اللعبة العمل وأنت في نافذة أخرى. عند الإيقاف، تتوقف مؤقتا عندما تفقد نافذتها التركيز، كما على Switch عند الضغط على Home.
+
+volume = مستوى الصوت (%)
+volume.help = مستوى الصوت الرئيسي للعبة.
+
+audio_channels = السماعات
+audio_channels.help = مخرج ستيريو أو صوت محيطي 5.1. "تلقائي" يتبع إعداد السماعات في Windows لجهاز الإخراج. يسري بعد إعادة التشغيل.
+audio_channels.choice.0 = تلقائي
+audio_channels.choice.1 = ستيريو
+audio_channels.choice.2 = صوت محيطي 5.1
+
+multiplayer_input = مدخلات اللعب الجماعي
+multiplayer_input.help = "يدوي" يعين أجهزة إدخال منفصلة (لوحة المفاتيح أو وحدة تحكم) للاعبين من 1 إلى 4.
+multiplayer_input.choice.0 = تلقائي
+multiplayer_input.choice.1 = يدوي
+
+p1_input = إدخال اللاعب 1
+p1_input.help = جهاز الإدخال المعين لهذا اللاعب. تعد وحدات التحكم بترتيب توصيلها.
+p1_input.choice.0 = تلقائي (وحدة التحكم 1 + لوحة المفاتيح)
+p1_input.choice.1 = لوحة المفاتيح
+p1_input.choice.2 = وحدة التحكم 1
+p1_input.choice.3 = وحدة التحكم 2
+p1_input.choice.4 = وحدة التحكم 3
+p1_input.choice.5 = وحدة التحكم 4
+
+p2_input = إدخال اللاعب 2
+p2_input.help = جهاز الإدخال المعين لهذا اللاعب. تعد وحدات التحكم بترتيب توصيلها.
+p2_input.choice.0 = لا شيء
+p2_input.choice.1 = لوحة المفاتيح
+p2_input.choice.2 = وحدة التحكم 1
+p2_input.choice.3 = وحدة التحكم 2
+p2_input.choice.4 = وحدة التحكم 3
+p2_input.choice.5 = وحدة التحكم 4
+
+p3_input = إدخال اللاعب 3
+p3_input.help = جهاز الإدخال المعين لهذا اللاعب. تعد وحدات التحكم بترتيب توصيلها.
+p3_input.choice.0 = لا شيء
+p3_input.choice.1 = لوحة المفاتيح
+p3_input.choice.2 = وحدة التحكم 1
+p3_input.choice.3 = وحدة التحكم 2
+p3_input.choice.4 = وحدة التحكم 3
+p3_input.choice.5 = وحدة التحكم 4
+
+p4_input = إدخال اللاعب 4
+p4_input.help = جهاز الإدخال المعين لهذا اللاعب. تعد وحدات التحكم بترتيب توصيلها.
+p4_input.choice.0 = لا شيء
+p4_input.choice.1 = لوحة المفاتيح
+p4_input.choice.2 = وحدة التحكم 1
+p4_input.choice.3 = وحدة التحكم 2
+p4_input.choice.4 = وحدة التحكم 3
+p4_input.choice.5 = وحدة التحكم 4
+
+pad_layout = تخطيط الأزرار
+pad_layout.help = حسب الملصقات: الزر المكتوب عليه A هو A. حسب الموضع: زر الوجه الأيمن هو A، كما في Switch.
+pad_layout.choice.0 = حسب الملصقات
+pad_layout.choice.1 = حسب الموضع (Nintendo)
+
+button_icons = أيقونات الأزرار
+button_icons.help = تلميحات الأزرار على الشاشة. "تلقائي" يتبع آخر جهاز مستخدم.
+button_icons.choice.0 = تلقائي
+button_icons.choice.4 = لوحة المفاتيح
+
+motion = التحكم بالحركة
+motion.help = مستشعر الدوران ومقياس التسارع في وحدة التحكم يغذيان التحكم بالحركة في اللعبة.
+
+rumble_strength = قوة الاهتزاز (%)
+rumble_strength.help = مدى قوة اهتزاز وحدة التحكم؛ و0 يوقفه.
+
+rumble_curve = منحنى الاهتزاز
+rumble_curve.help = القيم الأقل تجعل الاهتزاز الضعيف أقوى.
+
+stick_deadzone = المنطقة الميتة لعصا التحكم (%)
+stick_deadzone.help = مقدار تحرك العصا قبل أن تراها اللعبة، بنسبة % من مداها.
+
+stream_quality = جودة البث
+stream_quality.help = البث عبر المتصفح: الصورة المرسلة إلى اللاعبين عن بعد، الذين يفتحون الرابط في Chrome أو Edge ويلعبون بصفتهم اللاعبين من 2 إلى 4.
+stream_quality.choice.0 = الأداء (540p، 2.2 Mbps)
+stream_quality.choice.1 = متوازن (720p، 4.5 Mbps)
+stream_quality.choice.2 = الجودة (720p، 7.5 Mbps)
+
+stream_codec = ترميز البث
+stream_codec.help = "تلقائي" يختار AV1 أو H.264 على معالج رسومي يرمزهما، وإلا VP8 على المعالج. ترميز GPU لا تدعمه بطاقتك يعود إلى "تلقائي".
+stream_codec.choice.0 = تلقائي (موصى به)
+
+cheat_chars = فتح كل الشخصيات
+cheat_chars.help = يجعل القائمة الكاملة للشخصيات قابلة للاختيار، في الذاكرة فقط. يعلم ملف الحفظ الحالي بأنه استخدم الغش: تتوقف RecompAchievements فيه.
+
+cheat_costumes = فتح كل الأزياء والألوان
+cheat_costumes.help = يفتح الأزياء البديلة وتنويعات الألوان، في الذاكرة فقط. يعلم ملف الحفظ الحالي بأنه استخدم الغش: تتوقف RecompAchievements فيه.
+
+cheat_rackets = فتح كل المضارب
+cheat_rackets.help = يجعل كل مضارب Fever قابلة للاختيار، في الذاكرة فقط. يعلم ملف الحفظ الحالي بأنه استخدم الغش: تتوقف RecompAchievements فيه.
+
+cheat_courts = فتح كل الملاعب
+cheat_courts.help = يجعل كل الملاعب الكبيرة والخاصة قابلة للاختيار، في الذاكرة فقط. يعلم ملف الحفظ الحالي بأنه استخدم الغش: تتوقف RecompAchievements فيه.
+
+cheat_modes = فتح كل الكؤوس والأوضاع
+cheat_modes.help = يفتح كل كؤوس البطولة وتقدم الأوضاع، في الذاكرة فقط. يعلم ملف الحفظ الحالي بأنه استخدم الغش: تتوقف RecompAchievements فيه.
+
+menu_lang = لغة القائمة
+menu_lang.help = لغة القائمة داخل اللعبة (F1). "تلقائي" يتبع Windows: البرتغالية على نظام برتغالي، وإلا الإنجليزية.
+menu_lang.choice.0 = تلقائي (من Windows)
+menu_lang.choice.1 = الإنجليزية (الولايات المتحدة)
+menu_lang.choice.2 = البرتغالية (البرازيل)
+
+async_preempt = استباق الأنوية الافتراضية
+async_preempt.help = يسمح لخيط من خيوط اللعبة بمقاطعة خيط آخر على النواة الافتراضية نفسها. للاختبار واستكشاف الأخطاء.
+async_preempt.choice.2 = الوراثة فقط
+
+replay_async = تجهيز إطارات GPU على خيط خاص
+replay_async.help = يجهز الإطارات لـ GPU على خيط منفصل بدلا من خيط اللعبة. يضيف زمن استجابة يصل إلى إطار واحد.
+
+replay_threads = خيوط الإعادة المتوازية
+replay_threads.help = يسجل مراحل العرض الكبيرة عبر عدة خيوط. "تلقائي" يستخدم 6 خيوط على 12+ معالجا، و4 على 8+ معالجات (متوقف على AMD).
+replay_threads.choice.0 = تلقائي
+
+timer_1ms = مؤقت Windows بدقة 1 ms
+timer_1ms.help = يرفع دقة مؤقت النظام إلى 1 ms لتوقيت إطارات أكثر انتظاما.
+
+pipe_skip = عمليات الرسم المتخطاة أثناء بناء خط معالجة
+pipe_skip.help = أي عمليات الرسم تسقط بدلا من انتظار خط معالجتها.
+pipe_skip.choice.0 = صارم
+pipe_skip.choice.1 = أي منها
+pipe_skip.choice.2 = مراحل ملء الشاشة
+
+pipe_prebuild = البناء المسبق لخطوط المعالجة
+pipe_prebuild.help = يبني خطوط المعالجة التي استخدمتها الجلسات السابقة أثناء بدء اللعبة: بدء أطول، وتقطعات أقل عندما يظهر شيء لأول مرة.
+
+gpl = مكتبة خطوط المعالجة الرسومية
+gpl.help = يستخدم امتداد مكتبة خطوط المعالجة في Vulkan؛ أوقفه إن أساء برنامج التشغيل التصرف معه.
+
+astc = فك ترميز خامات ASTC
+astc.help = المكان الذي تفك فيه خامات ASTC المضغوطة.
+astc.choice.0 = تلقائي
+astc.choice.1 = تظليل GPU
+astc.choice.2 = الأصلية
+
+memory = وضع ذاكرة GPU
+memory.help = كيف تشارك ذاكرة اللعبة مع GPU.
+memory.choice.0 = تلقائي
+memory.choice.1 = استيراد
+memory.choice.2 = مرآة
+memory.choice.3 = تحقق
+
+vram_headroom = حجز مسبق لهامش VRAM
+vram_headroom.help = يحجز كتل ذاكرة الفيديو مسبقا على خيط في الخلفية لمنع تقطعات الحجز، ويتراجع فوق 85 % من ميزانية VRAM.
+
+heap_lazy = تخصيص كسول لكومة الضيف
+heap_lazy.help = يخصص ذاكرة كومة اللعبة عند الطلب بصفحات 64 KiB، فيقلل تخصيص RAM على أنظمة 16 GB.
+
+sparse_mirror_copy = كتابة مرآة متفرقة
+sparse_mirror_copy.help = يجمع نطاقات الكتابة الصغيرة من GPU إلى المعالج في عملية حوسبة واحدة لكل مجمع (تلقائي: يعمل مع NVIDIA).
+sparse_mirror_copy.choice.0 = تلقائي
+
+tex_alias = مشاركة ذاكرة الخامات
+tex_alias.help = الخامة الجديدة المنشأة فوق ذاكرة خامة حية تبدأ بذلك المحتوى بدلا من أن تكون فارغة.
+
+tex_vram_pressure = حد ذاكرة الخامات (%)
+tex_vram_pressure.help = نسبة ذاكرة الفيديو التي تسقط فوقها الخامات التي حررتها اللعبة (تعود من التخزين عند استخدامها مجددا). 0 يحتفظ بها.
+
+astc_bc = ضغط ASTC إلى BC3
+astc_bc.help = مع فك الترميز عبر GPU: يعيد ترميز خامات ASTC المفكوكة إلى BC3، بربع ذاكرة الفيديو، ومربعات أوضح قليلا. تلقائي: يعمل مع 4 GB من ذاكرة الفيديو أو أقل.
+astc_bc.choice.0 = تلقائي
+
+fix_c0 = إصلاح المخزن المؤقت الثابت
+fix_c0.help = يملأ بنك الثوابت c0 المحجوز لبرنامج التشغيل (أحجام التخزين، حجم الإرسال، حجم النقطة، النسخة الأساسية) بدلا من قراءة أصفار.
+
+fix_zero = تصفير ذاكرة GPU الجديدة
+fix_zero.help = تبدأ مجمعات ذاكرة GPU الجديدة مملوءة بالأصفار، كما تفعل ذاكرة Switch.
+
+bind_skip = تخطي الربط المتكرر
+bind_skip.help = تحسين: يتخطى الروابط التي لم تتغير.
+
+shader_memo = ذاكرة التظليلات
+shader_memo.help = تحسين: يتذكر عمليات البحث عن التظليلات.
+
+pipe_memo = ذاكرة خطوط المعالجة
+pipe_memo.help = تحسين: يعيد استخدام خط معالجة عملية الرسم السابقة عندما تتكرر حالته.
+
+tex_memo = ذاكرة ربط الخامات
+tex_memo.help = تحسين: يتذكر واصفات الخامات بين عمليات الرسم.
+
+desc_template = قوالب الواصفات
+desc_template.help = تحسين: يحدث الواصفات دفعة واحدة.
+
+push_skip = تخطي ثوابت push المتكررة
+push_skip.help = تحسين: يتخطى ثوابت push التي لم تتغير.
+
+split_draws = إرسال مبكر إلى GPU (عمليات الرسم)
+split_draws.help = يرسل عمل GPU على أجزاء كل N عملية رسم ليبدأ GPU أبكر؛ و0 يوقفه.
+
+vk_validation = طبقة التحقق
+vk_validation.help = يفحص كل استدعاء Vulkan ويبطئ اللعبة كثيرا. يحتاج إلى تثبيت طبقة التحقق من Vulkan.
+
+vk_dyn_vertex = حالة الرؤوس الديناميكية
+vk_dyn_vertex.help = يفرض تشغيل مدخلات الرؤوس الديناميكية أو إيقافها؛ و"تلقائي" يعتمد على GPU.
+vk_dyn_vertex.choice.0 = تلقائي
+
+vk_dyn_a2c = ألفا إلى تغطية ديناميكي
+vk_dyn_a2c.help = يفرض تشغيل ألفا إلى تغطية الديناميكي أو إيقافه. تلقائي: متوقف على برنامج تشغيل AMD لمعمارية RDNA 2 وما قبلها (يرسم الشخصيات باللون الأسود)، ويعمل في غير ذلك.
+vk_dyn_a2c.choice.0 = تلقائي
+
+vk_subgroup_pin = تثبيت حجم المجموعة الفرعية
+vk_subgroup_pin.help = يثبت حجم المجموعة الفرعية الذي ترجمت له التظليلات.
+
+nan_guard = حماية NaN في تظليل الأجزاء
+nan_guard.help = يستبدل مخرجات الألوان NaN بـ 0 (صفر) أو بلون تصحيح (علامة) لمنع عيوب التوهج.
+nan_guard.choice.1 = صفر
+nan_guard.choice.2 = علامة (تصحيح)
+
+trace = سجل الأداء
+trace.help = يكتب توقيتات الإطارات في mtf.log كل 600 إطار.

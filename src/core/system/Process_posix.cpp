@@ -1,5 +1,7 @@
 #include "core/system/NativeProcessLauncher.h"
 
+#include "core/platform/ChildEnvironment.h"
+
 #include <cerrno>
 #include <csignal>
 #include <cstring>
@@ -8,8 +10,6 @@
 #include <thread>
 #include <unistd.h>
 #include <vector>
-
-extern char **environ;
 
 namespace infinity::core::system {
 
@@ -85,9 +85,10 @@ std::unique_ptr<IProcess> NativeProcessLauncher::Start(const ProcessSpec &spec, 
     for (std::string &a : args) argv.push_back(a.data());
     argv.push_back(nullptr);
 
+    // the launcher's environment without its AppImage's (a recomp reading APPIMAGE would take the launcher's for its own)
     std::vector<std::string> env;
-    for (char **e = environ; *e; ++e) {
-        const std::string entry(*e);
+    for (const std::string &entry :
+         platform::ChildEnvironment(platform::CurrentEnvironment(), platform::CurrentPackageFolders(), platform::ChildKind::Program)) {
         const std::string name = entry.substr(0, entry.find('='));
         bool drop = spec.env.count(name) > 0;
         for (const std::string &u : spec.unset_env) drop = drop || u == name;

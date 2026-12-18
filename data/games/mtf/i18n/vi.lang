@@ -1,0 +1,400 @@
+# Vietnamese: Mario Tennis Fever's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Screen = Màn hình
+group.Graphics = Đồ họa
+group.Game = Game
+group.Sound = Âm thanh
+group.Controls = Điều khiển
+group.Multiplayer = Nhiều người chơi
+group.Cheats = Gian lận
+group.Menu = Menu
+group.Advanced = Nâng cao
+
+fullscreen = Chế độ cửa sổ
+fullscreen.help = Cửa sổ, toàn màn hình không viền, hoặc toàn màn hình luôn ở trên cùng. F11 bật/tắt toàn màn hình trong game.
+fullscreen.choice.0 = Cửa sổ
+fullscreen.choice.1 = Không viền
+fullscreen.choice.2 = Toàn màn hình
+
+window_size = Kích thước cửa sổ
+window_size.help = Kích thước cửa sổ khi không toàn màn hình, tối đa bằng màn hình của bạn. Game vẽ ở độ phân giải của riêng nó và hình ảnh được co giãn vừa cửa sổ.
+
+output_res = Độ phân giải game
+output_res.help = Kích thước game vẽ hình ảnh và HUD. Tự động: 3840 × 2160 trên màn hình 4K, nếu không thì 2560 × 1440. Trên 1440p, game cần thêm bộ nhớ video và thời gian GPU.
+output_res.choice.0 = Tự động (theo màn hình)
+
+gpu_index = Card đồ họa
+gpu_index.help = Thiết bị Vulkan vẽ game, đếm theo thứ tự của Vulkan. Tự động chọn thiết bị tốt nhất. Áp dụng sau khi khởi động lại.
+gpu_index.choice.0 = Tự động
+gpu_index.choice.1 = Thiết bị Vulkan 0
+gpu_index.choice.2 = Thiết bị Vulkan 1
+gpu_index.choice.3 = Thiết bị Vulkan 2
+gpu_index.choice.4 = Thiết bị Vulkan 3
+
+vsync = Trình chiếu
+vsync.help = Cách khung hình hoàn chỉnh đến màn hình. Mailbox: độ trễ thấp mà không xé hình. VSync: chờ màn hình. Immediate: độ trễ thấp nhất, có thể xé hình.
+vsync.choice.0 = Mailbox
+vsync.choice.2 = Immediate
+
+fps_limit = Giới hạn tốc độ khung hình
+fps_limit.help = 60 FPS là tốc độ mô phỏng gốc của console. Dùng Tạo khung hình để có 120+ FPS ở tốc độ bình thường.
+fps_limit.choice.0 = 60 FPS (gốc)
+
+dynamic_fps = FPS động
+dynamic_fps.help = Giữ lối chơi ở tốc độ thực 60 Hz khi kết xuất dưới 60 FPS (tránh quay chậm).
+
+framegen = Tạo khung hình
+framegen.help = Tổng hợp khung hình trung gian bằng optical flow để lối chơi 60 FPS trông như 120+ FPS mà không làm game chạy nhanh hơn.
+framegen.choice.2 = Tần số quét màn hình
+framegen.choice.3 = Không giới hạn
+
+background_fps = Tốc độ khung hình khi chạy nền
+background_fps.help = Số khung hình mỗi giây khi cửa sổ không được chọn và không có tay cầm nào đang dùng, để tiết kiệm điện. Trong lúc đó game chạy chậm hơn.
+
+perf_overlay = Lớp phủ hiệu năng
+perf_overlay.help = Tốc độ khung hình ở góc trên bên phải. Đầy đủ thêm thời gian khung hình kèm biểu đồ, mức tải CPU, GPU, bộ nhớ và nhiệt độ.
+perf_overlay.choice.2 = Đầy đủ
+
+aspect = Tỷ lệ khung hình
+aspect.help = Khi tỷ lệ cửa sổ khác với tỷ lệ của game (16:9 trên màn hình 21:9): giữ tỷ lệ hình ảnh với viền đen, hoặc kéo giãn ra toàn cửa sổ.
+aspect.choice.0 = Viền đen
+aspect.choice.1 = Kéo giãn
+
+ultrawide = Tỷ lệ siêu rộng (thử nghiệm)
+ultrawide.help = Mở rộng sân 3D theo chiều ngang cho màn hình 21:9 hoặc 32:9. Menu 2D có thể bị kéo giãn và HUD trận đấu giữ trong vùng 16:9. Áp dụng sau khi khởi động lại.
+
+hud_position = HUD siêu rộng
+hud_position.help = Đặt các thành phần HUD ở mép màn hình siêu rộng hoặc ở giữa vùng an toàn 16:9.
+hud_position.choice.0 = Mép
+hud_position.choice.1 = Giữa
+
+fov = FOV camera (%)
+fov.help = Co giãn góc nhìn của camera 3D; 100 % là mức của chính game.
+
+graphics_preset = Thiết lập đồ họa sẵn
+graphics_preset.help = Đặt tỷ lệ kết xuất, lọc, cỏ, khử răng cưa và bóng đổ cùng lúc. Đề xuất điều chỉnh các mục bạn chưa đặt theo GPU của bạn khi khởi động. Thay đổi một tùy chọn liên kết sẽ chuyển thành Tùy chỉnh.
+graphics_preset.choice.0 = Đề xuất (Tự động)
+graphics_preset.choice.1 = Thấp (PC yếu)
+graphics_preset.choice.2 = Cân bằng
+graphics_preset.choice.3 = Cao
+graphics_preset.choice.4 = Cực cao
+graphics_preset.choice.5 = Tùy chỉnh
+
+render_scale = Tỷ lệ kết xuất 3D
+render_scale.help = Kích thước cảnh 3D theo tỷ lệ của độ phân giải game; HUD giữ kích thước đầy đủ. Lựa chọn của chính game khi dock là 80 %. Đầu ra HDR giữ ở 100 %.
+render_scale.choice.0 = Game (80 %)
+
+upscaler = Co giãn vừa cửa sổ
+upscaler.help = Cách hình ảnh được co giãn khi cửa sổ lớn hơn độ phân giải game. FSR giữ cạnh và chi tiết sắc nét hơn song tuyến. Đầu ra HDR dùng song tuyến.
+upscaler.choice.1 = Song tuyến
+
+fsr_sharpness = Độ nét FSR (%)
+fsr_sharpness.help = Làm nét sau khi co giãn bằng FSR; 0 là tắt.
+
+dlaa = NVIDIA DLSS / DLAA
+dlaa.help = GPU NVIDIA RTX, có nvngx_dlss.dll bên cạnh game: khử răng cưa dựa trên chuyển động của game, sắc nét và ổn định hơn FXAA. Chế độ DLSS chọn kích thước cảnh.
+
+dlss_mode = Chế độ DLSS
+dlss_mode.help = DLAA: cảnh ở độ phân giải kết xuất, được khử răng cưa. Chất lượng, Cân bằng, Hiệu năng và Siêu hiệu năng vẽ ở 67, 58, 50 và 33 % rồi DLSS phóng to lên.
+dlss_mode.choice.0 = DLAA (gốc)
+dlss_mode.choice.1 = Chất lượng
+dlss_mode.choice.2 = Cân bằng
+dlss_mode.choice.3 = Hiệu năng
+dlss_mode.choice.4 = Siêu hiệu năng
+
+dlss_preset = Mô hình DLSS
+dlss_preset.help = Tự động theo khuyến nghị của NVIDIA cho từng chế độ. K: sắc nét nhất ở mọi chế độ. J: ít bóng mờ sau nhân vật đang chuyển động hơn một chút, nhấp nháy nhiều hơn một chút.
+dlss_preset.choice.0 = Tự động
+dlss_preset.choice.1 = K (sắc nét nhất)
+dlss_preset.choice.2 = J (ít bóng mờ hơn)
+
+aniso = Lọc texture
+aniso.help = Lọc bất đẳng hướng: bề mặt nhìn ở góc nghiêng thấp vẫn sắc nét về phía xa. Game: mức game yêu cầu, như trên Switch.
+aniso.choice.0 = Game
+
+shadow_scale = Độ phân giải bóng đổ
+shadow_scale.help = Nhân độ phân giải bản đồ bóng đổ của game: 1x là mức của Switch, 2x đến 4x cho bóng đổ sắc nét hơn nhưng tốn GPU hơn.
+
+tess = Ngọn cỏ
+tess.help = Các ngọn cỏ của sân cỏ, được vẽ bằng tessellation. Khi tắt, sân phẳng.
+
+fxaa = Khử răng cưa của game (FXAA)
+fxaa.help = Khử răng cưa của chính game, khi DLAA tắt. Tắt: hình ảnh như được vẽ.
+
+smaa = SMAA
+smaa.help = Khử răng cưa hình thái trên hình ảnh hoàn chỉnh: làm mượt cạnh trên mọi GPU (hữu ích khi không có NVIDIA DLAA).
+smaa.choice.1 = Thấp
+smaa.choice.2 = Trung bình
+smaa.choice.3 = Cao
+
+hdr = Đầu ra HDR
+hdr.help = Đầu ra HDR10 trên màn hình HDR (Windows: bật Use HDR). HUD giữ màu trắng riêng của nó. Áp dụng sau khi khởi động lại.
+
+hdr_peak = Độ sáng đỉnh HDR (nits)
+hdr_peak.help = Độ sáng đỉnh của màn hình bạn; các điểm sáng nhất dừng ở đó.
+
+hdr_paper_white = Độ sáng game HDR (nits)
+hdr_paper_white.help = Màu trắng của hình ảnh (độ trắng giấy). 203 là mức tham chiếu HDR; tăng lên trong phòng sáng.
+
+hdr_ui = Độ sáng HUD và menu HDR (nits)
+hdr_ui.help = Màu trắng của HUD và của menu trong game.
+
+color_preset = Cấu hình màu
+color_preset.help = Đặt bốn giá trị màu bên dưới. Rực rỡ: tương phản và bão hòa cao hơn (dành cho màn hình OLED). Rõ nét: tăng nhẹ tương phản, bão hòa và độ sáng. Chỉ SDR.
+color_preset.choice.0 = Của chính game
+color_preset.choice.1 = Rực rỡ (OLED)
+color_preset.choice.2 = Rõ nét
+color_preset.choice.3 = Tùy chỉnh
+
+color_brightness = Độ sáng (%)
+color_brightness.help = Cộng vào mọi màu; 0 giữ nguyên.
+
+color_contrast = Độ tương phản (%)
+color_contrast.help = Đẩy màu ra xa màu xám trung tính (trên 100 %) hoặc kéo về phía nó; 100 % giữ nguyên.
+
+color_saturation = Độ bão hòa (%)
+color_saturation.help = Độ đậm của màu so với màu xám; 100 % giữ nguyên.
+
+color_gamma = Gamma
+color_gamma.help = Dưới 1 làm sáng tông tối và tông trung, trên 1 làm tối chúng; 1 giữ nguyên.
+
+frame_queue = Hàng đợi khung hình
+frame_queue.help = Game bắt đầu một khung hình trong khi khung hình trước chờ màn hình: ít rớt khung hình hơn nhiều ở mức giới hạn, độ trễ đầu vào tăng tối đa một khung hình.
+
+game_lang = Ngôn ngữ game
+game_lang.help = Ngôn ngữ game hiển thị. Ngôn ngữ mà game không có sẽ chuyển sang một ngôn ngữ khác. Áp dụng sau khi khởi động lại.
+game_lang.choice.0 = Tiếng Anh (Mỹ)
+game_lang.choice.1 = Tiếng Anh (Anh)
+game_lang.choice.2 = Tiếng Nhật
+game_lang.choice.3 = Tiếng Pháp
+game_lang.choice.4 = Tiếng Pháp (Canada)
+game_lang.choice.5 = Tiếng Đức
+game_lang.choice.6 = Tiếng Ý
+game_lang.choice.7 = Tiếng Tây Ban Nha (Tây Ban Nha)
+game_lang.choice.8 = Tiếng Tây Ban Nha (Mỹ Latinh)
+game_lang.choice.9 = Tiếng Bồ Đào Nha (Brazil)
+game_lang.choice.10 = Tiếng Hà Lan
+game_lang.choice.11 = Tiếng Hàn
+game_lang.choice.12 = Tiếng Trung (Giản thể)
+game_lang.choice.13 = Tiếng Trung (Phồn thể)
+game_lang.choice.14 = Ngôn ngữ của Windows
+
+operation_mode = Chế độ console
+operation_mode.help = Game nghĩ nó đang chạy ở chế độ dock hay cầm tay. Áp dụng sau khi khởi động lại.
+operation_mode.choice.0 = Dock
+operation_mode.choice.1 = Cầm tay
+
+assume_focus = Tiếp tục chạy khi không được chọn
+assume_focus.help = Bật: game tiếp tục chạy khi bạn ở cửa sổ khác. Tắt: game tạm dừng khi cửa sổ mất tiêu điểm, như trên Switch khi nhấn Home.
+
+volume = Âm lượng (%)
+volume.help = Âm lượng chính của game.
+
+audio_channels = Loa
+audio_channels.help = Đầu ra stereo hoặc âm thanh vòm 5.1. Tự động theo thiết lập loa của Windows cho thiết bị đầu ra. Áp dụng sau khi khởi động lại.
+audio_channels.choice.0 = Tự động
+audio_channels.choice.1 = Stereo
+audio_channels.choice.2 = Âm thanh vòm 5.1
+
+multiplayer_input = Đầu vào nhiều người chơi
+multiplayer_input.help = Thủ công gán các thiết bị đầu vào riêng (bàn phím hoặc tay cầm) cho Người chơi 1 đến 4.
+multiplayer_input.choice.0 = Tự động
+multiplayer_input.choice.1 = Thủ công
+
+p1_input = Đầu vào người chơi 1
+p1_input.help = Thiết bị đầu vào được gán cho người chơi này. Tay cầm được đếm theo thứ tự kết nối.
+p1_input.choice.0 = Tự động (Tay cầm 1 + Bàn phím)
+p1_input.choice.1 = Bàn phím
+p1_input.choice.2 = Tay cầm 1
+p1_input.choice.3 = Tay cầm 2
+p1_input.choice.4 = Tay cầm 3
+p1_input.choice.5 = Tay cầm 4
+
+p2_input = Đầu vào người chơi 2
+p2_input.help = Thiết bị đầu vào được gán cho người chơi này. Tay cầm được đếm theo thứ tự kết nối.
+p2_input.choice.0 = Không có
+p2_input.choice.1 = Bàn phím
+p2_input.choice.2 = Tay cầm 1
+p2_input.choice.3 = Tay cầm 2
+p2_input.choice.4 = Tay cầm 3
+p2_input.choice.5 = Tay cầm 4
+
+p3_input = Đầu vào người chơi 3
+p3_input.help = Thiết bị đầu vào được gán cho người chơi này. Tay cầm được đếm theo thứ tự kết nối.
+p3_input.choice.0 = Không có
+p3_input.choice.1 = Bàn phím
+p3_input.choice.2 = Tay cầm 1
+p3_input.choice.3 = Tay cầm 2
+p3_input.choice.4 = Tay cầm 3
+p3_input.choice.5 = Tay cầm 4
+
+p4_input = Đầu vào người chơi 4
+p4_input.help = Thiết bị đầu vào được gán cho người chơi này. Tay cầm được đếm theo thứ tự kết nối.
+p4_input.choice.0 = Không có
+p4_input.choice.1 = Bàn phím
+p4_input.choice.2 = Tay cầm 1
+p4_input.choice.3 = Tay cầm 2
+p4_input.choice.4 = Tay cầm 3
+p4_input.choice.5 = Tay cầm 4
+
+pad_layout = Bố cục nút
+pad_layout.help = Theo nhãn: nút có chữ A là A. Theo vị trí: nút mặt bên phải là A, như trên Switch.
+pad_layout.choice.0 = Theo nhãn
+pad_layout.choice.1 = Theo vị trí (Nintendo)
+
+button_icons = Biểu tượng nút
+button_icons.help = Gợi ý nút trên màn hình. Tự động theo thiết bị dùng gần nhất.
+button_icons.choice.0 = Tự động
+button_icons.choice.4 = Bàn phím
+
+motion = Điều khiển chuyển động
+motion.help = Con quay hồi chuyển và gia tốc kế của tay cầm cung cấp dữ liệu cho điều khiển chuyển động của game.
+
+rumble_strength = Cường độ rung (%)
+rumble_strength.help = Tay cầm rung mạnh đến mức nào; 0 là tắt.
+
+rumble_curve = Đường cong rung
+rumble_curve.help = Giá trị thấp hơn làm rung yếu mạnh lên.
+
+stick_deadzone = Vùng chết cần analog (%)
+stick_deadzone.help = Cần analog di chuyển bao xa thì game mới nhận ra, tính theo % hành trình của nó.
+
+stream_quality = Chất lượng stream
+stream_quality.help = Stream qua trình duyệt: hình ảnh gửi đến người chơi từ xa, những người mở liên kết trong Chrome hoặc Edge và chơi như Người chơi 2 đến 4.
+stream_quality.choice.0 = Hiệu năng (540p, 2.2 Mbps)
+stream_quality.choice.1 = Cân bằng (720p, 4.5 Mbps)
+stream_quality.choice.2 = Chất lượng (720p, 7.5 Mbps)
+
+stream_codec = Codec stream
+stream_codec.help = Tự động chọn AV1 hoặc H.264 trên GPU mã hóa được chúng, nếu không thì VP8 trên CPU. Codec GPU mà card của bạn không có sẽ chuyển về Tự động.
+stream_codec.choice.0 = Tự động (Đề xuất)
+
+cheat_chars = Mở khóa mọi nhân vật
+cheat_chars.help = Cho phép chọn toàn bộ nhân vật, chỉ trong bộ nhớ. Đánh dấu hồ sơ lưu hiện tại là đã gian lận: RecompAchievements bị tắt trên hồ sơ đó.
+
+cheat_costumes = Mở khóa mọi trang phục & màu
+cheat_costumes.help = Mở khóa trang phục thay thế và các biến thể màu, chỉ trong bộ nhớ. Đánh dấu hồ sơ lưu hiện tại là đã gian lận: RecompAchievements bị tắt trên hồ sơ đó.
+
+cheat_rackets = Mở khóa mọi vợt
+cheat_rackets.help = Cho phép chọn mọi Fever Racket, chỉ trong bộ nhớ. Đánh dấu hồ sơ lưu hiện tại là đã gian lận: RecompAchievements bị tắt trên hồ sơ đó.
+
+cheat_courts = Mở khóa mọi sân
+cheat_courts.help = Cho phép chọn mọi sân vận động và sân đặc biệt, chỉ trong bộ nhớ. Đánh dấu hồ sơ lưu hiện tại là đã gian lận: RecompAchievements bị tắt trên hồ sơ đó.
+
+cheat_modes = Mở khóa mọi cúp & chế độ
+cheat_modes.help = Mở khóa mọi cúp Tournament và tiến trình các chế độ, chỉ trong bộ nhớ. Đánh dấu hồ sơ lưu hiện tại là đã gian lận: RecompAchievements bị tắt trên hồ sơ đó.
+
+menu_lang = Ngôn ngữ menu
+menu_lang.help = Ngôn ngữ của menu trong game (F1). Tự động theo Windows: tiếng Bồ Đào Nha trên hệ thống tiếng Bồ Đào Nha, nếu không thì tiếng Anh.
+menu_lang.choice.0 = Tự động (theo Windows)
+menu_lang.choice.1 = Tiếng Anh (Mỹ)
+menu_lang.choice.2 = Tiếng Bồ Đào Nha (Brazil)
+
+async_preempt = Chiếm quyền nhân ảo
+async_preempt.help = Cho phép một luồng game ngắt một luồng khác trên cùng nhân ảo. Dùng để kiểm thử và khắc phục sự cố.
+async_preempt.choice.2 = Chỉ kế thừa
+
+replay_async = Chuẩn bị khung hình GPU trên luồng riêng
+replay_async.help = Chuẩn bị khung hình cho GPU trên một luồng riêng thay vì luồng game. Thêm độ trễ tối đa một khung hình.
+
+replay_threads = Luồng phát lại song song
+replay_threads.help = Ghi các lượt kết xuất lớn trên nhiều luồng. Tự động dùng 6 luồng với 12+ CPU, 4 luồng với 8+ CPU (tắt trên AMD).
+replay_threads.choice.0 = Tự động
+
+timer_1ms = Bộ hẹn giờ Windows 1 ms
+timer_1ms.help = Nâng độ phân giải bộ hẹn giờ hệ thống lên 1 ms để nhịp khung hình đều hơn.
+
+pipe_skip = Lệnh vẽ bị bỏ qua khi pipeline đang dựng
+pipe_skip.help = Những lệnh vẽ nào bị bỏ thay vì chờ pipeline của chúng.
+pipe_skip.choice.0 = Nghiêm ngặt
+pipe_skip.choice.1 = Bất kỳ
+pipe_skip.choice.2 = Lượt toàn màn hình
+
+pipe_prebuild = Dựng trước pipeline
+pipe_prebuild.help = Dựng các pipeline mà các phiên trước đã dùng trong lúc game khởi động: khởi động lâu hơn, ít khựng hơn khi thứ gì đó xuất hiện lần đầu.
+
+gpl = Thư viện pipeline đồ họa
+gpl.help = Dùng extension thư viện pipeline của Vulkan; tắt đi nếu driver của bạn hoạt động sai với nó.
+
+astc = Giải mã texture ASTC
+astc.help = Nơi giải mã các texture ASTC nén.
+astc.choice.0 = Tự động
+astc.choice.1 = Shader GPU
+astc.choice.2 = Gốc
+
+memory = Chế độ bộ nhớ GPU
+memory.help = Cách bộ nhớ game được chia sẻ với GPU.
+memory.choice.0 = Tự động
+memory.choice.1 = Nhập
+memory.choice.2 = Sao chép
+memory.choice.3 = Kiểm tra
+
+vram_headroom = Cấp phát trước VRAM dự phòng
+vram_headroom.help = Cấp phát trước các khối bộ nhớ video trên một luồng nền để tránh khựng do cấp phát, lùi lại khi vượt 85 % ngân sách VRAM.
+
+heap_lazy = Commit heap khách theo nhu cầu
+heap_lazy.help = Commit bộ nhớ heap của game theo nhu cầu với các trang 64 KiB, giảm lượng RAM commit trên hệ thống 16 GB.
+
+sparse_mirror_copy = Ghi ngược mirror thưa
+sparse_mirror_copy.help = Gộp các vùng ghi ngược nhỏ từ GPU về CPU thành một lần dispatch compute cho mỗi pool (tự động: bật với NVIDIA).
+sparse_mirror_copy.choice.0 = Tự động
+
+tex_alias = Chồng texture
+tex_alias.help = Texture mới được tạo trên vùng nhớ của một texture đang dùng sẽ bắt đầu với nội dung đó thay vì trống.
+
+tex_vram_pressure = Giới hạn bộ nhớ texture (%)
+tex_vram_pressure.help = Phần trăm bộ nhớ video mà vượt quá thì các texture game đã giải phóng sẽ bị bỏ (chúng được nạp lại từ ổ lưu trữ khi dùng lại). 0 giữ chúng.
+
+astc_bc = Nén ASTC thành BC3
+astc_bc.help = Với bộ giải mã GPU: mã hóa lại texture ASTC đã giải mã thành BC3, chỉ tốn một phần tư bộ nhớ video, hơi vỡ khối hơn. Tự động: bật khi có 4 GB bộ nhớ video trở xuống.
+astc_bc.choice.0 = Tự động
+
+fix_c0 = Sửa constant buffer
+fix_c0.help = Điền bank hằng số c0 do driver dành riêng (kích thước storage, kích thước dispatch, kích thước điểm, base instance) thay vì đọc ra số 0.
+
+fix_zero = Xóa trắng bộ nhớ GPU mới
+fix_zero.help = Các vùng bộ nhớ GPU mới bắt đầu bằng toàn số 0, như bộ nhớ của Switch.
+
+bind_skip = Bỏ qua bind lặp lại
+bind_skip.help = Tối ưu: bỏ qua các binding không thay đổi.
+
+shader_memo = Ghi nhớ shader
+shader_memo.help = Tối ưu: ghi nhớ các lần tra cứu shader.
+
+pipe_memo = Ghi nhớ pipeline
+pipe_memo.help = Tối ưu: dùng lại pipeline của lệnh vẽ trước khi trạng thái của nó lặp lại.
+
+tex_memo = Ghi nhớ binding texture
+tex_memo.help = Tối ưu: ghi nhớ descriptor texture giữa các lệnh vẽ.
+
+desc_template = Mẫu descriptor
+desc_template.help = Tối ưu: cập nhật descriptor hàng loạt.
+
+push_skip = Bỏ qua push constant lặp lại
+push_skip.help = Tối ưu: bỏ qua các push constant không thay đổi.
+
+split_draws = Gửi việc cho GPU sớm (lệnh vẽ)
+split_draws.help = Gửi việc cho GPU theo từng phần sau mỗi N lệnh vẽ để GPU bắt đầu sớm hơn; 0 là tắt.
+
+vk_validation = Lớp kiểm định
+vk_validation.help = Kiểm tra mọi lệnh gọi Vulkan và làm game chậm đi nhiều. Cần cài lớp kiểm định của Vulkan.
+
+vk_dyn_vertex = Trạng thái vertex động
+vk_dyn_vertex.help = Bắt buộc bật hoặc tắt vertex input động; Tự động tùy theo GPU.
+vk_dyn_vertex.choice.0 = Tự động
+
+vk_dyn_a2c = Alpha to coverage động
+vk_dyn_a2c.help = Bắt buộc bật hoặc tắt alpha to coverage động. Tự động: tắt trên driver của AMD cho RDNA 2 trở về trước (nó vẽ nhân vật thành màu đen), bật ở những nơi khác.
+vk_dyn_a2c.choice.0 = Tự động
+
+vk_subgroup_pin = Cố định kích thước subgroup
+vk_subgroup_pin.help = Cố định kích thước subgroup mà shader đã được dịch theo.
+
+nan_guard = Chặn NaN trong fragment shader
+nan_guard.help = Thay đầu ra màu NaN bằng 0 (Số 0) hoặc một màu gỡ lỗi (Đánh dấu) để tránh lỗi hiển thị bloom.
+nan_guard.choice.1 = Số 0
+nan_guard.choice.2 = Đánh dấu (gỡ lỗi)
+
+trace = Nhật ký hiệu năng
+trace.help = Ghi thời gian khung hình vào mtf.log mỗi 600 khung hình.

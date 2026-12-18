@@ -60,9 +60,11 @@ class Application final : public ui::IAppControl {
     void ToggleFullscreen() override;
     bool IsFullscreen() const override;
     bool OpenUrl(const std::string &url) override;
+    void OpenFolder(const std::string &folder) override;
     void PickFolder(const std::string &id, const std::string &title) override;
     void PickFile(const std::string &id, const std::string &title, const std::string &extensions) override;
     std::optional<std::string> TakePicked(const std::string &id) override;
+    bool IsShareCopy(const std::string &path) const override;
 
   private:
     void RegisterPages();

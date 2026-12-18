@@ -1,0 +1,400 @@
+# Indonesian: Mario Tennis Fever's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Screen = Layar
+group.Graphics = Grafis
+group.Game = Game
+group.Sound = Suara
+group.Controls = Kontrol
+group.Multiplayer = Multiplayer
+group.Cheats = Cheat
+group.Menu = Menu
+group.Advanced = Lanjutan
+
+fullscreen = Mode jendela
+fullscreen.help = Berjendela, layar penuh tanpa bingkai, atau layar penuh paling atas. F11 mengubah layar penuh di dalam game.
+fullscreen.choice.0 = Berjendela
+fullscreen.choice.1 = Tanpa bingkai
+fullscreen.choice.2 = Layar penuh
+
+window_size = Ukuran jendela
+window_size.help = Ukuran jendela di luar layar penuh, maksimal seukuran monitormu. Game menggambar di resolusinya sendiri dan gambarnya diskalakan ke jendela.
+
+output_res = Resolusi game
+output_res.help = Ukuran tempat game menggambar gambar dan HUD-nya. Otomatis: 3840 × 2160 di layar 4K, selain itu 2560 × 1440. Di atas 1440p game butuh lebih banyak memori video dan waktu GPU.
+output_res.choice.0 = Otomatis (milik layar)
+
+gpu_index = Kartu grafis
+gpu_index.help = Perangkat Vulkan yang menggambar game, dihitung sesuai urutan Vulkan. Otomatis memilih yang terbaik. Berlaku setelah dimulai ulang.
+gpu_index.choice.0 = Otomatis
+gpu_index.choice.1 = Perangkat Vulkan 0
+gpu_index.choice.2 = Perangkat Vulkan 1
+gpu_index.choice.3 = Perangkat Vulkan 2
+gpu_index.choice.4 = Perangkat Vulkan 3
+
+vsync = Presentasi
+vsync.help = Cara frame yang selesai sampai ke layar. Mailbox: latensi rendah tanpa tearing. VSync: menunggu layar. Immediate: latensi terendah, bisa tearing.
+vsync.choice.0 = Mailbox
+vsync.choice.2 = Immediate
+
+fps_limit = Batas frame rate
+fps_limit.help = 60 FPS adalah laju simulasi asli konsol. Pakai Frame generation untuk 120+ FPS di kecepatan normal.
+fps_limit.choice.0 = 60 FPS (Native)
+
+dynamic_fps = FPS dinamis
+dynamic_fps.help = Menjaga gameplay di kecepatan waktu nyata 60 Hz saat render di bawah 60 FPS (mencegah gerak lambat).
+
+framegen = Frame generation
+framegen.help = Menyintesis frame perantara dengan optical flow agar gameplay 60 FPS terlihat 120+ FPS tanpa mempercepat game.
+framegen.choice.2 = Refresh rate layar
+framegen.choice.3 = Tanpa batas
+
+background_fps = Frame rate di latar belakang
+background_fps.help = Frame per detik saat jendela tidak fokus dan tidak ada kontroler yang dipakai, untuk menghemat daya. Selama itu game berjalan lebih lambat.
+
+perf_overlay = Overlay performa
+perf_overlay.help = Frame rate di sudut kanan atas. Lengkap menambahkan waktu frame dengan grafik, beban dan suhu CPU, GPU, dan memori.
+perf_overlay.choice.2 = Penuh
+
+aspect = Bentuk gambar
+aspect.help = Saat bentuk jendela berbeda dari bentuk game (16:9 di layar 21:9): pertahankan bentuk gambar dengan bilah hitam, atau rentangkan ke seluruh jendela.
+aspect.choice.0 = Bilah hitam
+aspect.choice.1 = Rentang
+
+ultrawide = Aspek ultrawide (Eksperimental)
+ultrawide.help = Melebarkan lapangan 3D secara horizontal untuk monitor 21:9 atau 32:9. Menu 2D bisa merentang dan HUD pertandingan tetap di area 16:9. Berlaku setelah dimulai ulang.
+
+hud_position = HUD ultrawide
+hud_position.help = Menaruh elemen HUD di tepi ultrawide atau di tengah area aman 16:9.
+hud_position.choice.0 = Tepi
+hud_position.choice.1 = Tengah
+
+fov = FOV kamera (%)
+fov.help = Menskalakan bidang pandang kamera 3D; 100 % adalah bawaan game.
+
+graphics_preset = Preset grafis
+graphics_preset.help = Mengatur skala render, penyaringan, rumput, anti-aliasing, dan bayangan sekaligus. Disarankan menyesuaikan yang belum kamu atur dengan GPU-mu saat dimulai. Mengubah opsi yang terhubung menjadikannya Kustom.
+graphics_preset.choice.0 = Disarankan (Otomatis)
+graphics_preset.choice.1 = Rendah (PC lemah)
+graphics_preset.choice.2 = Seimbang
+graphics_preset.choice.3 = Tinggi
+graphics_preset.choice.4 = Ultra
+graphics_preset.choice.5 = Kustom
+
+render_scale = Skala render 3D
+render_scale.help = Ukuran adegan 3D sebagai bagian dari resolusi game; HUD tetap ukuran penuh. Pilihan bawaan game saat docked adalah 80 %. Output HDR menjaganya di 100 %.
+render_scale.choice.0 = Game (80 %)
+
+upscaler = Penskalaan ke jendela
+upscaler.help = Cara gambar diskalakan saat jendela lebih besar dari resolusi game. FSR menjaga tepi dan detail lebih tajam daripada bilinear. Output HDR memakai bilinear.
+upscaler.choice.1 = Bilinear
+
+fsr_sharpness = Ketajaman FSR (%)
+fsr_sharpness.help = Penajaman setelah penskalaan FSR; 0 mematikannya.
+
+dlaa = NVIDIA DLSS / DLAA
+dlaa.help = GPU NVIDIA RTX, dengan nvngx_dlss.dll di samping game: anti-aliasing dari gerakan game, lebih tajam dan stabil daripada FXAA. Mode DLSS memilih ukuran adegan.
+
+dlss_mode = Mode DLSS
+dlss_mode.help = DLAA: adegan di resolusi render, dengan anti-aliasing. Kualitas, Seimbang, Performa, dan Ultra Performa menggambarnya di 67, 58, 50, dan 33 % lalu DLSS memperbesarnya.
+dlss_mode.choice.0 = DLAA (native)
+dlss_mode.choice.1 = Kualitas
+dlss_mode.choice.2 = Seimbang
+dlss_mode.choice.3 = Performa
+dlss_mode.choice.4 = Ultra Performa
+
+dlss_preset = Model DLSS
+dlss_preset.help = Otomatis mengikuti saran NVIDIA untuk tiap mode. K: paling tajam di setiap mode. J: sedikit lebih sedikit ghosting di belakang karakter yang bergerak, sedikit lebih banyak kerlip.
+dlss_preset.choice.0 = Otomatis
+dlss_preset.choice.1 = K (paling tajam)
+dlss_preset.choice.2 = J (lebih sedikit ghosting)
+
+aniso = Penyaringan tekstur
+aniso.help = Penyaringan anisotropik: permukaan yang dilihat dari sudut landai tetap tajam hingga kejauhan. Game: level yang diminta game, seperti di Switch.
+aniso.choice.0 = Game
+
+shadow_scale = Resolusi bayangan
+shadow_scale.help = Mengalikan resolusi peta bayangan game: 1x milik Switch, 2x hingga 4x memberi bayangan lebih tajam dengan beban GPU lebih tinggi.
+
+tess = Helai rumput
+tess.help = Helai rumput di lapangan rumput, digambar dengan tessellation. Jika mati, lapangannya datar.
+
+fxaa = Anti-aliasing game (FXAA)
+fxaa.help = Anti-aliasing bawaan game, saat DLAA mati. Mati: gambar seperti digambar.
+
+smaa = SMAA
+smaa.help = Anti-aliasing morfologis pada gambar akhir: menghaluskan tepi di GPU apa pun (berguna saat NVIDIA DLAA tidak tersedia).
+smaa.choice.1 = Rendah
+smaa.choice.2 = Sedang
+smaa.choice.3 = Tinggi
+
+hdr = Output HDR
+hdr.help = Output HDR10 di layar HDR (Windows: Gunakan HDR menyala). HUD tetap di putihnya sendiri. Berlaku setelah dimulai ulang.
+
+hdr_peak = Kecerahan puncak HDR (nits)
+hdr_peak.help = Puncak layarmu; sorotan paling terang berhenti di sana.
+
+hdr_paper_white = Kecerahan game HDR (nits)
+hdr_paper_white.help = Putih gambar (putih kertas). 203 adalah referensi HDR; naikkan di ruangan yang terang.
+
+hdr_ui = Kecerahan HUD dan menu HDR (nits)
+hdr_ui.help = Putih HUD dan menu dalam game.
+
+color_preset = Profil warna
+color_preset.help = Mengatur empat nilai warna di bawah. Hidup: kontras dan saturasi lebih tinggi (dibuat untuk layar OLED). Jernih: sedikit lebih banyak kontras, saturasi, dan kecerahan. Hanya SDR.
+color_preset.choice.0 = Bawaan game
+color_preset.choice.1 = Hidup (OLED)
+color_preset.choice.2 = Jernih
+color_preset.choice.3 = Kustom
+
+color_brightness = Kecerahan (%)
+color_brightness.help = Ditambahkan ke setiap warna; 0 membiarkannya.
+
+color_contrast = Kontras (%)
+color_contrast.help = Menjauhkan warna dari abu-abu tengah (di atas 100 %) atau mendekatkannya; 100 % membiarkannya.
+
+color_saturation = Saturasi (%)
+color_saturation.help = Kekuatan warna terhadap abu-abu; 100 % membiarkannya.
+
+color_gamma = Gamma
+color_gamma.help = Di bawah 1 mencerahkan nada gelap dan tengah, di atas 1 menggelapkannya; 1 membiarkannya.
+
+frame_queue = Antrean frame
+frame_queue.help = Game memulai frame saat frame sebelumnya menunggu layar: jauh lebih sedikit frame yang terlewat di batas, jeda input hingga satu frame lebih lama.
+
+game_lang = Bahasa game
+game_lang.help = Bahasa yang ditampilkan game. Bahasa yang tidak dimiliki game beralih ke bahasa lain. Berlaku setelah dimulai ulang.
+game_lang.choice.0 = Inggris (AS)
+game_lang.choice.1 = Inggris (UK)
+game_lang.choice.2 = Jepang
+game_lang.choice.3 = Prancis
+game_lang.choice.4 = Prancis (Kanada)
+game_lang.choice.5 = Jerman
+game_lang.choice.6 = Italia
+game_lang.choice.7 = Spanyol (Spanyol)
+game_lang.choice.8 = Spanyol (Amerika Latin)
+game_lang.choice.9 = Portugis (Brasil)
+game_lang.choice.10 = Belanda
+game_lang.choice.11 = Korea
+game_lang.choice.12 = Tionghoa (Sederhana)
+game_lang.choice.13 = Tionghoa (Tradisional)
+game_lang.choice.14 = Bahasa Windows
+
+operation_mode = Mode konsol
+operation_mode.help = Apakah game mengira berjalan docked atau handheld. Berlaku setelah dimulai ulang.
+operation_mode.choice.0 = Docked
+operation_mode.choice.1 = Handheld
+
+assume_focus = Tetap berjalan saat tidak fokus
+assume_focus.help = Nyala: game tetap berjalan saat kamu di jendela lain. Mati: game berhenti sejenak saat jendelanya kehilangan fokus, seperti di Switch saat Home ditekan.
+
+volume = Volume (%)
+volume.help = Volume utama game.
+
+audio_channels = Speaker
+audio_channels.help = Output stereo atau surround 5.1. Otomatis mengikuti pengaturan speaker Windows di perangkat output. Berlaku setelah dimulai ulang.
+audio_channels.choice.0 = Otomatis
+audio_channels.choice.1 = Stereo
+audio_channels.choice.2 = Surround 5.1
+
+multiplayer_input = Input multiplayer
+multiplayer_input.help = Manual menetapkan perangkat input terpisah (keyboard atau kontroler) untuk Pemain 1 hingga 4.
+multiplayer_input.choice.0 = Otomatis
+multiplayer_input.choice.1 = Manual
+
+p1_input = Input pemain 1
+p1_input.help = Perangkat input yang ditetapkan untuk pemain ini. Kontroler dihitung sesuai urutan terhubungnya.
+p1_input.choice.0 = Otomatis (Pad 1 + Keyboard)
+p1_input.choice.1 = Keyboard
+p1_input.choice.2 = Kontroler 1
+p1_input.choice.3 = Kontroler 2
+p1_input.choice.4 = Kontroler 3
+p1_input.choice.5 = Kontroler 4
+
+p2_input = Input pemain 2
+p2_input.help = Perangkat input yang ditetapkan untuk pemain ini. Kontroler dihitung sesuai urutan terhubungnya.
+p2_input.choice.0 = Tidak ada
+p2_input.choice.1 = Keyboard
+p2_input.choice.2 = Kontroler 1
+p2_input.choice.3 = Kontroler 2
+p2_input.choice.4 = Kontroler 3
+p2_input.choice.5 = Kontroler 4
+
+p3_input = Input pemain 3
+p3_input.help = Perangkat input yang ditetapkan untuk pemain ini. Kontroler dihitung sesuai urutan terhubungnya.
+p3_input.choice.0 = Tidak ada
+p3_input.choice.1 = Keyboard
+p3_input.choice.2 = Kontroler 1
+p3_input.choice.3 = Kontroler 2
+p3_input.choice.4 = Kontroler 3
+p3_input.choice.5 = Kontroler 4
+
+p4_input = Input pemain 4
+p4_input.help = Perangkat input yang ditetapkan untuk pemain ini. Kontroler dihitung sesuai urutan terhubungnya.
+p4_input.choice.0 = Tidak ada
+p4_input.choice.1 = Keyboard
+p4_input.choice.2 = Kontroler 1
+p4_input.choice.3 = Kontroler 2
+p4_input.choice.4 = Kontroler 3
+p4_input.choice.5 = Kontroler 4
+
+pad_layout = Tata letak tombol
+pad_layout.help = Menurut label: tombol bertanda A adalah A. Menurut posisi: tombol kanan adalah A, seperti di Switch.
+pad_layout.choice.0 = Menurut label
+pad_layout.choice.1 = Menurut posisi (Nintendo)
+
+button_icons = Ikon tombol
+button_icons.help = Petunjuk tombol di layar. Otomatis mengikuti perangkat yang terakhir dipakai.
+button_icons.choice.0 = Otomatis
+button_icons.choice.4 = Keyboard
+
+motion = Kontrol gerak
+motion.help = Giroskop dan akselerometer kontroler menjadi input kontrol gerak game.
+
+rumble_strength = Kekuatan getaran (%)
+rumble_strength.help = Seberapa kuat kontroler bergetar; 0 mematikannya.
+
+rumble_curve = Kurva getaran
+rumble_curve.help = Nilai lebih rendah membuat getaran lemah lebih kuat.
+
+stick_deadzone = Dead zone stik (%)
+stick_deadzone.help = Seberapa jauh stik bergerak sebelum game mendeteksinya, dalam % dari jangkauannya.
+
+stream_quality = Kualitas stream
+stream_quality.help = Streaming lewat browser: gambar yang dikirim ke pemain jarak jauh, yang membuka tautannya di Chrome atau Edge dan bermain sebagai Pemain 2 hingga 4.
+stream_quality.choice.0 = Performa (540p, 2.2 Mbps)
+stream_quality.choice.1 = Seimbang (720p, 4.5 Mbps)
+stream_quality.choice.2 = Kualitas (720p, 7.5 Mbps)
+
+stream_codec = Codec stream
+stream_codec.help = Otomatis memilih AV1 atau H.264 di GPU yang bisa meng-encode-nya, jika tidak VP8 di CPU. Codec GPU yang tidak didukung kartumu beralih ke Otomatis.
+stream_codec.choice.0 = Otomatis (Disarankan)
+
+cheat_chars = Buka semua karakter
+cheat_chars.help = Membuat semua karakter bisa dipilih, hanya di memori. Menandai profil save saat ini sebagai curang: RecompAchievements mati untuknya.
+
+cheat_costumes = Buka semua kostum & warna
+cheat_costumes.help = Membuka pakaian alternatif dan variasi warna, hanya di memori. Menandai profil save saat ini sebagai curang: RecompAchievements mati untuknya.
+
+cheat_rackets = Buka semua raket
+cheat_rackets.help = Membuat setiap Fever Racket bisa dipilih, hanya di memori. Menandai profil save saat ini sebagai curang: RecompAchievements mati untuknya.
+
+cheat_courts = Buka semua lapangan
+cheat_courts.help = Membuat setiap stadion dan lapangan spesial bisa dipilih, hanya di memori. Menandai profil save saat ini sebagai curang: RecompAchievements mati untuknya.
+
+cheat_modes = Buka semua piala & mode
+cheat_modes.help = Membuka semua piala Turnamen dan progres mode, hanya di memori. Menandai profil save saat ini sebagai curang: RecompAchievements mati untuknya.
+
+menu_lang = Bahasa menu
+menu_lang.help = Bahasa menu dalam game (F1). Otomatis mengikuti Windows: Portugis di sistem berbahasa Portugis, selain itu Inggris.
+menu_lang.choice.0 = Otomatis (dari Windows)
+menu_lang.choice.1 = Inggris (AS)
+menu_lang.choice.2 = Portugis (Brasil)
+
+async_preempt = Preemption core virtual
+async_preempt.help = Membiarkan thread game menyela thread lain di core virtual yang sama. Untuk pengujian dan pemecahan masalah.
+async_preempt.choice.2 = Hanya pewarisan
+
+replay_async = Persiapan frame GPU di thread sendiri
+replay_async.help = Menyiapkan frame untuk GPU di thread terpisah, bukan di thread game. Menambah latensi hingga satu frame.
+
+replay_threads = Thread replay paralel
+replay_threads.help = Merekam render pass besar di beberapa thread. Otomatis memakai 6 thread di 12+ CPU, 4 di 8+ CPU (mati di AMD).
+replay_threads.choice.0 = Otomatis
+
+timer_1ms = Timer Windows 1 ms
+timer_1ms.help = Menaikkan resolusi timer sistem ke 1 ms untuk ritme frame yang lebih stabil.
+
+pipe_skip = Draw yang dilewati saat pipeline dibangun
+pipe_skip.help = Draw mana yang dibuang alih-alih menunggu pipeline-nya.
+pipe_skip.choice.0 = Ketat
+pipe_skip.choice.1 = Apa saja
+pipe_skip.choice.2 = Pass layar penuh
+
+pipe_prebuild = Prebuild pipeline
+pipe_prebuild.help = Membangun pipeline yang dipakai sesi sebelumnya saat game dimulai: start lebih lama, lebih sedikit tersendat saat sesuatu muncul pertama kali.
+
+gpl = Graphics pipeline library
+gpl.help = Memakai ekstensi pipeline library Vulkan; matikan jika driver-mu bermasalah dengannya.
+
+astc = Dekode tekstur ASTC
+astc.help = Tempat tekstur ASTC terkompresi didekode.
+astc.choice.0 = Otomatis
+astc.choice.1 = Shader GPU
+astc.choice.2 = Native
+
+memory = Mode memori GPU
+memory.help = Cara memori game dibagi dengan GPU.
+memory.choice.0 = Otomatis
+memory.choice.1 = Impor
+memory.choice.2 = Cermin
+memory.choice.3 = Verifikasi
+
+vram_headroom = Pra-alokasi cadangan VRAM
+vram_headroom.help = Mengalokasikan blok memori video lebih awal di thread latar belakang untuk mencegah tersendat saat alokasi, dan mengurangi di atas 85 % dari anggaran VRAM.
+
+heap_lazy = Commit heap game secara malas
+heap_lazy.help = Meng-commit memori heap game sesuai kebutuhan dalam halaman 64 KiB, mengurangi commit RAM di sistem 16 GB.
+
+sparse_mirror_copy = Write-back mirror renggang
+sparse_mirror_copy.help = Menggabungkan rentang write-back GPU-ke-CPU yang kecil menjadi satu compute dispatch per pool (otomatis: menyala dengan NVIDIA).
+sparse_mirror_copy.choice.0 = Otomatis
+
+tex_alias = Aliasing tekstur
+tex_alias.help = Tekstur baru yang dibuat di atas memori tekstur aktif dimulai dengan isi itu alih-alih kosong.
+
+tex_vram_pressure = Batas memori tekstur (%)
+tex_vram_pressure.help = Persentase memori video yang di atasnya tekstur yang dilepas game dibuang (dimuat lagi dari penyimpanan saat dipakai lagi). 0 menyimpannya.
+
+astc_bc = Kompres ASTC ke BC3
+astc_bc.help = Dengan dekoder GPU: meng-encode ulang tekstur ASTC yang sudah didekode ke BC3, seperempat memori video, sedikit lebih kotak-kotak. Otomatis: menyala dengan memori video 4 GB atau kurang.
+astc_bc.choice.0 = Otomatis
+
+fix_c0 = Perbaikan constant buffer
+fix_c0.help = Mengisi constant bank c0 yang dicadangkan driver (ukuran storage, ukuran dispatch, ukuran point, base instance) alih-alih membaca nol.
+
+fix_zero = Nolkan memori GPU baru
+fix_zero.help = Pool memori GPU baru dimulai berisi nol, seperti memori Switch.
+
+bind_skip = Lewati bind berulang
+bind_skip.help = Optimasi: melewati binding yang tidak berubah.
+
+shader_memo = Memo shader
+shader_memo.help = Optimasi: mengingat pencarian shader.
+
+pipe_memo = Memo pipeline
+pipe_memo.help = Optimasi: memakai ulang pipeline draw sebelumnya saat state-nya berulang.
+
+tex_memo = Memo binding tekstur
+tex_memo.help = Optimasi: mengingat descriptor tekstur di antara draw.
+
+desc_template = Template descriptor
+desc_template.help = Optimasi: memperbarui descriptor secara massal.
+
+push_skip = Lewati push constant berulang
+push_skip.help = Optimasi: melewati push constant yang tidak berubah.
+
+split_draws = Pengiriman GPU awal (draw)
+split_draws.help = Mengirim pekerjaan GPU per bagian setiap N draw agar GPU mulai lebih awal; 0 mematikannya.
+
+vk_validation = Validation layer
+vk_validation.help = Memeriksa setiap panggilan Vulkan dan sangat memperlambat game. Butuh validation layer Vulkan terpasang.
+
+vk_dyn_vertex = Vertex state dinamis
+vk_dyn_vertex.help = Memaksa input vertex dinamis menyala atau mati; Otomatis tergantung GPU.
+vk_dyn_vertex.choice.0 = Otomatis
+
+vk_dyn_a2c = Alpha to coverage dinamis
+vk_dyn_a2c.help = Memaksa alpha to coverage dinamis menyala atau mati. Otomatis: mati di driver AMD untuk RDNA 2 dan yang lebih lama (karakter tergambar hitam), menyala di tempat lain.
+vk_dyn_a2c.choice.0 = Otomatis
+
+vk_subgroup_pin = Kunci ukuran subgroup
+vk_subgroup_pin.help = Menetapkan ukuran subgroup shader sesuai saat shader diterjemahkan.
+
+nan_guard = Pelindung NaN fragment shader
+nan_guard.help = Mengganti output warna NaN dengan 0 (Nol) atau warna debug (Tandai) untuk mencegah artefak bloom.
+nan_guard.choice.1 = Nol
+nan_guard.choice.2 = Tandai (debug)
+
+trace = Log performa
+trace.help = Menulis waktu frame ke mtf.log setiap 600 frame.

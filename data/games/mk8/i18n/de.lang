@@ -1,0 +1,125 @@
+# German: Mario Kart 8 Deluxe's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Video = Video
+group.Audio = Audio
+group.Controls and language = Steuerung und Sprache
+group.Experimental = Experimentell
+
+theme = Menü-Design
+theme.help = Das Aussehen des eigenen Einstellungsmenüs des Spiels.
+theme.choice.0 = Nativ
+theme.choice.1 = Neon
+theme.choice.2 = Gletscher
+theme.choice.3 = Glut
+
+aspect = Seitenverhältnis
+aspect.help = Strecken verzerrt das Bild; Original 16:9 behält schwarze Balken. Experimentelles Ultrawide zeigt in Solorennen mehr Umgebung, von 16:9 bis 32:9.
+aspect.choice.0 = Strecken
+aspect.choice.1 = Original 16:9
+aspect.choice.2 = Ultrawide (experimentell)
+
+camera_distance = Kameraabstand beim Fahren
+camera_distance.help = 75 % bis 150 % in unterstützten Rennen und Schlachten mit einem lokalen Spieler. 100 % ist der ursprüngliche Abstand.
+
+split_screen_60fps = 60 FPS im Splitscreen mit 3–8 Spielern
+
+bloom = Bloom
+
+fullscreen = Fenstermodus
+fullscreen.help = F11 oder Alt+Enter schaltet es im Spiel um.
+fullscreen.choice.0 = Fenster
+fullscreen.choice.1 = Vollbild
+
+auto_hide_cursor = Mauszeiger automatisch ausblenden
+auto_hide_cursor.help = Blendet den Mauszeiger im Vollbild nach zwei Sekunden Inaktivität aus.
+
+frame_skipping = Frames überspringen
+
+show_fps = FPS anzeigen
+show_fps.help = Zeigt die Bildraten von Spiel und Anzeige.
+
+show_memory = Speicherverbrauch anzeigen
+show_memory.help = Zeigt, wie viel Speicher das Spiel benutzt.
+
+resolution = Interne Auflösung
+resolution.help = Die Auflösung, in der das Spiel zeichnet. Niedrigere Werte verringern die Details; Dynamisch passt die Auflösung an.
+resolution.choice.3 = Wie Anzeige
+resolution.choice.4 = Dynamisch
+
+upscaler = Upscaler
+upscaler.help = FSR 3, FSR 4 und DLSS sind experimentell: FSR 4 braucht AMD RDNA 4, DLSS eine NVIDIA-RTX-Karte, und ihre Komponenten werden über den Launcher von MK8-online installiert.
+upscaler.choice.0 = Bilinear
+upscaler.choice.4 = NVIDIA DLSS Super Resolution
+
+antialias = Anti-Aliasing
+antialias.help = SMAA glättet gezackte Kanten.
+
+anisotropy = Anisotrope Filterung
+anisotropy.choice.0 = Spielstandard
+
+frame_gen = Frame-Generierung
+frame_gen.help = Fügt angezeigte Frames hinzu, während das Spieltempo gleich bleibt.
+
+skip_intro = Intro überspringen
+skip_intro.help = Überspringt das Intro beim Starten des Spiels.
+
+ahead_fast = Shader mit voller Geschwindigkeit vorbereiten
+ahead_fast.help = Nutzt beim nächsten Start alle CPU-Kerne, um Shader vorzubereiten.
+
+volume = Lautstärke
+volume.help = Von 0 bis 2 (200 %); über 1 verstärkt das Signal.
+
+reverb = Hall
+reverb.help = Schaltet den Hall im Spielton ein oder aus.
+
+movie_audio = Film-Ton
+movie_audio.help = Spielt den Ton in Videos des Spiels ab.
+
+mute_in_background = Im Hintergrund stummschalten
+
+course_music = Streckenmusik
+course_music.help = Aus: Die Streckenmusik ist stumm, auch online. Effekte, Stimmen und Menüs sind weiter zu hören.
+
+dualsense_hd = DualSense-HD-Vibration (USB)
+dualsense_hd.help = Windows: die HD-Vibration des DualSense über USB mit RenHDrum, das der Launcher von MK8-online beim Spielstart herunterlädt.
+
+rumble_intensity = Vibrationsintensität
+rumble_intensity.help = 0 % schaltet die Vibration aus. Ohne Wert sind es 50 % für DualSense HD über USB und 25 % für andere Controller.
+
+home_opens_menu = Home öffnet die Einstellungen
+home_opens_menu.help = Aus: Home bleibt dem System (Steam) überlassen; Select+Start, F1 und der Schraubenschlüssel öffnen weiter die Einstellungen.
+
+language = Spielsprache
+language.help = Sprache des Spiels, unabhängig vom Launcher.
+language.choice.0 = Automatisch
+language.choice.2 = English
+language.choice.5 = Português (Portugal)
+language.choice.7 = Deutsch
+language.choice.8 = Italiano
+language.choice.9 = Nederlands
+
+prompts = Tastensymbole
+prompts.help = Die Symbole, die für die Steuerung angezeigt werden. Die physische Tastenbelegung ändert sich dadurch nicht.
+prompts.choice.0 = Automatisch
+
+stick_deadzone = Stick-Totzone (%)
+stick_deadzone.help = Ignoriert kleine Bewegungen nahe der Mitte beider Sticks. Gilt für alle Controller.
+
+eight_players = Lokaler Splitscreen mit 5–8 Spielern
+eight_players.help = Aktiviert beim nächsten Öffnen des Spiels den experimentellen lokalen Splitscreen mit 5–8 Spielern.
+
+parallel_record = Mehrthreadige Befehlsaufzeichnung
+parallel_record.help = Zeichnet Vulkan-Befehle auf und erstellt Descriptor-Sets auf Hilfsthreads. Bei 5–8 Spielern bereits an. Aus mit DLSS oder FSR.
+
+prefetch_thread = Shader-Prefetch in eigenem Thread
+prefetch_thread.help = Bereitet Shader und Pipelines in einem eigenen Thread vor, während der Frame übersetzt wird. Bei 5–8 Spielern bereits an.
+
+chunk_submit = Frame in Teilen an die GPU senden
+chunk_submit.help = Sendet den Frame alle 300 Draws an die GPU, damit sie früher anfängt. Bei 5–8 Spielern bereits an.
+
+occlusion_visible = Ausstehende Verdeckung ohne Warten zeichnen
+occlusion_visible.help = Undurchsichtige Objekte, deren Verdeckung noch nicht gemessen ist, werden gezeichnet, statt auf die GPU zu warten. Bei 5–8 Spielern bereits an.
+
+occlusion_known = Bekannte Verdeckung ohne Warten entscheiden
+occlusion_known.help = Entscheidet ohne Warten auf die GPU, wenn das Verdeckungsergebnis schon bekannt ist. Bei 5–8 Spielern bereits an.

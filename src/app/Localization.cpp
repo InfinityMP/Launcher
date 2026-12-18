@@ -109,7 +109,8 @@ struct Localization::SystemFont {
 };
 
 Localization::Localization(core::settings::ISettings &settings)
-    : settings_(settings), text_(std::make_shared<LangCatalog>(LangCatalog::Parse(EmbeddedEnglishText()))) {
+    : settings_(settings), text_(std::make_shared<LangCatalog>(LangCatalog::Parse(EmbeddedEnglishText()))),
+      game_texts_(EmbeddedGameTexts()) {
     english_ = std::make_shared<LangCatalog>(LangCatalog::Parse(EmbeddedEnglishText()));
     syllables_ = core::i18n::SyllableTable::Parse(EmbeddedHindiSyllables());
     for (const EmbeddedLanguage &l : EmbeddedLanguages()) codes_.emplace_back(l.code);
@@ -140,6 +141,10 @@ void Localization::Use(const std::string &code) {
     own_ = catalog;
     if (catalog) text_.Set(std::make_shared<core::i18n::FallbackCatalog>(catalog, english_));
     else current_ = "en", text_.Set(english_);
+    core::i18n::GameTextShelf::Rewrite rewrite;
+    if (current_ == "ar") rewrite = [](const std::string &v) { return core::i18n::ShapeArabic(v); };
+    if (current_ == "hi") rewrite = [this](const std::string &v) { return syllables_.Encode(v); };
+    game_texts_.Use(current_, std::move(rewrite));
     core::log::Info("language: {}{}", current_, chosen_.empty() ? " (the computer's)" : "");
 }
 
@@ -204,8 +209,10 @@ std::vector<kit::FontFallback> Localization::Fonts() {
         if (font->data.size() < 1024) continue;
         ImFontGlyphRangesBuilder b;
         AddText(b, NameOf(place.code));
-        if (current_ == place.code && own_)
+        if (current_ == place.code && own_) {
             own_->ForEach([&](const std::string &, const std::string &v) { AddText(b, v); });
+            game_texts_.ForEachText([&](const std::string &v) { AddText(b, v); });
+        }
         ImVector<ImWchar> built;
         b.BuildRanges(&built);
         auto &r = ranges_.emplace_back(built.begin(), built.end());

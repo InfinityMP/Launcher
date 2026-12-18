@@ -1,0 +1,137 @@
+# Thai: GoldenEye 007's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Keyboard & Mouse = คีย์บอร์ดและเมาส์
+group.Gamepad = เกมแพด
+group.Gamepad Look = การมองด้วยเกมแพด
+group.Video = วิดีโอ
+group.Post-Processing = โพสต์โพรเซสซิง
+group.Other Settings = การตั้งค่าอื่น ๆ
+group.Advanced = ขั้นสูง
+
+invert_y = กลับด้านการมองขึ้น/ลง
+
+invert_x = กลับด้านการมองซ้าย/ขวา
+
+mouselook = มองด้วยเมาส์
+mouselook.help = เล็งด้วยเมาส์ควบคู่กับคอนโทรลเลอร์ เคอร์เซอร์จะถูกจับไว้ในเกม
+
+mouse_sens = ความไวเมาส์
+
+aim_sens = ความไวการเล็งแม่นยำ
+aim_sens.help = ความไวเมาส์ขณะเล็งแม่นยำค้างไว้
+
+keyboard = ควบคุมด้วยคีย์บอร์ด
+keyboard.help = ปุ่มคีย์บอร์ดทำหน้าที่แทนปุ่มคอนโทรลเลอร์
+
+vibration = การสั่น
+vibration.help = การสั่นของคอนโทรลเลอร์
+
+pad_modern_look = การมองด้วยสติ๊กแบบสมัยใหม่
+pad_modern_look.help = สติ๊กมองหมุนกล้องโดยตรง: ไม่มีการเร่ง ไม่ดีดกลับ และมีเดดโซนของตัวเอง ตัวเลือกด้านล่างต้องเปิดตัวนี้ก่อน
+
+pad_look_curve = การตอบสนอง
+pad_look_curve.help = นุ่มนวลและละเอียดตรงกลาง ขยับได้ละเอียดขึ้นใกล้จุดกึ่งกลางของสติ๊ก
+pad_look_curve.choice.0 = เชิงเส้น
+pad_look_curve.choice.1 = นุ่มนวล
+pad_look_curve.choice.2 = ละเอียดตรงกลาง
+
+pad_look_sens = ความเร็วการมอง
+pad_look_sens.help = 1 คือ 210 องศาต่อวินาทีเมื่อเอียงสุด
+
+pad_look_sens_y = ความเร็วขึ้น/ลง
+pad_look_sens_y.help = สัดส่วนของความเร็วซ้าย/ขวา
+
+pad_aim_sens = ความเร็วการเล็งแม่นยำ
+pad_aim_sens.help = สัดส่วนของความเร็วการมองขณะเล็งแม่นยำค้างไว้
+
+pad_deadzone = เดดโซน
+pad_deadzone.help = สัดส่วนของการเอียงสุด
+
+pad_outer_deadzone = เดดโซนด้านนอก
+pad_outer_deadzone.help = เอียงได้เท่านี้ก่อนถึงสุดก็นับเป็นความเร็วเต็มแล้ว
+
+fullscreen = โหมดแสดงผล
+fullscreen.choice.0 = หน้าต่าง
+fullscreen.choice.1 = เต็มจอ
+
+window_size = ความละเอียด
+window_size.help = ขนาดหน้าต่าง โหมดเต็มจอใช้ขนาดของหน้าจอเสมอ
+
+screen_ratio = สัดส่วนหน้าจอ
+screen_ratio.help = รูปทรงทีวีของเกม อัตโนมัติจะตามรูปทรงของหน้าต่าง (ของหน้าจอเมื่อเต็มจอ)
+screen_ratio.choice.0 = อัตโนมัติ
+
+vsync = V-Sync
+
+render_scale = สเกลการเรนเดอร์
+render_scale.help = รีสตาร์ทเพื่อให้มีผล
+render_scale.choice.1 = 1.5x (1920x1080, ตัวเรนเดอร์เนทีฟ)
+
+upscaling = การขยายภาพ
+upscaling.help = FSR 1 หรือ bilinear ธรรมดาสำหรับขยายภาพให้เต็มหน้าต่าง
+
+texture_filtering = การกรองเทกซ์เจอร์
+texture_filtering.help = เทกซ์เจอร์ที่มองจากมุมเอียงคมชัดขึ้น
+texture_filtering.choice.0 = Bilinear
+
+msaa = ลบรอยหยัก
+msaa.help = MSAA ของตัวเรนเดอร์เนทีฟ 4x เท่ากับที่ Xbox 360 เรนเดอร์
+
+native_fxaa = FXAA
+native_fxaa.help = ใช้เพิ่มจากการลบรอยหยักของตัวเรนเดอร์เนทีฟ
+native_fxaa.choice.2 = สุดขีด
+
+classic_aa = ลบรอยหยัก (ตัวเรนเดอร์คลาสสิก)
+classic_aa.choice.2 = FXAA สุดขีด
+
+show_fps = แสดง FPS
+
+frame_rate = เฟรมเรต (ทดลอง)
+frame_rate.help = ตัวเกมยังทำงานที่ 60 ของตัวเอง ภาพเพิ่มเติมจะถูกวาดแทรกระหว่างกลาง การแสดงผลจะตามรีเฟรชเรตของหน้าจอ หากสูงกว่ารีเฟรชเรต V-Sync ในเกมจะปิด
+frame_rate.choice.0 = 60 (ค่าเริ่มต้น)
+frame_rate.choice.5 = ไม่จำกัด
+frame_rate.choice.6 = การแสดงผล
+
+postfx = โพสต์โพรเซสซิง
+postfx.help = ตัวเลือกด้านล่างต้องเปิดตัวนี้ก่อน
+
+postfx_brightness = ความสว่าง
+
+postfx_contrast = คอนทราสต์
+
+postfx_saturation = ความอิ่มตัวของสี
+
+postfx_vibrance = ความสดของสี
+
+postfx_temperature = อุณหภูมิสี
+
+postfx_gamma = แกมมา
+
+postfx_vignette = ขอบมืด (Vignette)
+
+postfx_scanlines = เส้นสแกน
+
+center_dot = แสดงเป้าเล็ง
+center_dot.help = จุดสีขาวกลางหน้าจอเมื่อไม่ได้เล็ง
+
+view_bob = กล้องโยกตามการเดิน
+view_bob.help = ปิด: กล้องคงระดับและนิ่งขณะเดิน
+
+gun_sway = อาวุธแกว่ง
+gun_sway.help = ปิดจะทำให้ปืนและทิศทางกระสุนอยู่ตรงกลางขณะหัน ทั้งเมาส์และคอนโทรลเลอร์
+
+renderer = ตัวเรนเดอร์
+renderer.help = คลาสสิกคือตัวเรนเดอร์ Xenos ของเวอร์ชันก่อน ๆ สำหรับกรณีที่กราฟิกผิดเพี้ยน หายไป หรือเกมแครชกับตัวเรนเดอร์เนทีฟ ตัวเรนเดอร์เนทีฟใช้ได้เฉพาะ Windows รีสตาร์ทเพื่อให้มีผล
+renderer.choice.0 = เนทีฟ
+renderer.choice.1 = คลาสสิก
+
+graphics_api = API กราฟิก
+graphics_api.help = อัตโนมัติ: Direct3D 12 บนการ์ด NVIDIA และ Vulkan บนการ์ดอื่น รีสตาร์ทเพื่อให้มีผล
+graphics_api.choice.0 = อัตโนมัติ
+
+performance_diagnostics = การวินิจฉัยประสิทธิภาพ
+performance_diagnostics.help = ข้อมูลเวลาโดยละเอียดในบันทึก สำหรับรายงานอาการช้า กระตุก หรือค้าง รีสตาร์ทเพื่อให้มีผล
+
+npc_path_log = บันทึกตัวละครที่ติดขัด
+npc_path_log.help = บันทึกตัวละครที่ติดอยู่และสคริปต์ที่ตัวละครนั้นรัน สำหรับรายงานบั๊ก

@@ -19,4 +19,11 @@ std::filesystem::path EnvPath(const char *name);
 std::string ToUtf8(const std::filesystem::path &path);
 std::filesystem::path FromUtf8(std::string_view text);
 
+// The program of this name in a folder of PATH; empty when none has it.
+std::filesystem::path FindOnPath(std::string_view name);
+
+// Linux: a program the player's browser downloaded (an AppImage), or one a zip made on Windows brought without its
+// Unix modes, can be started: its owner may run it. true when it can be run (always on Windows).
+bool MakeExecutable(const std::filesystem::path &program);
+
 } // namespace infinity::core::platform

@@ -1,0 +1,294 @@
+# Thai: Metroid Dread's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Display = การแสดงผล
+group.Graphics = กราฟิก
+group.Gameplay = การเล่นเกม
+group.Audio = เสียง
+group.Controls = การควบคุม
+group.Advanced = ขั้นสูง
+
+fullscreen = โหมดหน้าต่าง
+fullscreen.help = กด F11 หรือ Alt+Enter ในเกมก็สลับได้เช่นกัน
+fullscreen.choice.0 = เต็มจอ
+fullscreen.choice.1 = หน้าต่าง
+
+docked = โหมด Docked (ทีวี)
+docked.help = Docked: เกมเรนเดอร์ที่ 1600x900 ส่วนโหมดพกพา: 1280x720 รีสตาร์ทเพื่อให้มีผล
+
+aspect = รูปทรงภาพ
+aspect.help = 21:9 และ 32:9 แสดงภาพด้านข้างมากขึ้น ส่วน 16:10 เหมาะกับ Steam Deck ต้องใช้โหมด Docked และบางเมนูอาจถูกตัดขอบเล็กน้อย รีสตาร์ทเพื่อให้มีผล
+aspect.choice.1 = 21:9 จอกว้างพิเศษ
+aspect.choice.2 = 32:9 จอกว้างพิเศษสุด
+
+videos_16x9 = วิดีโอเนื้อเรื่องแบบ 16:9
+videos_16x9.help = เมื่อภาพเป็น 21:9, 32:9 หรือ 16:10 วิดีโอเนื้อเรื่องจะคงรูปทรง 16:9 ไว้พร้อมแถบดำ ปิด: วิดีโอเต็มจอและขอบภาพหายไป
+
+resolution = ความละเอียดภายใน
+resolution.help = ความละเอียด 3D ของเกม: 1 คือ 1600x900 ในโหมด Docked, 1.2 คือ 1080p, 1.6 คือ 1440p, 2.4 คือ 4K หากสูงกว่าขนาดจอของคุณ ภาพจะถูกย่อลงโดยเฉลี่ย
+
+dynamic_resolution = ความละเอียดแบบไดนามิก
+dynamic_resolution.help = ลดความละเอียดลงเมื่อการ์ดจอทำงานไม่ทัน
+
+dynamic_resolution_min = ความละเอียดไดนามิกต่ำสุด
+
+game_dynamic_resolution = ความละเอียดไดนามิกของเกมเอง
+game_dynamic_resolution.help = ให้เกมลดความละเอียดเองได้ เหมือนบนคอนโซล
+
+language = ภาษา
+language.help = รีสตาร์ทเพื่อให้มีผล ต้องเพิ่มคำแปลภาษาโปรตุเกสโดยแฟนเกมจากหน้าจอเล่นของเกมก่อน หากไม่มี เกมจะแสดงเป็นภาษาอังกฤษ
+language.choice.0 = ญี่ปุ่น
+language.choice.1 = อังกฤษ (สหรัฐฯ)
+language.choice.2 = ฝรั่งเศส
+language.choice.3 = เยอรมัน
+language.choice.4 = อิตาลี
+language.choice.5 = สเปน
+language.choice.6 = จีน
+language.choice.7 = เกาหลี
+language.choice.8 = ดัตช์
+language.choice.9 = โปรตุเกส (บราซิล): คำแปลโดยแฟนเกม
+language.choice.10 = รัสเซีย
+language.choice.11 = ไต้หวัน
+language.choice.12 = อังกฤษ (สหราชอาณาจักร)
+language.choice.13 = ฝรั่งเศส (แคนาดา)
+language.choice.14 = สเปน (ละตินอเมริกา)
+
+renderer = ตัวเรนเดอร์
+renderer.help = Native Vulkan ลื่นที่สุดที่เฟรมเรตสูง ส่วน OpenGL ดีที่สุดสำหรับการ์ดจอรุ่นเก่า Vulkan output: OpenGL วาดภาพ แล้ว Vulkan แสดงผล บนการ์ด AMD เกมจะเริ่มด้วย Native Vulkan เว้นแต่เลือก OpenGL ในเมนูของเกมเอง รีสตาร์ทเพื่อให้มีผล
+renderer.choice.1 = Vulkan output (Windows)
+renderer.choice.2 = Native Vulkan
+
+hdr = เอาต์พุต HDR (ทดลอง)
+hdr.help = เฉพาะ Native Vulkan และต้องเปิด Use HDR ในการตั้งค่าจอแสดงผลของ Windows รีสตาร์ทเพื่อให้มีผล
+
+hdr_paper_white = HDR paper white (nits)
+hdr_paper_white.help = ความสว่างของสีขาวปกติใน HDR รีสตาร์ทเพื่อให้มีผล
+
+taa = ลบรอยหยักแบบเทมโพรัล (TAA)
+taa.help = ทำให้ขอบเรียบและลดการกะพริบโดยใช้เฟรมก่อนหน้า ใช้ได้กับ OpenGL และ Native Vulkan ไม่ทำงานขณะใช้ DLAA รีสตาร์ทเพื่อให้มีผล
+
+antialiasing = ลบรอยหยัก (FXAA)
+antialiasing.help = ทำให้ขอบหยักบนภาพสุดท้ายเรียบขึ้น ไม่จำเป็นเมื่อความละเอียดสูงกว่า 1x
+
+dlss = ลบรอยหยัก NVIDIA DLAA
+dlss.help = ขอบคมสะอาดกว่า TAA บนการ์ด NVIDIA RTX ด้วย OpenGL หรือ Native Vulkan ต้องมี DLSS ของ NVIDIA ซึ่งหน้าจอเล่นของเกมดาวน์โหลดให้ (Graphics > GET) รีสตาร์ทเพื่อให้มีผล
+
+sharpening = ความคมชัด
+sharpening.help = เพิ่มความคมให้ภาพสุดท้าย ช่วยได้มากที่สุดที่ความละเอียด 1x
+sharpening.choice.1 = ต่ำ
+sharpening.choice.2 = ปานกลาง
+sharpening.choice.3 = สูง
+sharpening.choice.4 = สูงสุด
+
+shadows = เงา
+
+shadow_resolution = ความละเอียดเงา
+shadow_resolution.help = ขอบเงาคมขึ้น เพิ่มเติมจากสเกลความละเอียด 4x ต้องใช้การ์ดจอแรง รีสตาร์ทเพื่อให้มีผล
+shadow_resolution.choice.0 = ตามเกม
+
+ambient_occlusion = Ambient occlusion (XeGTAO)
+ambient_occlusion.help = เงานุ่มตามมุม รอยพับ และจุดที่วัตถุสัมผัสกัน ใช้ได้กับ OpenGL และ Native Vulkan หลังรีสตาร์ท
+ambient_occlusion.choice.1 = ต่ำ
+ambient_occlusion.choice.2 = ปานกลาง
+ambient_occlusion.choice.3 = สูง
+
+bloom_quality = Bloom และแสงแฟลร์เลนส์
+bloom_quality.help = แบบนุ่มนวลคงแสงเรืองของเกมไว้โดยไม่เป็นขั้นบันไดที่ความละเอียด 2x ขึ้นไป ปิดจะเอาแสงเรืองออก รีสตาร์ทเพื่อให้มีผล
+bloom_quality.choice.0 = ตามเกม
+bloom_quality.choice.1 = นุ่มนวล
+
+anisotropy = การกรองแบบ Anisotropic
+anisotropy.help = พื้นและผนังที่มองจากมุมเอียงคมชัดขึ้น รีสตาร์ทเพื่อให้มีผล
+anisotropy.choice.0 = ค่าเริ่มต้นของเกม
+
+colour_filter = ฟิลเตอร์สี
+colour_filter.help = เลื่อนสีที่ตาของคุณสับสนไปเป็นสีที่แยกออกได้ เฉพาะภาพของเกม เมนูยังคงเหมือนเดิม
+colour_filter.choice.1 = Protanopia (บอดสีแดง)
+colour_filter.choice.2 = Deuteranopia (บอดสีเขียว)
+colour_filter.choice.3 = Tritanopia (บอดสีน้ำเงิน)
+
+brightness = ความสว่าง
+brightness.help = 100 คือภาพตามที่เกมวาด ค่าสูงขึ้นจะยกส่วนที่มืดให้สว่างขึ้น สีดำและสีขาวคงเดิม
+
+contrast = คอนทราสต์
+contrast.help = 100 คือภาพตามที่เกมวาด
+
+flash_damping = ลดแสงวาบ
+flash_damping.help = จำกัดแสงวาบเต็มจอและฉากที่สว่างขึ้นกะทันหัน ภาพจะค่อย ๆ สว่างขึ้น
+
+fps_limit = เฟรมเรต
+fps_limit.help = เกมคงความเร็วไว้ได้ที่ทุกเฟรมเรตที่พีซีของคุณรักษาได้อย่างคงที่ ช่วงสโลว์โมชันจะทำงานที่ 60 ค่า 40 จะดูสม่ำเสมอเฉพาะบนจอ 40 หรือ 120 Hz
+fps_limit.choice.0 = 30 FPS (ประหยัดแบตเตอรี่)
+fps_limit.choice.1 = 40 FPS (ประหยัดแบตเตอรี่)
+fps_limit.choice.2 = 60 FPS (คอนโซล)
+fps_limit.choice.7 = ไม่จำกัด
+
+forced_vsync = บังคับ VSync
+forced_vsync.help = อาจทำให้เฟรมเรตลดลงมากบนพีซีที่ช้า
+
+show_fps = ตัวนับ FPS
+show_fps.help = จำนวนเฟรมต่อวินาทีที่ไปถึงหน้าจอ แสดงที่มุมซ้ายบน
+
+cutscenes_60fps = คัตซีนที่เฟรมเรตสูงสุดที่กำหนด
+cutscenes_60fps.help = แพตช์ 60 FPS ของ theboy181: ฉากภาพยนตร์แสดงภาพใหม่ทุกเฟรม ปิด: ใช้ 30 FPS ของเกมเอง
+
+loading_60fps = ลิฟต์และหน้าจอโหลด 60 FPS
+loading_60fps.help = เกมวาดส่วนเหล่านี้ที่ 30
+
+skip_cutscenes = ข้ามคัตซีนได้ทุกฉาก
+skip_cutscenes.help = กด - ค้าง: กด - ค้างไว้เพื่อข้ามคัตซีน แม้จะเป็นครั้งแรก ข้ามเอง: คัตซีนทุกฉากที่ข้ามได้ และหน้าเนื้อเรื่องของเกมใหม่ จะข้ามไปเองโดยไม่ต้องกดปุ่ม
+skip_cutscenes.choice.1 = กด - ค้าง
+skip_cutscenes.choice.2 = ข้ามเอง
+
+fast_loading = โหลดเร็ว
+fast_loading.help = ย่นช่วงหยุด 60 ms ที่ตายตัวของเกมระหว่างการโหลด (โหลดครั้งแรกเร็วขึ้นประมาณ 1 วินาที)
+
+fast_forward = สลับการเร่งความเร็ว (Tab หรือ L3+R3)
+fast_forward.help = สำหรับการนั่งลิฟต์และรถไฟ ปิดอีกครั้งก่อนเล่น
+
+fast_forward_speed = ความเร็วการเร่ง
+fast_forward_speed.help = จำนวนเท่าของความเร็วปกติ
+
+volume = ระดับเสียงหลัก
+volume.help = เปอร์เซ็นต์ ค่าที่เกิน 100 จะเพิ่มเสียงทั้งหมด
+
+audio_channels = ลำโพง
+audio_channels.help = Mono: ทั้งสองข้างเล่นเสียงทั้งหมด 5.1: มิกซ์เสียงรอบทิศทางของเกมเองสำหรับลำโพง 5.1 รีสตาร์ทเพื่อให้มีผล
+audio_channels.choice.0 = สเตอริโอ
+audio_channels.choice.1 = โมโน
+audio_channels.choice.2 = เสียงรอบทิศทาง 5.1
+
+audio_surround_downmix = มิกซ์เสียงรอบทิศทางทั้งหกแชนเนลเป็นสเตอริโอ
+audio_surround_downmix.help = ทดลอง
+
+music_volume = เพลง
+music_volume.help = เพลงประจำพื้นที่ บอส หน้าจอเริ่ม และดนตรีประกอบคัตซีน 0: ไม่มีเพลง ส่วนเอฟเฟกต์ เสียงบรรยากาศ และเสียงพูดคงระดับเดิม
+
+fanfare_volume = เสียงแฟนแฟร์
+fanfare_volume.help = เสียงดนตรีสั้น ๆ เมื่อคุณพบไอเทมหรือการอัปเกรด
+
+ambience_volume = เสียงบรรยากาศ
+ambience_volume.help = เสียงในห้อง: ลม เครื่องจักร น้ำ และสิ่งมีชีวิตในพื้นหลัง
+
+effects_volume = เอฟเฟกต์และเสียงพูด
+effects_volume.help = ทุกอย่างที่เหลือ: Samus อาวุธ ศัตรู เสียงพูด และเสียงเมนู
+
+controller_api = การรองรับคอนโทรลเลอร์
+controller_api.help = อัตโนมัติ: SDL2 (Switch Pro, Joy-Con, DualShock 4, DualSense, 8BitDo, Xbox) เมื่อมี SDL2.dll อยู่ข้างเกม ไม่เช่นนั้นใช้ XInput เฉพาะ Windows รีสตาร์ทเพื่อให้มีผล
+controller_api.choice.0 = อัตโนมัติ
+
+controller_index = คอนโทรลเลอร์ของผู้เล่น 1
+controller_index.help = 0: คอนโทรลเลอร์ใดก็ได้ที่เชื่อมต่ออยู่ 1 ขึ้นไป: คอนโทรลเลอร์ตัวนั้น ตามลำดับที่เชื่อมต่อ
+
+button_icons = ไอคอนปุ่ม
+button_icons.help = อัตโนมัติ: ตามคอนโทรลเลอร์ที่เชื่อมต่ออยู่ตอนเริ่มเกม ไอคอน Xbox และ PlayStation ต้องใช้แพ็กไอคอนที่หน้าจอเล่นของเกมดาวน์โหลด หรือใช้ วาดไอคอนปุ่มแบบสด รีสตาร์ทเพื่อให้มีผล
+button_icons.choice.0 = อัตโนมัติ
+button_icons.choice.1 = Switch (ต้นฉบับ)
+
+live_button_icons = วาดไอคอนปุ่มแบบสด
+live_button_icons.help = เกมวาดไอคอนปุ่มใหม่ขณะเล่น โดยไม่ต้องใช้แพ็กไอคอน และเปลี่ยนตามคอนโทรลเลอร์ที่ใช้อยู่
+
+keyboard_icons = แสดงปุ่มคีย์บอร์ดในคำแนะนำ
+keyboard_icons.help = ขณะเล่นด้วยคีย์บอร์ดหรือเมาส์ คำแนะนำจะแสดงปุ่มคีย์บอร์ดของคุณแทนปุ่มคอนโทรลเลอร์
+
+stick_deadzone = เดดโซนของสติ๊ก
+stick_deadzone.help = จาก 32767: 7000 ประมาณ 21%
+
+stick_sensitivity = ความไวของสติ๊ก
+stick_sensitivity.help = เปอร์เซ็นต์ ค่าที่เกิน 100 สติ๊กจะถึงระดับเอียงสุดเร็วขึ้น ต่ำกว่า 100 จะขยับได้ละเอียดขึ้น
+
+stick_deadzone_right = เดดโซนของสติ๊กขวา
+stick_deadzone_right.help = เหมือนสติ๊กซ้าย: เดดโซนของสติ๊ก ใช้กับสติ๊กทั้งสอง ค่าอื่น: ค่าเฉพาะของสติ๊กขวา
+stick_deadzone_right.choice.0 = เหมือนสติ๊กซ้าย
+
+stick_sensitivity_right = ความไวของสติ๊กขวา
+stick_sensitivity_right.help = เหมือนสติ๊กซ้าย: ความไวของสติ๊ก ใช้กับสติ๊กทั้งสอง ค่าอื่น: ค่าเฉพาะของสติ๊กขวา
+stick_sensitivity_right.choice.0 = เหมือนสติ๊กซ้าย
+
+stick_snapback = ไม่สนใจการดีดกลับของสติ๊ก
+stick_snapback.help = เมื่อปล่อยสติ๊กซ้าย สติ๊กอาจดีดเลยจุดกึ่งกลางและทำให้ Samus หันกลับ เปิด: ไม่สนใจการดีดนั้นเป็นเวลา 60 ms
+
+dpad_movement = เคลื่อนที่ด้วย D-pad
+dpad_movement.help = D-pad ใช้ขยับ Samus ได้ด้วย (เคลื่อนที่ 8 ทิศแม่นยำ) และปุ่มเดิมของ D-pad จะย้ายไปที่สติ๊กขวา
+
+rumble = ความแรงการสั่น
+rumble.help = เปอร์เซ็นต์ 0 คือปิด สูงสุด 200 จะเพิ่มแรงเอฟเฟกต์ที่เบา
+
+hd_rumble = HD rumble
+hd_rumble.help = Switch Pro Controller, Joy-Con และ DualSense เล่นการสั่นของเกมเอง ทั้งซ้ายและขวา รีสตาร์ทเพื่อให้มีผล
+
+deck_trackpad_rumble = การสั่นของแทร็กแพด Steam Deck
+deck_trackpad_rumble.help = แทร็กแพดของ Steam Deck ก็เล่นการสั่นของเกมด้วย รีสตาร์ทเพื่อให้มีผล
+
+auto_repeat_rate = ความเร็วการกดซ้ำอัตโนมัติ
+auto_repeat_rate.help = จำนวนครั้งที่กดต่อวินาทีขณะกดปุ่มกดซ้ำอัตโนมัติค้างไว้ (เลือกปุ่มได้ในเมนูของเกมเอง)
+
+menu_buttons = ยืนยัน / ย้อนกลับในเมนู
+menu_buttons.help = สลับ: ในเมนูของเกม ปุ่มล่างใช้ยืนยัน เหมือนบน Xbox และ PlayStation ปุ่มระหว่างเล่นยังคงเดิม
+menu_buttons.choice.0 = ตามเกม
+menu_buttons.choice.1 = สลับ (A = ปุ่มล่าง)
+
+menu_shortcut = ปุ่มเมนูในเกม
+menu_shortcut.help = ปุ่ม F1 บนคีย์บอร์ดเปิดเมนูได้เสมอ
+menu_shortcut.choice.0 = Home / Guide / PS
+menu_shortcut.choice.1 = - และ + พร้อมกัน
+menu_shortcut.choice.2 = L3 + R3 กดค้าง 1 วินาที
+
+launcher_nav = ใช้คอนโทรลเลอร์ควบคุมเมนู
+launcher_nav.help = หน้าจอเล่นของเกมและเมนูในเกม
+
+launcher_prompts = คำแนะนำปุ่ม
+launcher_prompts.help = ปุ่มที่แสดงในหน้าจอเล่นของเกมและเมนูในเกม
+launcher_prompts.choice.0 = อัตโนมัติ
+launcher_prompts.choice.4 = ตำแหน่ง
+
+mouse_aim = เล็งอิสระด้วยเมาส์
+mouse_aim.help = กดปุ่มขวาของเมาส์ค้างไว้แล้วขยับเมาส์เพื่อเล็งได้ทุกทิศทาง คลิกซ้ายเพื่อยิง คลิกกลางเพื่อเตรียมขีปนาวุธ
+
+mouse_aim_toggle = ปุ่มเล็งแบบสลับ (ทัชแพด)
+mouse_aim_toggle.help = คลิกขวาครั้งหนึ่งเปิดการเล็งอิสระ คลิกอีกครั้งเพื่อปิด ทัชแพดจึงเล็งได้ด้วยนิ้วเดียว
+
+mouse_sensitivity = ความไวการเล็งด้วยเมาส์
+mouse_sensitivity.help = เปอร์เซ็นต์: ค่าสูงขึ้นหมุนการเล็งได้มากขึ้นด้วยการขยับเมาส์น้อยลง
+
+wait_for_shaders = รอเชดเดอร์ใหม่
+wait_for_shaders.help = เปิด: ไม่มีวัตถุหาย แต่กระตุกสั้น ๆ ครั้งแรกที่เอฟเฟกต์ปรากฏ ปิด: ไม่กระตุก แต่วัตถุอาจโผล่ขึ้นมาทีหลัง รีสตาร์ทเพื่อให้มีผล
+
+prebuild_shaders = สร้างเชดเดอร์ทั้งหมดก่อนเล่น
+prebuild_shaders.help = OpenGL: การเริ่มครั้งแรกหลังอัปเดตหรือเปลี่ยนไดรเวอร์ใช้เวลาถึงประมาณ 30 วินาที Native Vulkan: เชดเดอร์จะถูกเตรียมในเบื้องหลังที่หน้าจอเริ่มเกม รีสตาร์ทเพื่อให้มีผล
+
+low_priority_shader_compiler = คอมไพล์เชดเดอร์ด้วยลำดับความสำคัญต่ำ
+low_priority_shader_compiler.help = กระตุกน้อยลงบน CPU ที่ไม่แรง รีสตาร์ทเพื่อให้มีผล
+
+sleep_waits = พักแทนการวนรอขณะรอไดรเวอร์
+sleep_waits.help = คืนเวลา CPU บนพีซี 2-4 คอร์
+
+texture_threads = เธรดแตกไฟล์เทกซ์เจอร์
+texture_threads.help = รีสตาร์ทเพื่อให้มีผล
+texture_threads.choice.0 = อัตโนมัติ
+
+memory_gb = หน่วยความจำที่เกมมองเห็น
+memory_gb.help = ค่าที่มากขึ้นช่วยเฉพาะเกมที่ใส่ม็อดจำนวนมาก รีสตาร์ทเพื่อให้มีผล
+memory_gb.choice.0 = อัตโนมัติ
+
+smooth_recording = บันทึก F7 แบบลื่นไหล
+smooth_recording.help = เล่นช้าลงขณะบันทึกหากพีซีทำงานไม่ทัน แต่วิดีโอจะเล่นที่ความเร็วปกติ เฉพาะ Windows
+
+recording_fps = FPS ของการบันทึก
+recording_fps.help = การบันทึกด้วย F7 เฉพาะ Windows
+
+log = รายละเอียดบันทึก
+log.choice.0 = ปกติ
+log.choice.1 = ทุกอย่าง (ช้า)
+
+diag = ไฟล์วินิจฉัยอัตโนมัติ
+diag.help = กด F5 เพื่อสร้างได้เสมอ
+
+profile = ตัววิเคราะห์ CPU
+profile.help = เขียน profile.txt ทุก 10 วินาที รีสตาร์ทเพื่อให้มีผล
+
+continue = เริ่มที่เซฟล่าสุด
+continue.help = เกมเริ่มในไฟล์ที่คุณเซฟล่าสุด โดยไม่ผ่านหน้าจอเริ่มหรือเมนู รีสตาร์ทเพื่อให้มีผล
+
+skip_launcher = เริ่มเกมทันที (ข้ามหน้าจอเล่น)
+skip_launcher.help = เมื่อเปิดเกมจากนอก Infinity กด Shift ค้างไว้ขณะเปิดเพื่อแสดงหน้าจอเล่นอีกครั้ง

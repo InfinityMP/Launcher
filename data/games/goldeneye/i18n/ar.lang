@@ -1,0 +1,137 @@
+# Arabic: GoldenEye 007's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Keyboard & Mouse = لوحة المفاتيح والفأرة
+group.Gamepad = ذراع التحكم
+group.Gamepad Look = النظر بذراع التحكم
+group.Video = الفيديو
+group.Post-Processing = المعالجة اللاحقة
+group.Other Settings = إعدادات أخرى
+group.Advanced = متقدم
+
+invert_y = عكس النظر لأعلى/لأسفل
+
+invert_x = عكس النظر لليسار/لليمين
+
+mouselook = النظر بالفأرة
+mouselook.help = صوب بالفأرة إلى جانب وحدة التحكم؛ ويحتجز المؤشر داخل اللعبة.
+
+mouse_sens = حساسية الفأرة
+
+aim_sens = حساسية التصويب الدقيق
+aim_sens.help = حساسية الفأرة أثناء الضغط على التصويب الدقيق.
+
+keyboard = التحكم بلوحة المفاتيح
+keyboard.help = مفاتيح لوحة المفاتيح تشغل أزرار وحدة التحكم.
+
+vibration = الاهتزاز
+vibration.help = اهتزاز وحدة التحكم.
+
+pad_modern_look = النظر الحديث بالعصا
+pad_modern_look.help = عصا النظر تدير الكاميرا مباشرة: بلا تسارع، بلا ارتداد، ولها منطقتها الميتة الخاصة. الصفوف أدناه تحتاج إلى تشغيله.
+
+pad_look_curve = الاستجابة
+pad_look_curve.help = "ناعم" و"دقة في المركز" يتحركان بدقة أكبر قرب مركز العصا.
+pad_look_curve.choice.0 = خطي
+pad_look_curve.choice.1 = ناعم
+pad_look_curve.choice.2 = دقة في المركز
+
+pad_look_sens = سرعة النظر
+pad_look_sens.help = 1 تعني 210 درجات في الثانية عند أقصى ميل.
+
+pad_look_sens_y = سرعة الأعلى/الأسفل
+pad_look_sens_y.help = نسبة من سرعة اليسار/اليمين.
+
+pad_aim_sens = سرعة التصويب الدقيق
+pad_aim_sens.help = نسبة من سرعة النظر أثناء الضغط على التصويب الدقيق.
+
+pad_deadzone = المنطقة الميتة
+pad_deadzone.help = نسبة من أقصى ميل.
+
+pad_outer_deadzone = المنطقة الميتة الخارجية
+pad_outer_deadzone.help = هذا المقدار قبل أقصى ميل يحتسب سرعة كاملة.
+
+fullscreen = وضع العرض
+fullscreen.choice.0 = نافذة
+fullscreen.choice.1 = ملء الشاشة
+
+window_size = الدقة
+window_size.help = حجم النافذة. ملء الشاشة يستخدم حجم الشاشة دائما.
+
+screen_ratio = نسبة الشاشة
+screen_ratio.help = شكل شاشة التلفاز في اللعبة. "تلقائي" يتبع شكل النافذة (شكل الشاشة في وضع ملء الشاشة).
+screen_ratio.choice.0 = تلقائي
+
+vsync = V-Sync
+
+render_scale = مقياس العرض
+render_scale.help = أعد التشغيل لتطبيق التغيير.
+render_scale.choice.1 = 1.5x (1920x1080، أداة العرض الأصلية)
+
+upscaling = التكبير
+upscaling.help = FSR 1 أو ثنائي الخطية البسيط لمد الصورة إلى النافذة.
+
+texture_filtering = تصفية الخامات
+texture_filtering.help = خامات أكثر حدة عند رؤيتها بزاوية.
+texture_filtering.choice.0 = ثنائي الخطية
+
+msaa = منع التعرج
+msaa.help = MSAA لأداة العرض الأصلية؛ 4x كما يرسم Xbox 360.
+
+native_fxaa = FXAA
+native_fxaa.help = فوق منع التعرج الخاص بأداة العرض الأصلية.
+native_fxaa.choice.2 = فائق
+
+classic_aa = منع التعرج (أداة العرض الكلاسيكية)
+classic_aa.choice.2 = FXAA فائق
+
+show_fps = عرض FPS
+
+frame_rate = معدل الإطارات (تجريبي)
+frame_rate.help = تبقى اللعبة تعمل بمعدلها الخاص 60؛ وترسم صور إضافية بينها. "الشاشة" يتبع معدل تحديث الشاشة. فوق معدل التحديث، يتوقف V-Sync في اللعبة.
+frame_rate.choice.0 = 60 (افتراضي)
+frame_rate.choice.5 = غير محدود
+frame_rate.choice.6 = العرض
+
+postfx = المعالجة اللاحقة
+postfx.help = الصفوف أدناه تحتاج إلى تشغيله.
+
+postfx_brightness = السطوع
+
+postfx_contrast = التباين
+
+postfx_saturation = التشبع
+
+postfx_vibrance = الحيوية
+
+postfx_temperature = درجة حرارة اللون
+
+postfx_gamma = جاما
+
+postfx_vignette = تظليل الحواف
+
+postfx_scanlines = خطوط المسح
+
+center_dot = عرض علامة التصويب
+center_dot.help = نقطة بيضاء في منتصف الشاشة عند عدم التصويب.
+
+view_bob = اهتزاز الكاميرا
+view_bob.help = عند الإيقاف: تبقى الكاميرا مستوية وثابتة أثناء المشي.
+
+gun_sway = تمايل السلاح
+gun_sway.help = الإيقاف يبقي السلاح، ومكان إصابة الطلقات، في المنتصف أثناء الالتفاف. الفأرة ووحدة التحكم.
+
+renderer = أداة العرض
+renderer.help = "الكلاسيكية" هي أداة العرض Xenos من الإصدارات السابقة، للرسوميات الخاطئة أو المفقودة أو الأعطال مع الأصلية. أداة العرض الأصلية لـ Windows فقط. أعد التشغيل لتطبيق التغيير.
+renderer.choice.0 = الأصلية
+renderer.choice.1 = الكلاسيكية
+
+graphics_api = واجهة برمجة الرسوميات
+graphics_api.help = تلقائي: Direct3D 12 على بطاقات NVIDIA، وVulkan على غيرها. أعد التشغيل لتطبيق التغيير.
+graphics_api.choice.0 = تلقائي
+
+performance_diagnostics = تشخيص الأداء
+performance_diagnostics.help = توقيتات مفصلة في السجل، لبلاغات البطء أو التقطع أو التجمد. أعد التشغيل لتطبيق التغيير.
+
+npc_path_log = سجل الشخصيات العالقة
+npc_path_log.help = يسجل الشخصيات التي تعلق والنصوص البرمجية التي تشغلها، لبلاغات الأخطاء.

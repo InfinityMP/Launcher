@@ -1,0 +1,137 @@
+# Italian: GoldenEye 007's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Keyboard & Mouse = Tastiera e mouse
+group.Gamepad = Controller
+group.Gamepad Look = Visuale con il controller
+group.Video = Video
+group.Post-Processing = Post-elaborazione
+group.Other Settings = Altre impostazioni
+group.Advanced = Avanzate
+
+invert_y = Inverti visuale su/giù
+
+invert_x = Inverti visuale sinistra/destra
+
+mouselook = Visuale con il mouse
+mouselook.help = Mira con il mouse insieme al controller; il cursore resta catturato nel gioco.
+
+mouse_sens = Sensibilità del mouse
+
+aim_sens = Sensibilità della mira di precisione
+aim_sens.help = Sensibilità del mouse mentre tieni premuta la mira di precisione.
+
+keyboard = Controlli da tastiera
+keyboard.help = I tasti della tastiera azionano i pulsanti del controller.
+
+vibration = Vibrazione
+vibration.help = Vibrazione del controller.
+
+pad_modern_look = Visuale moderna con la levetta
+pad_modern_look.help = La levetta della visuale ruota direttamente la telecamera: nessuna accelerazione, nessun ritorno elastico, una sua zona morta. Le righe sotto richiedono che sia attiva.
+
+pad_look_curve = Risposta
+pad_look_curve.help = Morbido e Centro fine si muovono con più precisione vicino al centro della levetta.
+pad_look_curve.choice.0 = Lineare
+pad_look_curve.choice.1 = Morbido
+pad_look_curve.choice.2 = Centro fine
+
+pad_look_sens = Velocità della visuale
+pad_look_sens.help = 1 equivale a 210 gradi al secondo con la levetta tutta inclinata.
+
+pad_look_sens_y = Velocità su/giù
+pad_look_sens_y.help = Una frazione della velocità sinistra/destra.
+
+pad_aim_sens = Velocità della mira di precisione
+pad_aim_sens.help = Una frazione della velocità della visuale mentre tieni premuta la mira di precisione.
+
+pad_deadzone = Zona morta
+pad_deadzone.help = Una frazione dell'inclinazione massima.
+
+pad_outer_deadzone = Zona morta esterna
+pad_outer_deadzone.help = Questa distanza prima dell'inclinazione massima conta già come velocità piena.
+
+fullscreen = Modalità di visualizzazione
+fullscreen.choice.0 = In finestra
+fullscreen.choice.1 = Schermo intero
+
+window_size = Risoluzione
+window_size.help = La dimensione della finestra. Lo schermo intero usa sempre la dimensione dello schermo.
+
+screen_ratio = Proporzioni dello schermo
+screen_ratio.help = Il formato TV del gioco. Automatico segue il formato della finestra (quello dello schermo a schermo intero).
+screen_ratio.choice.0 = Automatico
+
+vsync = V-Sync
+
+render_scale = Scala di rendering
+render_scale.help = Riavvia per applicare.
+render_scale.choice.1 = 1.5x (1920x1080, renderer nativo)
+
+upscaling = Upscaling
+upscaling.help = FSR 1 o semplice bilineare per allargare l'immagine alla finestra.
+
+texture_filtering = Filtro delle texture
+texture_filtering.help = Texture più nitide viste di sbieco.
+texture_filtering.choice.0 = Bilineare
+
+msaa = Anti-aliasing
+msaa.help = MSAA del renderer nativo; 4x come il rendering di Xbox 360.
+
+native_fxaa = FXAA
+native_fxaa.help = In aggiunta all'anti-aliasing del renderer nativo.
+native_fxaa.choice.2 = Estremo
+
+classic_aa = Anti-aliasing (renderer classico)
+classic_aa.choice.2 = FXAA estremo
+
+show_fps = Mostra FPS
+
+frame_rate = Frequenza dei fotogrammi (sperimentale)
+frame_rate.help = Il gioco gira sempre ai suoi 60; le immagini in più vengono disegnate nel mezzo. Schermo segue la frequenza di aggiornamento dello schermo. Sopra la frequenza di aggiornamento, nel gioco il V-Sync si disattiva.
+frame_rate.choice.0 = 60 (predefinito)
+frame_rate.choice.5 = Illimitata
+frame_rate.choice.6 = Schermo
+
+postfx = Post-elaborazione
+postfx.help = Le righe sotto richiedono che sia attivo.
+
+postfx_brightness = Luminosità
+
+postfx_contrast = Contrasto
+
+postfx_saturation = Saturazione
+
+postfx_vibrance = Vividezza
+
+postfx_temperature = Temperatura
+
+postfx_gamma = Gamma
+
+postfx_vignette = Vignettatura
+
+postfx_scanlines = Linee di scansione
+
+center_dot = Mostra mirino
+center_dot.help = Un punto bianco al centro dello schermo quando non stai mirando.
+
+view_bob = Oscillazione della telecamera
+view_bob.help = Disattivato: la telecamera resta in piano e stabile mentre cammini.
+
+gun_sway = Oscillazione dell'arma
+gun_sway.help = Disattivato mantiene l'arma, e la direzione dei colpi, al centro mentre ti giri. Mouse e controller.
+
+renderer = Renderer
+renderer.help = Classico è il renderer Xenos delle versioni precedenti, per grafica errata o mancante o crash con quello nativo. Il renderer nativo è solo per Windows. Riavvia per applicare.
+renderer.choice.0 = Nativo
+renderer.choice.1 = Classico
+
+graphics_api = API grafica
+graphics_api.help = Automatico: Direct3D 12 sulle schede NVIDIA, Vulkan sulle altre. Riavvia per applicare.
+graphics_api.choice.0 = Automatico
+
+performance_diagnostics = Diagnostica delle prestazioni
+performance_diagnostics.help = Tempi dettagliati nel log, per segnalare rallentamenti, scatti o blocchi. Riavvia per applicare.
+
+npc_path_log = Log dei personaggi bloccati
+npc_path_log.help = Registra i personaggi che restano bloccati e gli script che eseguono, per le segnalazioni di bug.

@@ -9,6 +9,8 @@
 #include <thread>
 
 #include "core/platform/Paths.h"
+#include "core/platform/SteamSession.h"
+#include "core/system/SteamInstalls.h"
 
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
@@ -63,24 +65,6 @@ int Rank(const RunnerInfo &r) {
     }
     return 4;
 }
-
-#if !defined(_WIN32)
-std::string FindOnPath(const std::string &name) {
-    const char *path = std::getenv("PATH");
-    if (!path) return {};
-    std::stringstream dirs(path);
-#if defined(_WIN32)
-    const char sep = ';';
-#else
-    const char sep = ':';
-#endif
-    std::string dir;
-    std::error_code ec;
-    while (std::getline(dirs, dir, sep))
-        if (!dir.empty() && fs::is_regular_file(fs::path(dir) / name, ec)) return platform::ToUtf8(fs::path(dir) / name);
-    return {};
-}
-#endif
 
 } // namespace
 
@@ -155,25 +139,29 @@ std::string ParseProtonVersionFile(const std::string &text) {
     return version;
 }
 
-std::vector<RunnerInfo> FindProtons(const fs::path &steam_root) {
+std::vector<RunnerInfo> FindProtonsIn(const fs::path &folder) {
     std::vector<RunnerInfo> out;
     std::error_code ec;
-    for (const fs::path &base : {steam_root / "steamapps" / "common", steam_root / "compatibilitytools.d"}) {
-        if (!fs::is_directory(base, ec)) continue;
-        for (const auto &entry : fs::directory_iterator(base, ec)) {
-            const fs::path script = entry.path() / "proton";
-            if (!fs::is_regular_file(script, ec)) continue;
-            const std::string folder = platform::ToUtf8(entry.path().filename());
-            RunnerInfo r;
-            r.kind = RunnerInfo::Kind::Proton;
-            r.path = platform::ToUtf8(script);
-            r.version = ParseProtonVersionFile(ReadSmall(entry.path() / "version"));
-            if (r.version.empty()) r.version = folder;
-            r.name = folder;
-            r.id = "proton:" + folder;
-            out.push_back(std::move(r));
-        }
+    if (!fs::is_directory(folder, ec)) return out;
+    for (const auto &entry : fs::directory_iterator(folder, ec)) {
+        const fs::path script = entry.path() / "proton";
+        if (!fs::is_regular_file(script, ec)) continue;
+        const std::string name = platform::ToUtf8(entry.path().filename());
+        RunnerInfo r;
+        r.kind = RunnerInfo::Kind::Proton;
+        r.path = platform::ToUtf8(script);
+        r.version = ParseProtonVersionFile(ReadSmall(entry.path() / "version"));
+        if (r.version.empty()) r.version = name;
+        r.name = name;
+        r.id = "proton:" + name;
+        out.push_back(std::move(r));
     }
+    return out;
+}
+
+std::vector<RunnerInfo> FindProtons(const fs::path &steam_root) {
+    std::vector<RunnerInfo> out = FindProtonsIn(steam_root / "steamapps" / "common");
+    for (RunnerInfo &r : FindProtonsIn(steam_root / "compatibilitytools.d")) out.push_back(std::move(r));
     return out;
 }
 
@@ -193,35 +181,37 @@ SystemReport NativeSystemProbe::Scan() {
 #else
     const long pages = sysconf(_SC_PHYS_PAGES), page = sysconf(_SC_PAGESIZE);
     if (pages > 0 && page > 0) report.memory_bytes = static_cast<uint64_t>(pages) * static_cast<uint64_t>(page);
-    const char *deck = std::getenv("SteamDeck");
-    report.steam_deck = (deck && std::string(deck) == "1") || ReadSmall("/etc/os-release").find("ID=steamos") != std::string::npos;
-    report.gamescope = std::getenv("GAMESCOPE_WAYLAND_DISPLAY") != nullptr;
+    // the Deck: Steam's flag, SteamOS, or Valve's board under another system (Bazzite started from its desktop)
+    const platform::SteamSession steam = platform::CurrentSteamSession();
+    report.steam_deck = steam.steam_deck || ReadSmall("/etc/os-release").find("ID=steamos") != std::string::npos ||
+                        platform::SteamDeckBoard(ReadSmall("/sys/class/dmi/id/board_vendor"), ReadSmall("/sys/class/dmi/id/product_name"));
+    report.gamescope = steam.gamescope;
 #endif
     report.runners.push_back(NativeRunner().Info());
 
 #if !defined(_WIN32)
-    // Steam: native, the ~/.steam links, and the Flatpak's (its Protons run outside the sandbox too)
-    const fs::path home = platform::EnvPath("HOME");
-    std::vector<fs::path> roots;
-    if (!home.empty())
-        roots = {home / ".local/share/Steam", home / ".steam/steam", home / ".steam/root",
-                 home / ".var/app/com.valvesoftware.Steam/.local/share/Steam"};
-    std::error_code ec;
-    std::vector<fs::path> seen;
-    for (const fs::path &root : roots) {
-        if (!fs::is_directory(root, ec)) continue;
-        const fs::path real = fs::canonical(root, ec);
-        if (ec || std::find(seen.begin(), seen.end(), real) != seen.end()) continue;
-        seen.push_back(real);
-        report.steam_roots.push_back(platform::ToUtf8(real));
-        for (RunnerInfo &r : FindProtons(real)) report.runners.push_back(std::move(r));
+    // Steam: native, the ~/.steam links, Debian's, the Flatpak's and the snap's (their Protons run outside the
+    // sandbox too); the Protons of each of its libraries (one on the SD card), then the system's compatibility tools
+    // (a distribution's GE-Proton package)
+    auto add = [&report](std::vector<RunnerInfo> found) {
+        for (RunnerInfo &r : found) {
+            const bool known = std::any_of(report.runners.begin(), report.runners.end(), [&](const RunnerInfo &o) { return o.id == r.id; });
+            if (!known) report.runners.push_back(std::move(r));
+        }
+    };
+    for (const fs::path &root : ExistingSteamRoots(SteamRootCandidates(platform::EnvPath("HOME")))) {
+        report.steam_roots.push_back(platform::ToUtf8(root));
+        add(FindProtons(root));
+        for (const fs::path &library : SteamLibraries(root))
+            if (library != root) add(FindProtonsIn(library / "steamapps" / "common"));
     }
-    if (const std::string wine = FindOnPath("wine"); !wine.empty()) {
+    for (const char *system : {"/usr/share/steam/compatibilitytools.d", "/usr/local/share/steam/compatibilitytools.d"}) add(FindProtonsIn(system));
+    if (const fs::path wine = platform::FindOnPath("wine"); !wine.empty()) {
         RunnerInfo r;
         r.kind = RunnerInfo::Kind::Wine;
         r.id = "wine:system";
         r.name = "Wine";
-        r.path = wine;
+        r.path = platform::ToUtf8(wine);
         report.runners.push_back(std::move(r));
     }
 #endif

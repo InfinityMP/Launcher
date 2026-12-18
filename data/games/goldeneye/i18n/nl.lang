@@ -1,0 +1,137 @@
+# Dutch: GoldenEye 007's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Keyboard & Mouse = Toetsenbord en muis
+group.Gamepad = Gamepad
+group.Gamepad Look = Rondkijken met gamepad
+group.Video = Video
+group.Post-Processing = Nabewerking
+group.Other Settings = Overige instellingen
+group.Advanced = Geavanceerd
+
+invert_y = Omhoog/omlaag kijken omkeren
+
+invert_x = Links/rechts kijken omkeren
+
+mouselook = Rondkijken met muis
+mouselook.help = Richt met de muis naast de controller; de cursor wordt in de game vastgehouden.
+
+mouse_sens = Muisgevoeligheid
+
+aim_sens = Gevoeligheid bij precies richten
+aim_sens.help = Muisgevoeligheid terwijl je precies richten ingedrukt houdt.
+
+keyboard = Toetsenbordbesturing
+keyboard.help = Toetsen op het toetsenbord bedienen de knoppen van de controller.
+
+vibration = Trilling
+vibration.help = Trilling van de controller.
+
+pad_modern_look = Moderne stickbesturing
+pad_modern_look.help = De kijkstick draait de camera direct: geen versnelling, geen terugveren, een eigen dode zone. De rijen hieronder hebben dit nodig.
+
+pad_look_curve = Respons
+pad_look_curve.help = Vloeiend en Fijn midden bewegen fijner bij het midden van de stick.
+pad_look_curve.choice.0 = Lineair
+pad_look_curve.choice.1 = Vloeiend
+pad_look_curve.choice.2 = Fijn midden
+
+pad_look_sens = Kijksnelheid
+pad_look_sens.help = 1 is 210 graden per seconde bij volle uitslag.
+
+pad_look_sens_y = Snelheid omhoog/omlaag
+pad_look_sens_y.help = Een deel van de snelheid links/rechts.
+
+pad_aim_sens = Snelheid bij precies richten
+pad_aim_sens.help = Een deel van de kijksnelheid terwijl je precies richten ingedrukt houdt.
+
+pad_deadzone = Dode zone
+pad_deadzone.help = Een deel van de volle uitslag.
+
+pad_outer_deadzone = Buitenste dode zone
+pad_outer_deadzone.help = Zoveel vóór de volle uitslag telt al als volle snelheid.
+
+fullscreen = Weergavemodus
+fullscreen.choice.0 = In venster
+fullscreen.choice.1 = Volledig scherm
+
+window_size = Resolutie
+window_size.help = De grootte van het venster. Volledig scherm gebruikt altijd de grootte van het scherm.
+
+screen_ratio = Beeldverhouding
+screen_ratio.help = De tv-vorm van de game. Automatisch volgt de vorm van het venster (die van het scherm bij volledig scherm).
+screen_ratio.choice.0 = Automatisch
+
+vsync = V-Sync
+
+render_scale = Renderschaal
+render_scale.help = Herstart om toe te passen.
+render_scale.choice.1 = 1.5x (1920x1080, native renderer)
+
+upscaling = Upscaling
+upscaling.help = FSR 1 of gewoon bilineair om het beeld naar het venster uit te rekken.
+
+texture_filtering = Texturefiltering
+texture_filtering.help = Scherpere textures onder een hoek gezien.
+texture_filtering.choice.0 = Bilineair
+
+msaa = Anti-aliasing
+msaa.help = MSAA van de native renderer; 4x zoals de Xbox 360 rendert.
+
+native_fxaa = FXAA
+native_fxaa.help = Bovenop de anti-aliasing van de native renderer.
+native_fxaa.choice.2 = Extreem
+
+classic_aa = Anti-aliasing (klassieke renderer)
+classic_aa.choice.2 = FXAA Extreem
+
+show_fps = FPS tonen
+
+frame_rate = Framerate (experimenteel)
+frame_rate.help = De game draait nog steeds op zijn eigen 60; extra beelden worden ertussen getekend. Beeld volgt de verversingssnelheid van het scherm. Boven de verversingssnelheid gaat V-Sync in de game uit.
+frame_rate.choice.0 = 60 (standaard)
+frame_rate.choice.5 = Onbeperkt
+frame_rate.choice.6 = Beeld
+
+postfx = Nabewerking
+postfx.help = De rijen hieronder hebben dit nodig.
+
+postfx_brightness = Helderheid
+
+postfx_contrast = Contrast
+
+postfx_saturation = Verzadiging
+
+postfx_vibrance = Levendigheid
+
+postfx_temperature = Temperatuur
+
+postfx_gamma = Gamma
+
+postfx_vignette = Vignet
+
+postfx_scanlines = Scanlines
+
+center_dot = Vizier tonen
+center_dot.help = Een witte stip in het midden van het scherm als je niet richt.
+
+view_bob = Camera-deining
+view_bob.help = Uit: de camera blijft recht en stil tijdens het lopen.
+
+gun_sway = Wapenzwaai
+gun_sway.help = Uit houdt het wapen, en waar de schoten heen gaan, gecentreerd terwijl je draait. Muis en controller.
+
+renderer = Renderer
+renderer.help = Klassiek is de Xenos-renderer van eerdere versies, voor verkeerde of ontbrekende graphics of crashes met de native renderer. De native renderer is alleen voor Windows. Herstart om toe te passen.
+renderer.choice.0 = Native
+renderer.choice.1 = Klassiek
+
+graphics_api = Grafische API
+graphics_api.help = Automatisch: Direct3D 12 op NVIDIA-kaarten, Vulkan op andere. Herstart om toe te passen.
+graphics_api.choice.0 = Automatisch
+
+performance_diagnostics = Prestatiediagnose
+performance_diagnostics.help = Gedetailleerde tijden in de log, voor meldingen van vertraging, haperingen of vastlopers. Herstart om toe te passen.
+
+npc_path_log = Log van vastzittende personages
+npc_path_log.help = Logt personages die vast komen te zitten en de scripts die ze uitvoeren, voor bugmeldingen.

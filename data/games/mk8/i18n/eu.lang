@@ -1,0 +1,125 @@
+# Basque: Mario Kart 8 Deluxe's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Video = Bideoa
+group.Audio = Audioa
+group.Controls and language = Kontrolak eta hizkuntza
+group.Experimental = Esperimentala
+
+theme = Menuaren gaia
+theme.help = Jokoaren beraren ezarpen-menuaren itxura.
+theme.choice.0 = Natiboa
+theme.choice.1 = Neoia
+theme.choice.2 = Glaziarra
+theme.choice.3 = Txingarra
+
+aspect = Aspektu-erlazioa
+aspect.help = Luzatu aukerak irudia desitxuratzen du; Jatorrizkoa 16:9 aukerak barra beltzak mantentzen ditu. Ultrawide esperimentalak paisaia gehiago erakusten du bakarkako lasterketetan, 16:9tik 32:9ra.
+aspect.choice.0 = Luzatu
+aspect.choice.1 = Jatorrizkoa 16:9
+aspect.choice.2 = Ultrawide (esperimentala)
+
+camera_distance = Gidatzeko kameraren distantzia
+camera_distance.help = %75etik %150era, bateragarriak diren lasterketa eta borroketan tokiko jokalari batekin. %100 jatorrizko distantzia da.
+
+split_screen_60fps = 60 FPS 3–8 jokalariko pantaila zatituan
+
+bloom = Bloom
+
+fullscreen = Leiho modua
+fullscreen.help = F11 edo Alt+Enter teklek aktibatu eta desaktibatzen dute jokoan.
+fullscreen.choice.0 = Leihoan
+fullscreen.choice.1 = Pantaila osoa
+
+auto_hide_cursor = Ezkutatu kurtsorea automatikoki
+auto_hide_cursor.help = Saguaren erakuslea ezkutatzen du pantaila osoan bi segundoz jarduerarik gabe egon ondoren.
+
+frame_skipping = Fotogramak saltatzea
+
+show_fps = Erakutsi FPSak
+show_fps.help = Jokoaren eta pantailaren fotograma-tasak erakusten ditu.
+
+show_memory = Erakutsi memoria-erabilera
+show_memory.help = Jokoak zenbat memoria erabiltzen duen erakusten du.
+
+resolution = Barne-bereizmena
+resolution.help = Jokoak zein bereizmenetan marrazten duen. Balio txikiagoek xehetasuna murrizten dute; Dinamikoak bereizmena egokitzen du.
+resolution.choice.3 = Pantailaren berdina
+resolution.choice.4 = Dinamikoa
+
+upscaler = Upscaler
+upscaler.help = FSR 3, FSR 4 eta DLSS esperimentalak dira: FSR 4-k AMD RDNA 4 behar du, DLSS-k NVIDIA RTX txartel bat, eta haien osagaiak MK8-online-ren abiarazletik instalatzen dira.
+upscaler.choice.0 = Bilineala
+upscaler.choice.4 = NVIDIA DLSS Super Resolution
+
+antialias = Anti-aliasing
+antialias.help = SMAA-k ertz zerratuak leuntzen ditu.
+
+anisotropy = Iragazte anisotropikoa
+anisotropy.choice.0 = Jokoaren lehenetsia
+
+frame_gen = Fotograma-sorkuntza
+frame_gen.help = Pantailako fotogramak gehitzen ditu jokoaren abiadura berdin mantenduz.
+
+skip_intro = Saltatu sarrera
+skip_intro.help = Sarrera saltatzen du jokoa abiaraztean.
+
+ahead_fast = Prestatu shaderrak abiadura osoan
+ahead_fast.help = CPU nukleo guztiak erabiltzen ditu shaderrak prestatzeko hurrengo abiaraztean.
+
+volume = Bolumena
+volume.help = 0tik 2ra (%200); 1etik gora seinalea anplifikatzen du.
+
+reverb = Erreberberazioa
+reverb.help = Jokoaren audioaren erreberberazioa aktibatzen edo desaktibatzen du.
+
+movie_audio = Bideoen audioa
+movie_audio.help = Jokoko bideoetako audioa erreproduzitzen du.
+
+mute_in_background = Isilarazi atzeko planoan
+
+course_music = Zirkuituen musika
+course_music.help = Desaktibatuta, zirkuituen musika isilik dago, linean ere bai. Efektuek, ahotsek eta menuek jotzen jarraitzen dute.
+
+dualsense_hd = DualSense HD bibrazioa (USB)
+dualsense_hd.help = Windows: DualSense-ren HD bibrazioa USB bidez, RenHDrum-en bitartez; MK8-online-ren abiarazleak deskargatzen du jokoa abiaraztean.
+
+rumble_intensity = Bibrazioaren intentsitatea
+rumble_intensity.help = %0k bibrazioa desaktibatzen du. Ezarri gabe, %50 da DualSense HDrako USB bidez eta %25 beste kontrolagailuetarako.
+
+home_opens_menu = Home botoiak ezarpenak irekitzen ditu
+home_opens_menu.help = Desaktibatuta: Home sistemarentzat uzten da (Steam); Select+Start, F1 eta giltzak ezarpenak irekitzen dituzte oraindik.
+
+language = Jokoaren hizkuntza
+language.help = Jokoaren hizkuntza, abiarazletik bereizia.
+language.choice.0 = Automatikoa
+language.choice.2 = English
+language.choice.5 = Português (Portugal)
+language.choice.7 = Deutsch
+language.choice.8 = Italiano
+language.choice.9 = Nederlands
+
+prompts = Botoien ikonoak
+prompts.help = Kontroletarako erakusten diren ikurrak. Honek ez ditu botoien esleipen fisikoak aldatzen.
+prompts.choice.0 = Automatikoa
+
+stick_deadzone = Palankaren eremu hila (%)
+stick_deadzone.help = Bi palanken erdigunetik gertuko mugimendu txikiak ez ditu kontuan hartzen. Kontrolagailu guztiei aplikatzen zaie.
+
+eight_players = 5–8 jokalariko tokiko pantaila zatitua
+eight_players.help = 5–8 jokalariko tokiko pantaila zatitu esperimentala aktibatzen du jokoa irekitzen den hurrengo aldian.
+
+parallel_record = Komandoen grabaketa hari anitzetan
+parallel_record.help = Vulkan komandoak grabatzen ditu eta deskriptore-multzoak eraikitzen ditu hari laguntzaileetan. Jada aktibatuta 5–8 jokalarirekin. Desaktibatuta DLSS edo FSR-rekin.
+
+prefetch_thread = Shaderren aurre-eskuratzea bere harian
+prefetch_thread.help = Shaderrak eta pipelineak bere harian prestatzen ditu fotograma itzultzen den bitartean. Jada aktibatuta 5–8 jokalarirekin.
+
+chunk_submit = Bidali fotograma GPUra zatika
+chunk_submit.help = Fotograma GPUra bidaltzen du 300 marrazketatik behin, lehenago has dadin. Jada aktibatuta 5–8 jokalarirekin.
+
+occlusion_visible = Marraztu zain dagoen oklusioa itxaron gabe
+occlusion_visible.help = Oklusioa oraindik neurtu gabe duten objektu opakoak marrazten dira GPUaren zain egon beharrean. Jada aktibatuta 5–8 jokalarirekin.
+
+occlusion_known = Erabaki oklusio ezaguna itxaron gabe
+occlusion_known.help = GPUaren zain egon gabe erabakitzen du oklusioaren emaitza jada ezaguna denean. Jada aktibatuta 5–8 jokalarirekin.

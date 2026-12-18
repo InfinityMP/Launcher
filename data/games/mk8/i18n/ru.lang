@@ -1,0 +1,125 @@
+# Russian: Mario Kart 8 Deluxe's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Video = Видео
+group.Audio = Звук
+group.Controls and language = Управление и язык
+group.Experimental = Экспериментальные
+
+theme = Тема меню
+theme.help = Внешний вид собственного меню настроек игры.
+theme.choice.0 = Нативный
+theme.choice.1 = Неон
+theme.choice.2 = Ледник
+theme.choice.3 = Угли
+
+aspect = Соотношение сторон
+aspect.help = «Растянуть» искажает изображение; «Оригинальное 16:9» оставляет чёрные полосы. Экспериментальный сверхширокий показывает больше окружения в одиночных гонках, от 16:9 до 32:9.
+aspect.choice.0 = Растянуть
+aspect.choice.1 = Оригинальное 16:9
+aspect.choice.2 = Сверхширокий (экспериментально)
+
+camera_distance = Расстояние камеры при езде
+camera_distance.help = От 75% до 150% в поддерживаемых гонках и битвах с одним локальным игроком. 100% — исходное расстояние.
+
+split_screen_60fps = 60 FPS в разделённом экране на 3–8 игроков
+
+bloom = Свечение
+
+fullscreen = Режим окна
+fullscreen.help = F11 или Alt+Enter переключают это в игре.
+fullscreen.choice.0 = В окне
+fullscreen.choice.1 = Полный экран
+
+auto_hide_cursor = Автоскрытие курсора
+auto_hide_cursor.help = Скрывает указатель мыши после двух секунд бездействия в полноэкранном режиме.
+
+frame_skipping = Пропуск кадров
+
+show_fps = Показывать FPS
+show_fps.help = Показывает частоту кадров игры и экрана.
+
+show_memory = Показывать использование памяти
+show_memory.help = Показывает, сколько памяти использует игра.
+
+resolution = Внутреннее разрешение
+resolution.help = В каком разрешении рисует игра. Меньшие значения снижают детализацию; «Динамическое» подстраивает разрешение.
+resolution.choice.3 = Как у экрана
+resolution.choice.4 = Динамическое
+
+upscaler = Апскейлер
+upscaler.help = FSR 3, FSR 4 и DLSS экспериментальны: FSR 4 требует AMD RDNA 4, DLSS — карту NVIDIA RTX, а их компоненты устанавливаются из лаунчера MK8-online.
+upscaler.choice.0 = Билинейная
+upscaler.choice.4 = NVIDIA DLSS Super Resolution
+
+antialias = Сглаживание
+antialias.help = SMAA сглаживает зубчатые края.
+
+anisotropy = Анизотропная фильтрация
+anisotropy.choice.0 = Игровое по умолчанию
+
+frame_gen = Генерация кадров
+frame_gen.help = Добавляет кадры на экран, не меняя скорость игры.
+
+skip_intro = Пропуск вступления
+skip_intro.help = Пропускает вступление при запуске игры.
+
+ahead_fast = Готовить шейдеры на полной скорости
+ahead_fast.help = Использует все ядра процессора, чтобы подготовить шейдеры при следующем запуске.
+
+volume = Громкость
+volume.help = От 0 до 2 (200%); выше 1 усиливает сигнал.
+
+reverb = Реверберация
+reverb.help = Включает или выключает реверберацию звука игры.
+
+movie_audio = Звук в видео
+movie_audio.help = Воспроизводит звук во внутриигровых видео.
+
+mute_in_background = Без звука в фоне
+
+course_music = Музыка трассы
+course_music.help = Если выключено, музыка трассы молчит, и в онлайне тоже. Эффекты, голоса и меню продолжают звучать.
+
+dualsense_hd = HD-вибрация DualSense (USB)
+dualsense_hd.help = Windows: HD-вибрация DualSense по USB через RenHDrum, который лаунчер MK8-online скачивает при запуске игры.
+
+rumble_intensity = Интенсивность вибрации
+rumble_intensity.help = 0% выключает вибрацию. Если не задано: 50% для HD-вибрации DualSense по USB и 25% для других контроллеров.
+
+home_opens_menu = Home открывает настройки
+home_opens_menu.help = Выкл.: Home остаётся системе (Steam); Select+Start, F1 и гаечный ключ по-прежнему открывают настройки.
+
+language = Язык игры
+language.help = Язык игры, независимо от лаунчера.
+language.choice.0 = Автоматически
+language.choice.2 = Английский
+language.choice.5 = Português (Portugal)
+language.choice.7 = Deutsch
+language.choice.8 = Italiano
+language.choice.9 = Nederlands
+
+prompts = Значки кнопок
+prompts.help = Символы, показываемые для управления. Физические назначения кнопок не меняются.
+prompts.choice.0 = Автоматически
+
+stick_deadzone = Мёртвая зона стика (%)
+stick_deadzone.help = Игнорирует небольшие движения у центра обоих стиков. Применяется ко всем контроллерам.
+
+eight_players = Локальный разделённый экран на 5–8 игроков
+eight_players.help = Включает экспериментальный локальный разделённый экран на 5–8 игроков при следующем открытии игры.
+
+parallel_record = Многопоточная запись команд
+parallel_record.help = Записывает команды Vulkan и строит наборы дескрипторов во вспомогательных потоках. Уже включено при 5–8 игроках. Выключено с DLSS или FSR.
+
+prefetch_thread = Предвыборка шейдеров в отдельном потоке
+prefetch_thread.help = Готовит шейдеры и конвейеры в отдельном потоке, пока кадр транслируется. Уже включено при 5–8 игроках.
+
+chunk_submit = Отправлять кадр на GPU частями
+chunk_submit.help = Отправляет кадр на GPU каждые 300 отрисовок, чтобы он начинал раньше. Уже включено при 5–8 игроках.
+
+occlusion_visible = Рисовать неизмеренное перекрытие без ожидания
+occlusion_visible.help = Непрозрачные объекты, перекрытие которых ещё не измерено, рисуются, а не ждут GPU. Уже включено при 5–8 игроках.
+
+occlusion_known = Решать по известному перекрытию без ожидания
+occlusion_known.help = Решает, не дожидаясь GPU, когда результат перекрытия уже известен. Уже включено при 5–8 игроках.

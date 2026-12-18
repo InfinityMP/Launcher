@@ -1,0 +1,400 @@
+# Traditional Chinese: Mario Tennis Fever's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Screen = 螢幕
+group.Graphics = 圖形
+group.Game = 遊戲
+group.Sound = 聲音
+group.Controls = 操作
+group.Multiplayer = 多人遊戲
+group.Cheats = 作弊
+group.Menu = 選單
+group.Advanced = 進階
+
+fullscreen = 視窗模式
+fullscreen.help = 視窗化、無邊框全螢幕或最上層全螢幕。遊戲中按 F11 切換全螢幕。
+fullscreen.choice.0 = 視窗化
+fullscreen.choice.1 = 無邊框
+fullscreen.choice.2 = 全螢幕
+
+window_size = 視窗大小
+window_size.help = 非全螢幕時的視窗大小，最大為顯示器大小。遊戲以自身解析度繪製，畫面再縮放到視窗。
+
+output_res = 遊戲解析度
+output_res.help = 遊戲繪製畫面和 HUD 的尺寸。自動：4K 顯示器上為 3840 × 2160，否則為 2560 × 1440。高於 1440p 時遊戲需要更多顯示記憶體和 GPU 時間。
+output_res.choice.0 = 自動（跟隨顯示器）
+
+gpu_index = 顯示卡
+gpu_index.help = 繪製遊戲的 Vulkan 裝置，依 Vulkan 的順序計數。「自動」選擇最佳裝置。重新啟動後生效。
+gpu_index.choice.0 = 自動
+gpu_index.choice.1 = Vulkan 裝置 0
+gpu_index.choice.2 = Vulkan 裝置 1
+gpu_index.choice.3 = Vulkan 裝置 2
+gpu_index.choice.4 = Vulkan 裝置 3
+
+vsync = 呈現方式
+vsync.help = 完成的影格如何到達螢幕。Mailbox：低延遲且無撕裂。VSync：等待顯示器。Immediate：延遲最低，可能出現撕裂。
+vsync.choice.0 = Mailbox
+vsync.choice.2 = Immediate
+
+fps_limit = 影格率上限
+fps_limit.help = 60 FPS 是主機原生的模擬速率。若要在正常速度下達到 120+ FPS，請使用「影格生成」。
+fps_limit.choice.0 = 60 FPS（原生）
+
+dynamic_fps = 動態 FPS
+dynamic_fps.help = 算繪低於 60 FPS 時，仍讓遊戲維持 60 Hz 的即時速度（防止慢動作）。
+
+framegen = 影格生成
+framegen.help = 透過光流合成中間影格，讓 60 FPS 的遊戲看起來達到 120+ FPS，而不會加快遊戲速度。
+framegen.choice.2 = 顯示器更新率
+framegen.choice.3 = 無限制
+
+background_fps = 背景影格率
+background_fps.help = 視窗沒有焦點且未使用控制器時的每秒影格數，用於省電。此時遊戲執行會變慢。
+
+perf_overlay = 效能疊加層
+perf_overlay.help = 在右上角顯示影格率。「完整」還會顯示附圖表的影格時間、CPU、GPU 和記憶體的負載與溫度。
+perf_overlay.choice.2 = 完整
+
+aspect = 畫面比例
+aspect.help = 當視窗的形狀與遊戲不同時（如在 21:9 螢幕上顯示 16:9）：以黑邊維持畫面形狀，或拉伸填滿視窗。
+aspect.choice.0 = 黑邊
+aspect.choice.1 = 拉伸
+
+ultrawide = 超寬螢幕比例（實驗性）
+ultrawide.help = 為 21:9 或 32:9 顯示器橫向擴展 3D 球場。2D 選單可能被拉伸，比賽 HUD 維持在 16:9 區域內。重新啟動後生效。
+
+hud_position = 超寬螢幕 HUD
+hud_position.help = 將 HUD 元素放在超寬螢幕的邊緣，或置中於 16:9 安全區域。
+hud_position.choice.0 = 邊緣
+hud_position.choice.1 = 置中
+
+fov = 鏡頭視野（%）
+fov.help = 縮放 3D 鏡頭的視野；100% 為遊戲原本的視野。
+
+graphics_preset = 圖形預設集
+graphics_preset.help = 一次設定算繪縮放、過濾、草地、反鋸齒和陰影。「建議」會在啟動時依你的 GPU 調整你尚未設定的選項。變更連動選項會變為「自訂」。
+graphics_preset.choice.0 = 建議（自動）
+graphics_preset.choice.1 = 低（低階 PC）
+graphics_preset.choice.2 = 平衡
+graphics_preset.choice.3 = 高
+graphics_preset.choice.4 = 超高
+graphics_preset.choice.5 = 自訂
+
+render_scale = 3D 算繪縮放
+render_scale.help = 3D 場景相對遊戲解析度的大小；HUD 維持完整尺寸。遊戲在 TV 模式下本身的設定為 80%。HDR 輸出時固定為 100%。
+render_scale.choice.0 = 遊戲預設（80%）
+
+upscaler = 縮放到視窗
+upscaler.help = 視窗大於遊戲解析度時畫面的放大方式。FSR 比雙線性更能保持邊緣和細節清晰。HDR 輸出使用雙線性。
+upscaler.choice.1 = 雙線性
+
+fsr_sharpness = FSR 銳化度（%）
+fsr_sharpness.help = FSR 放大後的銳化；0 為關閉。
+
+dlaa = NVIDIA DLSS / DLAA
+dlaa.help = NVIDIA RTX GPU，且遊戲旁有 nvngx_dlss.dll：利用遊戲動態資訊的反鋸齒，比 FXAA 更清晰、更穩定。場景大小由 DLSS 模式決定。
+
+dlss_mode = DLSS 模式
+dlss_mode.help = DLAA：以算繪解析度繪製場景並進行反鋸齒。品質、平衡、效能和極致效能分別以 67%、58%、50% 和 33% 繪製，再由 DLSS 放大。
+dlss_mode.choice.0 = DLAA（原生）
+dlss_mode.choice.1 = 品質
+dlss_mode.choice.2 = 平衡
+dlss_mode.choice.3 = 效能
+dlss_mode.choice.4 = 極致效能
+
+dlss_preset = DLSS 模型
+dlss_preset.help = 「自動」依 NVIDIA 對各模式的建議選擇。K：所有模式中最清晰。J：移動角色身後的殘影略少，閃爍稍多。
+dlss_preset.choice.0 = 自動
+dlss_preset.choice.1 = K（最清晰）
+dlss_preset.choice.2 = J（殘影較少）
+
+aniso = 紋理過濾
+aniso.help = 各向異性過濾：以較小角度看到的表面在遠處也保持清晰。遊戲預設：遊戲要求的等級，與 Switch 相同。
+aniso.choice.0 = 遊戲預設
+
+shadow_scale = 陰影解析度
+shadow_scale.help = 倍增遊戲的陰影貼圖解析度：1x 與 Switch 相同，2x 到 4x 陰影更清晰，但 GPU 負擔更高。
+
+tess = 草葉
+tess.help = 草地球場上以曲面細分繪製的草葉。關閉後球場是平的。
+
+fxaa = 遊戲反鋸齒（FXAA）
+fxaa.help = DLAA 關閉時遊戲內建的反鋸齒。關閉：維持原始繪製的畫面。
+
+smaa = SMAA
+smaa.help = 對完成的畫面進行形態學反鋸齒：在任何 GPU 上讓邊緣更平滑（無法使用 NVIDIA DLAA 時很實用）。
+smaa.choice.1 = 低
+smaa.choice.2 = 中
+smaa.choice.3 = 高
+
+hdr = HDR 輸出
+hdr.help = 在 HDR 顯示器上輸出 HDR10（Windows：開啟「使用 HDR」）。HUD 維持本身的白色。重新啟動後生效。
+
+hdr_peak = HDR 峰值亮度（nits）
+hdr_peak.help = 你的顯示器的峰值亮度；最亮的亮部止於此。
+
+hdr_paper_white = HDR 遊戲亮度（nits）
+hdr_paper_white.help = 畫面的白色（紙白）。203 為 HDR 參考值；在明亮的房間中可調高。
+
+hdr_ui = HDR HUD 與選單亮度（nits）
+hdr_ui.help = HUD 和遊戲內選單的白色。
+
+color_preset = 色彩設定檔
+color_preset.help = 設定下方四個色彩值。「鮮豔」：更高的對比和飽和度（為 OLED 螢幕設計）。「清晰」：略微提高對比、飽和度和亮度。僅限 SDR。
+color_preset.choice.0 = 遊戲原樣
+color_preset.choice.1 = 鮮豔（OLED）
+color_preset.choice.2 = 清晰
+color_preset.choice.3 = 自訂
+
+color_brightness = 亮度（%）
+color_brightness.help = 加到每種顏色上；0 為不變。
+
+color_contrast = 對比（%）
+color_contrast.help = 讓顏色遠離中灰（高於 100%）或靠近中灰；100% 為不變。
+
+color_saturation = 飽和度（%）
+color_saturation.help = 顏色相對灰色的強度；100% 為不變。
+
+color_gamma = Gamma
+color_gamma.help = 低於 1 會提亮暗部和中間調，高於 1 則使其變暗；1 為不變。
+
+frame_queue = 影格佇列
+frame_queue.help = 在上一個影格等待螢幕時，遊戲就開始下一個影格：在影格率上限處掉格大幅減少，輸入延遲最多增加一個影格。
+
+game_lang = 遊戲語言
+game_lang.help = 遊戲顯示的語言。遊戲沒有的語言會改用其他語言。重新啟動後生效。
+game_lang.choice.0 = 英文（美國）
+game_lang.choice.1 = 英文（英國）
+game_lang.choice.2 = 日文
+game_lang.choice.3 = 法文
+game_lang.choice.4 = 法文（加拿大）
+game_lang.choice.5 = 德文
+game_lang.choice.6 = 義大利文
+game_lang.choice.7 = 西班牙文（西班牙）
+game_lang.choice.8 = 西班牙文（拉丁美洲）
+game_lang.choice.9 = 葡萄牙文（巴西）
+game_lang.choice.10 = 荷蘭文
+game_lang.choice.11 = 韓文
+game_lang.choice.12 = 中文（簡體）
+game_lang.choice.13 = 中文（繁體）
+game_lang.choice.14 = Windows 的語言
+
+operation_mode = 主機模式
+operation_mode.help = 遊戲認為自己在 TV 模式還是手提模式下執行。重新啟動後生效。
+operation_mode.choice.0 = TV 模式
+operation_mode.choice.1 = 手提模式
+
+assume_focus = 失去焦點時繼續執行
+assume_focus.help = 開啟時，你在其他視窗中時遊戲也會繼續執行。關閉時，視窗失去焦點就會暫停，就像在 Switch 上按下 HOME 鍵一樣。
+
+volume = 音量（%）
+volume.help = 遊戲的主音量。
+
+audio_channels = 喇叭
+audio_channels.help = 立體聲或 5.1 環繞音效輸出。「自動」跟隨輸出裝置的 Windows 喇叭設定。重新啟動後生效。
+audio_channels.choice.0 = 自動
+audio_channels.choice.1 = 立體聲
+audio_channels.choice.2 = 5.1 環繞音效
+
+multiplayer_input = 多人輸入
+multiplayer_input.help = 「手動」為玩家 1 到 4 分別指派不同的輸入裝置（鍵盤或控制器）。
+multiplayer_input.choice.0 = 自動
+multiplayer_input.choice.1 = 手動
+
+p1_input = 玩家 1 輸入
+p1_input.help = 指派給此玩家的輸入裝置。控制器依連接順序計數。
+p1_input.choice.0 = 自動（控制器 1 + 鍵盤）
+p1_input.choice.1 = 鍵盤
+p1_input.choice.2 = 控制器 1
+p1_input.choice.3 = 控制器 2
+p1_input.choice.4 = 控制器 3
+p1_input.choice.5 = 控制器 4
+
+p2_input = 玩家 2 輸入
+p2_input.help = 指派給此玩家的輸入裝置。控制器依連接順序計數。
+p2_input.choice.0 = 無
+p2_input.choice.1 = 鍵盤
+p2_input.choice.2 = 控制器 1
+p2_input.choice.3 = 控制器 2
+p2_input.choice.4 = 控制器 3
+p2_input.choice.5 = 控制器 4
+
+p3_input = 玩家 3 輸入
+p3_input.help = 指派給此玩家的輸入裝置。控制器依連接順序計數。
+p3_input.choice.0 = 無
+p3_input.choice.1 = 鍵盤
+p3_input.choice.2 = 控制器 1
+p3_input.choice.3 = 控制器 2
+p3_input.choice.4 = 控制器 3
+p3_input.choice.5 = 控制器 4
+
+p4_input = 玩家 4 輸入
+p4_input.help = 指派給此玩家的輸入裝置。控制器依連接順序計數。
+p4_input.choice.0 = 無
+p4_input.choice.1 = 鍵盤
+p4_input.choice.2 = 控制器 1
+p4_input.choice.3 = 控制器 2
+p4_input.choice.4 = 控制器 3
+p4_input.choice.5 = 控制器 4
+
+pad_layout = 按鈕配置
+pad_layout.help = 依標示：標有 A 的按鈕就是 A。依位置：右側的按鈕是 A，與 Switch 相同。
+pad_layout.choice.0 = 依標示
+pad_layout.choice.1 = 依位置（Nintendo）
+
+button_icons = 按鈕圖示
+button_icons.help = 螢幕上的按鈕提示。「自動」跟隨最後使用的裝置。
+button_icons.choice.0 = 自動
+button_icons.choice.4 = 鍵盤
+
+motion = 體感操作
+motion.help = 控制器的陀螺儀和加速度計用於遊戲的體感操作。
+
+rumble_strength = 震動強度（%）
+rumble_strength.help = 控制器震動的強度；0 為關閉。
+
+rumble_curve = 震動曲線
+rumble_curve.help = 數值越低，弱震動越強。
+
+stick_deadzone = 搖桿死區（%）
+stick_deadzone.help = 搖桿移動多少後遊戲才會偵測到，以其行程的百分比表示。
+
+stream_quality = 串流品質
+stream_quality.help = 瀏覽器串流：傳送給遠端玩家的畫面，遠端玩家在 Chrome 或 Edge 中開啟連結，以玩家 2 到 4 的身分參與遊戲。
+stream_quality.choice.0 = 效能（540p，2.2 Mbps）
+stream_quality.choice.1 = 平衡（720p，4.5 Mbps）
+stream_quality.choice.2 = 品質（720p，7.5 Mbps）
+
+stream_codec = 串流轉碼器
+stream_codec.help = 「自動」在能編碼 AV1 或 H.264 的 GPU 上選擇它們，否則在 CPU 上使用 VP8。顯示卡不支援的 GPU 轉碼器會改回「自動」。
+stream_codec.choice.0 = 自動（建議）
+
+cheat_chars = 解鎖所有角色
+cheat_chars.help = 僅在記憶體中讓全部角色可選。目前的存檔設定檔會被標記為作弊：其 RecompAchievements 將關閉。
+
+cheat_costumes = 解鎖所有服裝和配色
+cheat_costumes.help = 僅在記憶體中解鎖替換服裝和配色。目前的存檔設定檔會被標記為作弊：其 RecompAchievements 將關閉。
+
+cheat_rackets = 解鎖所有球拍
+cheat_rackets.help = 僅在記憶體中讓所有狂熱球拍可選。目前的存檔設定檔會被標記為作弊：其 RecompAchievements 將關閉。
+
+cheat_courts = 解鎖所有球場
+cheat_courts.help = 僅在記憶體中讓所有體育場和特殊球場可選。目前的存檔設定檔會被標記為作弊：其 RecompAchievements 將關閉。
+
+cheat_modes = 解鎖所有盃賽和模式
+cheat_modes.help = 僅在記憶體中解鎖所有錦標賽盃賽和模式進度。目前的存檔設定檔會被標記為作弊：其 RecompAchievements 將關閉。
+
+menu_lang = 選單語言
+menu_lang.help = 遊戲內選單（F1）的語言。「自動」跟隨 Windows：葡萄牙文系統上為葡萄牙文，否則為英文。
+menu_lang.choice.0 = 自動（跟隨 Windows）
+menu_lang.choice.1 = 英文（美國）
+menu_lang.choice.2 = 葡萄牙文（巴西）
+
+async_preempt = 虛擬核心搶占
+async_preempt.help = 允許一個遊戲執行緒中斷同一虛擬核心上的另一個執行緒。用於測試和疑難排解。
+async_preempt.choice.2 = 僅繼承
+
+replay_async = 在獨立執行緒上準備 GPU 影格
+replay_async.help = 在獨立的執行緒而不是遊戲執行緒上為 GPU 準備影格。最多增加一個影格的延遲。
+
+replay_threads = 平行重播執行緒
+replay_threads.help = 在多個執行緒上錄製大型算繪階段。「自動」在 12 個以上 CPU 時使用 6 個執行緒，8 個以上時使用 4 個（AMD 上關閉）。
+replay_threads.choice.0 = 自動
+
+timer_1ms = 1 毫秒 Windows 計時器
+timer_1ms.help = 將系統計時器精度提高到 1 毫秒，讓影格間隔更穩定。
+
+pipe_skip = 管線建置時略過的繪製
+pipe_skip.help = 哪些繪製會被捨棄，而不是等待其管線。
+pipe_skip.choice.0 = 嚴格
+pipe_skip.choice.1 = 任意
+pipe_skip.choice.2 = 全螢幕階段
+
+pipe_prebuild = 管線預先建置
+pipe_prebuild.help = 在遊戲啟動時建置先前工作階段用過的管線：啟動較久，但物體首次出現時卡頓較少。
+
+gpl = 圖形管線程式庫
+gpl.help = 使用 Vulkan 管線程式庫擴充功能；如果你的驅動程式因此出現異常，請將其關閉。
+
+astc = ASTC 紋理解碼
+astc.help = 在哪裡解碼壓縮的 ASTC 紋理。
+astc.choice.0 = 自動
+astc.choice.1 = GPU 著色器
+astc.choice.2 = 原生
+
+memory = GPU 記憶體模式
+memory.help = 遊戲記憶體如何與 GPU 共用。
+memory.choice.0 = 自動
+memory.choice.1 = 匯入
+memory.choice.2 = 鏡像
+memory.choice.3 = 驗證
+
+vram_headroom = 預先配置 VRAM 餘裕
+vram_headroom.help = 在背景執行緒上預先配置顯示記憶體區塊以防止配置卡頓，超過 VRAM 預算的 85% 時停止。
+
+heap_lazy = 客體堆積延遲認可
+heap_lazy.help = 依需求以 64 KiB 頁面認可遊戲堆積記憶體，在 16 GB 系統上減少 RAM 認可量。
+
+sparse_mirror_copy = 稀疏鏡像回寫
+sparse_mirror_copy.help = 將 GPU 到 CPU 的小範圍回寫合併為每個集區一次計算分派（自動：NVIDIA 上開啟）。
+sparse_mirror_copy.choice.0 = 自動
+
+tex_alias = 紋理別名
+tex_alias.help = 在現有紋理記憶體上建立的新紋理會以該內容開始，而不是空白。
+
+tex_vram_pressure = 紋理記憶體上限（%）
+tex_vram_pressure.help = 顯示記憶體用量超過此百分比時，捨棄遊戲已釋放的紋理（再次使用時從儲存空間重新讀取）。0 為全部保留。
+
+astc_bc = 將 ASTC 壓縮為 BC3
+astc_bc.help = 使用 GPU 解碼器時：將解碼後的 ASTC 紋理重新編碼為 BC3，顯示記憶體用量減為四分之一，畫面略有塊狀感。自動：顯示記憶體為 4 GB 以下時開啟。
+astc_bc.choice.0 = 自動
+
+fix_c0 = 常數緩衝區修正
+fix_c0.help = 填入驅動程式保留的常數庫 c0（儲存大小、分派大小、點大小、基礎執行個體），而不是讀取零。
+
+fix_zero = 新 GPU 記憶體清零
+fix_zero.help = 新的 GPU 記憶體集區以全零開始，與 Switch 記憶體一致。
+
+bind_skip = 略過重複繫結
+bind_skip.help = 最佳化：略過未變更的繫結。
+
+shader_memo = 著色器備忘
+shader_memo.help = 最佳化：記住著色器查詢結果。
+
+pipe_memo = 管線備忘
+pipe_memo.help = 最佳化：狀態重複時重複使用上一次繪製的管線。
+
+tex_memo = 紋理繫結備忘
+tex_memo.help = 最佳化：在繪製之間記住紋理描述元。
+
+desc_template = 描述元範本
+desc_template.help = 最佳化：批次更新描述元。
+
+push_skip = 略過重複的推送常數
+push_skip.help = 最佳化：略過未變更的推送常數。
+
+split_draws = 提早提交 GPU 工作（繪製）
+split_draws.help = 每 N 次繪製分批提交 GPU 工作，讓 GPU 更早開始；0 為關閉。
+
+vk_validation = 驗證層
+vk_validation.help = 檢查每個 Vulkan 呼叫，會讓遊戲大幅變慢。需要安裝 Vulkan 驗證層。
+
+vk_dyn_vertex = 動態頂點狀態
+vk_dyn_vertex.help = 強制開啟或關閉動態頂點輸入；「自動」取決於 GPU。
+vk_dyn_vertex.choice.0 = 自動
+
+vk_dyn_a2c = 動態 Alpha 覆蓋
+vk_dyn_a2c.help = 強制開啟或關閉動態 Alpha 覆蓋。自動：在 RDNA 2 及更早的 AMD 驅動程式上關閉（會把角色繪製成黑色），其他情況開啟。
+vk_dyn_a2c.choice.0 = 自動
+
+vk_subgroup_pin = 固定子群組大小
+vk_subgroup_pin.help = 固定為著色器轉譯時所針對的子群組大小。
+
+nan_guard = 片段著色器 NaN 防護
+nan_guard.help = 將 NaN 顏色輸出替換為 0（歸零）或除錯色（標記），以防止泛光瑕疵。
+nan_guard.choice.1 = 歸零
+nan_guard.choice.2 = 標記（除錯）
+
+trace = 效能記錄
+trace.help = 每 600 個影格將影格計時寫入 mtf.log。

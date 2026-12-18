@@ -1,0 +1,294 @@
+# Turkish: Metroid Dread's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Display = Ekran
+group.Graphics = Grafik
+group.Gameplay = Oynanış
+group.Audio = Ses
+group.Controls = Kontroller
+group.Advanced = Gelişmiş
+
+fullscreen = Pencere modu
+fullscreen.help = Oyunda F11 veya Alt+Enter da bunu değiştirir.
+fullscreen.choice.0 = Tam ekran
+fullscreen.choice.1 = Pencere
+
+docked = Yuva (TV) modu
+docked.help = Yuvada: oyun 1600x900'de işler. Elde: 1280x720. Uygulamak için yeniden başlat.
+
+aspect = Görüntü biçimi
+aspect.help = 21:9 ve 32:9 yanlarda daha fazlasını gösterir; 16:10 Steam Deck'e uyar. Yuva modu gerektirir ve bazı menülerde biraz kesilebilir. Uygulamak için yeniden başlat.
+aspect.choice.1 = 21:9 ultra geniş
+aspect.choice.2 = 32:9 süper ultra geniş
+
+videos_16x9 = 16:9 hikâye videoları
+videos_16x9.help = 21:9, 32:9 veya 16:10 görüntüde hikâye videoları 16:9 biçimini siyah şeritlerle korur. Kapalı: ekranı doldururlar ve kenarlarını kaybederler.
+
+resolution = Dahili çözünürlük
+resolution.help = Oyunun 3B çözünürlüğü: 1, yuvada 1600x900; 1.2, 1080p; 1.6, 1440p; 2.4, 4K'dir. Ekranının boyutunu aşarsa ortalama alınarak küçültülür.
+
+dynamic_resolution = Dinamik çözünürlük
+dynamic_resolution.help = Ekran kartı yetişemediğinde çözünürlüğü düşürür.
+
+dynamic_resolution_min = En düşük dinamik çözünürlük
+
+game_dynamic_resolution = Oyunun kendi dinamik çözünürlüğü
+game_dynamic_resolution.help = Konsolda olduğu gibi oyunun kendi çözünürlüğünü düşürmesine izin verir.
+
+language = Dil
+language.help = Uygulamak için yeniden başlat. Portekizce hayran çevirisi önce oyunun kendi Oyna ekranından eklenmeli; o olmadan oyun İngilizce görünür.
+language.choice.0 = Japonca
+language.choice.1 = İngilizce (ABD)
+language.choice.2 = Fransızca
+language.choice.3 = Almanca
+language.choice.4 = İtalyanca
+language.choice.5 = İspanyolca
+language.choice.6 = Çince
+language.choice.7 = Korece
+language.choice.8 = Felemenkçe
+language.choice.9 = Portekizce (Brezilya): hayran çevirisi
+language.choice.10 = Rusça
+language.choice.11 = Tayvanca
+language.choice.12 = İngilizce (Birleşik Krallık)
+language.choice.13 = Fransızca (Kanada)
+language.choice.14 = İspanyolca (Latin Amerika)
+
+renderer = İşleyici
+renderer.help = Yerel Vulkan yüksek kare hızlarında en akıcısıdır; OpenGL eski ekran kartlarında en iyisidir. Vulkan çıkışı: OpenGL çizer, Vulkan sunar. AMD kartlarda oyun, kendi menüsünde OpenGL seçilmedikçe Yerel Vulkan ile başlar. Uygulamak için yeniden başlat.
+renderer.choice.1 = Vulkan çıkışı (Windows)
+renderer.choice.2 = Yerel Vulkan
+
+hdr = HDR çıkışı (deneysel)
+hdr.help = Yalnızca Yerel Vulkan ile ve Windows ekran ayarlarında HDR Kullan açıkken. Uygulamak için yeniden başlat.
+
+hdr_paper_white = HDR kağıt beyazı (nit)
+hdr_paper_white.help = Normal beyazın HDR'de ne kadar parlak olduğu. Uygulamak için yeniden başlat.
+
+taa = Zamansal kenar yumuşatma (TAA)
+taa.help = Önceki kareleri kullanarak kenarları ve titremeyi yumuşatır. OpenGL ve Yerel Vulkan; DLAA çalışırken kullanılmaz. Uygulamak için yeniden başlat.
+
+antialiasing = Kenar yumuşatma (FXAA)
+antialiasing.help = Son görüntüdeki tırtıklı kenarları yumuşatır. 1x çözünürlüğün üzerinde gerekmez.
+
+dlss = NVIDIA DLAA kenar yumuşatma
+dlss.help = NVIDIA RTX kartlarda, OpenGL veya Yerel Vulkan ile TAA'dan daha temiz kenarlar. NVIDIA'nın DLSS'ini gerektirir; onu oyunun kendi Oyna ekranı indirir (Graphics > GET). Uygulamak için yeniden başlat.
+
+sharpening = Keskinleştirme
+sharpening.help = Son görüntüyü keskinleştirir. En çok 1x çözünürlükte işe yarar.
+sharpening.choice.1 = Düşük
+sharpening.choice.2 = Orta
+sharpening.choice.3 = Yüksek
+sharpening.choice.4 = En yüksek
+
+shadows = Gölgeler
+
+shadow_resolution = Gölge çözünürlüğü
+shadow_resolution.help = Çözünürlük ölçeğine ek olarak daha keskin gölge kenarları; 4x güçlü bir ekran kartı ister. Uygulamak için yeniden başlat.
+shadow_resolution.choice.0 = Oyun
+
+ambient_occlusion = Ortam kapatma (XeGTAO)
+ambient_occlusion.help = Köşelerde, kıvrımlarda ve nesnelerin birbirine değdiği yerlerde yumuşak gölgeler. OpenGL, yeniden başlattıktan sonra da Yerel Vulkan.
+ambient_occlusion.choice.1 = Düşük
+ambient_occlusion.choice.2 = Orta
+ambient_occlusion.choice.3 = Yüksek
+
+bloom_quality = Bloom ve mercek parlamaları
+bloom_quality.help = Yumuşak, 2x ve üzeri çözünürlükte oyunun parıltısını basamaklı bloklar olmadan korur. Kapalı parıltıyı kaldırır. Uygulamak için yeniden başlat.
+bloom_quality.choice.0 = Oyun
+bloom_quality.choice.1 = Yumuşak
+
+anisotropy = Anizotropik filtreleme
+anisotropy.help = Açılı görülen zeminler ve duvarlar daha keskin. Uygulamak için yeniden başlat.
+anisotropy.choice.0 = Oyun varsayılanı
+
+colour_filter = Renk filtresi
+colour_filter.help = Gözlerinin karıştırdığı renkleri ayırt edebildiği renklere kaydırır. Yalnızca oyunun görüntüsü: menüler olduğu gibi kalır.
+colour_filter.choice.1 = Protanopi (kırmızı körlüğü)
+colour_filter.choice.2 = Döteranopi (yeşil körlüğü)
+colour_filter.choice.3 = Tritanopi (mavi körlüğü)
+
+brightness = Parlaklık
+brightness.help = 100, oyunun çizildiği hâlidir. Daha yüksek değerler karanlık alanları aydınlatır; siyah ve beyaz olduğu gibi kalır.
+
+contrast = Kontrast
+contrast.help = 100, oyunun çizildiği hâlidir.
+
+flash_damping = Flaş yumuşatma
+flash_damping.help = Tam ekran flaşları ve ani parlak sahneleri sınırlar: görüntü yavaş yavaş aydınlanır.
+
+fps_limit = Kare hızı
+fps_limit.help = Oyun, PC'nin kararlı tutabildiği her hızda kendi hızını korur; ağır çekim anları 60'ta çalışır. 40 yalnızca 40 veya 120 Hz ekranda düzgün görünür.
+fps_limit.choice.0 = 30 FPS (pil tasarrufu)
+fps_limit.choice.1 = 40 FPS (pil tasarrufu)
+fps_limit.choice.2 = 60 FPS (konsol)
+fps_limit.choice.7 = Sınırsız
+
+forced_vsync = VSync'i zorla
+forced_vsync.help = Yavaş PC'lerde kare hızını çok düşürebilir.
+
+show_fps = FPS sayacı
+show_fps.help = Sol üst köşede, ekrana ulaşan saniyedeki kare sayısı.
+
+cutscenes_60fps = Kare hızı sınırında ara sahneler
+cutscenes_60fps.help = theboy181'in 60 FPS yaması: sinematikler her karede yeni bir görüntü gösterir. Kapalı: oyunun kendi 30 FPS'i.
+
+loading_60fps = 60 FPS asansörler ve yükleme ekranları
+loading_60fps.help = Oyun bunları 30'da çizer.
+
+skip_cutscenes = Her ara sahneyi atla
+skip_cutscenes.help = - tuşunu basılı tut: ilk seferde bile bir ara sahneyi atlamak için - tuşunu basılı tut. Kendiliğinden: atlanabilen her ara sahne ve yeni oyunun hikâye sayfaları tuşa basmadan atlanır.
+skip_cutscenes.choice.1 = - tuşunu basılı tut
+skip_cutscenes.choice.2 = Kendiliğinden
+
+fast_loading = Hızlı yükleme
+fast_loading.help = Yüklemeler sırasında oyunun sabit 60 ms'lik duraklamalarını kısaltır (ilk yükleme yaklaşık 1 sn daha hızlı).
+
+fast_forward = Hızlı ileri sarma geçişi (Tab veya L3+R3)
+fast_forward.help = Asansör ve tren yolculukları için. Oynamadan önce tekrar kapat.
+
+fast_forward_speed = Hızlı ileri sarma hızı
+fast_forward_speed.help = Normal hızın katı.
+
+volume = Ana ses düzeyi
+volume.help = Yüzde. 100'ün üzeri tüm karışımı güçlendirir.
+
+audio_channels = Hoparlörler
+audio_channels.help = Mono: iki taraf da tüm karışımı çalar. 5.1: oyunun kendi surround karışımı 5.1 hoparlörlere. Uygulamak için yeniden başlat.
+audio_channels.choice.0 = Stereo
+audio_channels.choice.1 = Mono
+audio_channels.choice.2 = 5.1 surround
+
+audio_surround_downmix = Altı surround kanalının hepsini stereoya karıştır
+audio_surround_downmix.help = Deneysel.
+
+music_volume = Müzik
+music_volume.help = Bölge, boss ve başlık müzikleri ile ara sahne müzikleri. 0: müzik yok; efektler, ortam sesleri ve seslendirmeler düzeyini korur.
+
+fanfare_volume = Fanfarlar
+fanfare_volume.help = Bir eşya veya yükseltme bulduğunda çalan kısa melodiler.
+
+ambience_volume = Ortam
+ambience_volume.help = Mekân sesleri: rüzgâr, makineler, su, arka plandaki yaratıklar.
+
+effects_volume = Efektler ve seslendirmeler
+effects_volume.help = Geri kalan her şey: Samus, silahlar, düşmanlar, seslendirmeler ve menü sesleri.
+
+controller_api = Kumanda desteği
+controller_api.help = Otomatik: SDL2.dll oyunun yanındaysa SDL2 (Switch Pro, Joy-Con, DualShock 4, DualSense, 8BitDo, Xbox), değilse XInput. Windows. Uygulamak için yeniden başlat.
+controller_api.choice.0 = Otomatik
+
+controller_index = 1. oyuncu kumandası
+controller_index.help = 0: bağlı herhangi bir kumanda. 1 ve üzeri: bağlanma sırasına göre o kumanda.
+
+button_icons = Tuş simgeleri
+button_icons.help = Otomatik: oyun başladığında bağlı olan kumandaya göre. Xbox ve PlayStation simgeleri, oyunun kendi Oyna ekranının indirdiği simge paketlerini ya da Tuş simgelerini canlı çiz seçeneğini gerektirir. Uygulamak için yeniden başlat.
+button_icons.choice.0 = Otomatik
+button_icons.choice.1 = Switch (orijinal)
+
+live_button_icons = Tuş simgelerini canlı çiz
+live_button_icons.help = Oyun, sen oynarken tuş simgelerini simge paketi olmadan, kullanılan kumandaya göre yeniden çizer.
+
+keyboard_icons = Tuş ipuçlarında klavye tuşlarını göster
+keyboard_icons.help = Klavye veya fareyle oynarken tuş ipuçları kumanda tuşları yerine senin tuşlarını gösterir.
+
+stick_deadzone = Çubuk ölü bölgesi
+stick_deadzone.help = 32767 üzerinden: 7000 yaklaşık %21'dir.
+
+stick_sensitivity = Çubuk hassasiyeti
+stick_sensitivity.help = Yüzde. 100'ün üzerinde çubuklar tam eğime daha erken ulaşır; 100'ün altında daha hassas hareket eder.
+
+stick_deadzone_right = Sağ çubuk ölü bölgesi
+stick_deadzone_right.help = Sol çubukla aynı: Çubuk ölü bölgesi iki çubuğu da ayarlar. Başka herhangi bir değer: sağ çubuğun kendi değeri.
+stick_deadzone_right.choice.0 = Sol çubukla aynı
+
+stick_sensitivity_right = Sağ çubuk hassasiyeti
+stick_sensitivity_right.help = Sol çubukla aynı: Çubuk hassasiyeti iki çubuğu da ayarlar. Başka herhangi bir değer: sağ çubuğun kendi değeri.
+stick_sensitivity_right.choice.0 = Sol çubukla aynı
+
+stick_snapback = Çubuğun geri sekmesini yok say
+stick_snapback.help = Bırakılan sol çubuk merkezi aşıp Samus'u geri döndürebilir. Açık: bu sekme 60 ms boyunca yok sayılır.
+
+dpad_movement = Yön tuşlarıyla hareket et
+dpad_movement.help = Yön tuşları da Samus'u hareket ettirir (tam 8 yönlü hareket), yön tuşlarının kendi işlevleri sağ çubuğa geçer.
+
+rumble = Titreşim gücü
+rumble.help = Yüzde. 0 kapalıdır; 200'e kadar zayıf efektleri güçlendirir.
+
+hd_rumble = HD titreşim
+hd_rumble.help = Switch Pro Controller, Joy-Con ve DualSense oyunun kendi titreşimini solda ve sağda çalar. Uygulamak için yeniden başlat.
+
+deck_trackpad_rumble = Steam Deck dokunmatik yüzey titreşimi
+deck_trackpad_rumble.help = Steam Deck'in dokunmatik yüzeyleri de oyunun titreşimini çalar. Uygulamak için yeniden başlat.
+
+auto_repeat_rate = Otomatik tekrar hızı
+auto_repeat_rate.help = Otomatik tekrar tuşu basılı tutulurken saniyedeki basış sayısı (tuşlar oyunun kendi menüsünden seçilir).
+
+menu_buttons = Menülerde onayla / geri
+menu_buttons.help = Değiştirilmiş: oyunun menülerinde Xbox ve PlayStation'daki gibi alttaki tuş onaylar. Oynanış tuşları aynı kalır.
+menu_buttons.choice.0 = Oyundaki gibi
+menu_buttons.choice.1 = Değiştirilmiş (A = alt)
+
+menu_shortcut = Oyun içi menü tuşu
+menu_shortcut.help = Klavyede F1 menüyü her zaman açar.
+menu_shortcut.choice.0 = Home / Guide / PS
+menu_shortcut.choice.1 = - ve + birlikte
+menu_shortcut.choice.2 = L3 + R3 1 sn basılı
+
+launcher_nav = Menülerde kumandayla gezin
+launcher_nav.help = Oyunun Oyna ekranı ve oyun içi menüsü.
+
+launcher_prompts = Tuş ipuçları
+launcher_prompts.help = Oyunun Oyna ekranının ve oyun içi menüsünün gösterdiği tuşlar.
+launcher_prompts.choice.0 = Otomatik
+launcher_prompts.choice.4 = Konumlar
+
+mouse_aim = Fareyle serbest nişan
+mouse_aim.help = Herhangi bir yöne nişan almak için sağ fare tuşunu basılı tutup fareyi hareket ettir. Sol tık ateş eder, orta tık füzeleri hazırlar.
+
+mouse_aim_toggle = Nişan tuşu açar/kapatır (dokunmatik yüzeyler)
+mouse_aim_toggle.help = Bir sağ tık serbest nişanı açar, sonraki kapatır; böylece dokunmatik yüzeyle tek parmakla nişan alınır.
+
+mouse_sensitivity = Fareyle nişan hassasiyeti
+mouse_sensitivity.help = Yüzde: yüksek değer, nişanı daha az fare hareketiyle döndürür.
+
+wait_for_shaders = Yeni shader'ları bekle
+wait_for_shaders.help = Açık: eksik nesne yok, bir efekt ilk göründüğünde kısa bir takılma. Kapalı: takılma yok, nesneler aniden belirebilir. Uygulamak için yeniden başlat.
+
+prebuild_shaders = Oynamadan önce tüm shader'ları derle
+prebuild_shaders.help = OpenGL: bir güncelleme veya sürücü değişikliğinden sonraki ilk açılış yaklaşık 30 sn kadar sürer. Yerel Vulkan: shader'lar başlık ekranında arka planda hazırlanır. Uygulamak için yeniden başlat.
+
+low_priority_shader_compiler = Shader'ları düşük öncelikle derle
+low_priority_shader_compiler.help = Zayıf CPU'larda daha az takılma. Uygulamak için yeniden başlat.
+
+sleep_waits = Sürücüyü beklerken dönmek yerine uyu
+sleep_waits.help = 2-4 çekirdekli PC'lerde CPU zamanı açar.
+
+texture_threads = Doku açma iş parçacıkları
+texture_threads.help = Uygulamak için yeniden başlat.
+texture_threads.choice.0 = Otomatik
+
+memory_gb = Oyunun gördüğü bellek
+memory_gb.help = Daha büyük değerler yalnızca çok modlu oyunlara yardımcı olur. Uygulamak için yeniden başlat.
+memory_gb.choice.0 = Otomatik
+
+smooth_recording = Akıcı F7 kayıtları
+smooth_recording.help = PC yetişemezse kayıt sırasında ağır çekim; video normal hızda oynar. Windows.
+
+recording_fps = Kayıt FPS'i
+recording_fps.help = F7 kayıtları. Windows.
+
+log = Günlük ayrıntısı
+log.choice.0 = Normal
+log.choice.1 = Her şey (yavaş)
+
+diag = Otomatik tanılama dökümleri
+diag.help = F5 her zaman bir tane oluşturur.
+
+profile = CPU profil oluşturucu
+profile.help = Her 10 saniyede bir profile.txt yazar. Uygulamak için yeniden başlat.
+
+continue = En yeni kayıtla başla
+continue.help = Oyun, başlık ekranı veya menü olmadan en son kaydettiğin dosyada başlar. Uygulamak için yeniden başlat.
+
+skip_launcher = Oyunu doğrudan başlat (Oyna ekranını atla)
+skip_launcher.help = Oyun Infinity dışında açıldığında. Oyna ekranını yeniden görmek için başlatırken Shift'i basılı tut.

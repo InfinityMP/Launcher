@@ -1,0 +1,294 @@
+# Galician: Metroid Dread's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Display = Pantalla
+group.Graphics = Gráficos
+group.Gameplay = Xogabilidade
+group.Audio = Audio
+group.Controls = Controis
+group.Advanced = Avanzado
+
+fullscreen = Modo de xanela
+fullscreen.help = F11 ou Alt+Intro tamén o cambian no xogo.
+fullscreen.choice.0 = Pantalla completa
+fullscreen.choice.1 = Xanela
+
+docked = Modo na base (TV)
+docked.help = Na base: o xogo renderiza a 1600x900. Portátil: 1280x720. Reinicia para aplicar.
+
+aspect = Forma da imaxe
+aspect.help = 21:9 e 32:9 mostran máis polos lados; 16:10 vai ben coa Steam Deck. Precisan o modo na base e poden cortar un pouco nalgúns menús. Reinicia para aplicar.
+aspect.choice.1 = 21:9 ultrapanorámica
+aspect.choice.2 = 32:9 superultrapanorámica
+
+videos_16x9 = Vídeos da historia en 16:9
+videos_16x9.help = Cunha imaxe 21:9, 32:9 ou 16:10, os vídeos da historia manteñen a súa forma 16:9, con bandas negras. Desactivado: enchen a pantalla e perden os bordos.
+
+resolution = Resolución interna
+resolution.help = A resolución 3D do xogo: 1 é 1600x900 na base, 1.2 é 1080p, 1.6 é 1440p, 2.4 é 4K. Por riba do tamaño da túa pantalla redúcese promediando.
+
+dynamic_resolution = Resolución dinámica
+dynamic_resolution.help = Baixa a resolución cando a tarxeta gráfica non dá feito.
+
+dynamic_resolution_min = Resolución dinámica mínima
+
+game_dynamic_resolution = Resolución dinámica propia do xogo
+game_dynamic_resolution.help = Deixa que o xogo baixe a súa propia resolución, como na consola.
+
+language = Idioma
+language.help = Reinicia para aplicar. A tradución dos fans ao portugués hai que engadila antes desde a pantalla Xogar do propio xogo; sen ela, o xogo móstrase en inglés.
+language.choice.0 = Xaponés
+language.choice.1 = Inglés (EUA)
+language.choice.2 = Francés
+language.choice.3 = Alemán
+language.choice.4 = Italiano
+language.choice.5 = Español
+language.choice.6 = Chinés
+language.choice.7 = Coreano
+language.choice.8 = Neerlandés
+language.choice.9 = Portugués (Brasil): tradución dos fans
+language.choice.10 = Ruso
+language.choice.11 = Taiwanés
+language.choice.12 = Inglés (Reino Unido)
+language.choice.13 = Francés (Canadá)
+language.choice.14 = Español (América Latina)
+
+renderer = Renderizador
+renderer.help = Vulkan nativo é o máis fluído con taxas de fotogramas altas; OpenGL é o mellor en tarxetas gráficas máis antigas. Saída Vulkan: OpenGL debuxa e Vulkan presenta. Nas tarxetas AMD o xogo arrinca en Vulkan nativo, agás que se escolla OpenGL no seu propio menú. Reinicia para aplicar.
+renderer.choice.1 = Saída Vulkan (Windows)
+renderer.choice.2 = Vulkan nativo
+
+hdr = Saída HDR (experimental)
+hdr.help = Só con Vulkan nativo, con Usar HDR activado na configuración de pantalla de Windows. Reinicia para aplicar.
+
+hdr_paper_white = Branco de referencia HDR (nits)
+hdr_paper_white.help = Canto brilla o branco normal en HDR. Reinicia para aplicar.
+
+taa = Antialiasing temporal (TAA)
+taa.help = Suaviza os bordos e o escintileo usando os fotogramas anteriores. OpenGL e Vulkan nativo; non se usa mentres funciona o DLAA. Reinicia para aplicar.
+
+antialiasing = Antialiasing (FXAA)
+antialiasing.help = Suaviza os bordos dentados na imaxe final. Non fai falta por riba da resolución 1x.
+
+dlss = Antialiasing NVIDIA DLAA
+dlss.help = Bordos máis limpos ca co TAA nas tarxetas NVIDIA RTX, con OpenGL ou Vulkan nativo. Precisa o DLSS de NVIDIA, que descarga a pantalla Xogar do propio xogo (Graphics > GET). Reinicia para aplicar.
+
+sharpening = Nitidez
+sharpening.help = Dálle nitidez á imaxe final. Axuda sobre todo coa resolución 1x.
+sharpening.choice.1 = Baixa
+sharpening.choice.2 = Media
+sharpening.choice.3 = Alta
+sharpening.choice.4 = Máxima
+
+shadows = Sombras
+
+shadow_resolution = Resolución das sombras
+shadow_resolution.help = Bordos de sombra máis nítidos, ademais da escala de resolución; 4x precisa unha tarxeta gráfica potente. Reinicia para aplicar.
+shadow_resolution.choice.0 = Xogo
+
+ambient_occlusion = Oclusión ambiental (XeGTAO)
+ambient_occlusion.help = Sombras suaves nos recantos, nos pregues e onde se tocan as cousas. OpenGL, e Vulkan nativo tras reiniciar.
+ambient_occlusion.choice.1 = Baixa
+ambient_occlusion.choice.2 = Media
+ambient_occlusion.choice.3 = Alta
+
+bloom_quality = Bloom e destellos de lente
+bloom_quality.help = Suave mantén o resplandor do xogo sen chanzos pixelados a resolución 2x e superior. Desactivado quita o resplandor. Reinicia para aplicar.
+bloom_quality.choice.0 = Xogo
+bloom_quality.choice.1 = Suave
+
+anisotropy = Filtrado anisotrópico
+anisotropy.help = Chans e paredes máis nítidos vistos en ángulo. Reinicia para aplicar.
+anisotropy.choice.0 = O do xogo
+
+colour_filter = Filtro de cor
+colour_filter.help = Despraza as cores que os teus ollos confunden cara a outras que si distinguen. Só a imaxe do xogo: os menús quedan como están.
+colour_filter.choice.1 = Protanopía (sen vermello)
+colour_filter.choice.2 = Deuteranopía (sen verde)
+colour_filter.choice.3 = Tritanopía (sen azul)
+
+brightness = Brillo
+brightness.help = 100 é o xogo tal como se debuxa. Máis aclara as zonas escuras; o negro e o branco quedan como están.
+
+contrast = Contraste
+contrast.help = 100 é o xogo tal como se debuxa.
+
+flash_damping = Atenuación de destellos
+flash_damping.help = Limita os destellos de pantalla completa e as escenas que se iluminan de súpeto: a imaxe aclárase pouco a pouco.
+
+fps_limit = Taxa de fotogramas
+fps_limit.help = O xogo mantén a súa velocidade a calquera taxa que o teu PC soste de forma estable; os momentos a cámara lenta van a 60. 40 só se ve uniforme nunha pantalla de 40 ou 120 Hz.
+fps_limit.choice.0 = 30 FPS (aforra batería)
+fps_limit.choice.1 = 40 FPS (aforra batería)
+fps_limit.choice.2 = 60 FPS (consola)
+fps_limit.choice.7 = Ilimitada
+
+forced_vsync = Forzar VSync
+forced_vsync.help = Pode baixar moito a taxa de fotogramas en PC lentos.
+
+show_fps = Contador de FPS
+show_fps.help = Fotogramas por segundo que chegan á pantalla, na esquina superior esquerda.
+
+cutscenes_60fps = Cinemáticas ao límite da taxa de fotogramas
+cutscenes_60fps.help = Parche de 60 FPS de theboy181: as cinemáticas mostran unha imaxe nova en cada fotograma. Desactivado: os 30 FPS do propio xogo.
+
+loading_60fps = Ascensores e pantallas de carga a 60 FPS
+loading_60fps.help = O xogo debúxaos a 30.
+
+skip_cutscenes = Saltar calquera cinemática
+skip_cutscenes.help = Manter -: mantén - para saltar unha cinemática, mesmo a primeira vez. Soas: todas as cinemáticas que se poden saltar, e as páxinas da historia dunha partida nova, sáltanse sen premer ningún botón.
+skip_cutscenes.choice.1 = Manter -
+skip_cutscenes.choice.2 = Soas
+
+fast_loading = Carga rápida
+fast_loading.help = Acurta as pausas fixas de 60 ms do xogo durante as cargas (a primeira carga, arredor de 1 s máis rápida).
+
+fast_forward = Activar o avance rápido (Tab ou L3+R3)
+fast_forward.help = Para as viaxes en ascensor e en tren. Desactívao de novo antes de xogar.
+
+fast_forward_speed = Velocidade do avance rápido
+fast_forward_speed.help = Veces a velocidade normal.
+
+volume = Volume xeral
+volume.help = Porcentaxe. Por riba de 100 sobe a mestura enteira.
+
+audio_channels = Altofalantes
+audio_channels.help = Mono: os dous lados reproducen a mestura enteira. 5.1: a mestura envolvente propia do xogo para altofalantes 5.1. Reinicia para aplicar.
+audio_channels.choice.0 = Estéreo
+audio_channels.choice.1 = Mono
+audio_channels.choice.2 = Envolvente 5.1
+
+audio_surround_downmix = Mesturar as seis canles envolventes en estéreo
+audio_surround_downmix.help = Experimental.
+
+music_volume = Música
+music_volume.help = Música das zonas, dos xefes e da pantalla de título, e bandas sonoras das cinemáticas. 0: sen música; efectos, ambiente e voces manteñen o seu nivel.
+
+fanfare_volume = Fanfarras
+fanfare_volume.help = As melodías curtas ao atopar un obxecto ou unha mellora.
+
+ambience_volume = Ambiente
+ambience_volume.help = Sons da sala: vento, máquinas, auga, criaturas ao fondo.
+
+effects_volume = Efectos e voces
+effects_volume.help = Todo o demais: Samus, armas, inimigos, voces e sons dos menús.
+
+controller_api = Compatibilidade con mandos
+controller_api.help = Automático: SDL2 (Switch Pro, Joy-Con, DualShock 4, DualSense, 8BitDo, Xbox) cando SDL2.dll está xunto ao xogo; se non, XInput. Windows. Reinicia para aplicar.
+controller_api.choice.0 = Automático
+
+controller_index = Mando do xogador 1
+controller_index.help = 0: calquera mando conectado. De 1 en diante: ese mando, na orde en que se conectaron.
+
+button_icons = Iconas dos botóns
+button_icons.help = Automático: as do mando conectado cando arranca o xogo. As iconas de Xbox e PlayStation precisan os paquetes de iconas que descarga a pantalla Xogar do propio xogo, ou Debuxar as iconas dos botóns ao momento. Reinicia para aplicar.
+button_icons.choice.0 = Automático
+button_icons.choice.1 = Switch (orixinal)
+
+live_button_icons = Debuxar as iconas dos botóns ao momento
+live_button_icons.help = O xogo volve debuxar as iconas dos botóns mentres xogas, sen paquete de iconas, segundo o mando que esteas a usar.
+
+keyboard_icons = Mostrar as teclas do teclado nos avisos
+keyboard_icons.help = Mentres xogas co teclado ou co rato, os avisos mostran as túas teclas en vez dos botóns do mando.
+
+stick_deadzone = Zona morta da panca
+stick_deadzone.help = Sobre 32767: 7000 é arredor do 21 %.
+
+stick_sensitivity = Sensibilidade da panca
+stick_sensitivity.help = Porcentaxe. Por riba de 100 as pancas chegan antes á inclinación máxima; por debaixo de 100 móvense con máis precisión.
+
+stick_deadzone_right = Zona morta da panca dereita
+stick_deadzone_right.help = Igual cá panca esquerda: Zona morta da panca fixa as dúas pancas. Calquera outro valor: o propio da panca dereita.
+stick_deadzone_right.choice.0 = Igual cá panca esquerda
+
+stick_sensitivity_right = Sensibilidade da panca dereita
+stick_sensitivity_right.help = Igual cá panca esquerda: Sensibilidade da panca fixa as dúas pancas. Calquera outro valor: o propio da panca dereita.
+stick_sensitivity_right.choice.0 = Igual cá panca esquerda
+
+stick_snapback = Ignorar o rebote da panca
+stick_snapback.help = Ao soltar a panca esquerda pode pasar do centro e virar a Samus. Activado: ese rebote ignórase durante 60 ms.
+
+dpad_movement = Moverse coa cruceta
+dpad_movement.help = A cruceta tamén move a Samus (movemento exacto en 8 direccións), e os botóns propios da cruceta pasan á panca dereita.
+
+rumble = Intensidade da vibración
+rumble.help = Porcentaxe. 0 desactívaa; ata 200 reforza os efectos suaves.
+
+hd_rumble = Vibración HD
+hd_rumble.help = Switch Pro Controller, Joy-Con e DualSense reproducen a vibración propia do xogo, á esquerda e á dereita. Reinicia para aplicar.
+
+deck_trackpad_rumble = Vibración dos trackpads da Steam Deck
+deck_trackpad_rumble.help = Os trackpads da Steam Deck tamén reproducen a vibración do xogo. Reinicia para aplicar.
+
+auto_repeat_rate = Velocidade da repetición automática
+auto_repeat_rate.help = Pulsacións por segundo mentres se mantén un botón de repetición automática (os botóns escóllense no propio menú do xogo).
+
+menu_buttons = Confirmar / volver nos menús
+menu_buttons.help = Intercambiados: nos menús do xogo o botón de abaixo confirma, como en Xbox e PlayStation. Os botóns de xogo non cambian.
+menu_buttons.choice.0 = Como no xogo
+menu_buttons.choice.1 = Intercambiados (A = abaixo)
+
+menu_shortcut = Botón do menú no xogo
+menu_shortcut.help = F1 no teclado sempre abre o menú.
+menu_shortcut.choice.0 = Home / Guide / PS
+menu_shortcut.choice.1 = - e + á vez
+menu_shortcut.choice.2 = L3 + R3 mantidos 1 s
+
+launcher_nav = Navegar polos menús cun mando
+launcher_nav.help = A pantalla Xogar e o menú do propio xogo.
+
+launcher_prompts = Indicacións de botóns
+launcher_prompts.help = Os botóns que mostran a pantalla Xogar e o menú do propio xogo.
+launcher_prompts.choice.0 = Automático
+launcher_prompts.choice.4 = Posicións
+
+mouse_aim = Mira libre co rato
+mouse_aim.help = Mantén o botón dereito do rato e move o rato para apuntar en calquera dirección. O clic esquerdo dispara, o clic central arma os mísiles.
+
+mouse_aim_toggle = O botón de apuntar alterna (paneis táctiles)
+mouse_aim_toggle.help = Un clic dereito activa a mira libre e o seguinte desactívaa, para que un panel táctil apunte cun só dedo.
+
+mouse_sensitivity = Sensibilidade da mira co rato
+mouse_sensitivity.help = Porcentaxe: máis xira a mira con menos movemento do rato.
+
+wait_for_shaders = Agardar polos shaders novos
+wait_for_shaders.help = Activado: non falta ningún obxecto, cun pequeno tirón a primeira vez que aparece un efecto. Desactivado: sen tiróns, os obxectos poden aparecer de súpeto. Reinicia para aplicar.
+
+prebuild_shaders = Compilar todos os shaders antes de xogar
+prebuild_shaders.help = OpenGL: o primeiro arranque tras unha actualización ou un cambio de controlador tarda ata uns 30 s. Vulkan nativo: os shaders prepáranse en segundo plano na pantalla de título. Reinicia para aplicar.
+
+low_priority_shader_compiler = Compilar os shaders con prioridade baixa
+low_priority_shader_compiler.help = Menos tiróns en CPU pouco potentes. Reinicia para aplicar.
+
+sleep_waits = Durmir en vez de xirar mentres se agarda polo controlador
+sleep_waits.help = Libera tempo de CPU en PC de 2 a 4 núcleos.
+
+texture_threads = Fíos de descompresión de texturas
+texture_threads.help = Reinicia para aplicar.
+texture_threads.choice.0 = Automático
+
+memory_gb = Memoria que ve o xogo
+memory_gb.help = Os valores máis altos só axudan en xogos con moitos mods. Reinicia para aplicar.
+memory_gb.choice.0 = Automático
+
+smooth_recording = Gravacións F7 fluídas
+smooth_recording.help = Cámara lenta durante a gravación se o PC non dá feito; o vídeo reprodúcese á velocidade normal. Windows.
+
+recording_fps = FPS da gravación
+recording_fps.help = Gravacións F7. Windows.
+
+log = Detalle do rexistro
+log.choice.0 = Normal
+log.choice.1 = Todo (lento)
+
+diag = Volcados de diagnóstico automáticos
+diag.help = F5 sempre fai un.
+
+profile = Perfilador de CPU
+profile.help = Escribe profile.txt cada 10 segundos. Reinicia para aplicar.
+
+continue = Comezar na partida gardada máis recente
+continue.help = O xogo comeza no ficheiro que gardaches por última vez, sen a pantalla de título nin ningún menú. Reinicia para aplicar.
+
+skip_launcher = Iniciar o xogo directamente (saltar a pantalla Xogar)
+skip_launcher.help = Cando o xogo se abre fóra de Infinity. Mantén Maiús ao inicialo para ver de novo a pantalla Xogar.

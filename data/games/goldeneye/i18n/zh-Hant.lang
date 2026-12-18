@@ -1,0 +1,137 @@
+# Traditional Chinese: GoldenEye 007's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Keyboard & Mouse = 鍵盤與滑鼠
+group.Gamepad = 控制器
+group.Gamepad Look = 控制器視角
+group.Video = 影像
+group.Post-Processing = 後製處理
+group.Other Settings = 其他設定
+group.Advanced = 進階
+
+invert_y = 反轉上下視角
+
+invert_x = 反轉左右視角
+
+mouselook = 滑鼠視角
+mouselook.help = 在使用控制器的同時用滑鼠瞄準；遊戲中會鎖定游標。
+
+mouse_sens = 滑鼠靈敏度
+
+aim_sens = 精確瞄準靈敏度
+aim_sens.help = 按住精確瞄準時的滑鼠靈敏度。
+
+keyboard = 鍵盤操作
+keyboard.help = 用鍵盤按鍵操作控制器按鈕。
+
+vibration = 震動
+vibration.help = 控制器震動。
+
+pad_modern_look = 現代搖桿視角
+pad_modern_look.help = 視角搖桿直接轉動鏡頭：無加速、無回彈，並有獨立的死區。下方各項需要開啟此項。
+
+pad_look_curve = 反應
+pad_look_curve.help = 「平滑」和「中心精細」在搖桿中心附近移動更精細。
+pad_look_curve.choice.0 = 線性
+pad_look_curve.choice.1 = 平滑
+pad_look_curve.choice.2 = 中心精細
+
+pad_look_sens = 視角速度
+pad_look_sens.help = 1 表示推到底時每秒 210 度。
+
+pad_look_sens_y = 上下速度
+pad_look_sens_y.help = 相對左右速度的比例。
+
+pad_aim_sens = 精確瞄準速度
+pad_aim_sens.help = 按住精確瞄準時相對視角速度的比例。
+
+pad_deadzone = 死區
+pad_deadzone.help = 相對推到底的比例。
+
+pad_outer_deadzone = 外部死區
+pad_outer_deadzone.help = 距離推到底還差這麼多時就已視為全速。
+
+fullscreen = 顯示模式
+fullscreen.choice.0 = 視窗化
+fullscreen.choice.1 = 全螢幕
+
+window_size = 解析度
+window_size.help = 視窗的大小。全螢幕時一律使用螢幕的大小。
+
+screen_ratio = 螢幕比例
+screen_ratio.help = 遊戲中電視的形狀。「自動」跟隨視窗的形狀（全螢幕時跟隨螢幕）。
+screen_ratio.choice.0 = 自動
+
+vsync = V-Sync
+
+render_scale = 算繪縮放
+render_scale.help = 重新啟動後生效。
+render_scale.choice.1 = 1.5x（1920x1080，原生算繪器）
+
+upscaling = 放大
+upscaling.help = 使用 FSR 1 或一般雙線性將畫面拉伸到視窗。
+
+texture_filtering = 紋理過濾
+texture_filtering.help = 斜看時紋理更清晰。
+texture_filtering.choice.0 = 雙線性
+
+msaa = 反鋸齒
+msaa.help = 原生算繪器的 MSAA；4x 與 Xbox 360 的算繪相同。
+
+native_fxaa = FXAA
+native_fxaa.help = 疊加在原生算繪器的反鋸齒之上。
+native_fxaa.choice.2 = 極致
+
+classic_aa = 反鋸齒（經典算繪器）
+classic_aa.choice.2 = FXAA 極致
+
+show_fps = 顯示 FPS
+
+frame_rate = 影格率（實驗性）
+frame_rate.help = 遊戲本身仍以 60 執行，中間會插入額外的畫面。「顯示」跟隨螢幕的更新率。高於更新率時，遊戲中的 V-Sync 會關閉。
+frame_rate.choice.0 = 60（預設）
+frame_rate.choice.5 = 無限制
+frame_rate.choice.6 = 顯示
+
+postfx = 後製處理
+postfx.help = 下方各項需要開啟此項。
+
+postfx_brightness = 亮度
+
+postfx_contrast = 對比
+
+postfx_saturation = 飽和度
+
+postfx_vibrance = 自然飽和度
+
+postfx_temperature = 色溫
+
+postfx_gamma = Gamma
+
+postfx_vignette = 暈影
+
+postfx_scanlines = 掃描線
+
+center_dot = 顯示準星
+center_dot.help = 未瞄準時在螢幕中央顯示一個白點。
+
+view_bob = 鏡頭晃動
+view_bob.help = 關閉：行走時鏡頭保持水平穩定。
+
+gun_sway = 武器擺動
+gun_sway.help = 關閉後，轉身時槍和射擊落點保持在中央。適用於滑鼠和控制器。
+
+renderer = 算繪器
+renderer.help = 「經典」是舊版本的 Xenos 算繪器，用於原生算繪器出現圖形錯誤、缺漏或當機時。原生算繪器僅限 Windows。重新啟動後生效。
+renderer.choice.0 = 原生
+renderer.choice.1 = 經典
+
+graphics_api = 圖形 API
+graphics_api.help = 自動：NVIDIA 顯示卡使用 Direct3D 12，其他顯示卡使用 Vulkan。重新啟動後生效。
+graphics_api.choice.0 = 自動
+
+performance_diagnostics = 效能診斷
+performance_diagnostics.help = 在記錄中寫入詳細計時，用於回報變慢、卡頓或凍結。重新啟動後生效。
+
+npc_path_log = 卡住角色記錄
+npc_path_log.help = 記錄卡住的角色及其執行的指令碼，用於回報錯誤。

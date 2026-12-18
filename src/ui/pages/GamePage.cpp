@@ -32,12 +32,6 @@ const char *StageKey(SetupSnapshot::Stage s) {
     return "setup.stage.build";
 }
 
-std::string FileUrl(const fs::path &folder) {
-    std::string p = core::platform::ToUtf8(folder);
-    std::replace(p.begin(), p.end(), '\\', '/');
-    return p.starts_with('/') ? "file://" + p : "file:///" + p;
-}
-
 // A copy's file name as a row's value: without the dump's tags ("Game [0100...][v0].nsp" is "Game") and at most
 // `most` characters, so the row's own label stays whole.
 std::string CopyName(std::string name, size_t most = 30) {
@@ -312,7 +306,7 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         else if (std::string(a.id) == "game.open") {
             std::error_code ec;
             fs::create_directories(g.facts.install, ec);
-            app_.OpenUrl(FileUrl(g.facts.install));
+            app_.OpenFolder(core::platform::ToUtf8(g.facts.install));
         } else {
             kit::ModalSpec modal;
             modal.id = "game.remove.modal";
@@ -892,8 +886,20 @@ void GamePage::ChooseCopyMode(kit::Ui &ui, const core::games::LibraryGame &g, co
     }
     picked_copy_ = copy;
     kit::ModalSpec modal;
-    modal.id = "game.copy.mode";
     modal.title = Fill(text_, "game.copy.mode", {{"game", g.facts.game->Name()}});
+    if (app_.IsShareCopy(copy)) { // from a share the launcher reads itself: there is no folder to read it in place
+        modal.id = "game.copy.shared";
+        modal.body = Fill(text_, "game.copy.mode.shared");
+        kit::ModalAction go;
+        go.label = Fill(text_, "game.copy.mode.copy");
+        go.kind = kit::ButtonKind::Primary;
+        go.caption = Fill(text_, "game.copy.mode.copy.hint", {{"size", BytesText(profile.disk_bytes)}});
+        modal.actions = {go};
+        modal.bottom = Fill(text_, "common.cancel");
+        ui.OpenModal(modal);
+        return;
+    }
+    modal.id = "game.copy.mode";
     modal.body = copy;
     modal.choices.push_back({Fill(text_, "game.copy.mode.link"), Fill(text_, "game.copy.mode.link.hint"), false});
     modal.choices.push_back({Fill(text_, "game.copy.mode.copy"),
@@ -917,6 +923,7 @@ void GamePage::Modals(kit::Ui &ui, const core::games::LibraryGame &g) {
         else skipped_inputs_.push_back(asking_input_), AskNextInput(ui, g);
     }
     if (const auto r = ui.PollModal("game.copy.mode"); r.state == kit::ModalResult::Choice) StartSetup(picked_copy_, r.index == 0);
+    if (const auto r = ui.PollModal("game.copy.shared"); r.state == kit::ModalResult::Action && r.index == 0) StartSetup(picked_copy_, false);
     if (const auto r = ui.PollModal("game.copy.kind"); r.state == kit::ModalResult::Choice) PickCopy(g, r.index == 0);
     if (const auto r = ui.PollModal("game.copy.need"); r.state == kit::ModalResult::Action && r.index == 0) AskForCopy(ui, g);
     if (const auto r = ui.PollModal("game.copy.again"); r.state == kit::ModalResult::Action) {

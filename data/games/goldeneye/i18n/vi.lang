@@ -1,0 +1,137 @@
+# Vietnamese: GoldenEye 007's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Keyboard & Mouse = Bàn phím & chuột
+group.Gamepad = Tay cầm
+group.Gamepad Look = Nhìn bằng tay cầm
+group.Video = Video
+group.Post-Processing = Hậu xử lý
+group.Other Settings = Cài đặt khác
+group.Advanced = Nâng cao
+
+invert_y = Đảo nhìn lên/xuống
+
+invert_x = Đảo nhìn trái/phải
+
+mouselook = Nhìn bằng chuột
+mouselook.help = Ngắm bằng chuột song song với tay cầm; con trỏ bị giữ trong game.
+
+mouse_sens = Độ nhạy chuột
+
+aim_sens = Độ nhạy ngắm chính xác
+aim_sens.help = Độ nhạy chuột khi giữ ngắm chính xác.
+
+keyboard = Điều khiển bằng bàn phím
+keyboard.help = Phím bàn phím điều khiển các nút của tay cầm.
+
+vibration = Rung
+vibration.help = Rung tay cầm.
+
+pad_modern_look = Nhìn bằng cần analog kiểu mới
+pad_modern_look.help = Cần nhìn xoay camera trực tiếp: không gia tốc, không bật ngược, có vùng chết riêng. Các dòng bên dưới cần bật tùy chọn này.
+
+pad_look_curve = Phản hồi
+pad_look_curve.help = Mượt và Tinh ở tâm di chuyển tinh hơn gần tâm cần analog.
+pad_look_curve.choice.0 = Tuyến tính
+pad_look_curve.choice.1 = Mượt
+pad_look_curve.choice.2 = Tinh ở tâm
+
+pad_look_sens = Tốc độ nhìn
+pad_look_sens.help = 1 là 210 độ mỗi giây khi nghiêng tối đa.
+
+pad_look_sens_y = Tốc độ lên/xuống
+pad_look_sens_y.help = Một phần của tốc độ trái/phải.
+
+pad_aim_sens = Tốc độ ngắm chính xác
+pad_aim_sens.help = Một phần của tốc độ nhìn khi giữ ngắm chính xác.
+
+pad_deadzone = Vùng chết
+pad_deadzone.help = Một phần của độ nghiêng tối đa.
+
+pad_outer_deadzone = Vùng chết ngoài
+pad_outer_deadzone.help = Còn thiếu chừng này so với độ nghiêng tối đa đã được tính là tốc độ tối đa.
+
+fullscreen = Chế độ hiển thị
+fullscreen.choice.0 = Cửa sổ
+fullscreen.choice.1 = Toàn màn hình
+
+window_size = Độ phân giải
+window_size.help = Kích thước cửa sổ. Toàn màn hình luôn dùng kích thước màn hình.
+
+screen_ratio = Tỷ lệ màn hình
+screen_ratio.help = Tỷ lệ TV của game. Tự động theo tỷ lệ cửa sổ (của màn hình khi toàn màn hình).
+screen_ratio.choice.0 = Tự động
+
+vsync = V-Sync
+
+render_scale = Tỷ lệ kết xuất
+render_scale.help = Khởi động lại để áp dụng.
+render_scale.choice.1 = 1.5x (1920x1080, trình kết xuất gốc)
+
+upscaling = Nâng độ phân giải
+upscaling.help = FSR 1 hoặc song tuyến đơn giản để kéo giãn hình ảnh vừa cửa sổ.
+
+texture_filtering = Lọc texture
+texture_filtering.help = Texture nhìn nghiêng sắc nét hơn.
+texture_filtering.choice.0 = Song tuyến
+
+msaa = Khử răng cưa
+msaa.help = MSAA của trình kết xuất gốc; 4x như Xbox 360 kết xuất.
+
+native_fxaa = FXAA
+native_fxaa.help = Cộng thêm với khử răng cưa của trình kết xuất gốc.
+native_fxaa.choice.2 = Cực cao
+
+classic_aa = Khử răng cưa (trình kết xuất cổ điển)
+classic_aa.choice.2 = FXAA cực cao
+
+show_fps = Hiện FPS
+
+frame_rate = Tốc độ khung hình (thử nghiệm)
+frame_rate.help = Game vẫn chạy ở mức 60 của riêng nó; các hình ảnh bổ sung được vẽ xen giữa. Hiển thị theo tần số quét của màn hình. Trên tần số quét, V-Sync bị tắt trong game.
+frame_rate.choice.0 = 60 (mặc định)
+frame_rate.choice.5 = Không giới hạn
+frame_rate.choice.6 = Hiển thị
+
+postfx = Hậu xử lý
+postfx.help = Các dòng bên dưới cần bật tùy chọn này.
+
+postfx_brightness = Độ sáng
+
+postfx_contrast = Độ tương phản
+
+postfx_saturation = Độ bão hòa
+
+postfx_vibrance = Độ sống động
+
+postfx_temperature = Nhiệt độ màu
+
+postfx_gamma = Gamma
+
+postfx_vignette = Viền tối
+
+postfx_scanlines = Đường quét
+
+center_dot = Hiện tâm ngắm
+center_dot.help = Một chấm trắng ở giữa màn hình khi không ngắm.
+
+view_bob = Rung lắc camera
+view_bob.help = Tắt: camera giữ thăng bằng và ổn định khi đi bộ.
+
+gun_sway = Lắc lư vũ khí
+gun_sway.help = Tắt giữ súng, và hướng đạn bay, ở chính giữa khi bạn xoay. Chuột và tay cầm.
+
+renderer = Trình kết xuất
+renderer.help = Cổ điển là trình kết xuất Xenos của các phiên bản trước, dùng khi đồ họa sai, thiếu hoặc bị crash với trình kết xuất gốc. Trình kết xuất gốc chỉ có trên Windows. Khởi động lại để áp dụng.
+renderer.choice.0 = Gốc
+renderer.choice.1 = Cổ điển
+
+graphics_api = API đồ họa
+graphics_api.help = Tự động: Direct3D 12 trên card NVIDIA, Vulkan trên các card khác. Khởi động lại để áp dụng.
+graphics_api.choice.0 = Tự động
+
+performance_diagnostics = Chẩn đoán hiệu năng
+performance_diagnostics.help = Thời gian chi tiết trong nhật ký, để báo cáo tình trạng chậm, khựng hoặc treo. Khởi động lại để áp dụng.
+
+npc_path_log = Nhật ký nhân vật bị kẹt
+npc_path_log.help = Ghi lại các nhân vật bị kẹt và các script chúng chạy, để báo lỗi.

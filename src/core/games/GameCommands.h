@@ -11,7 +11,8 @@ namespace infinity::core::games {
 
 // How the launcher starts a recomp's programs, as Recomp Launcher does: the manifest's command, Recomp Launcher's
 // environment (RECOMPLAUNCHER=1, RECOMPLAUNCHER_DATA), and what Infinity adds (the mod, INFINITY_LAUNCHER=1).
-// Pure: building a command reads which program candidate exists, and runs nothing.
+// Building a command reads which program candidate exists and runs nothing; on Linux it gives a native program
+// its execute bit when it lacks one (a downloaded AppImage, a zip made on Windows).
 
 struct LaunchContext {
     bool big_picture = false;           // the Steam Deck, gamescope or the launcher in full screen

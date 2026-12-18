@@ -1,0 +1,400 @@
+# Basque: Mario Tennis Fever's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Screen = Pantaila
+group.Graphics = Grafikoak
+group.Game = Jokoa
+group.Sound = Soinua
+group.Controls = Kontrolak
+group.Multiplayer = Jokalari anitz
+group.Cheats = Tranpak
+group.Menu = Menua
+group.Advanced = Aurreratua
+
+fullscreen = Leiho modua
+fullscreen.help = Leihoan, ertzik gabeko pantaila osoa, edo beti gainean dagoen pantaila osoa. F11 teklak pantaila osoa aktibatu eta desaktibatzen du jokoan.
+fullscreen.choice.0 = Leihoan
+fullscreen.choice.1 = Ertzik gabe
+fullscreen.choice.2 = Pantaila osoa
+
+window_size = Leihoaren tamaina
+window_size.help = Leihoaren tamaina pantaila osotik kanpo, gehienez zure monitorearena. Jokoak bere bereizmenean marrazten du eta irudia leihora eskalatzen da.
+
+output_res = Jokoaren bereizmena
+output_res.help = Jokoak bere irudia eta HUDa marrazten dituen tamaina. Automatikoa: 3840 × 2160 4K pantaila batean, bestela 2560 × 1440. 1440p-tik gora, jokoak bideo-memoria eta GPU denbora gehiago behar ditu.
+output_res.choice.0 = Automatikoa (pantailarena)
+
+gpu_index = Txartel grafikoa
+gpu_index.help = Jokoa marrazten duen Vulkan gailua, Vulkan-en ordenan zenbatua. Automatikoak onena aukeratzen du. Berrabiarazi ondoren aplikatuko da.
+gpu_index.choice.0 = Automatikoa
+gpu_index.choice.1 = Vulkan gailua 0
+gpu_index.choice.2 = Vulkan gailua 1
+gpu_index.choice.3 = Vulkan gailua 2
+gpu_index.choice.4 = Vulkan gailua 3
+
+vsync = Aurkezpena
+vsync.help = Amaitutako fotogramak nola iristen diren pantailara. Mailbox: latentzia baxua tearingik gabe. VSync: pantailari itxaroten dio. Immediate: latentziarik baxuena, tearinga izan dezake.
+vsync.choice.0 = Mailbox
+vsync.choice.2 = Immediate
+
+fps_limit = Fotograma-tasaren muga
+fps_limit.help = 60 FPS kontsolaren simulazio-tasa natiboa da. Erabili fotograma-sorkuntza 120+ FPS lortzeko abiadura arruntean.
+fps_limit.choice.0 = 60 FPS (natiboa)
+
+dynamic_fps = FPS dinamikoak
+dynamic_fps.help = Jokoa 60 Hz-ko denbora errealeko abiaduran mantentzen du errendatzea 60 FPStik behera dagoenean (kamera geldoa saihesten du).
+
+framegen = Fotograma-sorkuntza
+framegen.help = Tarteko fotogramak sintetizatzen ditu fluxu optiko bidez, 60 FPSko jokoa 120+ FPS balitz bezala ikus dadin jokoa azkartu gabe.
+framegen.choice.2 = Pantailaren freskatze-tasa
+framegen.choice.3 = Mugagabea
+
+background_fps = Fotograma-tasa atzeko planoan
+background_fps.help = Segundoko fotogramak leihoak fokurik ez duen eta kontrolagailurik erabiltzen ez den bitartean, energia aurrezteko. Bitartean jokoa motelago doa.
+
+perf_overlay = Errendimendu-gainjarria
+perf_overlay.help = Fotograma-tasa goiko eskuineko izkinan. Osoa aukerak fotograma-denborak gehitzen ditu grafiko batekin, eta CPU, GPU eta memoriaren karga eta tenperaturak.
+perf_overlay.choice.2 = Osoa
+
+aspect = Irudiaren forma
+aspect.help = Leihoaren forma jokoarena ez bezalakoa denean (16:9 21:9ko pantaila batean): mantendu irudiaren forma barra beltzekin, edo luzatu leiho osoan.
+aspect.choice.0 = Barra beltzak
+aspect.choice.1 = Luzatu
+
+ultrawide = Ultrawide aspektua (esperimentala)
+ultrawide.help = 3D kantxa horizontalki zabaltzen du 21:9 edo 32:9 monitoreetarako. 2D menuak luza daitezke eta partidaren HUDa 16:9 eremuan geratzen da. Berrabiarazi ondoren aplikatuko da.
+
+hud_position = Ultrawide HUDa
+hud_position.help = HUDaren elementuak ultrawide ertzetan edo 16:9 eremu seguruan erdiratuta jartzen ditu.
+hud_position.choice.0 = Ertzak
+hud_position.choice.1 = Erdiratuta
+
+fov = Kameraren FOV (%)
+fov.help = 3D kameraren ikus-eremua eskalatzen du; %100 jokoarena bera da.
+
+graphics_preset = Aurrezarpen grafikoa
+graphics_preset.help = Errendatze-eskala, iragaztea, belarra, anti-aliasinga eta itzalak batera ezartzen ditu. Gomendatua aukerak, abiaraztean, zure GPUra egokitzen ditu ezarri ez dituzunak. Lotutako aukera bat aldatzeak Pertsonalizatua bihurtzen du.
+graphics_preset.choice.0 = Gomendatua (automatikoa)
+graphics_preset.choice.1 = Baxua (PC ahula)
+graphics_preset.choice.2 = Orekatua
+graphics_preset.choice.3 = Altua
+graphics_preset.choice.4 = Ultra
+graphics_preset.choice.5 = Pertsonalizatua
+
+render_scale = 3D errendatze-eskala
+render_scale.help = 3D eszenaren tamaina jokoaren bereizmenaren zati gisa; HUDak tamaina osoa mantentzen du. Jokoaren beraren aukera oinarrian %80 da. HDR irteerak %100ean mantentzen du.
+render_scale.choice.0 = Jokoa (%80)
+
+upscaler = Leihorako eskalatzea
+upscaler.help = Irudia nola eskalatzen den leihoa jokoaren bereizmena baino handiagoa denean. FSR-k ertzak eta xehetasunak bilinealak baino zorrotzago mantentzen ditu. HDR irteerak bilineala erabiltzen du.
+upscaler.choice.1 = Bilineala
+
+fsr_sharpness = FSR zorroztasuna (%)
+fsr_sharpness.help = FSR eskalatzearen ondorengo zorroztea; 0k desaktibatzen du.
+
+dlaa = NVIDIA DLSS / DLAA
+dlaa.help = NVIDIA RTX GPUak, nvngx_dlss.dll jokoaren ondoan dagoela: jokoaren mugimenduan oinarritutako anti-aliasinga, FXAA baino zorrotzagoa eta egonkorragoa. DLSS moduak eszenaren tamaina aukeratzen du.
+
+dlss_mode = DLSS modua
+dlss_mode.help = DLAA: eszena errendatze-bereizmenean, anti-aliasingarekin. Kalitatea, Orekatua, Errendimendua eta Ultra errendimendua aukerek %67, %58, %50 eta %33an marrazten dute, eta DLSS-k handitzen du.
+dlss_mode.choice.0 = DLAA (natiboa)
+dlss_mode.choice.1 = Kalitatea
+dlss_mode.choice.2 = Orekatua
+dlss_mode.choice.3 = Errendimendua
+dlss_mode.choice.4 = Ultra errendimendua
+
+dlss_preset = DLSS eredua
+dlss_preset.help = Automatikoak NVIDIAren gomendioari jarraitzen dio modu bakoitzerako. K: zorrotzena modu guztietan. J: mugitzen ari diren pertsonaien atzean arrasto apur bat gutxiago, dirdira apur bat gehiago.
+dlss_preset.choice.0 = Automatikoa
+dlss_preset.choice.1 = K (zorrotzena)
+dlss_preset.choice.2 = J (arrasto gutxiago)
+
+aniso = Testuren iragaztea
+aniso.help = Iragazte anisotropikoa: angelu txikian ikusitako gainazalak zorrotz mantentzen dira urrunera arte. Jokoa: jokoak eskatzen duen maila, Switch-en bezala.
+aniso.choice.0 = Jokoa
+
+shadow_scale = Itzalen bereizmena
+shadow_scale.help = Jokoaren itzal-maparen bereizmena biderkatzen du: 1x Switch-ena da, 2xtik 4xra itzal zorrotzagoak ematen dituzte GPU kostu handiagoarekin.
+
+tess = Belar-hostoak
+tess.help = Belar-kantxetako hostoak, teselazio bidez marraztuak. Desaktibatuta, kantxak lauak dira.
+
+fxaa = Jokoaren anti-aliasinga (FXAA)
+fxaa.help = Jokoaren beraren anti-aliasinga, DLAA desaktibatuta dagoen bitartean. Desaktibatuta: irudia marraztu den bezala.
+
+smaa = SMAA
+smaa.help = Anti-aliasing morfologikoa amaitutako irudian: ertzak leuntzen ditu edozein GPUtan (erabilgarria NVIDIA DLAA eskuragarri ez dagoenean).
+smaa.choice.1 = Baxua
+smaa.choice.2 = Ertaina
+smaa.choice.3 = Altua
+
+hdr = HDR irteera
+hdr.help = HDR10 irteera HDR pantaila batean (Windows: «Erabili HDR» aktibatuta). HUDa bere zurian geratzen da. Berrabiarazi ondoren aplikatuko da.
+
+hdr_peak = HDR distira maximoa (nits)
+hdr_peak.help = Zure pantailaren gailurra; argigune distiratsuenak hor gelditzen dira.
+
+hdr_paper_white = Jokoaren HDR distira (nits)
+hdr_paper_white.help = Irudiaren zuria (erreferentziazko zuria). 203 HDR erreferentzia da; igo ezazu gela argitsu batean.
+
+hdr_ui = HUDaren eta menuaren HDR distira (nits)
+hdr_ui.help = HUDaren eta jokoko menuaren zuria.
+
+color_preset = Kolore-profila
+color_preset.help = Beheko lau kolore-balioak ezartzen ditu. Bizia: kontraste eta saturazio gehiago (OLED pantailetarako egina). Argitasuna: kontraste, saturazio eta distira apur bat gehiago. SDRn bakarrik.
+color_preset.choice.0 = Jokoarena bera
+color_preset.choice.1 = Bizia (OLED)
+color_preset.choice.2 = Argitasuna
+color_preset.choice.3 = Pertsonalizatua
+
+color_brightness = Distira (%)
+color_brightness.help = Kolore guztiei gehitzen zaie; 0k ez du aldatzen.
+
+color_contrast = Kontrastea (%)
+color_contrast.help = Koloreak gris ertainetik urruntzen ditu (%100etik gora) edo hurbiltzen; %100ek ez ditu aldatzen.
+
+color_saturation = Saturazioa (%)
+color_saturation.help = Kolorearen indarra grisaren aldean; %100ek ez du aldatzen.
+
+color_gamma = Gamma
+color_gamma.help = 1etik behera tonu ilunak eta ertainak argitzen ditu, 1etik gora iluntzen; 1ek ez ditu aldatzen.
+
+frame_queue = Fotograma-ilara
+frame_queue.help = Jokoak fotograma bat hasten du aurrekoa pantailaren zain dagoen bitartean: askoz fotograma galdu gutxiago mugan, gehienez sarrerako atzerapen fotograma bat gehiago.
+
+game_lang = Jokoaren hizkuntza
+game_lang.help = Jokoak erakusten duen hizkuntza. Jokoak ez duen hizkuntza bat beste batekin ordezten da. Berrabiarazi ondoren aplikatuko da.
+game_lang.choice.0 = Ingelesa (AEB)
+game_lang.choice.1 = Ingelesa (Erresuma Batua)
+game_lang.choice.2 = Japoniera
+game_lang.choice.3 = Frantsesa
+game_lang.choice.4 = Frantsesa (Kanada)
+game_lang.choice.5 = Alemana
+game_lang.choice.6 = Italiera
+game_lang.choice.7 = Gaztelania (Espainia)
+game_lang.choice.8 = Gaztelania (Latinoamerika)
+game_lang.choice.9 = Portugesa (Brasil)
+game_lang.choice.10 = Nederlandera
+game_lang.choice.11 = Koreera
+game_lang.choice.12 = Txinera (sinplifikatua)
+game_lang.choice.13 = Txinera (tradizionala)
+game_lang.choice.14 = Windows-en hizkuntza
+
+operation_mode = Kontsola modua
+operation_mode.help = Jokoak oinarrian edo eskuan dagoela uste duen. Berrabiarazi ondoren aplikatuko da.
+operation_mode.choice.0 = Oinarrian
+operation_mode.choice.1 = Eskuan
+
+assume_focus = Jarraitu martxan fokurik gabe
+assume_focus.help = Aktibatuta, jokoak martxan jarraitzen du beste leiho batean zauden bitartean. Desaktibatuta, pausatu egiten da bere leihoak fokua galtzen duenean, Switch-en Home sakatzean bezala.
+
+volume = Bolumena (%)
+volume.help = Jokoaren bolumen orokorra.
+
+audio_channels = Bozgorailuak
+audio_channels.help = Estereo edo 5.1 surround irteera. Automatikoak irteera-gailuaren Windows bozgorailu-konfigurazioari jarraitzen dio. Berrabiarazi ondoren aplikatuko da.
+audio_channels.choice.0 = Automatikoa
+audio_channels.choice.1 = Estereoa
+audio_channels.choice.2 = 5.1 surround
+
+multiplayer_input = Jokalari anitzeko sarrerak
+multiplayer_input.help = Eskuzkoa aukerak sarrera-gailu bereiziak (teklatua edo kontrolagailu bat) esleitzen dizkie 1.etik 4.era arteko jokalariei.
+multiplayer_input.choice.0 = Automatikoa
+multiplayer_input.choice.1 = Eskuzkoa
+
+p1_input = 1. jokalariaren sarrera
+p1_input.help = Jokalari honi esleitutako sarrera-gailua. Kontrolagailuak konektatu ziren ordenan zenbatzen dira.
+p1_input.choice.0 = Automatikoa (1. kontrolagailua + teklatua)
+p1_input.choice.1 = Teklatua
+p1_input.choice.2 = 1. kontrolagailua
+p1_input.choice.3 = 2. kontrolagailua
+p1_input.choice.4 = 3. kontrolagailua
+p1_input.choice.5 = 4. kontrolagailua
+
+p2_input = 2. jokalariaren sarrera
+p2_input.help = Jokalari honi esleitutako sarrera-gailua. Kontrolagailuak konektatu ziren ordenan zenbatzen dira.
+p2_input.choice.0 = Bat ere ez
+p2_input.choice.1 = Teklatua
+p2_input.choice.2 = 1. kontrolagailua
+p2_input.choice.3 = 2. kontrolagailua
+p2_input.choice.4 = 3. kontrolagailua
+p2_input.choice.5 = 4. kontrolagailua
+
+p3_input = 3. jokalariaren sarrera
+p3_input.help = Jokalari honi esleitutako sarrera-gailua. Kontrolagailuak konektatu ziren ordenan zenbatzen dira.
+p3_input.choice.0 = Bat ere ez
+p3_input.choice.1 = Teklatua
+p3_input.choice.2 = 1. kontrolagailua
+p3_input.choice.3 = 2. kontrolagailua
+p3_input.choice.4 = 3. kontrolagailua
+p3_input.choice.5 = 4. kontrolagailua
+
+p4_input = 4. jokalariaren sarrera
+p4_input.help = Jokalari honi esleitutako sarrera-gailua. Kontrolagailuak konektatu ziren ordenan zenbatzen dira.
+p4_input.choice.0 = Bat ere ez
+p4_input.choice.1 = Teklatua
+p4_input.choice.2 = 1. kontrolagailua
+p4_input.choice.3 = 2. kontrolagailua
+p4_input.choice.4 = 3. kontrolagailua
+p4_input.choice.5 = 4. kontrolagailua
+
+pad_layout = Botoien diseinua
+pad_layout.help = Etiketen arabera: A markatutako botoia A da. Posizioaren arabera: eskuineko aurpegiko botoia A da, Switch batean bezala.
+pad_layout.choice.0 = Etiketen arabera
+pad_layout.choice.1 = Posizioaren arabera (Nintendo)
+
+button_icons = Botoien ikonoak
+button_icons.help = Pantailako botoi-oharrak. Automatikoak erabilitako azken gailuari jarraitzen dio.
+button_icons.choice.0 = Automatikoa
+button_icons.choice.4 = Teklatua
+
+motion = Mugimendu-kontrolak
+motion.help = Kontrolagailuaren giroskopioak eta azelerometroak jokoaren mugimendu-kontrolak elikatzen dituzte.
+
+rumble_strength = Bibrazioaren indarra (%)
+rumble_strength.help = Kontrolagailuak zein indartsu egiten duen bibrazio; 0k desaktibatzen du.
+
+rumble_curve = Bibrazio-kurba
+rumble_curve.help = Balio txikiagoek bibrazio ahula indartsuago egiten dute.
+
+stick_deadzone = Palankaren eremu hila (%)
+stick_deadzone.help = Palanka bat zenbat mugitzen den jokoak hauteman aurretik, bere ibilbidearen ehunekotan.
+
+stream_quality = Streamaren kalitatea
+stream_quality.help = Nabigatzaileko streaminga: urruneko jokalariei bidaltzen zaien irudia; esteka Chrome edo Edge nabigatzailean irekitzen dute eta 2.etik 4.era arteko jokalari gisa jokatzen dute.
+stream_quality.choice.0 = Errendimendua (540p, 2.2 Mbps)
+stream_quality.choice.1 = Orekatua (720p, 4.5 Mbps)
+stream_quality.choice.2 = Kalitatea (720p, 7.5 Mbps)
+
+stream_codec = Streamaren kodeka
+stream_codec.help = Automatikoak AV1 edo H.264 aukeratzen du horiek kodetzen dituen GPU batean; bestela, VP8 CPUan. Zure txartelak ez duen GPU kodek bat Automatikora itzultzen da.
+stream_codec.choice.0 = Automatikoa (gomendatua)
+
+cheat_chars = Desblokeatu pertsonaia guztiak
+cheat_chars.help = Pertsonaia-zerrenda osoa hautagarri bihurtzen du, memorian bakarrik. Uneko partida-profila tranpazkotzat markatzen du: RecompAchievements desaktibatu egiten dira hartan.
+
+cheat_costumes = Desblokeatu jantzi eta kolore guztiak
+cheat_costumes.help = Ordezko jantziak eta kolore-aldaerak desblokeatzen ditu, memorian bakarrik. Uneko partida-profila tranpazkotzat markatzen du: RecompAchievements desaktibatu egiten dira hartan.
+
+cheat_rackets = Desblokeatu erraketa guztiak
+cheat_rackets.help = Fever Racket guztiak hautagarri bihurtzen ditu, memorian bakarrik. Uneko partida-profila tranpazkotzat markatzen du: RecompAchievements desaktibatu egiten dira hartan.
+
+cheat_courts = Desblokeatu kantxa guztiak
+cheat_courts.help = Estadio eta kantxa berezi guztiak hautagarri bihurtzen ditu, memorian bakarrik. Uneko partida-profila tranpazkotzat markatzen du: RecompAchievements desaktibatu egiten dira hartan.
+
+cheat_modes = Desblokeatu kopa eta modu guztiak
+cheat_modes.help = Txapelketako kopa guztiak eta moduen aurrerapena desblokeatzen ditu, memorian bakarrik. Uneko partida-profila tranpazkotzat markatzen du: RecompAchievements desaktibatu egiten dira hartan.
+
+menu_lang = Menuaren hizkuntza
+menu_lang.help = Jokoko menuaren hizkuntza (F1). Automatikoak Windows-i jarraitzen dio: portugesa sistema portugesez badago, bestela ingelesa.
+menu_lang.choice.0 = Automatikoa (Windows-ena)
+menu_lang.choice.1 = Ingelesa (AEB)
+menu_lang.choice.2 = Portugesa (Brasil)
+
+async_preempt = Nukleo birtualeko preempzioa
+async_preempt.help = Jokoaren hari bati beste bat eteten uzten dio nukleo birtual berean. Probetarako eta arazoak konpontzeko.
+async_preempt.choice.2 = Herentzia bakarrik
+
+replay_async = GPU fotogramen prestaketa bere harian
+replay_async.help = GPUrako fotogramak hari bereizi batean prestatzen ditu jokoaren hariaren ordez. Gehienez fotograma bateko latentzia gehitzen du.
+
+replay_threads = Erreprodukzio-hari paraleloak
+replay_threads.help = Errendatze-pasaldi handiak hainbat haritan grabatzen ditu. Automatikoak 6 hari erabiltzen ditu 12+ CPUrekin, 4 8+ CPUrekin (desaktibatuta AMDn).
+replay_threads.choice.0 = Automatikoa
+
+timer_1ms = 1 ms-ko Windows tenporizadorea
+timer_1ms.help = Sistemaren tenporizadorearen bereizmena 1 ms-ra igotzen du, fotograma-erritmo egonkorragoa lortzeko.
+
+pipe_skip = Pipeline bat eraikitzen den bitartean saltatutako marrazketak
+pipe_skip.help = Zein marrazketa baztertzen diren beren pipelinearen zain egon beharrean.
+pipe_skip.choice.0 = Zorrotza
+pipe_skip.choice.1 = Edozein
+pipe_skip.choice.2 = Pantaila osoko pasaldiak
+
+pipe_prebuild = Pipelineen aurre-eraikitzea
+pipe_prebuild.help = Aurreko saioek erabilitako pipelineak eraikitzen ditu jokoa abiarazten den bitartean: abiarazte luzeagoa, sakada gutxiago zerbait lehen aldiz agertzen denean.
+
+gpl = Pipeline grafikoen liburutegia
+gpl.help = Vulkan-en pipeline-liburutegiaren luzapena erabiltzen du; desaktibatu zure driverrak harekin gaizki jokatzen badu.
+
+astc = ASTC testuren deskodetzea
+astc.help = Konprimatutako ASTC testurak non deskodetzen diren.
+astc.choice.0 = Automatikoa
+astc.choice.1 = GPU shaderra
+astc.choice.2 = Natiboa
+
+memory = GPU memoria modua
+memory.help = Jokoaren memoria GPUarekin nola partekatzen den.
+memory.choice.0 = Automatikoa
+memory.choice.1 = Inportatu
+memory.choice.2 = Ispilatu
+memory.choice.3 = Egiaztatu
+
+vram_headroom = VRAM tartearen aurre-esleipena
+vram_headroom.help = Bideo-memoria blokeak aurrez esleitzen ditu atzeko planoko hari batean esleipen-sakadak saihesteko, eta atzera egiten du VRAM aurrekontuaren %85etik gora.
+
+heap_lazy = Gonbidatuaren heaparen commit alferra
+heap_lazy.help = Jokoaren heap memoriaren commita eskatu ahala egiten du 64 KiB-ko orrietan, 16 GB-ko sistemetan RAM commita murriztuz.
+
+sparse_mirror_copy = Ispiluaren write-back sakabanatua
+sparse_mirror_copy.help = GPUtik CPUrako write-back tarte txikiak pool bakoitzeko compute dispatch bakar batean biltzen ditu (automatikoa: aktibatuta NVIDIArekin).
+sparse_mirror_copy.choice.0 = Automatikoa
+
+tex_alias = Testuren aliasinga
+tex_alias.help = Testura bizi baten memoriaren gainean sortutako testura berri bat eduki horrekin hasten da, hutsik hasi beharrean.
+
+tex_vram_pressure = Testura-memoriaren muga (%)
+tex_vram_pressure.help = Bideo-memoriaren ehunekoa, zeinetik gora jokoak askatutako testurak baztertzen diren (biltegitik itzultzen dira berriro erabiltzean). 0k mantendu egiten ditu.
+
+astc_bc = Konprimatu ASTC BC3ra
+astc_bc.help = GPU deskodetzailearekin: deskodetutako ASTC testurak BC3ra berriro kodetzen ditu, bideo-memoriaren laurdena, apur bat koskatsuagoak. Automatikoa: aktibatuta 4 GB bideo-memoria edo gutxiagorekin.
+astc_bc.choice.0 = Automatikoa
+
+fix_c0 = Constant bufferraren konponketa
+fix_c0.help = Driverrari erreserbatutako c0 konstante-bankua betetzen du (biltegiratze-tamainak, dispatch tamaina, puntu-tamaina, oinarrizko instantzia) zeroak irakurri beharrean.
+
+fix_zero = Zeroz bete GPU memoria berria
+fix_zero.help = GPU memoria-pool berriak zeroz beteta hasten dira, Switch-en memoria bezala.
+
+bind_skip = Saltatu lotura errepikatuak
+bind_skip.help = Optimizazioa: aldatu ez diren loturak saltatzen ditu.
+
+shader_memo = Shaderren memoizazioa
+shader_memo.help = Optimizazioa: shaderren bilaketak gogoratzen ditu.
+
+pipe_memo = Pipelineen memoizazioa
+pipe_memo.help = Optimizazioa: aurreko marrazketaren pipelinea berrerabiltzen du haren egoera errepikatzen denean.
+
+tex_memo = Testura-loturen memoizazioa
+tex_memo.help = Optimizazioa: testuren deskriptoreak gogoratzen ditu marrazketen artean.
+
+desc_template = Deskriptore-txantiloiak
+desc_template.help = Optimizazioa: deskriptoreak multzoka eguneratzen ditu.
+
+push_skip = Saltatu push constant errepikatuak
+push_skip.help = Optimizazioa: aldatu ez diren push constantak saltatzen ditu.
+
+split_draws = GPUrako bidalketa goiztiarra (marrazketak)
+split_draws.help = GPU lana zatika bidaltzen du N marrazketatik behin, GPUa lehenago has dadin; 0k desaktibatzen du.
+
+vk_validation = Balidazio-geruza
+vk_validation.help = Vulkan dei guztiak egiaztatzen ditu eta jokoa asko moteltzen du. Vulkan balidazio-geruza instalatuta behar du.
+
+vk_dyn_vertex = Erpinen egoera dinamikoa
+vk_dyn_vertex.help = Erpinen sarrera dinamikoa aktibatzera edo desaktibatzera behartzen du; Automatikoa GPUaren araberakoa da.
+vk_dyn_vertex.choice.0 = Automatikoa
+
+vk_dyn_a2c = Alpha to coverage dinamikoa
+vk_dyn_a2c.help = Alpha to coverage dinamikoa aktibatzera edo desaktibatzera behartzen du. Automatikoa: desaktibatuta AMDren driverrean RDNA 2 eta zaharragoetarako (pertsonaiak beltz marrazten ditu), aktibatuta gainerakoetan.
+vk_dyn_a2c.choice.0 = Automatikoa
+
+vk_subgroup_pin = Finkatu azpitaldearen tamaina
+vk_subgroup_pin.help = Shaderrak itzuli ziren azpitaldearen tamaina finkatzen du.
+
+nan_guard = NaN babesa fragment shaderrean
+nan_guard.help = NaN kolore-irteerak 0rekin (Zero) edo arazketa-kolore batekin (Markatu) ordezten ditu bloom akatsak saihesteko.
+nan_guard.choice.1 = Zero
+nan_guard.choice.2 = Markatu (arazketa)
+
+trace = Errendimendu-erregistroa
+trace.help = Fotograma-denborak mtf.log fitxategian idazten ditu 600 fotogramatik behin.

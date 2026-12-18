@@ -140,6 +140,7 @@ struct TextSpec {
     Charset charset = Charset::Any;
     int max_length = 32, min_length = 0;
     bool enabled = true, dot = false;
+    bool password = false; // a dot per character, in the field and on the keyboard
     float field_width = 560;
     std::vector<Caption> captions;
 };

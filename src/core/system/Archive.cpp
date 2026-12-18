@@ -1,12 +1,13 @@
+// Unpacking an archive safely, whatever its format (ArchiveReader.cpp reads them): where each entry may land.
 #include "core/system/Archive.h"
 
-#include "core/platform/Paths.h"
-
+#include <algorithm>
 #include <cstdio>
 #include <memory>
 #include <system_error>
 
-#include <miniz.h>
+#include "core/log/Log.h"
+#include "core/platform/Paths.h"
 
 #if !defined(_WIN32)
 #include <sys/stat.h>
@@ -15,41 +16,28 @@
 namespace infinity::core::system {
 
 namespace fs = std::filesystem;
+namespace log = core::log;
 namespace platform = core::platform;
 
 namespace {
 
-// The entry's path under dest, or empty when it must not be written: absolute, a drive, "..", an NTFS stream, a
-// name Windows bends (a trailing dot or space), or outside strip.
-fs::path SafeRelative(std::string name, const std::string &strip) {
-    for (char &c : name)
-        if (c == '\\') c = '/';
-    if (!strip.empty()) {
-        if (!name.starts_with(strip)) return {};
-        name.erase(0, strip.size());
-    }
-    if (name.empty() || name.front() == '/' || name.find(':') != std::string::npos) return {};
-    fs::path out;
+std::vector<std::string> Parts(std::string_view name) {
+    std::vector<std::string> parts;
     size_t start = 0;
     while (start <= name.size()) {
-        size_t end = name.find('/', start);
-        if (end == std::string::npos) end = name.size();
-        const std::string part = name.substr(start, end - start);
+        size_t end = name.find_first_of("/\\", start);
+        if (end == std::string_view::npos) end = name.size();
+        parts.emplace_back(name.substr(start, end - start));
         start = end + 1;
-        if (part.empty() || part == ".") continue;
-        if (part == ".." || part.back() == '.' || part.back() == ' ') return {};
-        out /= platform::FromUtf8(part);
     }
-    return out;
+    return parts;
 }
 
-struct ZipReader {
-    mz_zip_archive zip{};
-    bool open = false;
-    ~ZipReader() {
-        if (open) mz_zip_reader_end(&zip);
-    }
-};
+std::string Lower(std::string s) {
+    for (char &c : s)
+        if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+    return s;
+}
 
 struct FileCloser {
     void operator()(std::FILE *f) const { std::fclose(f); }
@@ -63,142 +51,229 @@ std::FILE *OpenWrite(const fs::path &p) {
 #endif
 }
 
-struct WriteState {
-    std::FILE *file;
-    uint64_t *bytes;
-    const std::function<void(uint64_t)> *on_progress;
-    const std::atomic<bool> *cancel;
-};
-
-size_t WriteChunk(void *opaque, mz_uint64, const void *data, size_t n) {
-    auto *s = static_cast<WriteState *>(opaque);
-    if (s->cancel->load()) return 0; // miniz stops on a short write
-    if (std::fwrite(data, 1, n, s->file) != n) return 0;
-    *s->bytes += n;
-    if (*s->on_progress) (*s->on_progress)(*s->bytes);
-    return n;
+ExtractResult Failed(ArchiveFault fault, std::string error) {
+    ExtractResult r;
+    r.fault = fault;
+    r.error = std::move(error);
+    return r;
 }
 
-// "name/" when every entry is under that one folder, else "" (nothing to strip).
-std::string CommonTopFolder(mz_zip_archive &zip, mz_uint count) {
+// A link of the archive, made once every file is there: nothing is ever written through it.
+struct PendingLink {
+    fs::path at;       // the link's path
+    fs::path target;   // symbolic: as written in the archive; hard: the file it is (a path under dest)
+    bool hard = false;
+    std::string name;  // the entry's, for an error
+};
+
+// p is dest or under it, once every link on the way is followed.
+bool Within(const fs::path &p, const fs::path &dest) {
+    std::error_code ec, root_ec;
+    const fs::path real = fs::weakly_canonical(p, ec), root = fs::weakly_canonical(dest, root_ec);
+    if (ec || root_ec) return false;
+    const fs::path rel = real.lexically_relative(root);
+    return !rel.empty() && *rel.begin() != "..";
+}
+
+// Makes the links: a symbolic link where the system allows it (Windows mostly does not: a copy of what it points
+// at, when that is there), a hard link as a hard link or a copy. Each one is checked once made.
+ExtractResult MakeLinks(const std::vector<PendingLink> &links, const fs::path &dest) {
+    for (const PendingLink &l : links) {
+        std::error_code ec;
+        fs::remove(l.at, ec);
+        fs::create_directories(l.at.parent_path(), ec);
+        if (l.hard) {
+            fs::create_hard_link(l.target, l.at, ec);
+            if (ec) fs::copy_file(l.target, l.at, fs::copy_options::overwrite_existing, ec);
+            if (ec) return Failed(ArchiveFault::Disk, "cannot write " + platform::ToUtf8(l.at) + ": " + ec.message());
+            continue;
+        }
+        fs::create_symlink(l.target, l.at, ec);
+        if (ec) {
+            const fs::path pointed = l.at.parent_path() / l.target;
+            std::error_code copy_ec;
+            if (fs::exists(pointed, copy_ec) && Within(pointed, dest))
+                fs::copy(pointed, l.at, fs::copy_options::recursive | fs::copy_options::overwrite_existing, copy_ec);
+            else
+                log::Warning("archive: the link {} was not made ({})", l.name, ec.message());
+            continue;
+        }
+        if (!Within(l.at, dest)) { // through another link, it leads outside
+            fs::remove(l.at, ec);
+            return Failed(ArchiveFault::Unsafe, "a link that leads outside: " + l.name);
+        }
+    }
+    ExtractResult made;
+    made.ok = true;
+    return made;
+}
+
+} // namespace
+
+fs::path SafeRelative(std::string name, const std::string &strip) {
+    std::replace(name.begin(), name.end(), '\\', '/');
+    if (!strip.empty()) {
+        if (!name.starts_with(strip)) return {};
+        name.erase(0, strip.size());
+    }
+    if (name.empty() || name.front() == '/' || name.find(':') != std::string::npos) return {};
+    fs::path out;
+    for (const std::string &part : Parts(name)) {
+        if (part.empty() || part == ".") continue;
+        if (part == ".." || part.back() == '.' || part.back() == ' ') return {};
+        out /= platform::FromUtf8(part);
+    }
+    return out;
+}
+
+bool LinkStaysInside(std::string_view entry, std::string_view target) {
+    if (target.empty() || target.front() == '/' || target.front() == '\\' || target.find(':') != std::string_view::npos) return false;
+    std::vector<std::string> at; // the folders walked down from the top
+    for (const std::string &part : Parts(entry))
+        if (!part.empty() && part != ".") at.push_back(part);
+    if (!at.empty()) at.pop_back(); // the link's own name: the target is read from its folder
+    for (const std::string &part : Parts(target)) {
+        if (part.empty() || part == ".") continue;
+        if (part != "..") {
+            at.push_back(part);
+        } else {
+            if (at.empty()) return false;
+            at.pop_back();
+        }
+    }
+    return true;
+}
+
+std::string CommonTopFolder(const std::vector<ArchiveEntry> &entries) {
     std::string top;
-    for (mz_uint i = 0; i < count; ++i) {
-        char name[1024];
-        mz_zip_reader_get_filename(&zip, i, name, sizeof name);
-        std::string entry(name);
-        for (char &c : entry)
-            if (c == '\\') c = '/';
-        const auto slash = entry.find('/');
+    for (const ArchiveEntry &e : entries) {
+        std::string name = e.name;
+        std::replace(name.begin(), name.end(), '\\', '/');
+        const size_t slash = name.find('/');
         if (slash == std::string::npos) return {};
-        const std::string first = entry.substr(0, slash + 1);
+        const std::string first = name.substr(0, slash + 1);
         if (top.empty()) top = first;
         else if (first != top) return {};
     }
     return top;
 }
 
-} // namespace
+CaseFoldedTree::Names &CaseFoldedTree::Listing(const fs::path &dir) {
+    const std::string key = platform::ToUtf8(dir);
+    if (const auto it = dirs_.find(key); it != dirs_.end()) return it->second;
+    Names names;
+    std::error_code ec;
+    for (auto it = fs::directory_iterator(dir, ec); !ec && it != fs::directory_iterator(); it.increment(ec))
+        names.emplace(Lower(platform::ToUtf8(it->path().filename())), it->path().filename());
+    return dirs_.emplace(key, std::move(names)).first->second;
+}
 
-std::optional<std::vector<ArchiveEntry>> ListArchive(const fs::path &archive, std::string *error) {
-    ZipReader reader;
-    const std::string archive_path = platform::ToUtf8(archive);
-    if (!mz_zip_reader_init_file(&reader.zip, archive_path.c_str(), 0)) {
-        if (error) *error = "not a zip file: " + archive_path;
+fs::path CaseFoldedTree::Resolve(const fs::path &relative) {
+    fs::path at = root_;
+    for (const fs::path &part : relative) {
+        Names &names = Listing(at);
+        const auto [it, added] = names.emplace(Lower(platform::ToUtf8(part)), part);
+        at /= it->second;
+    }
+    return at;
+}
+
+std::optional<std::vector<ArchiveEntry>> ListArchive(const fs::path &archive, std::string *error, ArchiveFault *fault) {
+    ArchiveFault why = ArchiveFault::None;
+    std::unique_ptr<IArchiveReader> reader = OpenArchive(archive, &why, error);
+    if (!reader) {
+        if (fault) *fault = why;
         return std::nullopt;
     }
-    reader.open = true;
     std::vector<ArchiveEntry> entries;
-    const mz_uint count = mz_zip_reader_get_num_files(&reader.zip);
-    entries.reserve(count);
-    for (mz_uint i = 0; i < count; ++i) {
-        mz_zip_archive_file_stat stat;
-        if (!mz_zip_reader_file_stat(&reader.zip, i, &stat)) {
-            if (error) *error = "a damaged entry";
-            return std::nullopt;
-        }
-        ArchiveEntry e;
-        e.name = stat.m_filename;
-        for (char &c : e.name)
-            if (c == '\\') c = '/';
-        e.size = stat.m_uncomp_size;
-        e.folder = stat.m_is_directory;
-        e.link = ((stat.m_external_attr >> 16) & 0170000) == 0120000;
-        entries.push_back(std::move(e));
+    for (ArchiveEntry e; reader->Next(e);) entries.push_back(std::move(e));
+    if (reader->Fault() != ArchiveFault::None) {
+        if (fault) *fault = reader->Fault();
+        if (error) *error = reader->Error();
+        return std::nullopt;
     }
     return entries;
 }
 
 ExtractResult ExtractArchive(const fs::path &archive, const fs::path &dest, const std::string &strip_rule,
                              const std::function<void(uint64_t bytes)> &on_progress, const std::atomic<bool> &cancel) {
-    ExtractResult result;
-    ZipReader reader;
-    const std::string archive_path = platform::ToUtf8(archive);
-    if (!mz_zip_reader_init_file(&reader.zip, archive_path.c_str(), 0)) {
-        result.error = "not a zip file: " + archive_path;
-        return result;
+    std::string strip = strip_rule;
+    if (strip == "*/") {
+        std::string error;
+        ArchiveFault fault = ArchiveFault::None;
+        const auto entries = ListArchive(archive, &error, &fault);
+        if (!entries) return Failed(fault, error);
+        strip = CommonTopFolder(*entries);
     }
-    reader.open = true;
+    ArchiveFault open_fault = ArchiveFault::None;
+    std::string open_error;
+    const std::unique_ptr<IArchiveReader> reader = OpenArchive(archive, &open_fault, &open_error);
+    if (!reader) return Failed(open_fault, open_error);
+
+    ExtractResult result;
     std::error_code ec;
     fs::create_directories(dest, ec);
-
-    const mz_uint count = mz_zip_reader_get_num_files(&reader.zip);
-    std::string strip = strip_rule;
-    if (strip == "*/") strip = CommonTopFolder(reader.zip, count);
-    for (mz_uint i = 0; i < count; ++i) {
-        if (cancel.load()) {
-            result.error = "cancelled";
-            return result;
-        }
-        mz_zip_archive_file_stat stat;
-        if (!mz_zip_reader_file_stat(&reader.zip, i, &stat)) {
-            result.error = "a damaged entry";
-            return result;
-        }
-        const fs::path relative = SafeRelative(stat.m_filename, strip);
-        if (relative.empty()) {
-            if (!strip.empty() && !std::string(stat.m_filename).starts_with(strip)) continue; // outside strip: skipped
-            if (stat.m_is_directory && std::string(stat.m_filename) == strip) continue;
-            result.error = std::string("an unsafe entry: ") + stat.m_filename;
-            return result;
-        }
-        const fs::path target = dest / relative;
-        if (stat.m_is_directory) {
+    CaseFoldedTree tree(dest);
+    std::vector<PendingLink> links;
+    for (ArchiveEntry e; reader->Next(e);) {
+        if (cancel.load()) return Failed(ArchiveFault::Cancelled, "cancelled");
+        if (!strip.empty() && (!e.name.starts_with(strip) || e.name == strip)) continue; // outside strip, or it
+        const fs::path relative = SafeRelative(e.name, strip);
+        if (relative.empty()) return Failed(ArchiveFault::Unsafe, "an unsafe entry: " + e.name);
+        const fs::path target = tree.Resolve(relative);
+        if (e.folder) {
             fs::create_directories(target, ec);
             continue;
         }
-        // a symbolic link (Unix mode in the high bits of the external attributes) is never made
-        const mz_uint32 unix_mode = stat.m_external_attr >> 16;
-        if ((unix_mode & 0170000) == 0120000) {
-            result.error = std::string("a link in the archive: ") + stat.m_filename;
-            return result;
+        if (e.link) {
+            if (!LinkStaysInside(platform::ToUtf8(relative), e.target))
+                return Failed(ArchiveFault::Unsafe, "a link that leads outside: " + e.name + " -> " + e.target);
+            links.push_back({target, platform::FromUtf8(e.target), false, e.name});
+            continue;
         }
+        if (e.hard_link) {
+            const fs::path to = SafeRelative(e.target, strip);
+            if (to.empty()) return Failed(ArchiveFault::Unsafe, "a link that leads outside: " + e.name + " -> " + e.target);
+            links.push_back({target, tree.Resolve(to), true, e.name});
+            continue;
+        }
+        if (e.encrypted) return Failed(ArchiveFault::Encrypted, "the archive needs a password: " + e.name);
         fs::create_directories(target.parent_path(), ec);
         fs::path part = target;
         part += ".part";
         {
             std::unique_ptr<std::FILE, FileCloser> out(OpenWrite(part));
-            if (!out) {
-                result.error = "cannot write " + platform::ToUtf8(target);
-                return result;
-            }
-            WriteState state{out.get(), &result.bytes, &on_progress, &cancel};
-            if (!mz_zip_reader_extract_to_callback(&reader.zip, i, WriteChunk, &state, 0)) {
+            if (!out) return Failed(ArchiveFault::Disk, "cannot write " + platform::ToUtf8(target));
+            bool disk_full = false;
+            const bool read = reader->Read([&](const void *data, size_t n) {
+                if (cancel.load()) return false;
+                if (std::fwrite(data, 1, n, out.get()) != n) {
+                    disk_full = true;
+                    return false;
+                }
+                result.bytes += n;
+                if (on_progress) on_progress(result.bytes);
+                return true;
+            });
+            if (read && std::fflush(out.get()) != 0) disk_full = true;
+            if (!read || disk_full) {
                 out.reset();
                 fs::remove(part, ec);
-                result.error = cancel.load() ? "cancelled" : "cannot unpack " + std::string(stat.m_filename) + " (disk full?)";
-                return result;
+                if (cancel.load()) return Failed(ArchiveFault::Cancelled, "cancelled");
+                if (disk_full) return Failed(ArchiveFault::Disk, "cannot write " + platform::ToUtf8(target) + " (disk full?)");
+                return Failed(reader->Fault(), "cannot unpack " + e.name + ": " + reader->Error());
             }
         }
         fs::rename(part, target, ec);
-        if (ec) {
-            result.error = "cannot write " + platform::ToUtf8(target) + ": " + ec.message();
-            return result;
-        }
+        if (ec) return Failed(ArchiveFault::Disk, "cannot write " + platform::ToUtf8(target) + ": " + ec.message());
 #if !defined(_WIN32)
-        if (unix_mode & 0111) ::chmod(target.c_str(), static_cast<mode_t>(unix_mode & 0777));
+        if (e.mode & 0111) ::chmod(target.c_str(), 0755); // an executable stays one; nothing else of the mode is kept
 #endif
         ++result.files;
     }
+    if (reader->Fault() != ArchiveFault::None) return Failed(reader->Fault(), reader->Error());
+    if (cancel.load()) return Failed(ArchiveFault::Cancelled, "cancelled");
+    if (ExtractResult made = MakeLinks(links, dest); !made.ok) return made;
     result.ok = true;
     return result;
 }

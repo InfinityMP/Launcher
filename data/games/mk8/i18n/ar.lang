@@ -1,0 +1,125 @@
+# Arabic: Mario Kart 8 Deluxe's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Video = الفيديو
+group.Audio = الصوت
+group.Controls and language = التحكم واللغة
+group.Experimental = تجريبي
+
+theme = سمة القائمة
+theme.help = مظهر قائمة الإعدادات الخاصة باللعبة.
+theme.choice.0 = الأصلية
+theme.choice.1 = نيون
+theme.choice.2 = جليدي
+theme.choice.3 = جمر
+
+aspect = نسبة العرض إلى الارتفاع
+aspect.help = "مد" يشوه الصورة؛ و"16:9 الأصلية" تبقي الأشرطة السوداء. "العرض الفائق" التجريبي يعرض مزيدا من المشهد في السباقات الفردية، من 16:9 إلى 32:9.
+aspect.choice.0 = مد
+aspect.choice.1 = 16:9 الأصلية
+aspect.choice.2 = عرض فائق (تجريبي)
+
+camera_distance = مسافة كاميرا القيادة
+camera_distance.help = من 75% إلى 150% في السباقات والمعارك المدعومة مع لاعب محلي واحد. 100% هي المسافة الأصلية.
+
+split_screen_60fps = 60 FPS في الشاشة المقسمة لـ 3–8 لاعبين
+
+bloom = التوهج
+
+fullscreen = وضع النافذة
+fullscreen.help = يبدله F11 أو Alt+Enter داخل اللعبة.
+fullscreen.choice.0 = نافذة
+fullscreen.choice.1 = ملء الشاشة
+
+auto_hide_cursor = إخفاء المؤشر تلقائيا
+auto_hide_cursor.help = يخفي مؤشر الفأرة بعد ثانيتين من عدم النشاط في وضع ملء الشاشة.
+
+frame_skipping = تخطي الإطارات
+
+show_fps = عرض FPS
+show_fps.help = يعرض معدل إطارات اللعبة ومعدل إطارات الشاشة.
+
+show_memory = عرض استخدام الذاكرة
+show_memory.help = يعرض مقدار الذاكرة التي تستخدمها اللعبة.
+
+resolution = الدقة الداخلية
+resolution.help = الدقة التي ترسم بها اللعبة. القيم الأقل تقلل التفاصيل؛ و"ديناميكية" تكيف الدقة.
+resolution.choice.3 = مطابقة الشاشة
+resolution.choice.4 = ديناميكية
+
+upscaler = أداة التكبير
+upscaler.help = FSR 3 وFSR 4 وDLSS تجريبية: يتطلب FSR 4 معمارية AMD RDNA 4، ويتطلب DLSS بطاقة NVIDIA RTX، وتثبت مكوناتها من مشغل MK8-online.
+upscaler.choice.0 = ثنائي الخطية
+upscaler.choice.4 = NVIDIA DLSS Super Resolution
+
+antialias = منع التعرج
+antialias.help = SMAA ينعم الحواف المسننة.
+
+anisotropy = التصفية متباينة الخواص
+anisotropy.choice.0 = افتراضي اللعبة
+
+frame_gen = توليد الإطارات
+frame_gen.help = يضيف إطارات عرض مع إبقاء سرعة اللعبة كما هي.
+
+skip_intro = تخطي المقدمة
+skip_intro.help = يتخطى المقدمة عند بدء اللعبة.
+
+ahead_fast = تجهيز التظليلات بأقصى سرعة
+ahead_fast.help = يستخدم كل أنوية المعالج لتجهيز التظليلات في التشغيل التالي.
+
+volume = مستوى الصوت
+volume.help = من 0 إلى 2 (200%)؛ وما فوق 1 يضخم الإشارة.
+
+reverb = الصدى
+reverb.help = يفعل صدى صوت اللعبة أو يعطله.
+
+movie_audio = صوت المقاطع
+movie_audio.help = يشغل الصوت في مقاطع فيديو اللعبة.
+
+mute_in_background = كتم الصوت في الخلفية
+
+course_music = موسيقى المضمار
+course_music.help = عند الإيقاف، تصمت موسيقى المضمار، وعبر الإنترنت أيضا. تستمر المؤثرات والأصوات والقوائم.
+
+dualsense_hd = اهتزاز DualSense HD (USB)
+dualsense_hd.help = Windows: اهتزاز HD في DualSense عبر USB من خلال RenHDrum، الذي ينزله مشغل MK8-online عند بدء اللعبة.
+
+rumble_intensity = شدة الاهتزاز
+rumble_intensity.help = 0% يوقف الاهتزاز. إن لم تضبط، فهي 50% لـ DualSense HD عبر USB و25% لوحدات التحكم الأخرى.
+
+home_opens_menu = Home يفتح الإعدادات
+home_opens_menu.help = عند الإيقاف: يترك Home للنظام (Steam)؛ وتظل Select+Start وF1 وأيقونة المفتاح تفتح الإعدادات.
+
+language = لغة اللعبة
+language.help = لغة اللعبة، مستقلة عن المشغل.
+language.choice.0 = تلقائي
+language.choice.2 = الإنجليزية
+language.choice.5 = Português (Portugal)
+language.choice.7 = Deutsch
+language.choice.8 = Italiano
+language.choice.9 = Nederlands
+
+prompts = أيقونات الأزرار
+prompts.help = الرموز المعروضة لعناصر التحكم. هذا لا يغير تعيينات الأزرار الفعلية.
+prompts.choice.0 = تلقائي
+
+stick_deadzone = المنطقة الميتة لعصا التحكم (%)
+stick_deadzone.help = يتجاهل الحركات الصغيرة قرب مركز العصاتين. ينطبق على كل وحدات التحكم.
+
+eight_players = شاشة مقسمة محلية لـ 5–8 لاعبين
+eight_players.help = يفعل الشاشة المقسمة المحلية التجريبية لـ 5–8 لاعبين في المرة التالية التي تفتح فيها اللعبة.
+
+parallel_record = تسجيل الأوامر متعدد الخيوط
+parallel_record.help = يسجل أوامر Vulkan ويبني مجموعات الواصفات على خيوط مساعدة. يعمل أصلا مع 5–8 لاعبين. متوقف مع DLSS أو FSR.
+
+prefetch_thread = الجلب المسبق للتظليلات على خيط خاص
+prefetch_thread.help = يجهز التظليلات وخطوط المعالجة على خيط خاص بها أثناء ترجمة الإطار. يعمل أصلا مع 5–8 لاعبين.
+
+chunk_submit = إرسال الإطار إلى GPU على دفعات
+chunk_submit.help = يرسل الإطار إلى GPU كل 300 عملية رسم ليبدأ أبكر. يعمل أصلا مع 5–8 لاعبين.
+
+occlusion_visible = رسم الحجب المعلق من دون انتظار
+occlusion_visible.help = ترسم الكائنات المعتمة التي لم يقس حجبها بعد بدلا من انتظار GPU. يعمل أصلا مع 5–8 لاعبين.
+
+occlusion_known = تحديد الحجب المعروف من دون انتظار
+occlusion_known.help = يقرر من دون انتظار GPU عندما تكون نتيجة الحجب معروفة مسبقا. يعمل أصلا مع 5–8 لاعبين.

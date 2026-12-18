@@ -1,0 +1,125 @@
+# Vietnamese: Mario Kart 8 Deluxe's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Video = Video
+group.Audio = Âm thanh
+group.Controls and language = Điều khiển và ngôn ngữ
+group.Experimental = Thử nghiệm
+
+theme = Chủ đề menu
+theme.help = Giao diện của menu cài đặt riêng của game.
+theme.choice.0 = Gốc
+theme.choice.1 = Neon
+theme.choice.2 = Băng giá
+theme.choice.3 = Than hồng
+
+aspect = Tỷ lệ khung hình
+aspect.help = Kéo giãn làm méo hình; 16:9 gốc giữ viền đen. Siêu rộng thử nghiệm hiện thêm cảnh vật trong các cuộc đua một người, từ 16:9 đến 32:9.
+aspect.choice.0 = Kéo giãn
+aspect.choice.1 = 16:9 gốc
+aspect.choice.2 = Siêu rộng (thử nghiệm)
+
+camera_distance = Khoảng cách camera khi lái
+camera_distance.help = 75% đến 150% trong các cuộc đua và trận đấu được hỗ trợ với một người chơi tại chỗ. 100% là khoảng cách gốc.
+
+split_screen_60fps = 60 FPS khi chia màn hình 3–8 người
+
+bloom = Bloom
+
+fullscreen = Chế độ cửa sổ
+fullscreen.help = F11 hoặc Alt+Enter bật/tắt trong game.
+fullscreen.choice.0 = Cửa sổ
+fullscreen.choice.1 = Toàn màn hình
+
+auto_hide_cursor = Tự ẩn con trỏ
+auto_hide_cursor.help = Ẩn con trỏ chuột sau hai giây không hoạt động khi toàn màn hình.
+
+frame_skipping = Bỏ khung hình
+
+show_fps = Hiện FPS
+show_fps.help = Hiện tốc độ khung hình của game và của màn hình.
+
+show_memory = Hiện mức dùng bộ nhớ
+show_memory.help = Hiện lượng bộ nhớ game đang dùng.
+
+resolution = Độ phân giải nội bộ
+resolution.help = Độ phân giải game vẽ. Giá trị thấp hơn giảm chi tiết; Động tự điều chỉnh độ phân giải.
+resolution.choice.3 = Theo màn hình
+resolution.choice.4 = Động
+
+upscaler = Bộ nâng độ phân giải
+upscaler.help = FSR 3, FSR 4 và DLSS đang thử nghiệm: FSR 4 cần AMD RDNA 4, DLSS cần card NVIDIA RTX, và các thành phần của chúng được cài từ launcher của MK8-online.
+upscaler.choice.0 = Song tuyến
+upscaler.choice.4 = NVIDIA DLSS Super Resolution
+
+antialias = Khử răng cưa
+antialias.help = SMAA làm mượt các cạnh răng cưa.
+
+anisotropy = Lọc bất đẳng hướng
+anisotropy.choice.0 = Mặc định của game
+
+frame_gen = Tạo khung hình
+frame_gen.help = Thêm khung hình hiển thị mà vẫn giữ nguyên tốc độ game.
+
+skip_intro = Bỏ qua đoạn mở đầu
+skip_intro.help = Bỏ qua đoạn mở đầu khi khởi động game.
+
+ahead_fast = Chuẩn bị shader hết tốc lực
+ahead_fast.help = Dùng mọi nhân CPU để chuẩn bị shader ở lần khởi chạy tiếp theo.
+
+volume = Âm lượng
+volume.help = Từ 0 đến 2 (200%); trên 1 sẽ khuếch đại tín hiệu.
+
+reverb = Vang
+reverb.help = Bật hoặc tắt hiệu ứng vang của âm thanh game.
+
+movie_audio = Âm thanh phim
+movie_audio.help = Phát âm thanh trong các video của game.
+
+mute_in_background = Tắt tiếng khi chạy nền
+
+course_music = Nhạc đường đua
+course_music.help = Khi tắt, nhạc đường đua im lặng, kể cả khi chơi trực tuyến. Hiệu ứng, giọng nói và menu vẫn phát.
+
+dualsense_hd = Rung HD DualSense (USB)
+dualsense_hd.help = Windows: rung HD của DualSense qua USB nhờ RenHDrum, do launcher của MK8-online tải về khi game khởi động.
+
+rumble_intensity = Cường độ rung
+rumble_intensity.help = 0% tắt rung. Khi chưa đặt, là 50% cho DualSense HD qua USB và 25% cho các tay cầm khác.
+
+home_opens_menu = Home mở cài đặt
+home_opens_menu.help = Tắt: Home dành cho hệ thống (Steam); Select+Start, F1 và biểu tượng cờ lê vẫn mở cài đặt.
+
+language = Ngôn ngữ game
+language.help = Ngôn ngữ của game, độc lập với launcher.
+language.choice.0 = Tự động
+language.choice.2 = Tiếng Anh
+language.choice.5 = Português (Portugal)
+language.choice.7 = Deutsch
+language.choice.8 = Italiano
+language.choice.9 = Nederlands
+
+prompts = Biểu tượng nút
+prompts.help = Các ký hiệu hiển thị cho điều khiển. Tùy chọn này không thay đổi cách gán nút thực tế.
+prompts.choice.0 = Tự động
+
+stick_deadzone = Vùng chết cần analog (%)
+stick_deadzone.help = Bỏ qua các chuyển động nhỏ gần tâm của cả hai cần analog. Áp dụng cho mọi tay cầm.
+
+eight_players = Chia màn hình tại chỗ 5–8 người
+eight_players.help = Bật chế độ chia màn hình tại chỗ 5–8 người (thử nghiệm) ở lần mở game tiếp theo.
+
+parallel_record = Ghi lệnh đa luồng
+parallel_record.help = Ghi lệnh Vulkan và dựng descriptor set trên các luồng phụ. Đã bật sẵn với 5–8 người chơi. Tắt khi dùng DLSS hoặc FSR.
+
+prefetch_thread = Nạp trước shader trên luồng riêng
+prefetch_thread.help = Chuẩn bị shader và pipeline trên luồng riêng trong khi khung hình được dịch. Đã bật sẵn với 5–8 người chơi.
+
+chunk_submit = Gửi khung hình đến GPU theo từng phần
+chunk_submit.help = Gửi khung hình đến GPU sau mỗi 300 lệnh vẽ để nó bắt đầu sớm hơn. Đã bật sẵn với 5–8 người chơi.
+
+occlusion_visible = Vẽ vật thể chưa đo che khuất mà không chờ
+occlusion_visible.help = Các vật thể đặc chưa đo xong độ che khuất được vẽ luôn thay vì chờ GPU. Đã bật sẵn với 5–8 người chơi.
+
+occlusion_known = Quyết định che khuất đã biết mà không chờ
+occlusion_known.help = Quyết định mà không chờ GPU khi kết quả che khuất đã biết. Đã bật sẵn với 5–8 người chơi.

@@ -13,6 +13,8 @@
 #include <cstdlib>
 #include <string_view>
 #include <unistd.h>
+
+#include "core/platform/ChildEnvironment.h"
 #endif
 
 namespace infinity::core::platform {
@@ -65,9 +67,7 @@ bool RestartSelf(const std::vector<std::string> &args) {
 bool RestartSelf(const std::vector<std::string> &args) {
     std::string exe;
     if (const char *appimage = std::getenv("APPIMAGE"); appimage && *appimage) {
-        exe = appimage;
-        // the AppImage's runtime sets these for the program inside; the new one sets its own
-        for (const char *name : {"APPIMAGE", "APPDIR", "ARGV0", "OWD"}) unsetenv(name);
+        exe = appimage; // the AppImage, not the program in its mount: the new one mounts itself
     } else {
         char path[4096] = {};
         const ssize_t n = readlink("/proc/self/exe", path, sizeof path - 1);
@@ -81,8 +81,14 @@ bool RestartSelf(const std::vector<std::string> &args) {
     std::vector<std::string> copy = args;
     for (std::string &a : copy) argv.push_back(a.data());
     argv.push_back(nullptr);
+    // the AppImage runtime's variables and its mount's folders go: the new one sets its own (Steam's stay, as for a
+    // game: the launcher is still the program Steam started)
+    std::vector<std::string> env = ChildEnvironment(CurrentEnvironment(), CurrentPackageFolders(), ChildKind::Program);
+    std::vector<char *> envp;
+    for (std::string &e : env) envp.push_back(e.data());
+    envp.push_back(nullptr);
     log::Info("restart: {}", exe);
-    execv(exe.c_str(), argv.data());
+    execve(exe.c_str(), argv.data(), envp.data());
     log::Error("restart: the launcher could not start again");
     return false;
 }

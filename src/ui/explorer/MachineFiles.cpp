@@ -8,10 +8,15 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <initializer_list>
 #include <sstream>
 #include <system_error>
+#include <utility>
 
 #include "core/platform/Paths.h"
+#include "core/platform/SteamSession.h"
+#include "core/system/SteamInstalls.h"
+#include "ui/host/DesktopLinks.h"
 
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
@@ -44,26 +49,7 @@ std::string UserFolder(SDL_Folder which) {
     return f && *f ? NoEndSep(f) : "";
 }
 
-// The "path" values of a libraryfolders.vdf (their \\ undone).
-std::vector<std::string> VdfPaths(const std::string &vdf) {
-    std::vector<std::string> out;
-    size_t at = 0;
-    while ((at = vdf.find("\"path\"", at)) != std::string::npos && out.size() < 32) {
-        at += 6;
-        const size_t q = vdf.find('"', at);
-        if (q == std::string::npos) break;
-        std::string v;
-        size_t i = q + 1;
-        for (; i < vdf.size() && vdf[i] != '"'; ++i) {
-            if (vdf[i] == '\\' && i + 1 < vdf.size()) ++i;
-            v += vdf[i];
-        }
-        out.push_back(v);
-        at = i;
-    }
-    return out;
-}
-
+// Each Steam's libraries' steamapps/common (core's SteamLibraries: libraryfolders.vdf, links resolved).
 std::vector<std::string> SteamLibraries(std::vector<std::string> installs) {
 #if defined(_WIN32)
     for (const char *var : {"ProgramFiles(x86)", "ProgramFiles"})
@@ -71,13 +57,8 @@ std::vector<std::string> SteamLibraries(std::vector<std::string> installs) {
 #endif
     std::vector<std::string> out;
     for (const std::string &install : installs) {
-        std::ifstream in(FromUtf8(install) / "steamapps" / "libraryfolders.vdf", std::ios::binary);
-        std::ostringstream s;
-        s << in.rdbuf();
-        std::vector<std::string> libs = VdfPaths(s.str());
-        if (libs.empty()) libs.push_back(install);
-        for (const std::string &lib : libs) {
-            const std::string common = ToUtf8(FromUtf8(lib) / "steamapps" / "common");
+        for (const fs::path &lib : core::system::SteamLibraries(FromUtf8(install))) {
+            const std::string common = ToUtf8(lib / "steamapps" / "common");
             if (!IsDir(common)) continue;
             bool seen = false;
             for (const std::string &o : out) seen = seen || PathUnder(o, common);
@@ -168,12 +149,37 @@ std::vector<FsPlace> MachineFiles::Places() {
     return out;
 }
 
-ShareResult MachineFiles::OpenShare(const std::string &address, const std::string &user, const std::string &password) {
-    return shares_.Open(address, user, password);
+// Windows' UNC paths have no port: its shares are on SMB's own.
+bool MachineFiles::SharePortSettable() {
+#if defined(_WIN32)
+    return false;
+#else
+    return true;
+#endif
+}
+
+CopyResult MachineFiles::CopyHere(const std::string &path, const std::function<bool(uint64_t, uint64_t)> &progress) {
+    CopyResult out;
+    // a folder of its own per copy, the name kept (a game's package is known by it)
+    std::error_code ec;
+    fs::path dir;
+    for (int i = 0; i < 1000; ++i) {
+        dir = copies_ / std::to_string(SDL_GetTicks() % 1000000 + static_cast<uint64_t>(i));
+        if (fs::create_directories(dir, ec)) break;
+    }
+    const fs::path to = dir / FromUtf8(PathName(path));
+    const core::shares::RemoteCopy r = shares_.CopyRemote(path, to, progress);
+    out.cancelled = r.cancelled;
+    out.ok = r.error == core::shares::ShareError::None && !r.cancelled;
+    out.detail = r.detail;
+    if (out.ok) out.path = ToUtf8(to);
+    else fs::remove_all(dir, ec);
+    return out;
 }
 
 FsListing MachineFiles::List(const std::string &folder) {
     if (auto server = shares_.ListServer(folder)) return std::move(*server);
+    if (auto remote = shares_.ListRemote(folder)) return std::move(*remote);
     FsListing l;
     l.path = folder;
     std::error_code ec;
@@ -217,6 +223,7 @@ FsListing MachineFiles::List(const std::string &folder) {
 }
 
 int MachineFiles::Kind(const std::string &path) {
+    if (shares_.IsRemote(path)) return shares_.KindRemote(path);
     std::error_code ec;
     const fs::path p = FromUtf8(path);
     if (fs::is_directory(p, ec)) return 1;
@@ -224,18 +231,9 @@ int MachineFiles::Kind(const std::string &path) {
 }
 
 // Steam's Gaming Mode (gamescope's session) has no desktop and no file manager to show.
-bool MachineFiles::CanOpenExternally() {
-    const char *gs = SDL_getenv("GAMESCOPE_WAYLAND_DISPLAY");
-    return !(gs && *gs);
-}
+bool MachineFiles::CanOpenExternally() { return core::platform::CurrentSteamSession().HasFileManager(); }
 
-void MachineFiles::OpenExternally(const std::string &folder) {
-    std::string url = folder;
-    for (char &c : url)
-        if (c == '\\') c = '/';
-    const std::string full = (url.starts_with('/') ? "file://" : "file:///") + url;
-    SDL_OpenURL(full.c_str());
-}
+void MachineFiles::OpenExternally(const std::string &folder) { OpenInDesktop(FolderUrl(folder)); }
 
 ExplorerText MakeExplorerText(const core::i18n::ITextCatalog &text) {
     ExplorerText t;
@@ -243,14 +241,49 @@ ExplorerText MakeExplorerText(const core::i18n::ITextCatalog &text) {
         if (const auto v = text.Find(key)) field = std::string(*v);
     };
     set(t.up, "explorer.up");
-    set(t.share, "explorer.share");
-    set(t.share_title, "explorer.share_title");
-    set(t.share_rule, "explorer.share_rule");
-    set(t.share_connecting, "explorer.share_connecting");
-    set(t.share_user, "explorer.share_user");
-    set(t.share_password, "explorer.share_password");
-    set(t.share_denied, "explorer.share_denied");
-    set(t.share_failed, "explorer.share_failed");
+    for (const auto &[field, key] : std::initializer_list<std::pair<std::string *, std::string_view>>{
+             {&t.share, "explorer.share"},
+             {&t.share_title, "explorer.share_title"},
+             {&t.share_edit, "explorer.share_edit"},
+             {&t.share_intro, "explorer.share_intro"},
+             {&t.share_server, "explorer.share_server"},
+             {&t.share_server_hint, "explorer.share_server_hint"},
+             {&t.share_share, "explorer.share_share"},
+             {&t.share_share_hint, "explorer.share_share_hint"},
+             {&t.share_folder, "explorer.share_folder"},
+             {&t.share_optional, "explorer.share_optional"},
+             {&t.share_auth, "explorer.share_auth"},
+             {&t.share_guest, "explorer.share_guest"},
+             {&t.share_user, "explorer.share_user"},
+             {&t.share_password, "explorer.share_password"},
+             {&t.share_password_kept, "explorer.share_password_kept"},
+             {&t.share_domain, "explorer.share_domain"},
+             {&t.share_advanced, "explorer.share_advanced"},
+             {&t.share_port, "explorer.share_port"},
+             {&t.share_remember, "explorer.share_remember"},
+             {&t.share_remember_lasting, "explorer.share_remember_lasting"},
+             {&t.share_remember_session, "explorer.share_remember_session"},
+             {&t.share_connect, "explorer.share_connect"},
+             {&t.share_forget, "explorer.share_forget"},
+             {&t.share_cancel, "common.cancel"},
+             {&t.share_connecting, "explorer.share_connecting"},
+             {&t.share_no_server, "explorer.share_no_server"},
+             {&t.share_bad_server, "explorer.share_bad_server"},
+             {&t.share_bad_port, "explorer.share_bad_port"},
+             {&t.share_no_user, "explorer.share_no_user"},
+             {&t.share_bad_share, "explorer.share_bad_share"},
+             {&t.share_needs_login, "explorer.share_needs_login"},
+             {&t.share_denied, "explorer.share_denied"},
+             {&t.share_not_found, "explorer.share_not_found"},
+             {&t.share_unreachable, "explorer.share_unreachable"},
+             {&t.share_timeout, "explorer.share_timeout"},
+             {&t.share_no_way, "explorer.share_no_way"},
+             {&t.share_failed, "explorer.share_failed"},
+             {&t.share_remote, "explorer.share_remote"},
+             {&t.share_copying, "explorer.share_copying"},
+             {&t.share_copy_failed, "explorer.share_copy_failed"},
+         })
+        set(*field, key);
     set(t.go, "explorer.go");
     set(t.path_title, "explorer.path_title");
     set(t.places, "explorer.places");

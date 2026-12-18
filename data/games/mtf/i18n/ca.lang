@@ -1,0 +1,400 @@
+# Catalan: Mario Tennis Fever's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Screen = Pantalla
+group.Graphics = Gràfics
+group.Game = Joc
+group.Sound = So
+group.Controls = Controls
+group.Multiplayer = Multijugador
+group.Cheats = Trucs
+group.Menu = Menú
+group.Advanced = Avançat
+
+fullscreen = Mode de finestra
+fullscreen.help = En finestra, pantalla completa sense vores o pantalla completa sempre al davant. F11 activa o desactiva la pantalla completa dins del joc.
+fullscreen.choice.0 = En finestra
+fullscreen.choice.1 = Sense vores
+fullscreen.choice.2 = Pantalla completa
+
+window_size = Mida de la finestra
+window_size.help = La mida de la finestra fora de la pantalla completa, com a màxim la del monitor. El joc dibuixa a la seva pròpia resolució i la imatge s'escala a la finestra.
+
+output_res = Resolució del joc
+output_res.help = La mida a què el joc dibuixa la imatge i el HUD. Automàtic: 3840 × 2160 en una pantalla 4K; si no, 2560 × 1440. Per sobre de 1440p el joc necessita més memòria de vídeo i temps de GPU.
+output_res.choice.0 = Automàtic (la de la pantalla)
+
+gpu_index = Targeta gràfica
+gpu_index.help = El dispositiu Vulkan que dibuixa el joc, comptat en l'ordre de Vulkan. Automàtic tria el millor. S'aplica després de reiniciar.
+gpu_index.choice.0 = Automàtic
+gpu_index.choice.1 = Dispositiu Vulkan 0
+gpu_index.choice.2 = Dispositiu Vulkan 1
+gpu_index.choice.3 = Dispositiu Vulkan 2
+gpu_index.choice.4 = Dispositiu Vulkan 3
+
+vsync = Presentació
+vsync.help = Com arriben a la pantalla els fotogrames acabats. Mailbox: latència baixa sense esquinçament. VSync: espera la pantalla. Immediate: la latència més baixa, pot esquinçar la imatge.
+vsync.choice.0 = Mailbox
+vsync.choice.2 = Immediate
+
+fps_limit = Límit de fotogrames per segon
+fps_limit.help = 60 FPS és la freqüència de simulació nativa de la consola. Fes servir la generació de fotogrames per a 120+ FPS a velocitat normal.
+fps_limit.choice.0 = 60 FPS (natiu)
+
+dynamic_fps = FPS dinàmics
+dynamic_fps.help = Manté la jugabilitat a la velocitat real de 60 Hz quan es renderitza per sota de 60 FPS (evita la càmera lenta).
+
+framegen = Generació de fotogrames
+framegen.help = Sintetitza fotogrames intermedis per flux òptic perquè la jugabilitat a 60 FPS sembli de 120+ FPS sense accelerar el joc.
+framegen.choice.2 = Freqüència d'actualització de la pantalla
+framegen.choice.3 = Il·limitat
+
+background_fps = Fotogrames per segon en segon pla
+background_fps.help = Fotogrames per segon mentre la finestra no té el focus i no es fa servir cap comandament, per estalviar energia. Mentrestant, el joc va més lent.
+
+perf_overlay = Superposició de rendiment
+perf_overlay.help = Els fotogrames per segon a l'angle superior dret. Complet hi afegeix els temps de fotograma amb un gràfic, la càrrega i les temperatures de CPU, GPU i memòria.
+perf_overlay.choice.2 = Completa
+
+aspect = Format de la imatge
+aspect.help = Quan el format de la finestra no coincideix amb el del joc (16:9 en una pantalla 21:9): manté el format de la imatge amb franges negres o l'estira per la finestra.
+aspect.choice.0 = Franges negres
+aspect.choice.1 = Estira
+
+ultrawide = Format ultrapanoràmic (experimental)
+ultrawide.help = Eixampla la pista 3D en horitzontal per a monitors 21:9 o 32:9. Els menús 2D es poden estirar i el HUD del partit es queda a la zona 16:9. S'aplica després de reiniciar.
+
+hud_position = HUD ultrapanoràmic
+hud_position.help = Col·loca els elements del HUD a les vores ultrapanoràmiques o centrats a la zona segura 16:9.
+hud_position.choice.0 = Vores
+hud_position.choice.1 = Centrat
+
+fov = FOV de la càmera (%)
+fov.help = Escala el camp de visió de la càmera 3D; el 100 % és el del mateix joc.
+
+graphics_preset = Predefinició gràfica
+graphics_preset.help = Defineix alhora l'escala de renderització, el filtratge, la gespa, l'antialiàsing i les ombres. Recomanada ajusta a la teva GPU, en iniciar, les que no has definit. Canviar una opció vinculada la passa a Personalitzada.
+graphics_preset.choice.0 = Recomanada (automàtica)
+graphics_preset.choice.1 = Baixa (PC poc potent)
+graphics_preset.choice.2 = Equilibrat
+graphics_preset.choice.3 = Alta
+graphics_preset.choice.4 = Ultra
+graphics_preset.choice.5 = Personalitzada
+
+render_scale = Escala de renderització 3D
+render_scale.help = La mida de l'escena 3D com a fracció de la resolució del joc; el HUD manté la mida completa. L'opció del mateix joc a la base és el 80 %. La sortida HDR la manté al 100 %.
+render_scale.choice.0 = Joc (80 %)
+
+upscaler = Escalat a la finestra
+upscaler.help = Com s'escala la imatge quan la finestra és més gran que la resolució del joc. L'FSR manté les vores i el detall més nítids que el bilineal. La sortida HDR fa servir el bilineal.
+upscaler.choice.1 = Bilineal
+
+fsr_sharpness = Nitidesa de l'FSR (%)
+fsr_sharpness.help = Nitidesa després de l'escalat FSR; 0 la desactiva.
+
+dlaa = NVIDIA DLSS / DLAA
+dlaa.help = GPU NVIDIA RTX, amb nvngx_dlss.dll al costat del joc: antialiàsing a partir del moviment del joc, més nítid i estable que l'FXAA. El mode del DLSS tria la mida de l'escena.
+
+dlss_mode = Mode del DLSS
+dlss_mode.help = DLAA: l'escena a la resolució de renderització, amb antialiàsing. Qualitat, Equilibrat, Rendiment i Ultrarendiment la dibuixen al 67, 58, 50 i 33 % i el DLSS l'amplia.
+dlss_mode.choice.0 = DLAA (natiu)
+dlss_mode.choice.1 = Qualitat
+dlss_mode.choice.2 = Equilibrat
+dlss_mode.choice.3 = Rendiment
+dlss_mode.choice.4 = Ultrarendiment
+
+dlss_preset = Model del DLSS
+dlss_preset.help = Automàtic segueix la recomanació de NVIDIA per a cada mode. K: el més nítid en tots els modes. J: una mica menys d'estela darrere dels personatges en moviment, una mica més de parpelleig.
+dlss_preset.choice.0 = Automàtic
+dlss_preset.choice.1 = K (el més nítid)
+dlss_preset.choice.2 = J (menys estela)
+
+aniso = Filtratge de textures
+aniso.help = Filtratge anisotròpic: les superfícies vistes en angle rasant es mantenen nítides cap a la distància. Joc: el nivell que demana el joc, com a la Switch.
+aniso.choice.0 = Joc
+
+shadow_scale = Resolució de les ombres
+shadow_scale.help = Multiplica la resolució del mapa d'ombres del joc: 1x és la de la Switch; de 2x a 4x donen ombres més nítides amb un cost de GPU més alt.
+
+tess = Fulles de gespa
+tess.help = Les fulles de les pistes de gespa, dibuixades per tessel·lació. Desactivat, les pistes són planes.
+
+fxaa = Antialiàsing del joc (FXAA)
+fxaa.help = L'antialiàsing del mateix joc, mentre el DLAA està desactivat. Desactivat: la imatge tal com es dibuixa.
+
+smaa = SMAA
+smaa.help = Antialiàsing morfològic sobre la imatge acabada: suavitza les vores amb qualsevol GPU (útil quan NVIDIA DLAA no està disponible).
+smaa.choice.1 = Baixa
+smaa.choice.2 = Mitjana
+smaa.choice.3 = Alta
+
+hdr = Sortida HDR
+hdr.help = Sortida HDR10 en una pantalla HDR (Windows: Utilitza HDR activat). El HUD es queda amb el seu propi blanc. S'aplica després de reiniciar.
+
+hdr_peak = Brillantor màxima HDR (nits)
+hdr_peak.help = El pic de la teva pantalla; les llums més brillants s'aturen aquí.
+
+hdr_paper_white = Brillantor del joc en HDR (nits)
+hdr_paper_white.help = El blanc de la imatge (blanc de referència). 203 és la referència HDR; apuja-la en una habitació il·luminada.
+
+hdr_ui = Brillantor del HUD i del menú en HDR (nits)
+hdr_ui.help = El blanc del HUD i del menú del joc.
+
+color_preset = Perfil de color
+color_preset.help = Defineix els quatre valors de color de sota. Viu: més contrast i saturació (pensat per a pantalles OLED). Claredat: una mica més de contrast, saturació i brillantor. Només en SDR.
+color_preset.choice.0 = El del mateix joc
+color_preset.choice.1 = Viu (OLED)
+color_preset.choice.2 = Claredat
+color_preset.choice.3 = Personalitzada
+
+color_brightness = Brillantor (%)
+color_brightness.help = Se suma a tots els colors; 0 no hi canvia res.
+
+color_contrast = Contrast (%)
+color_contrast.help = Allunya els colors del gris mitjà (per sobre del 100 %) o els hi apropa; el 100 % no hi canvia res.
+
+color_saturation = Saturació (%)
+color_saturation.help = La intensitat del color respecte del gris; el 100 % no hi canvia res.
+
+color_gamma = Gamma
+color_gamma.help = Per sota d'1 aclareix els tons foscos i mitjans, per sobre d'1 els enfosqueix; 1 no hi canvia res.
+
+frame_queue = Cua de fotogrames
+frame_queue.help = El joc comença un fotograma mentre l'anterior espera la pantalla: molts menys fotogrames perduts al límit, fins a un fotograma més de retard d'entrada.
+
+game_lang = Idioma del joc
+game_lang.help = L'idioma que mostra el joc. Un idioma que el joc no té es reemplaça per un altre. S'aplica després de reiniciar.
+game_lang.choice.0 = Anglès (EUA)
+game_lang.choice.1 = Anglès (Regne Unit)
+game_lang.choice.2 = Japonès
+game_lang.choice.3 = Francès
+game_lang.choice.4 = Francès (Canadà)
+game_lang.choice.5 = Alemany
+game_lang.choice.6 = Italià
+game_lang.choice.7 = Espanyol (Espanya)
+game_lang.choice.8 = Espanyol (Amèrica Llatina)
+game_lang.choice.9 = Portuguès (Brasil)
+game_lang.choice.10 = Neerlandès
+game_lang.choice.11 = Coreà
+game_lang.choice.12 = Xinès (simplificat)
+game_lang.choice.13 = Xinès (tradicional)
+game_lang.choice.14 = Idioma de Windows
+
+operation_mode = Mode de la consola
+operation_mode.help = Si el joc es pensa que funciona a la base o en portàtil. S'aplica després de reiniciar.
+operation_mode.choice.0 = A la base
+operation_mode.choice.1 = Portàtil
+
+assume_focus = Continua funcionant sense focus
+assume_focus.help = Activat, el joc continua funcionant mentre ets en una altra finestra. Desactivat, es posa en pausa quan la finestra perd el focus, com a la Switch quan es prem Home.
+
+volume = Volum (%)
+volume.help = Volum general del joc.
+
+audio_channels = Altaveus
+audio_channels.help = Sortida estèreo o so envoltant 5.1. Automàtic segueix la configuració d'altaveus de Windows del dispositiu de sortida. S'aplica després de reiniciar.
+audio_channels.choice.0 = Automàtic
+audio_channels.choice.1 = Estèreo
+audio_channels.choice.2 = So envoltant 5.1
+
+multiplayer_input = Entrades del multijugador
+multiplayer_input.help = Manual assigna dispositius d'entrada separats (el teclat o un comandament) als jugadors de l'1 al 4.
+multiplayer_input.choice.0 = Automàtic
+multiplayer_input.choice.1 = Manual
+
+p1_input = Entrada del jugador 1
+p1_input.help = El dispositiu d'entrada assignat a aquest jugador. Els comandaments es compten en l'ordre en què es van connectar.
+p1_input.choice.0 = Automàtic (comandament 1 + teclat)
+p1_input.choice.1 = Teclat
+p1_input.choice.2 = Comandament 1
+p1_input.choice.3 = Comandament 2
+p1_input.choice.4 = Comandament 3
+p1_input.choice.5 = Comandament 4
+
+p2_input = Entrada del jugador 2
+p2_input.help = El dispositiu d'entrada assignat a aquest jugador. Els comandaments es compten en l'ordre en què es van connectar.
+p2_input.choice.0 = Cap
+p2_input.choice.1 = Teclat
+p2_input.choice.2 = Comandament 1
+p2_input.choice.3 = Comandament 2
+p2_input.choice.4 = Comandament 3
+p2_input.choice.5 = Comandament 4
+
+p3_input = Entrada del jugador 3
+p3_input.help = El dispositiu d'entrada assignat a aquest jugador. Els comandaments es compten en l'ordre en què es van connectar.
+p3_input.choice.0 = Cap
+p3_input.choice.1 = Teclat
+p3_input.choice.2 = Comandament 1
+p3_input.choice.3 = Comandament 2
+p3_input.choice.4 = Comandament 3
+p3_input.choice.5 = Comandament 4
+
+p4_input = Entrada del jugador 4
+p4_input.help = El dispositiu d'entrada assignat a aquest jugador. Els comandaments es compten en l'ordre en què es van connectar.
+p4_input.choice.0 = Cap
+p4_input.choice.1 = Teclat
+p4_input.choice.2 = Comandament 1
+p4_input.choice.3 = Comandament 2
+p4_input.choice.4 = Comandament 3
+p4_input.choice.5 = Comandament 4
+
+pad_layout = Disposició dels botons
+pad_layout.help = Per les etiquetes: el botó marcat amb A és l'A. Per la posició: el botó frontal de la dreta és l'A, com a la Switch.
+pad_layout.choice.0 = Per les etiquetes
+pad_layout.choice.1 = Per la posició (Nintendo)
+
+button_icons = Icones dels botons
+button_icons.help = Indicacions de botons a la pantalla. Automàtic segueix l'últim dispositiu utilitzat.
+button_icons.choice.0 = Automàtic
+button_icons.choice.4 = Teclat
+
+motion = Controls de moviment
+motion.help = El giroscopi i l'acceleròmetre del comandament alimenten els controls de moviment del joc.
+
+rumble_strength = Intensitat de la vibració (%)
+rumble_strength.help = Amb quina força vibra el comandament; 0 la desactiva.
+
+rumble_curve = Corba de la vibració
+rumble_curve.help = Els valors més baixos fan més forta la vibració feble.
+
+stick_deadzone = Zona morta de la palanca (%)
+stick_deadzone.help = Quant s'ha de moure una palanca abans que el joc ho detecti, en % del seu recorregut.
+
+stream_quality = Qualitat de la transmissió
+stream_quality.help = Transmissió al navegador: la imatge que s'envia als jugadors remots, que obren l'enllaç a Chrome o Edge i juguen com a jugadors del 2 al 4.
+stream_quality.choice.0 = Rendiment (540p, 2.2 Mbps)
+stream_quality.choice.1 = Equilibrat (720p, 4.5 Mbps)
+stream_quality.choice.2 = Qualitat (720p, 7.5 Mbps)
+
+stream_codec = Còdec de la transmissió
+stream_codec.help = Automàtic tria AV1 o H.264 en una GPU que els codifiqui; si no, VP8 a la CPU. Un còdec de GPU que la teva targeta no té torna a Automàtic.
+stream_codec.choice.0 = Automàtic (recomanat)
+
+cheat_chars = Desbloqueja tots els personatges
+cheat_chars.help = Fa seleccionable tota la plantilla, només a la memòria. Marca el perfil de partida actual com a fet amb trucs: s'hi desactiven els RecompAchievements.
+
+cheat_costumes = Desbloqueja tots els vestits i colors
+cheat_costumes.help = Desbloqueja els vestits alternatius i les variants de color, només a la memòria. Marca el perfil de partida actual com a fet amb trucs: s'hi desactiven els RecompAchievements.
+
+cheat_rackets = Desbloqueja totes les raquetes
+cheat_rackets.help = Fa seleccionables totes les Fever Rackets, només a la memòria. Marca el perfil de partida actual com a fet amb trucs: s'hi desactiven els RecompAchievements.
+
+cheat_courts = Desbloqueja totes les pistes
+cheat_courts.help = Fa seleccionables tots els estadis i pistes especials, només a la memòria. Marca el perfil de partida actual com a fet amb trucs: s'hi desactiven els RecompAchievements.
+
+cheat_modes = Desbloqueja totes les copes i modes
+cheat_modes.help = Desbloqueja totes les copes del Torneig i la progressió dels modes, només a la memòria. Marca el perfil de partida actual com a fet amb trucs: s'hi desactiven els RecompAchievements.
+
+menu_lang = Idioma del menú
+menu_lang.help = L'idioma del menú del joc (F1). Automàtic segueix Windows: portuguès en un sistema en portuguès; si no, anglès.
+menu_lang.choice.0 = Automàtic (de Windows)
+menu_lang.choice.1 = Anglès (EUA)
+menu_lang.choice.2 = Portuguès (Brasil)
+
+async_preempt = Preempció de nucli virtual
+async_preempt.help = Permet que un fil del joc n'interrompi un altre al mateix nucli virtual. Per fer proves i resoldre problemes.
+async_preempt.choice.2 = Només herència
+
+replay_async = Preparació dels fotogrames de la GPU en un fil propi
+replay_async.help = Prepara els fotogrames per a la GPU en un fil separat en lloc del fil del joc. Afegeix fins a un fotograma de latència.
+
+replay_threads = Fils de reproducció en paral·lel
+replay_threads.help = Enregistra les passades de renderització grans en diversos fils. Automàtic fa servir 6 fils amb 12+ CPU, 4 amb 8+ CPU (desactivat amb AMD).
+replay_threads.choice.0 = Automàtic
+
+timer_1ms = Temporitzador de Windows d'1 ms
+timer_1ms.help = Apuja la resolució del temporitzador del sistema a 1 ms per a un ritme de fotogrames més estable.
+
+pipe_skip = Dibuixos que se salten mentre es munta un pipeline
+pipe_skip.help = Quins dibuixos es descarten en lloc d'esperar el seu pipeline.
+pipe_skip.choice.0 = Estricte
+pipe_skip.choice.1 = Qualsevol
+pipe_skip.choice.2 = Passades de pantalla completa
+
+pipe_prebuild = Muntatge previ de pipelines
+pipe_prebuild.help = Munta, mentre s'inicia el joc, els pipelines que van fer servir les sessions anteriors: un inici més llarg, menys estrebades quan alguna cosa apareix per primer cop.
+
+gpl = Biblioteca de pipelines gràfics
+gpl.help = Fa servir l'extensió de biblioteca de pipelines de Vulkan; desactiva-la si el controlador no s'hi porta bé.
+
+astc = Descodificació de textures ASTC
+astc.help = On es descodifiquen les textures ASTC comprimides.
+astc.choice.0 = Automàtic
+astc.choice.1 = Shader de la GPU
+astc.choice.2 = Natiu
+
+memory = Mode de memòria de la GPU
+memory.help = Com es comparteix la memòria del joc amb la GPU.
+memory.choice.0 = Automàtic
+memory.choice.1 = Importa
+memory.choice.2 = Mirall
+memory.choice.3 = Verifica
+
+vram_headroom = Reserva prèvia de marge de VRAM
+vram_headroom.help = Reserva per avançat blocs de memòria de vídeo en un fil de segon pla per evitar estrebades d'assignació, i s'atura per sobre del 85 % del pressupost de VRAM.
+
+heap_lazy = Commit mandrós del heap del convidat
+heap_lazy.help = Fa el commit de la memòria del heap del joc segons la demanda en pàgines de 64 KiB, cosa que redueix el commit de RAM en sistemes de 16 GB.
+
+sparse_mirror_copy = Write-back dispers del mirall
+sparse_mirror_copy.help = Agrupa intervals petits de write-back de la GPU a la CPU en un sol dispatch de compute per grup (automàtic: activat amb NVIDIA).
+sparse_mirror_copy.choice.0 = Automàtic
+
+tex_alias = Aliàsing de textures
+tex_alias.help = Una textura nova creada sobre la memòria d'una textura activa comença amb aquest contingut en lloc de buida.
+
+tex_vram_pressure = Límit de memòria de textures (%)
+tex_vram_pressure.help = Percentatge de la memòria de vídeo per sobre del qual es descarten les textures que el joc ha alliberat (tornen de l'emmagatzematge quan es tornen a fer servir). 0 les conserva.
+
+astc_bc = Comprimeix ASTC a BC3
+astc_bc.help = Amb el descodificador de la GPU: torna a codificar a BC3 les textures ASTC descodificades, una quarta part de memòria de vídeo, una mica més quadriculades. Automàtic: activat amb 4 GB de memòria de vídeo o menys.
+astc_bc.choice.0 = Automàtic
+
+fix_c0 = Correcció del constant buffer
+fix_c0.help = Omple el banc de constants c0 reservat al controlador (mides d'emmagatzematge, mida del dispatch, mida del punt, instància base) en lloc de llegir zeros.
+
+fix_zero = Posa a zero la memòria nova de la GPU
+fix_zero.help = Els nous grups de memòria de la GPU comencen plens de zeros, com la memòria de la Switch.
+
+bind_skip = Salta les vinculacions repetides
+bind_skip.help = Optimització: salta les vinculacions que no han canviat.
+
+shader_memo = Memòria cau de shaders
+shader_memo.help = Optimització: recorda les cerques de shaders.
+
+pipe_memo = Memòria cau de pipelines
+pipe_memo.help = Optimització: reutilitza el pipeline del dibuix anterior quan l'estat es repeteix.
+
+tex_memo = Memòria cau de vinculacions de textures
+tex_memo.help = Optimització: recorda els descriptors de textures entre dibuixos.
+
+desc_template = Plantilles de descriptors
+desc_template.help = Optimització: actualitza els descriptors en bloc.
+
+push_skip = Salta les push constants repetides
+push_skip.help = Optimització: salta les push constants que no han canviat.
+
+split_draws = Enviament anticipat a la GPU (dibuixos)
+split_draws.help = Envia la feina de la GPU per parts cada N dibuixos perquè la GPU comenci abans; 0 ho desactiva.
+
+vk_validation = Capa de validació
+vk_validation.help = Comprova cada crida de Vulkan i alenteix molt el joc. Necessita la capa de validació de Vulkan instal·lada.
+
+vk_dyn_vertex = Estat de vèrtexs dinàmic
+vk_dyn_vertex.help = Força l'entrada de vèrtexs dinàmica activada o desactivada; Automàtic depèn de la GPU.
+vk_dyn_vertex.choice.0 = Automàtic
+
+vk_dyn_a2c = Alpha to coverage dinàmic
+vk_dyn_a2c.help = Força l'alpha to coverage dinàmic activat o desactivat. Automàtic: desactivat al controlador d'AMD per a RDNA 2 i anteriors (hi dibuixa els personatges negres), activat a la resta.
+vk_dyn_a2c.choice.0 = Automàtic
+
+vk_subgroup_pin = Fixa la mida del subgrup
+vk_subgroup_pin.help = Fixa la mida del subgrup per a la qual es van traduir els shaders.
+
+nan_guard = Protecció contra NaN al fragment shader
+nan_guard.help = Substitueix les sortides de color NaN per 0 (Zero) o per un color de depuració (Marca) per evitar artefactes de resplendor.
+nan_guard.choice.1 = Zero
+nan_guard.choice.2 = Marca (depuració)
+
+trace = Registre de rendiment
+trace.help = Escriu els temps dels fotogrames a mtf.log cada 600 fotogrames.

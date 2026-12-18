@@ -19,7 +19,8 @@ struct ArchiveLook {
     // The folders that are a mod: a marker at their top ("romfs/", "plugin/", "mod.json"), shallowest first. "" is the
     // archive's top; else "Folder/" or "Folder/Option A/". One per mod: an archive of options holds several.
     std::vector<std::string> roots;
-    std::string unsafe;     // an entry that would land outside the mod's folder, or a link ("" none)
+    std::string unsafe;     // an entry that would land outside the archive, or a link pointing outside it ("" none)
+    std::string locked;     // an entry that needs a password ("" none)
     uint64_t bytes = 0;     // unpacked, every entry
     size_t files = 0;
     bool TooBig() const { return bytes > kMaxModBytes || files > kMaxModFiles; }

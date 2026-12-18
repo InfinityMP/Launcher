@@ -1,0 +1,400 @@
+# Simplified Chinese: Mario Tennis Fever's settings words, by the keys of en.lang (tools/i18n/game_texts.py).
+# key = value; "\n" is a line break.
+
+group.Screen = 屏幕
+group.Graphics = 图形
+group.Game = 游戏
+group.Sound = 声音
+group.Controls = 操作
+group.Multiplayer = 多人游戏
+group.Cheats = 作弊
+group.Menu = 菜单
+group.Advanced = 高级
+
+fullscreen = 窗口模式
+fullscreen.help = 窗口化、无边框全屏或置顶全屏。游戏中按 F11 切换全屏。
+fullscreen.choice.0 = 窗口化
+fullscreen.choice.1 = 无边框
+fullscreen.choice.2 = 全屏
+
+window_size = 窗口大小
+window_size.help = 非全屏时的窗口大小，最大为显示器大小。游戏以自身分辨率绘制，画面再缩放到窗口。
+
+output_res = 游戏分辨率
+output_res.help = 游戏绘制画面和 HUD 的尺寸。自动：4K 显示器上为 3840 × 2160，否则为 2560 × 1440。高于 1440p 时游戏需要更多显存和 GPU 时间。
+output_res.choice.0 = 自动（跟随显示器）
+
+gpu_index = 显卡
+gpu_index.help = 绘制游戏的 Vulkan 设备，按 Vulkan 的顺序计数。“自动”选择最佳设备。重启后生效。
+gpu_index.choice.0 = 自动
+gpu_index.choice.1 = Vulkan 设备 0
+gpu_index.choice.2 = Vulkan 设备 1
+gpu_index.choice.3 = Vulkan 设备 2
+gpu_index.choice.4 = Vulkan 设备 3
+
+vsync = 呈现方式
+vsync.help = 完成的帧如何到达屏幕。Mailbox：低延迟且无撕裂。VSync：等待显示器。Immediate：延迟最低，可能出现撕裂。
+vsync.choice.0 = Mailbox
+vsync.choice.2 = Immediate
+
+fps_limit = 帧率上限
+fps_limit.help = 60 FPS 是主机原生的模拟速率。要在正常速度下达到 120+ FPS，请使用“帧生成”。
+fps_limit.choice.0 = 60 FPS（原生）
+
+dynamic_fps = 动态 FPS
+dynamic_fps.help = 渲染低于 60 FPS 时，仍让游戏保持 60 Hz 的实时速度（防止慢动作）。
+
+framegen = 帧生成
+framegen.help = 通过光流合成中间帧，让 60 FPS 的游戏看起来达到 120+ FPS，而不会加快游戏速度。
+framegen.choice.2 = 显示器刷新率
+framegen.choice.3 = 无限制
+
+background_fps = 后台帧率
+background_fps.help = 窗口没有焦点且未使用手柄时的每秒帧数，用于省电。此时游戏运行会变慢。
+
+perf_overlay = 性能叠加层
+perf_overlay.help = 在右上角显示帧率。“完整”还会显示带图表的帧时间、CPU、GPU 和内存的负载与温度。
+perf_overlay.choice.2 = 完整
+
+aspect = 画面比例
+aspect.help = 当窗口的形状与游戏不同时（如在 21:9 屏幕上显示 16:9）：用黑边保持画面形状，或拉伸铺满窗口。
+aspect.choice.0 = 黑边
+aspect.choice.1 = 拉伸
+
+ultrawide = 超宽屏比例（实验性）
+ultrawide.help = 为 21:9 或 32:9 显示器横向扩展 3D 球场。2D 菜单可能被拉伸，比赛 HUD 保持在 16:9 区域内。重启后生效。
+
+hud_position = 超宽屏 HUD
+hud_position.help = 将 HUD 元素放在超宽屏的边缘，或居中于 16:9 安全区域。
+hud_position.choice.0 = 边缘
+hud_position.choice.1 = 居中
+
+fov = 镜头视野（%）
+fov.help = 缩放 3D 镜头的视野；100% 为游戏原本的视野。
+
+graphics_preset = 图形预设
+graphics_preset.help = 一次设置渲染缩放、过滤、草地、抗锯齿和阴影。“推荐”会在启动时根据你的 GPU 调整你尚未设置的选项。更改关联选项会变为“自定义”。
+graphics_preset.choice.0 = 推荐（自动）
+graphics_preset.choice.1 = 低（低配 PC）
+graphics_preset.choice.2 = 平衡
+graphics_preset.choice.3 = 高
+graphics_preset.choice.4 = 超高
+graphics_preset.choice.5 = 自定义
+
+render_scale = 3D 渲染缩放
+render_scale.help = 3D 场景相对游戏分辨率的大小；HUD 保持完整尺寸。游戏在 TV 模式下自身的设定为 80%。HDR 输出时固定为 100%。
+render_scale.choice.0 = 游戏默认（80%）
+
+upscaler = 缩放到窗口
+upscaler.help = 窗口大于游戏分辨率时画面的放大方式。FSR 比双线性更能保持边缘和细节清晰。HDR 输出使用双线性。
+upscaler.choice.1 = 双线性
+
+fsr_sharpness = FSR 锐化度（%）
+fsr_sharpness.help = FSR 放大后的锐化；0 为关闭。
+
+dlaa = NVIDIA DLSS / DLAA
+dlaa.help = NVIDIA RTX GPU，且游戏旁有 nvngx_dlss.dll：利用游戏运动信息的抗锯齿，比 FXAA 更清晰、更稳定。场景大小由 DLSS 模式决定。
+
+dlss_mode = DLSS 模式
+dlss_mode.help = DLAA：以渲染分辨率绘制场景并进行抗锯齿。质量、平衡、性能和超级性能分别以 67%、58%、50% 和 33% 绘制，再由 DLSS 放大。
+dlss_mode.choice.0 = DLAA（原生）
+dlss_mode.choice.1 = 质量
+dlss_mode.choice.2 = 平衡
+dlss_mode.choice.3 = 性能
+dlss_mode.choice.4 = 超级性能
+
+dlss_preset = DLSS 模型
+dlss_preset.help = “自动”按 NVIDIA 对各模式的建议选择。K：所有模式中最清晰。J：移动角色身后的拖影略少，闪烁稍多。
+dlss_preset.choice.0 = 自动
+dlss_preset.choice.1 = K（最清晰）
+dlss_preset.choice.2 = J（拖影更少）
+
+aniso = 纹理过滤
+aniso.help = 各向异性过滤：以较小角度看到的表面在远处也保持清晰。游戏默认：游戏要求的级别，与 Switch 相同。
+aniso.choice.0 = 游戏默认
+
+shadow_scale = 阴影分辨率
+shadow_scale.help = 倍增游戏的阴影贴图分辨率：1x 与 Switch 相同，2x 到 4x 阴影更清晰，但 GPU 开销更高。
+
+tess = 草叶
+tess.help = 草地球场上通过曲面细分绘制的草叶。关闭后球场是平的。
+
+fxaa = 游戏抗锯齿（FXAA）
+fxaa.help = DLAA 关闭时游戏自带的抗锯齿。关闭：保持原始绘制的画面。
+
+smaa = SMAA
+smaa.help = 对完成的画面进行形态学抗锯齿：在任何 GPU 上平滑边缘（无法使用 NVIDIA DLAA 时很有用）。
+smaa.choice.1 = 低
+smaa.choice.2 = 中
+smaa.choice.3 = 高
+
+hdr = HDR 输出
+hdr.help = 在 HDR 显示器上输出 HDR10（Windows：开启“使用 HDR”）。HUD 保持自身的白色。重启后生效。
+
+hdr_peak = HDR 峰值亮度（nits）
+hdr_peak.help = 你的显示器的峰值亮度；最亮的高光止于此。
+
+hdr_paper_white = HDR 游戏亮度（nits）
+hdr_paper_white.help = 画面的白色（纸白）。203 为 HDR 参考值；在明亮的房间中可调高。
+
+hdr_ui = HDR HUD 和菜单亮度（nits）
+hdr_ui.help = HUD 和游戏内菜单的白色。
+
+color_preset = 色彩配置
+color_preset.help = 设置下方四个色彩值。“鲜艳”：更高的对比度和饱和度（为 OLED 屏幕设计）。“清晰”：略微提高对比度、饱和度和亮度。仅限 SDR。
+color_preset.choice.0 = 游戏原样
+color_preset.choice.1 = 鲜艳（OLED）
+color_preset.choice.2 = 清晰
+color_preset.choice.3 = 自定义
+
+color_brightness = 亮度（%）
+color_brightness.help = 加到每种颜色上；0 为不变。
+
+color_contrast = 对比度（%）
+color_contrast.help = 让颜色远离中灰（高于 100%）或靠近中灰；100% 为不变。
+
+color_saturation = 饱和度（%）
+color_saturation.help = 颜色相对灰色的强度；100% 为不变。
+
+color_gamma = 伽马
+color_gamma.help = 低于 1 会提亮暗部和中间调，高于 1 则使其变暗；1 为不变。
+
+frame_queue = 帧队列
+frame_queue.help = 在上一帧等待屏幕时，游戏就开始下一帧：在帧率上限处掉帧大大减少，输入延迟最多增加一帧。
+
+game_lang = 游戏语言
+game_lang.help = 游戏显示的语言。游戏没有的语言会回退到其他语言。重启后生效。
+game_lang.choice.0 = 英语（美国）
+game_lang.choice.1 = 英语（英国）
+game_lang.choice.2 = 日语
+game_lang.choice.3 = 法语
+game_lang.choice.4 = 法语（加拿大）
+game_lang.choice.5 = 德语
+game_lang.choice.6 = 意大利语
+game_lang.choice.7 = 西班牙语（西班牙）
+game_lang.choice.8 = 西班牙语（拉丁美洲）
+game_lang.choice.9 = 葡萄牙语（巴西）
+game_lang.choice.10 = 荷兰语
+game_lang.choice.11 = 韩语
+game_lang.choice.12 = 中文（简体）
+game_lang.choice.13 = 中文（繁体）
+game_lang.choice.14 = Windows 的语言
+
+operation_mode = 主机模式
+operation_mode.help = 游戏认为自己运行在 TV 模式还是掌机模式。重启后生效。
+operation_mode.choice.0 = TV 模式
+operation_mode.choice.1 = 掌机模式
+
+assume_focus = 失去焦点时继续运行
+assume_focus.help = 开启时，你在其他窗口中时游戏也继续运行。关闭时，窗口失去焦点就会暂停，就像在 Switch 上按下 HOME 键一样。
+
+volume = 音量（%）
+volume.help = 游戏的主音量。
+
+audio_channels = 扬声器
+audio_channels.help = 立体声或 5.1 环绕声输出。“自动”跟随输出设备的 Windows 扬声器设置。重启后生效。
+audio_channels.choice.0 = 自动
+audio_channels.choice.1 = 立体声
+audio_channels.choice.2 = 5.1 环绕声
+
+multiplayer_input = 多人输入
+multiplayer_input.help = “手动”为玩家 1 到 4 分别分配不同的输入设备（键盘或手柄）。
+multiplayer_input.choice.0 = 自动
+multiplayer_input.choice.1 = 手动
+
+p1_input = 玩家 1 输入
+p1_input.help = 分配给此玩家的输入设备。手柄按连接顺序计数。
+p1_input.choice.0 = 自动（手柄 1 + 键盘）
+p1_input.choice.1 = 键盘
+p1_input.choice.2 = 手柄 1
+p1_input.choice.3 = 手柄 2
+p1_input.choice.4 = 手柄 3
+p1_input.choice.5 = 手柄 4
+
+p2_input = 玩家 2 输入
+p2_input.help = 分配给此玩家的输入设备。手柄按连接顺序计数。
+p2_input.choice.0 = 无
+p2_input.choice.1 = 键盘
+p2_input.choice.2 = 手柄 1
+p2_input.choice.3 = 手柄 2
+p2_input.choice.4 = 手柄 3
+p2_input.choice.5 = 手柄 4
+
+p3_input = 玩家 3 输入
+p3_input.help = 分配给此玩家的输入设备。手柄按连接顺序计数。
+p3_input.choice.0 = 无
+p3_input.choice.1 = 键盘
+p3_input.choice.2 = 手柄 1
+p3_input.choice.3 = 手柄 2
+p3_input.choice.4 = 手柄 3
+p3_input.choice.5 = 手柄 4
+
+p4_input = 玩家 4 输入
+p4_input.help = 分配给此玩家的输入设备。手柄按连接顺序计数。
+p4_input.choice.0 = 无
+p4_input.choice.1 = 键盘
+p4_input.choice.2 = 手柄 1
+p4_input.choice.3 = 手柄 2
+p4_input.choice.4 = 手柄 3
+p4_input.choice.5 = 手柄 4
+
+pad_layout = 按键布局
+pad_layout.help = 按标识：标有 A 的按键就是 A。按位置：右侧的按键是 A，与 Switch 相同。
+pad_layout.choice.0 = 按标识
+pad_layout.choice.1 = 按位置（Nintendo）
+
+button_icons = 按键图标
+button_icons.help = 屏幕上的按键提示。“自动”跟随最后使用的设备。
+button_icons.choice.0 = 自动
+button_icons.choice.4 = 键盘
+
+motion = 体感操作
+motion.help = 手柄的陀螺仪和加速度计用于游戏的体感操作。
+
+rumble_strength = 震动强度（%）
+rumble_strength.help = 手柄震动的强度；0 为关闭。
+
+rumble_curve = 震动曲线
+rumble_curve.help = 数值越低，弱震动越强。
+
+stick_deadzone = 摇杆死区（%）
+stick_deadzone.help = 摇杆移动多少后游戏才会识别，以其行程的百分比表示。
+
+stream_quality = 串流质量
+stream_quality.help = 浏览器串流：发送给远程玩家的画面，远程玩家在 Chrome 或 Edge 中打开链接，作为玩家 2 到 4 参与游戏。
+stream_quality.choice.0 = 性能（540p，2.2 Mbps）
+stream_quality.choice.1 = 平衡（720p，4.5 Mbps）
+stream_quality.choice.2 = 质量（720p，7.5 Mbps）
+
+stream_codec = 串流编解码器
+stream_codec.help = “自动”在能编码 AV1 或 H.264 的 GPU 上选择它们，否则在 CPU 上使用 VP8。显卡不支持的 GPU 编解码器会回退为“自动”。
+stream_codec.choice.0 = 自动（推荐）
+
+cheat_chars = 解锁所有角色
+cheat_chars.help = 仅在内存中让全部角色可选。当前存档配置会被标记为作弊：其 RecompAchievements 将关闭。
+
+cheat_costumes = 解锁所有服装和配色
+cheat_costumes.help = 仅在内存中解锁替换服装和配色。当前存档配置会被标记为作弊：其 RecompAchievements 将关闭。
+
+cheat_rackets = 解锁所有球拍
+cheat_rackets.help = 仅在内存中让所有狂热球拍可选。当前存档配置会被标记为作弊：其 RecompAchievements 将关闭。
+
+cheat_courts = 解锁所有球场
+cheat_courts.help = 仅在内存中让所有体育场和特殊球场可选。当前存档配置会被标记为作弊：其 RecompAchievements 将关闭。
+
+cheat_modes = 解锁所有杯赛和模式
+cheat_modes.help = 仅在内存中解锁所有锦标赛杯赛和模式进度。当前存档配置会被标记为作弊：其 RecompAchievements 将关闭。
+
+menu_lang = 菜单语言
+menu_lang.help = 游戏内菜单（F1）的语言。“自动”跟随 Windows：葡萄牙语系统上为葡萄牙语，否则为英语。
+menu_lang.choice.0 = 自动（跟随 Windows）
+menu_lang.choice.1 = 英语（美国）
+menu_lang.choice.2 = 葡萄牙语（巴西）
+
+async_preempt = 虚拟核心抢占
+async_preempt.help = 允许一个游戏线程中断同一虚拟核心上的另一个线程。用于测试和故障排除。
+async_preempt.choice.2 = 仅继承
+
+replay_async = 在独立线程上准备 GPU 帧
+replay_async.help = 在单独的线程而不是游戏线程上为 GPU 准备帧。最多增加一帧延迟。
+
+replay_threads = 并行回放线程
+replay_threads.help = 在多个线程上录制大型渲染通道。“自动”在 12 个以上 CPU 时使用 6 个线程，8 个以上时使用 4 个（AMD 上关闭）。
+replay_threads.choice.0 = 自动
+
+timer_1ms = 1 毫秒 Windows 计时器
+timer_1ms.help = 将系统计时器精度提高到 1 毫秒，使帧间隔更稳定。
+
+pipe_skip = 管线构建时跳过的绘制
+pipe_skip.help = 哪些绘制会被丢弃，而不是等待其管线。
+pipe_skip.choice.0 = 严格
+pipe_skip.choice.1 = 任意
+pipe_skip.choice.2 = 全屏通道
+
+pipe_prebuild = 管线预构建
+pipe_prebuild.help = 在游戏启动时构建之前会话用过的管线：启动更久，但物体首次出现时卡顿更少。
+
+gpl = 图形管线库
+gpl.help = 使用 Vulkan 管线库扩展；如果你的驱动程序因此出现异常，请将其关闭。
+
+astc = ASTC 纹理解码
+astc.help = 在哪里解码压缩的 ASTC 纹理。
+astc.choice.0 = 自动
+astc.choice.1 = GPU 着色器
+astc.choice.2 = 原生
+
+memory = GPU 内存模式
+memory.help = 游戏内存如何与 GPU 共享。
+memory.choice.0 = 自动
+memory.choice.1 = 导入
+memory.choice.2 = 镜像
+memory.choice.3 = 校验
+
+vram_headroom = 预分配显存余量
+vram_headroom.help = 在后台线程上预先分配显存块以防止分配卡顿，超过显存预算的 85% 时停止。
+
+heap_lazy = 客机堆延迟提交
+heap_lazy.help = 按需以 64 KiB 页提交游戏堆内存，在 16 GB 系统上减少内存提交量。
+
+sparse_mirror_copy = 稀疏镜像回写
+sparse_mirror_copy.help = 将 GPU 到 CPU 的小块回写范围合并为每个池一次计算调度（自动：NVIDIA 上开启）。
+sparse_mirror_copy.choice.0 = 自动
+
+tex_alias = 纹理别名
+tex_alias.help = 在现有纹理内存上创建的新纹理会以该内容开始，而不是空白。
+
+tex_vram_pressure = 纹理内存上限（%）
+tex_vram_pressure.help = 显存占用超过此百分比时，丢弃游戏已释放的纹理（再次使用时从存储中重新读取）。0 为全部保留。
+
+astc_bc = 将 ASTC 压缩为 BC3
+astc_bc.help = 使用 GPU 解码器时：将解码后的 ASTC 纹理重新编码为 BC3，显存占用减为四分之一，画面略有块状感。自动：显存为 4 GB 或更少时开启。
+astc_bc.choice.0 = 自动
+
+fix_c0 = 常量缓冲区修复
+fix_c0.help = 填充驱动程序保留的常量库 c0（存储大小、调度大小、点大小、基础实例），而不是读取零。
+
+fix_zero = 新 GPU 内存清零
+fix_zero.help = 新的 GPU 内存池以全零开始，与 Switch 内存一致。
+
+bind_skip = 跳过重复绑定
+bind_skip.help = 优化：跳过未改变的绑定。
+
+shader_memo = 着色器缓存表
+shader_memo.help = 优化：记住着色器查找结果。
+
+pipe_memo = 管线缓存表
+pipe_memo.help = 优化：状态重复时复用上一次绘制的管线。
+
+tex_memo = 纹理绑定缓存表
+tex_memo.help = 优化：在绘制之间记住纹理描述符。
+
+desc_template = 描述符模板
+desc_template.help = 优化：批量更新描述符。
+
+push_skip = 跳过重复的推送常量
+push_skip.help = 优化：跳过未改变的推送常量。
+
+split_draws = 提前提交 GPU 工作（绘制）
+split_draws.help = 每 N 次绘制分批提交 GPU 工作，让 GPU 更早开始；0 为关闭。
+
+vk_validation = 验证层
+vk_validation.help = 检查每个 Vulkan 调用，会让游戏大幅变慢。需要安装 Vulkan 验证层。
+
+vk_dyn_vertex = 动态顶点状态
+vk_dyn_vertex.help = 强制开启或关闭动态顶点输入；“自动”取决于 GPU。
+vk_dyn_vertex.choice.0 = 自动
+
+vk_dyn_a2c = 动态 Alpha 覆盖
+vk_dyn_a2c.help = 强制开启或关闭动态 Alpha 覆盖。自动：在 RDNA 2 及更早的 AMD 驱动上关闭（会把角色绘制成黑色），其他情况开启。
+vk_dyn_a2c.choice.0 = 自动
+
+vk_subgroup_pin = 固定子组大小
+vk_subgroup_pin.help = 固定为着色器翻译时所针对的子组大小。
+
+nan_guard = 片段着色器 NaN 防护
+nan_guard.help = 将 NaN 颜色输出替换为 0（归零）或调试色（标记），以防止泛光瑕疵。
+nan_guard.choice.1 = 归零
+nan_guard.choice.2 = 标记（调试）
+
+trace = 性能日志
+trace.help = 每 600 帧将帧计时写入 mtf.log。

@@ -49,7 +49,7 @@ std::optional<ReleaseAsset> ReadAsset(yyjson_val *v, std::string *error) {
     a.strip = Str(v, "strip");
     a.needs_avx2 = Bool(v, "avx2", true);
     const std::string kind = Str(v, "kind");
-    a.kind = kind == "appimage" ? AssetKind::AppImage : AssetKind::Zip;
+    a.kind = kind == "appimage" ? AssetKind::AppImage : AssetKind::Archive;
     // every package is pinned: an asset without its size and hash is refused, never fetched unchecked
     if (a.repo.empty() || a.tag.empty() || a.name.empty() || !a.size || a.sha256.size() != 64) {
         if (error) *error = "asset " + a.name + ": repo, tag, name, size and a SHA-256 are required";
@@ -80,6 +80,8 @@ ModLoading ReadModLoading(yyjson_val *v) {
         ModImporter i;
         i.program = Strings(imp, "program");
         i.args = Strings(imp, "args");
+        i.archive_args = Strings(imp, "archive_args");
+        i.folder_args = Strings(imp, "folder_args");
         i.name_args = Strings(imp, "name_args");
         i.variant_args = Strings(imp, "variant_args");
         i.formats = Strings(imp, "formats");

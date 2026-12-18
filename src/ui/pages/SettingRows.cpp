@@ -40,17 +40,11 @@ int OnChoice(const core::games::ManifestSetting &s) {
 
 } // namespace
 
-std::string ManifestWord(const core::i18n::ITextCatalog &text, const std::string &word) {
-    if (word.empty()) return word;
-    const auto found = text.Find(word);
-    return found ? std::string(*found) : word;
-}
-
 float SettingRow(kit::Ui &ui, core::games::GameSettings &settings, const core::games::SettingView &view,
-                 const core::i18n::ITextCatalog &text, std::map<std::string, float> &slides, const std::string &id_prefix, float x0,
-                 float y, float x1) {
+                 const core::games::ISettingText &words, const core::i18n::ITextCatalog &text, std::map<std::string, float> &slides,
+                 const std::string &id_prefix, float x0, float y, float x1) {
     const auto &s = *view.setting;
-    const std::string label = ManifestWord(text, s.label), help = ManifestWord(text, s.help);
+    const std::string label = words.Label(s), help = words.Help(s);
     if (s.slider) {
         kit::RangeSpec range;
         range.id = id_prefix + s.id;
@@ -81,7 +75,7 @@ float SettingRow(kit::Ui &ui, core::games::GameSettings &settings, const core::g
         return r.h;
     }
     std::vector<std::string> options;
-    for (const auto &c : s.choices) options.push_back(ManifestWord(text, c.label));
+    for (size_t i = 0; i < s.choices.size(); ++i) options.push_back(words.Choice(s, i));
     int index = view.choice;
     if (index < 0) { // a value from the game's own menu: shown, kept until the player picks another
         options.push_back(Fill(text, "settings.custom", {{"value", "…"}}));
