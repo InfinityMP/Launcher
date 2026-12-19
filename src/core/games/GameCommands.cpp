@@ -5,7 +5,9 @@
 #include <system_error>
 
 #include "core/games/Placeholders.h"
+#include "core/games/PlayerFiles.h"
 #include "core/platform/Paths.h"
+#include "core/system/FileTree.h"
 
 namespace infinity::core::games {
 
@@ -32,9 +34,13 @@ void RunnableHere(const fs::path &program) {
     if (ext != ".exe" && ext != ".bat") platform::MakeExecutable(program);
 }
 
-void RecompLauncherEnvironment(ProcessSpec &spec, const Placeholders &places, const LaunchContext &context) {
+void RecompLauncherEnvironment(ProcessSpec &spec, const InstallFacts &facts, const Placeholders &places, const LaunchContext &context) {
     std::error_code ec;
-    fs::create_directories(places.Data(), ec);
+    if (facts.game->UsesData() && MissingData(facts).empty()) fs::create_directories(places.Data(), ec);
+    // the recomp's own record would win over RECOMPLAUNCHER_DATA: only against it, since some let the player choose no
+    // other folder in the game while their variable is set
+    if (const std::string &own = facts.game->infinity.data_env; !own.empty() && !facts.recorded_data.empty() && !system::SamePath(places.Data(), facts.recorded_data))
+        spec.env[own] = platform::ToUtf8(places.Data());
     spec.env["RECOMPLAUNCHER"] = "1";
     spec.env["RECOMPLAUNCHER_DATA"] = platform::ToUtf8(places.Data());
     spec.env["RECOMPLAUNCHER_MODE"] = context.big_picture ? "bigpicture" : "desktop";
@@ -99,7 +105,7 @@ std::optional<ProcessSpec> BuildPrepareCommand(const InstallFacts &facts, const 
     for (const auto &[k, v] : manifest.prepare->env) spec.env[k] = places.Expand(v);
     if (own)
         for (const auto &[k, v] : variant->env) spec.env[k] = places.Expand(v);
-    RecompLauncherEnvironment(spec, places, {});
+    RecompLauncherEnvironment(spec, facts, places, {});
     // the setup's own temporary folder, as Recomp Launcher gives it
     const fs::path temp = facts.install / ".recomplauncher-tmp";
     std::error_code ec;
@@ -127,7 +133,7 @@ std::optional<ProcessSpec> BuildStartCommand(const InstallFacts &facts, const La
     const auto &direct = facts.game->infinity.play;
     if (!front_end.empty()) { // another program, the recomp's own launcher: it starts the game itself
         spec.args = places.Expand(facts.game->infinity.front_end.args);
-        RecompLauncherEnvironment(spec, places, context);
+        RecompLauncherEnvironment(spec, facts, places, context);
         spec.cwd = platform::ToUtf8(program.parent_path());
         return spec;
     }
@@ -144,7 +150,7 @@ std::optional<ProcessSpec> BuildStartCommand(const InstallFacts &facts, const La
         spec.env.erase(k); // its own front end: what would skip it is gone
         spec.unset_env.push_back(k);
     }
-    RecompLauncherEnvironment(spec, places, context);
+    RecompLauncherEnvironment(spec, facts, places, context);
     spec.cwd = platform::ToUtf8(program.parent_path()); // a recomp reads its files beside its program
     return spec;
 }

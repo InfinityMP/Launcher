@@ -409,6 +409,7 @@ settings.none = Este jogo não tem configurações que o launcher possa mudar.
 settings.off = Desativado
 settings.on = Ativado
 setup.error.disk-space = Não há espaço neste disco: o jogo precisa de {size} livres. Libere espaço ou escolha outra pasta.
+setup.error.data-missing = A pasta com os saves deste jogo não está lá: {detail}. Conecte o disco onde ela fica ou escolha outra pasta em "Onde estão os arquivos".
 
 game.copy.kind = O que é a sua cópia de {game}?
 game.copy.file = Um arquivo ({extensions})
@@ -445,6 +446,9 @@ game.copy.mode.copy = Copiar para a pasta do jogo
 game.copy.mode.copy.hint = Precisa de {size} livres. A cópia pode ser movida ou apagada depois.
 game.copy.mode.shared = Sua cópia está em um compartilhamento de rede que não tem pasta neste computador, então ela não pode ser usada onde está: ela é copiada para a pasta do jogo.
 game.check.copy = Sua cópia
+game.data.title = Com quais saves você joga?
+game.data.body = {game} tem saves em mais de uma pasta. Escolha a que você usa. As outras ficam onde estão, sem mudanças.
+game.data.used = Último uso: {date}
 game.folders = Onde estão os arquivos
 game.folders.title = Onde estão os arquivos de {game}
 game.folders.caption = Para um recomp espalhado por várias pastas, como o Recomp Launcher pode deixar. Cada pasta que você não escolher fica onde o recomp a guarda.

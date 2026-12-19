@@ -7,6 +7,9 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 - **Nothing to set up inside the game.** Every online mod now starts with your gamertag, your sign-in and your server already filled in, so you never need to choose a gamertag or a server in the game's own menus.
 - **Metroid Dread from your NSP files.** Choose your `prod.keys`, the game's NSP and its update's, and the launcher extracts them and puts the update together with the game. A folder you already extracted still works.
 - **Mario Tennis Fever installs.** A finished setup was shown as failed ("the setup ended but the game is not there"). If you saw that, your game is already built: with this version it is ready to play, with no need to set it up again.
+- **A game you already play keeps its saves.** Pick the folder of a Mario Kart World or Mario Kart 8 Deluxe you played on its own and it opens with the saves, settings and mods it has, with no second setup. A folder you chose inside Mario Kart World is followed too.
+- **Saves in two places?** The launcher asks once which ones you play with, with the date each was last used, and leaves the others as they are.
+- **A disk that isn't connected** no longer gives you an empty game: the launcher tells you which folder is missing.
 - **Your own game folder is safe.** Uninstalling a game whose folder you picked yourself now only takes it off Home. Its folder is deleted only if you ask for it, and your saves are kept even then, unless you choose to remove them too.
 - **Saves are found wherever the game keeps them**, not only in the launcher's own place, and all of them are listed before anything is removed.
 - **Updates leave your files alone.** A new version of a game no longer replaces saves, settings or mods kept beside the program.

@@ -1,13 +1,16 @@
 #include "ui/pages/GamePage.h"
 
 #include "core/games/NspExtractor.h"
+#include "core/games/PlayerFiles.h"
 #include "core/games/RecompSupport.h"
 
 #include <algorithm>
 #include <format>
 #include <system_error>
+#include <utility>
 
 #include "core/platform/Paths.h"
+#include "ui/explorer/Explorer.h"
 #include "ui/kit/widgets/kit.h"
 #include "ui/pages/Cards.h"
 #include "ui/pages/PageText.h"
@@ -95,6 +98,7 @@ void GamePage::Frame(kit::Ui &ui) {
         games_.Refresh();
         drawn_tab_.reset();
     }
+    TakeSavesAnswer(ui);
     const core::games::LibraryGame *found = games_.Find(selection_.game_id);
     if (!found) {
         navigator_.Pop(); // removed, or never there
@@ -274,7 +278,8 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         ui.SetAlpha(keep);
     }
     auto start = [&](bool front_end) {
-        error_code_.clear();
+        error_code_.clear(), error_detail_.clear();
+        if (AskSaves(ui, g, front_end ? After::FrontEnd : After::Play)) return;
         // its online needs the privacy policy accepted: asked here, once a run, rather than inside the game
         if (!g.facts.game->infinity.server_game.empty() && !selection_.privacy_asked &&
             consent_.Consent().phase == core::identity::ConsentSnapshot::Phase::Needed) {
@@ -287,8 +292,13 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         context.big_picture = app_.IsFullscreen() || games_.System().steam_deck;
         context.front_end = front_end;
         std::string error;
-        if (!games_.Play(id, context, &error)) error_code_ = error;
+        if (!games_.Play(id, context, &error)) Refused(error);
     };
+    if (std::exchange(saves_chosen_, false)) { // the saves chosen: on with what was asked
+        if (after_saves_ == After::Setup) {
+            if (main == Main::Setup && enabled) BeginSetup(ui, g, plan); // the folder chosen may be set up already
+        } else if (main == Main::Play) start(after_saves_ == After::FrontEnd);
+    }
     if (play_after_privacy_) { // back from the policy: accepted, the game starts as asked
         const bool front_end = *play_after_privacy_;
         play_after_privacy_.reset();
@@ -922,6 +932,7 @@ float GamePage::Failure(kit::Ui &ui, const SetupSnapshot &s, float x0, float y, 
 }
 
 void GamePage::BeginSetup(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan) {
+    if (AskSaves(ui, g, After::Setup)) return;
     if (plan.swap && !swap_agreed_) {
         kit::ModalSpec modal;
         modal.id = "game.swap";
@@ -1068,9 +1079,46 @@ void GamePage::PickCopy(const core::games::LibraryGame &g, bool file) {
 void GamePage::StartSetup(const std::string &copy, bool in_place) {
     error_code_.clear(), error_detail_.clear();
     std::string error;
-    if (!games_.StartSetup(selection_.game_id, core::platform::FromUtf8(copy), other_inputs_, in_place, &error)) error_code_ = error;
+    if (!games_.StartSetup(selection_.game_id, core::platform::FromUtf8(copy), other_inputs_, in_place, &error)) Refused(error);
 }
 
+void GamePage::Refused(const std::string &error) {
+    error_code_ = error;
+    if (const core::games::LibraryGame *g = games_.Find(selection_.game_id); g && error == "data-missing")
+        error_detail_ = core::platform::ToUtf8(core::games::MissingData(g->facts));
+}
+
+bool GamePage::AskSaves(kit::Ui &ui, const core::games::LibraryGame &g, After after) {
+    if (g.facts.saves_places.size() < 2) return false;
+    after_saves_ = after;
+    saves_asked_.clear();
+    kit::ModalSpec modal;
+    modal.id = "game.saves";
+    modal.title = Fill(text_, "game.data.title");
+    modal.body = Fill(text_, "game.data.body", {{"game", g.facts.game->Name()}});
+    for (const core::games::SavesPlace &place : g.facts.saves_places) { // the newest first
+        const std::string date = FsDateText(place.last_used);
+        // the path under it, whole: two of them may differ only at their end
+        modal.choices.push_back({date.empty() ? core::platform::ToUtf8(place.data.filename()) : Fill(text_, "game.data.used", {{"date", date}}),
+                                 core::platform::ToUtf8(place.data), false});
+        saves_asked_.push_back(place.data);
+    }
+    modal.bottom = Fill(text_, "common.cancel");
+    ui.OpenModal(modal);
+    return true;
+}
+
+void GamePage::TakeSavesAnswer(kit::Ui &ui) {
+    const kit::ModalResult picked = ui.PollModal("game.saves");
+    if (picked.state != kit::ModalResult::Choice || picked.index < 0 || static_cast<size_t>(picked.index) >= saves_asked_.size()) return;
+    const core::games::LibraryGame *g = games_.Find(selection_.game_id);
+    if (!g) return;
+    core::games::RecompPaths paths = g->entry.paths;
+    paths.data = saves_asked_[static_cast<size_t>(picked.index)];
+    std::string error;
+    if (games_.SetPaths(selection_.game_id, paths, &error)) saves_chosen_ = true;
+    else Refused(error);
+}
 // A game that can read the copy where it is asks how: copied into its folder, or used from where it is (another disk,
 // a network share), which needs it kept there.
 void GamePage::CopyChosen(kit::Ui &ui, const core::games::LibraryGame &g, const std::string &copy, std::optional<bool> in_place) {

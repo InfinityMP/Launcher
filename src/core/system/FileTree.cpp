@@ -75,6 +75,8 @@ bool PathWithin(const fs::path &path, const fs::path &folder) {
     return f.size() <= p.size() && std::equal(f.begin(), f.end(), p.begin());
 }
 
+bool SamePath(const fs::path &a, const fs::path &b) { return PathWithin(a, b) && PathWithin(b, a); }
+
 bool IsLink(const fs::path &path) {
     std::error_code ec;
     if (fs::is_symlink(fs::symlink_status(path, ec))) return true;

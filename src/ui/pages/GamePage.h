@@ -66,6 +66,11 @@ class GamePage final : public IPage {
     float Checklist(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1);
     float Failure(kit::Ui &ui, const core::games::SetupSnapshot &s, float x0, float y, float x1);
     void BeginSetup(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan);
+    enum class After { Play, FrontEnd, Setup };
+    // Asks which saves are the player's when several folders hold some; true when asked (after goes on once they said).
+    bool AskSaves(kit::Ui &ui, const core::games::LibraryGame &g, After after);
+    void TakeSavesAnswer(kit::Ui &ui);
+    void Refused(const std::string &error); // Play or Set up did not start
     void AskForCopy(kit::Ui &ui, const core::games::LibraryGame &g);
     enum class CopyKind { Nsp, File, Folder }; // NSP files the launcher extracts, or what the recomp's setup takes
     std::filesystem::path LastCopy(const core::games::LibraryGame &g) const;
@@ -120,6 +125,10 @@ class GamePage final : public IPage {
     std::vector<std::string> skipped_inputs_; // the optional ones the player went without
     std::string asking_input_;              // the input being asked for
     std::optional<bool> play_after_privacy_; // Play waits for the privacy policy (true: the recomp's own front end asked for)
+    // Play or Set up waits for the player to say which saves are theirs (InstallFacts::saves_places)
+    After after_saves_ = After::Play;
+    std::vector<std::filesystem::path> saves_asked_; // the folders offered, in order
+    bool saves_chosen_ = false;                      // they said: it goes on at the next frame
     std::string error_code_, error_detail_; // why Set up or Play did not start
 };
 

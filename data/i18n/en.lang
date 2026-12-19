@@ -409,6 +409,7 @@ settings.none = This game has no settings the launcher can change.
 settings.off = Off
 settings.on = On
 setup.error.disk-space = There isn't room on this disk: the game needs {size} free. Free some space, or pick another folder.
+setup.error.data-missing = The folder with this game's saves isn't there: {detail}. Connect the disk it's on, or pick another folder in "Where its files are".
 game.copy.kind = What is your copy of {game}?
 game.copy.file = A file ({extensions})
 game.copy.anyfile = A file (the game's package)
@@ -445,6 +446,9 @@ game.copy.mode.copy.hint = Needs {size} free. The copy can be moved or deleted a
 game.copy.mode.shared = Your copy is on a network share that has no folder on this computer, so it can't be used where it is: it is copied into the game's folder.
 game.check.copy = Your copy
 
+game.data.title = Which saves do you play with?
+game.data.body = {game} has saves in more than one folder. Choose the one you play with. The others stay where they are, untouched.
+game.data.used = Last used on {date}
 game.folders = Where its files are
 game.folders.title = Where {game}'s files are
 game.folders.caption = For a recomp spread over several folders, as Recomp Launcher can leave it. Each one you don't pick stays where the recomp keeps it.

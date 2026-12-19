@@ -224,9 +224,13 @@ struct InfinityProfile {
     std::vector<SettingDefault> setting_defaults;
     std::optional<PlayerFolder> player_folder; // {player_folder} in its paths (null: it has no players)
     std::vector<InstallLayout> layouts;      // besides the manifest's own (proof, prepare.done, version_file)
-    // Where else this game's {data} can be, placeholders (the recomp started by hand, its portable build): looked in for
-    // the player's saves.
+    // Where else than {install}/recompdata this game's {data} can be, placeholders: where the recomp keeps it when it is
+    // started by hand, or in its portable build. One a file of the install names ({ini:...}, {json:...}) is the recomp's
+    // own record, and is used; another is used when the player's saves or a finished setup are in it (FindData).
     std::vector<std::string> data_places;
+    // The variable that makes the recomp use a folder whatever its own record says: set when the player chose one in
+    // the launcher that is not the recorded one ("MKW_GAME_DIR"; "" none, RECOMPLAUNCHER_DATA is enough).
+    std::string data_env;
     std::optional<InPlaceSetup> in_place;    // the copy may stay where it is (null: always copied, or never needed)
     std::optional<NspCopy> nsp_copy;         // the copy may be given as NSP files (null: only what its setup takes)
     uint64_t disk_bytes = 0;                 // free space the setup needs
@@ -246,6 +250,8 @@ struct GameDescriptor {
     RecompManifest manifest;                 // the built-in copy; an install's own recomplauncher.json wins over it
     std::string manifest_json;               // that copy as written (put in a folder Infinity's build was unpacked into)
 
+    // It keeps something in {data} (else that folder is never made, nor offered to the player).
+    bool UsesData() const { return manifest_json.find("{data}") != std::string::npos; }
     const std::string &Id() const { return infinity.id; }
     const std::string &Name() const { return infinity.name; }
 };

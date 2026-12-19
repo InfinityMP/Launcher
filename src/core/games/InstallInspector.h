@@ -3,12 +3,19 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "core/games/GameCatalog.h"
 #include "core/games/GameDescriptor.h"
 #include "core/games/Placeholders.h"
 
 namespace infinity::core::games {
+
+// A folder that holds the player's saves of a game.
+struct SavesPlace {
+    std::filesystem::path data; // what {data} would be
+    long long last_used = 0;    // when a save in it last changed, seconds since 1970 UTC (0 unknown)
+};
 
 // What a folder holds, against what Infinity needs to play a game online there. Files only: nothing is run.
 struct InstallFacts {
@@ -24,7 +31,12 @@ struct InstallFacts {
     std::string mod_version;               // what its mod.json says ("" unknown)
     std::optional<RecompManifest> manifest; // the install's own recomplauncher.json, when it has one
     RecompPaths paths;                     // the parts the player keeps elsewhere (empty: the recomp's own places)
-    std::filesystem::path layout_data;     // {data} where this install's layout keeps it (\"\": {install}/recompdata)
+    // {data}, when the player chose none: where the install's own files say the recomp keeps it (it goes there itself),
+    // else the folder found in use, else {install}/recompdata.
+    std::filesystem::path recorded_data, found_data;
+    // Two or more when several folders hold saves and nothing says which are the player's (the newest first): they are
+    // asked before the game starts or is set up, never guessed for.
+    std::vector<SavesPlace> saves_places;
 
     std::filesystem::path windows_appdata; // %APPDATA% of the Wine prefix it runs in (Proton, Wine); empty: this computer's
 
@@ -33,10 +45,10 @@ struct InstallFacts {
     // Its placeholders, with the player's own places: what every path of the game is read through.
     // {player_folder}: the folder of the player the recomp plays as (InfinityProfile::player_folder).
     Placeholders Places() const;
-    // The player's own places, with {data} where the install's layout keeps it when the player chose none.
+    // The player's own places, with {data} where this install keeps it when the player chose none.
     RecompPaths Paths() const {
         RecompPaths p = paths;
-        if (p.data.empty()) p.data = layout_data;
+        if (p.data.empty()) p.data = recorded_data.empty() ? found_data : recorded_data;
         return p;
     }
     // The program that starts the game (Placeholders::Program: it may not be there).

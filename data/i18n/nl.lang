@@ -409,6 +409,7 @@ settings.none = Deze game heeft geen instellingen die de launcher kan wijzigen.
 settings.off = Uit
 settings.on = Aan
 setup.error.disk-space = Er is geen ruimte meer op deze schijf: het spel heeft {size} vrij nodig. Maak ruimte vrij of kies een andere map.
+setup.error.data-missing = De map met de opgeslagen spellen van dit spel is er niet: {detail}. Sluit de schijf aan waarop die staat, of kies een andere map bij "Waar de bestanden staan".
 
 game.copy.kind = Wat is je kopie van {game}?
 game.copy.file = Een bestand ({extensions})
@@ -445,6 +446,9 @@ game.copy.mode.copy = Kopiëren naar de map van het spel
 game.copy.mode.copy.hint = Heeft {size} vrije ruimte nodig. De kopie kan daarna worden verplaatst of verwijderd.
 game.copy.mode.shared = Je kopie staat op een netwerkshare zonder map op deze computer en kan dus niet worden gebruikt waar ze staat: ze wordt naar de map van het spel gekopieerd.
 game.check.copy = Je kopie
+game.data.title = Met welke opgeslagen spellen speel je?
+game.data.body = {game} heeft opgeslagen spellen in meer dan één map. Kies de map waarmee je speelt. De andere blijven ongewijzigd staan.
+game.data.used = Laatst gebruikt op {date}
 game.folders = Waar de bestanden staan
 game.folders.title = Waar de bestanden van {game} staan
 game.folders.caption = Voor een recomp die over meerdere mappen is verspreid, zoals Recomp Launcher die kan achterlaten. Elke map die je niet kiest, blijft waar de recomp hem bewaart.

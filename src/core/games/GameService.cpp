@@ -15,6 +15,13 @@ namespace log = core::log;
 
 namespace {
 
+// Why a game cannot be started or set up with its data as it is: "data-choice" (several folders hold saves and the
+// player has not said which are theirs), "data-missing" (its folder is not there), "" nothing.
+const char *DataProblem(const InstallFacts &facts) {
+    if (facts.saves_places.size() > 1) return "data-choice";
+    return MissingData(facts).empty() ? "" : "data-missing";
+}
+
 // The free space a setup needs: the copy into the install, or less when the game can read it where it is.
 uint64_t DiskNeed(const GameDescriptor &game, bool in_place) {
     if (in_place && game.infinity.in_place) return game.infinity.in_place->disk_bytes;
@@ -258,6 +265,10 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
         if (error) *error = "busy";
         return false;
     }
+    if (const std::string why = DataProblem(g->facts); !why.empty()) {
+        if (error) *error = why;
+        return false;
+    }
     SetupPlan plan = Plan(game_id);
     if (!plan.blocker.empty()) {
         if (error) *error = plan.blocker;
@@ -355,6 +366,10 @@ bool GameService::Play(std::string_view game_id, const LaunchContext &context, s
     const LibraryGame *g = library_.Find(game_id);
     if (!g || !g->facts.game) {
         if (error) *error = "unknown game";
+        return false;
+    }
+    if (const std::string why = DataProblem(g->facts); !why.empty()) {
+        if (error) *error = why;
         return false;
     }
     // the program that starts decides the runner: an .exe on Linux runs through Proton/Wine

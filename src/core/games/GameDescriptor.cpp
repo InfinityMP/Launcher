@@ -239,6 +239,7 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
         }
     }
     p.data_places = Strings(root, "data_places");
+    p.data_env = Str(root, "data_env");
     if (yyjson_val *nsp = Get(root, "nsp_copy"); yyjson_is_obj(nsp)) p.nsp_copy = NspCopy{Str(nsp, "title_id"), Str(nsp, "update")};
     if (yyjson_val *player = Get(root, "player_folder"); yyjson_is_obj(player)) {
         PlayerFolder f{Str(player, "file"), Str(player, "key"), Str(player, "folder"), Str(player, "first")};

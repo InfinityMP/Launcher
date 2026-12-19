@@ -8,6 +8,7 @@
 
 #include "core/games/JsonRead.h"
 #include "core/games/Placeholders.h"
+#include "core/games/PlayerFiles.h"
 #include "core/platform/Paths.h"
 #include "core/settings/Ini.h"
 
@@ -53,8 +54,9 @@ void Fill(InstallFacts &facts) {
     if (const InstallLayout *l = LayoutOf(game, facts.install); l && !l->data.empty()) {
         // a layout whose {data} its own file names (a recomp's installer): only once that file says where
         const std::string data = Placeholders(facts.install).Expand(l->data);
-        if (data.find('{') == std::string::npos) facts.layout_data = Placeholders(facts.install).Path(data);
+        if (data.find('{') == std::string::npos) facts.recorded_data = Placeholders(facts.install).Path(data);
     }
+    FindData(facts);
     // the recomp's own setup leaves these files: its record of a finished setup and its version count with or without a
     // manifest (a manifest's list can name a file a newer setup no longer leaves)
     const InstallLayout *own = LayoutOf(game, facts.install);

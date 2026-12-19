@@ -3,6 +3,7 @@
 #include <system_error>
 #include <vector>
 
+#include "core/games/PlayerFiles.h"
 #include "core/platform/Paths.h"
 #include "ui/kit/widgets/kit.h"
 #include "ui/pages/PageText.h"
@@ -59,6 +60,7 @@ void GameFoldersPage::Look() {
     for (int part = 0; part < kParts; ++part) {
         core::games::InstallFacts own = g->facts;
         Of(own.paths, part).clear(); // the others stay: the mods folder's default is under the data the player picked
+        core::games::FindData(own);
         const fs::path path = part == kProgram ? own.Program() : part == kMods ? own.ModsDir() : own.Places().Data();
         defaults_[static_cast<size_t>(part)] = core::platform::ToUtf8(path);
         std::error_code ec;
@@ -120,6 +122,7 @@ void GameFoldersPage::Frame(kit::Ui &ui) {
 
     int focused_own = -1; // the focused row, when it is set to a place of the player's (X puts it back)
     for (int part = 0; part < kParts; ++part) {
+        if (part == kData && !g->facts.game->UsesData()) continue; // it keeps nothing there
         const fs::path &own = Of(g->entry.paths, part);
         kit::RowSpec row;
         row.id = PickerId(part);

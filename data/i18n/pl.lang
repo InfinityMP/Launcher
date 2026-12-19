@@ -409,6 +409,7 @@ settings.none = Ta gra nie ma ustawień, które launcher może zmienić.
 settings.off = Wyłączone
 settings.on = Włączone
 setup.error.disk-space = Na tym dysku brakuje miejsca: gra potrzebuje {size} wolnego. Zwolnij miejsce albo wybierz inny folder.
+setup.error.data-missing = Nie ma folderu z zapisami tej gry: {detail}. Podłącz dysk, na którym się znajduje, albo wybierz inny folder w „Gdzie są jego pliki”.
 
 game.copy.kind = Czym jest twoja kopia gry {game}?
 game.copy.file = Plik ({extensions})
@@ -445,6 +446,9 @@ game.copy.mode.copy = Skopiuj do folderu gry
 game.copy.mode.copy.hint = Wymaga {size} wolnego miejsca. Kopię można potem przenieść lub usunąć.
 game.copy.mode.shared = Twoja kopia jest w udziale sieciowym, który nie ma folderu na tym komputerze, więc nie można jej użyć tam, gdzie jest: zostanie skopiowana do folderu gry.
 game.check.copy = Twoja kopia
+game.data.title = Na których zapisach grasz?
+game.data.body = {game} ma zapisy w więcej niż jednym folderze. Wybierz ten, na którym grasz. Pozostałe zostają bez zmian tam, gdzie są.
+game.data.used = Ostatnio używane: {date}
 game.folders = Gdzie są jego pliki
 game.folders.title = Gdzie są pliki gry {game}
 game.folders.caption = Dla recompa rozłożonego na kilka folderów, jak może go zostawić Recomp Launcher. Każdy folder, którego nie wybierzesz, zostaje tam, gdzie trzyma go recomp.

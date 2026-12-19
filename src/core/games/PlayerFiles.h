@@ -12,6 +12,13 @@ namespace infinity::core::games {
 // {install}/recompdata, and those the game's profile names (InfinityProfile::data_places). They need not be there.
 std::vector<std::filesystem::path> DataFolders(const InstallFacts &facts);
 
+// Works out facts.recorded_data, found_data and saves_places for an install whose {data} the player did not choose.
+void FindData(InstallFacts &facts);
+
+// The player's data folder when it is not there (its disk is not connected, it was moved): the game must not start on
+// an empty one made in its place. Empty when all is well.
+std::filesystem::path MissingData(const InstallFacts &facts);
+
 // The saves the recomp's manifest names, or ours for it (their "saves"; * and ? in a name match files), in every one of
 // DataFolders: those there now.
 std::vector<std::filesystem::path> FindSaves(const InstallFacts &facts);

@@ -12,6 +12,8 @@ namespace infinity::core::system {
 
 // path is folder or inside it (lexically, letter case aside on Windows).
 bool PathWithin(const std::filesystem::path &path, const std::filesystem::path &folder);
+// The same path, written differently or not.
+bool SamePath(const std::filesystem::path &a, const std::filesystem::path &b);
 
 // path is itself a link to somewhere else: a symbolic link, or a Windows junction (which std::filesystem takes for a
 // folder, so that removing it would empty the folder it leads to).
