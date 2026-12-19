@@ -2,6 +2,7 @@
 
 #include <condition_variable>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <mutex>
 #include <optional>
@@ -9,6 +10,8 @@
 #include <string_view>
 #include <thread>
 #include <vector>
+
+#include "core/online/PortalApi.h"
 
 namespace infinity::core::online {
 
@@ -42,14 +45,15 @@ class IOnlineStatus {
     virtual OnlineSnapshot Snapshot() const = 0;
 };
 
-// The portal's public status (GET /api/status) read into games; nothing when it is not one.
+// The network's status as its API answers (GET /api/v1/status) read into games; nothing when it is not one.
 std::optional<std::map<std::string, GameOnline, std::less<>>> ParseStatus(std::string_view json);
 
-// Asks the portal for its status every 20 s on a thread of its own.
+// Asks for the status every 20 s on a thread of its own. It is for signed-in players: with nobody signed in there is none,
+// and it looks again soon, so the counts come with the sign-in.
 class PortalStatusPoller final : public IOnlineStatus {
   public:
-    static constexpr std::string_view kPortal = "https://infinity.anarqz.dev";
-    explicit PortalStatusPoller(std::string portal = std::string(kPortal));
+    using Source = std::function<PortalResult<std::string>()>; // blocking; called on the poller's thread (PortalApi::Status)
+    explicit PortalStatusPoller(Source source);
     ~PortalStatusPoller() override;
     PortalStatusPoller(const PortalStatusPoller &) = delete;
     PortalStatusPoller &operator=(const PortalStatusPoller &) = delete;
@@ -59,7 +63,7 @@ class PortalStatusPoller final : public IOnlineStatus {
   private:
     void Work();
 
-    std::string url_;
+    Source source_;
     mutable std::mutex mutex_;
     std::condition_variable wake_;
     OnlineSnapshot snapshot_;

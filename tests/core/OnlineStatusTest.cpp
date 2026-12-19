@@ -1,8 +1,11 @@
 // The portal's public status, read into the network's games.
 #include <doctest/doctest.h>
 
+#include <atomic>
+#include <chrono>
 #include <map>
 #include <string>
+#include <thread>
 
 #include "core/online/Endpoints.h"
 #include "core/online/OnlineStatus.h"
@@ -31,6 +34,25 @@ TEST_CASE("online: the portal's status gives each game's players and servers") {
     CHECK_FALSE(ParseStatus("<html>Under attack</html>"));
     CHECK_FALSE(ParseStatus(R"({"games":"none"})"));
 }
+TEST_CASE("online: the counts come for a signed-in player; signed out there are none") {
+    const auto wait = [](const PortalStatusPoller &p, bool known) {
+        for (int i = 0; i < 200 && p.Snapshot().known != known; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        return p.Snapshot();
+    };
+    const PortalStatusPoller in([] {
+        return PortalResult<std::string>{200, "", R"({"games":[{"id":"mkwmp","state":"up","players":7,"servers":[]}]})"};
+    });
+    const OnlineSnapshot seen = wait(in, true);
+    REQUIRE(seen.known);
+    CHECK(seen.games.at("mkwmp").players == 7);
+
+    std::atomic<int> asked = 0;
+    const PortalStatusPoller out([&] { return ++asked, PortalResult<std::string>{0, std::string(kNotSignedIn), std::nullopt}; });
+    while (asked == 0) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    CHECK_FALSE(out.Snapshot().known);
+    CHECK(out.Snapshot().games.empty());
+}
+
 TEST_CASE("online: a service's address made an origin; official only on Infinity's own host") {
     CHECK(NormalizeServiceUrl("id.anarqz.dev") == "https://id.anarqz.dev");
     CHECK(NormalizeServiceUrl("  HTTPS://ID.Anarqz.dev/ ") == "https://id.anarqz.dev");

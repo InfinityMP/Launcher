@@ -4,7 +4,6 @@
 
 #include "core/games/JsonRead.h"
 #include "core/log/Log.h"
-#include "core/system/HttpStream.h"
 
 namespace infinity::core::online {
 
@@ -13,7 +12,7 @@ namespace json = core::games::json;
 namespace {
 
 constexpr auto kEvery = std::chrono::seconds(20);
-constexpr size_t kMaxBytes = 1024 * 1024;
+constexpr auto kSignedOutEvery = std::chrono::seconds(3);
 
 int Int(yyjson_val *obj, const char *key) { return static_cast<int>(json::Num(obj, key, 0)); }
 
@@ -54,7 +53,7 @@ std::optional<std::map<std::string, GameOnline, std::less<>>> ParseStatus(std::s
     return out;
 }
 
-PortalStatusPoller::PortalStatusPoller(std::string portal) : url_(std::move(portal) + "/api/status"), worker_([this] { Work(); }) {}
+PortalStatusPoller::PortalStatusPoller(Source source) : source_(std::move(source)), worker_([this] { Work(); }) {}
 
 PortalStatusPoller::~PortalStatusPoller() {
     {
@@ -72,29 +71,22 @@ OnlineSnapshot PortalStatusPoller::Snapshot() const {
 
 void PortalStatusPoller::Work() {
     for (;;) {
-        std::string body;
-        int status = 0;
-        system::HttpStreamHandlers handlers;
-        handlers.on_response = [&](int s, uint64_t length) {
-            status = s;
-            return s == 200 && length <= kMaxBytes;
-        };
-        handlers.on_data = [&](const char *data, size_t size) {
-            if (body.size() + size > kMaxBytes) return false;
-            body.append(data, size);
-            return true;
-        };
-        const auto result = system::HttpGetStream(url_, 0, handlers);
-        auto games = status == 200 && !result.aborted ? ParseStatus(body) : std::nullopt;
+        const PortalResult<std::string> answer = source_();
+        const bool signed_out = answer.error == kNotSignedIn;
+        auto games = answer.value ? ParseStatus(*answer.value) : std::nullopt;
         std::unique_lock lock(mutex_);
-        if (!games && !failing_) log::Warning("online: {} gave no status ({} {})", url_, status, result.error); // once, until it answers again
-        failing_ = !games;
+        if (!games && !signed_out && !failing_) log::Warning("online: no status ({} {})", answer.status, answer.error); // once, until it answers again
+        failing_ = !games && !signed_out;
         if (games) {
             snapshot_.known = true;
             snapshot_.games = std::move(*games);
             ++snapshot_.revision;
+        } else if (signed_out && snapshot_.known) { // the last counts would only grow old
+            snapshot_.known = false;
+            snapshot_.games.clear();
+            ++snapshot_.revision;
         }
-        if (wake_.wait_for(lock, kEvery, [this] { return stop_; })) return;
+        if (wake_.wait_for(lock, signed_out ? kSignedOutEvery : kEvery, [this] { return stop_; })) return;
     }
 }
 

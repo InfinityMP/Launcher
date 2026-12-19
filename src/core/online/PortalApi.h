@@ -11,7 +11,7 @@
 
 namespace infinity::core::online {
 
-// The portal's launcher API (infinity.anarqz.dev/api/v1, portal/docs/launcher-api.md in infinity-infra): what the site
+// The network's launcher API (id.infinitymp.dev/api/v1, portal/docs/launcher-api.md in infinity-infra): what the site
 // shows of each game and player, for the signed-in player.
 
 struct BoardRow {
@@ -119,6 +119,9 @@ struct Profile {
     std::vector<ProfileFriend> friends;
 };
 
+// The error of a call made with nobody signed in: nothing was asked.
+inline constexpr std::string_view kNotSignedIn = "NOT_SIGNED_IN";
+
 template <typename T> struct PortalResult {
     int status = 0;    // 0: no answer
     std::string error; // the portal's words
@@ -159,13 +162,15 @@ std::vector<TrackRecord> FastestFirst(std::vector<TrackRecord> tracks);
 
 class PortalApi final : public IPortalApi {
   public:
-    PortalApi(identity::IIdentityTokens &tokens, std::string origin = "https://infinity.anarqz.dev")
+    PortalApi(identity::IIdentityTokens &tokens, std::string origin = "https://id.infinitymp.dev")
         : tokens_(tokens), origin_(std::move(origin)) {}
     PortalResult<Leaderboard> Board(const std::string &game, const std::string &scope, int page) override;
     PortalResult<TrackBoard> Tracks(const std::string &game) override;
     PortalResult<Lobbies> LiveLobbies(const std::string &game) override;
     PortalResult<Profile> PlayerProfile(const std::string &name) override;
     PortalResult<bool> ReportPlayer(const std::string &name, ReportReason reason) override;
+    // GET /api/v1/status: the network's games and servers, as JSON (ParseStatus).
+    PortalResult<std::string> Status() { return Get("/api/v1/status"); }
 
   private:
     // GET origin + path with the token; the body of a 200 (status and the error's words otherwise)

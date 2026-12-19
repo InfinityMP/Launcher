@@ -335,7 +335,7 @@ std::string PortalApi::Token(bool fresh) {
     auto r = tokens_.IdentityToken(origin_);
     if (!r.status.Ok()) {
         token_.clear();
-        if (r.status.code != "NOT_SIGNED_IN") log::Info("portal: no token ({} {})", r.status.status, r.status.code);
+        if (r.status.code != kNotSignedIn) log::Info("portal: no token ({} {})", r.status.status, r.status.code);
         return "";
     }
     token_ = r.value;
@@ -349,7 +349,7 @@ PortalResult<std::string> PortalApi::Get(const std::string &path) {
     for (int attempt = 0; attempt < 2; ++attempt) {
         const std::string token = Token(attempt > 0);
         if (token.empty()) {
-            out.error = "NOT_SIGNED_IN";
+            out.error = kNotSignedIn;
             return out;
         }
         std::string body;
@@ -384,7 +384,7 @@ PortalResult<std::string> PortalApi::Post(const std::string &path, const std::st
     for (int attempt = 0; attempt < 2; ++attempt) {
         const std::string token = Token(attempt > 0);
         if (token.empty()) {
-            out.error = "NOT_SIGNED_IN";
+            out.error = kNotSignedIn;
             return out;
         }
         std::string body(16 * 1024, '\0');

@@ -297,7 +297,7 @@ int Application::Run() {
     input_ = std::make_unique<ui::SdlInput>();
     art_ = std::make_unique<EmbeddedGameArt>(host_.Renderer());
     device_ = std::make_unique<DeviceStatusPoller>();
-    online_ = std::make_unique<core::online::PortalStatusPoller>();
+    online_ = std::make_unique<core::online::PortalStatusPoller>([this] { return portal_->Status(); });
     // a screenshot run asks GitHub nothing (INFINITY_SHOT_RELEASE: a made-up latest release of every repository)
     const bool shooting = !options_.screenshot.empty();
     if (shooting) releases_ = std::make_unique<ShotReleases>();
