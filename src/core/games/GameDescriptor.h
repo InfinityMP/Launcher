@@ -177,6 +177,7 @@ struct SoonTab {
 
 struct InfinityProfile {
     std::string id;                          // "mkw"
+    bool held = false;                       // not out yet (no public package of it): the launcher does not offer it
     std::string name;                        // "Mario Kart World"
     std::string short_name;                  // "MKW"
     std::string version;                     // the recomp's pinned version ("0.1.26")

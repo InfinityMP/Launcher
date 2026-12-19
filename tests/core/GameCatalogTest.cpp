@@ -115,3 +115,12 @@ TEST_CASE("a game's tabs still to come, in order, each with its icon") {
     }
     CHECK(catalog.Find("goldeneye")->infinity.soon_tabs.empty());
 }
+
+TEST_CASE("catalog: a game not out yet is built in, never offered") {
+    const auto files = infinity::app::EmbeddedGames();
+    const BuiltInCatalog all(files), offered(files, BuiltInCatalog::Held::Without);
+    for (const GameDescriptor &g : all.All()) {
+        INFO(g.Id());
+        CHECK((offered.Find(g.Id()) != nullptr) == !g.infinity.held);
+    }
+}

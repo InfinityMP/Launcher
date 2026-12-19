@@ -93,7 +93,7 @@ ParseResult ParseCommandLine(const std::vector<std::string> &args) {
 std::string Usage() {
     return "Usage: infinity-launcher [options]\n"
            "  --fullscreen          start full screen\n"
-           "  --setup <game>        set up a game (mkw, starfox, mtf, mk8, dread, goldeneye, overbright) without a window, then quit\n"
+           "  --setup <game>        set up a game (mkw, starfox, mtf, mk8, dread, goldeneye) without a window, then quit\n"
            "  --copy <path>         your copy of the game, for --setup\n"
            "  --input <id>=<file>   another file --setup needs, repeated (nsp.keys, nsp.game and nsp.update: the copy as NSP files)\n"
            "  --in-place            read the copy where it is (a .nup on a share) instead of copying it\n"

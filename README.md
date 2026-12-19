@@ -13,7 +13,6 @@ Play button and its own settings page. You never deal with each recomp's install
 | Mario Kart World | [mkw-recomp](https://github.com/adriadam10/mkw-recomp) | MKWMP |
 | Star Fox | [SpaceAnimalsRecomp](https://github.com/InfinityMP/SpaceAnimalsRecomp) | [SpaceAnimalsMP](https://github.com/InfinityMP/SpaceAnimalsMP) |
 | Mario Tennis Fever | [mtf-recompiled](https://github.com/InfinityMP/mtf-recompiled) | [MTFRecompMP](https://github.com/InfinityMP/MTFRecompMP) |
-| Need for Speed Underground 2 | [Overbright](https://github.com/InfinityMP/overbright) | built in |
 
 Mario Kart World comes first; the others follow.
 

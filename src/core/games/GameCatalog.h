@@ -32,7 +32,9 @@ struct GameFiles {
 // never stops the launcher.
 class BuiltInCatalog final : public IGameCatalog {
   public:
-    explicit BuiltInCatalog(const std::vector<GameFiles> &files);
+    // Held: the games not out yet too (InfinityProfile::held), or only the ones players are offered.
+    enum class Held { With, Without };
+    explicit BuiltInCatalog(const std::vector<GameFiles> &files, Held held = Held::With);
     const std::vector<GameDescriptor> &All() const override { return games_; }
     const std::vector<std::string> &Errors() const { return errors_; }
 

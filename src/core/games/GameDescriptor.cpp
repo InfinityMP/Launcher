@@ -118,6 +118,7 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
     p.short_name = Str(root, "short_name");
     p.version = Str(root, "version");
     p.server_game = Str(root, "server_game");
+    p.held = Bool(root, "held");
     p.tile_seed = Str(root, "tile_seed");
     p.group_icons = Map(root, "group_icons");
     p.text_keys = Strings(root, "text_keys");
