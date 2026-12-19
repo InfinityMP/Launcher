@@ -30,6 +30,7 @@ const char *StageKey(SetupSnapshot::Stage s) {
     case SetupSnapshot::Stage::Download: return "setup.stage.download";
     case SetupSnapshot::Stage::Unpack: return "setup.stage.unpack";
     case SetupSnapshot::Stage::Mod: return "setup.stage.mod";
+    case SetupSnapshot::Stage::Copy: return "setup.stage.copy";
     case SetupSnapshot::Stage::Extract: return "setup.stage.extract";
     case SetupSnapshot::Stage::Build:
     case SetupSnapshot::Stage::None: break;
@@ -72,6 +73,7 @@ GamePage::GamePage(INavigator &navigator, IAppControl &app, core::games::IGameSe
         navigator_.Push("profile");
     };
     boards_.on_player = view_.on_player;
+    view_.on_join = [this](const core::online::Lobby &room) { joining_ = room.code; };
 }
 
 void GamePage::OnEnter() {
@@ -160,7 +162,14 @@ void GamePage::Frame(kit::Ui &ui) {
     y += 36;
     if (tabs.size() > 1) y += Tabs(ui, tabs, accent, x0, y, x1);
     switch (tab_) {
-    case Tab::Lobbies: y += view_.Lobbies(ui, community, accent, x0, y, x1); break;
+    case Tab::Lobbies:
+        view_.room_problem = [&](const core::online::Lobby &room) {
+            if (play.phase == PlaySnapshot::Phase::Running || play.phase == PlaySnapshot::Phase::Preparing) return std::string("playing");
+            return plan.Empty() ? core::games::RoomProblem(g.facts, room.version, room.taken >= room.capacity) : std::string("setup");
+        };
+        y += view_.Lobbies(ui, community, accent, x0, y, x1);
+        view_.room_problem = nullptr; // of this frame's game
+        break;
     case Tab::Board: y += boards_.Draw(ui, profile, community, accent, &scope_, x0, y, x1); break;
     case Tab::Soon: y += Soon(ui, tabs[static_cast<size_t>(at)], accent, x0, y, x1); break;
     case Tab::Mods: y += mods_.Flow(ui, x0 + 8, y, x1 - 8, accent, hints); break;
@@ -292,9 +301,14 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         core::games::LaunchContext context;
         context.big_picture = app_.IsFullscreen() || games_.System().steam_deck;
         context.front_end = front_end;
+        context.room = room_;
         std::string error;
         if (!games_.Play(id, context, &error)) Refused(error);
     };
+    if (const std::string room = std::exchange(joining_, ""); !room.empty()) {
+        room_ = room;
+        if (main == Main::Play) start(false);
+    }
     if (std::exchange(saves_chosen_, false)) { // the saves chosen: on with what was asked
         if (after_saves_ == After::Setup) {
             if (main == Main::Setup && enabled) BeginSetup(ui, g, plan); // the folder chosen may be set up already
@@ -306,6 +320,7 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         if (main == Main::Play && consent_.Consent().phase == core::identity::ConsentSnapshot::Phase::NotNeeded) start(front_end);
     }
     if (more.activated) {
+        room_.clear();
         kit::ModalSpec modal;
         modal.id = "game.start.modal";
         modal.title = Fill(text_, "game.start.title", {{"game", g.facts.game->Name()}});
@@ -318,7 +333,7 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
     if (const kit::ModalResult picked = ui.PollModal("game.start.modal"); picked.state == kit::ModalResult::Choice && main == Main::Play)
         start(picked.index == 1);
     if (r.activated && enabled) {
-        error_code_.clear();
+        error_code_.clear(), room_.clear();
         if (main == Main::Play) {
             start(false);
         } else if (main == Main::Stop) {

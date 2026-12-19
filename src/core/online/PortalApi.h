@@ -30,7 +30,7 @@ struct BoardMode {
 };
 
 struct Leaderboard {
-    std::string game, title, kind;    // kind: "vr" | "ranked"
+    std::string game, title, kind;    // kind: "vr" | "ranked" | "points" (a month's, RoomCommunity.h)
     std::string scope, month;
     int page = 1, pages = 1, total = 0;
     std::vector<BoardRow> rows;
@@ -46,12 +46,14 @@ struct LobbyPlayer {
 struct Lobby {
     std::string state;                // "racing", "playing", "waiting" ... ("" unknown)
     std::string kind_name, state_name, course;
+    std::string code, version;        // a player's own room: what joins it, and the game's version it is of ("" neither)
     int capacity = 0, taken = 0, more_players = 0;
     std::vector<LobbyPlayer> players;
 };
 
 struct Lobbies {
     bool supported = false, known = false; // known: the lobby server reported lately
+    bool rooms = false;                    // they are players' own rooms: only those in them are counted
     int online = 0, in_lobbies = 0, searching = 0;
     std::vector<Lobby> lobbies;
     std::vector<LobbyPlayer> idle;

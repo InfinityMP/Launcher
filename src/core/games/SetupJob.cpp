@@ -6,6 +6,7 @@
 #include <sstream>
 #include <system_error>
 
+#include "core/config/DataLocation.h"
 #include "core/games/GameCatalog.h"
 #include "core/games/GameCommands.h"
 #include "core/games/InstallInspector.h"
@@ -34,6 +35,7 @@ double Weight(Stage s) {
     case Stage::Download: return 0.15;
     case Stage::Unpack: return 0.05;
     case Stage::Mod: return 0.02;
+    case Stage::Copy: return 0.35;
     case Stage::Extract: return 0.35;
     case Stage::Build: return 0.78;
     case Stage::None: return 0;
@@ -63,6 +65,7 @@ bool SetupJob::Start(SetupRequest request) {
         stages_.clear();
         if (request.package) stages_.push_back(Stage::Download), stages_.push_back(Stage::Unpack);
         if (request.install_mod && request.game->infinity.mod) stages_.push_back(Stage::Mod);
+        if (!request.keep_copy.empty()) stages_.push_back(Stage::Copy);
         if (FromNsp(request)) stages_.push_back(Stage::Extract);
         if (request.build) stages_.push_back(Stage::Build);
     }
@@ -157,6 +160,23 @@ bool SetupJob::ExtractCopy(SetupRequest &request, const fs::path &extracted) {
     return true;
 }
 
+bool SetupJob::KeepCopy(SetupRequest &request) {
+    Update([](SetupSnapshot &s) { s.stage = Stage::Copy; });
+    Progress(0);
+    system::TreeFailures failed;
+    system::RemoveTree(request.keep_copy, {}, failed); // the one an earlier setup kept there
+    std::string error = failed.empty() ? "" : platform::ToUtf8(failed.front().first) + ": " + failed.front().second.message();
+    if (!failed.empty() || !config::MoveWhole(request.copy, request.keep_copy, [this](const config::DataMoveProgress &p) {
+            if (p.total) Progress(static_cast<double>(p.done) / static_cast<double>(p.total));
+        }, &error)) {
+        Fail("disk", error);
+        return false;
+    }
+    request.copy = request.keep_copy;
+    Progress(1);
+    return true;
+}
+
 bool SetupJob::Steps(SetupRequest &request, const fs::path &extracted) {
     std::error_code ec;
     fs::create_directories(request.install, ec);
@@ -168,6 +188,7 @@ bool SetupJob::Steps(SetupRequest &request, const fs::path &extracted) {
         PointManifestAtOurs(request);
     }
     if (request.install_mod && request.game->infinity.mod && !InstallMod(request)) return false;
+    if (!request.keep_copy.empty() && !KeepCopy(request)) return false;
     if (FromNsp(request) && !ExtractCopy(request, extracted)) return false;
     return !request.build || Build(request);
 }

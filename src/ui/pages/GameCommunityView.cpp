@@ -75,7 +75,9 @@ float GameCommunityView::LobbyCard(kit::Ui &ui, const Lobby &lobby, int n, uint3
         more.fg = pal.text_muted;
         chips.push_back(std::move(more));
     }
-    float cy = y + pad + 40 + 26 + 8 + 22 + (lobby.state_name.empty() && lobby.course.empty() ? 0 : 44);
+    // a room says what it does by its state alone, in the player's words
+    const std::string state_name = lobby.code.empty() ? lobby.state_name : Fill(text_, lobby.state == "racing" ? "game.room.racing" : "game.room.waiting");
+    float cy = y + pad + 40 + 26 + 8 + 22 + (state_name.empty() && lobby.course.empty() ? 0 : 44);
     float cx = x0 + pad;
     std::vector<std::pair<float, float>> at;
     for (const auto &c : chips) {
@@ -84,15 +86,21 @@ float GameCommunityView::LobbyCard(kit::Ui &ui, const Lobby &lobby, int n, uint3
         at.emplace_back(cx, cy);
         cx += w + 10;
     }
-    const float bottom = (chips.empty() ? cy - 10 : cy + 44) + pad;
+    const bool room = !lobby.code.empty() && on_join && room_problem;
+    const float join_y = (chips.empty() ? cy - 10 : cy + 44) + 18, join_h = 60;
+    const float bottom = (room ? join_y + join_h : chips.empty() ? cy - 10 : cy + 44) + pad;
     if (!draw) return bottom - top;
 
     const kit::Rect r{x0, y, x1, bottom};
     const uint32_t fill = live ? Mix(pal.surface, accent, 0.10f) : pal.surface;
     const bool pick = on_player && !lobby.players.empty();
-    if (cards::Card(ui, "game.lobby." + std::to_string(n), r, fill, live ? WithAlpha(accent, 0.55f) : WithAlpha(pal.rule, 1), 22, pick ? 0u : kit::kStopInert)
-            .activated &&
-        pick) { // its players, one to open
+    const std::string problem = room ? room_problem(lobby) : "";
+    const bool join = room && problem.empty();
+    const kit::Reply reply = cards::Card(ui, "game.lobby." + (room ? lobby.code : std::to_string(n)), r, fill,
+                                         live ? WithAlpha(accent, 0.55f) : WithAlpha(pal.rule, 1), 22, pick || join ? 0u : kit::kStopInert);
+    if (reply.activated && join) {
+        on_join(lobby);
+    } else if (reply.activated && pick) { // its players, one to open
         lobby_players_.clear();
         kit::ModalSpec modal;
         modal.id = "game.lobby.players";
@@ -110,7 +118,7 @@ float GameCommunityView::LobbyCard(kit::Ui &ui, const Lobby &lobby, int n, uint3
         ui.OpenModal(modal);
     }
     y += pad;
-    ui.TextFit(kit::Weight::ExtraBold, 32, x0 + pad, y, pal.text, lobby.kind_name, x1 - x0 - 2 * pad - 120);
+    ui.TextFit(kit::Weight::ExtraBold, 32, x0 + pad, y, pal.text, lobby.kind_name.empty() ? Fill(text_, "game.room.unnamed") : lobby.kind_name, x1 - x0 - 2 * pad - 120);
     const std::string seats = std::to_string(lobby.taken) + "/" + std::to_string(lobby.capacity);
     const float sw = ui.TextWidth(kit::Weight::Bold, 26, seats);
     ui.Text(kit::Weight::Bold, 26, x1 - pad - sw, y + 4, live ? cards::Mix(accent, pal.text, 0.25f) : pal.text_muted, seats);
@@ -121,12 +129,12 @@ float GameCommunityView::LobbyCard(kit::Ui &ui, const Lobby &lobby, int n, uint3
     const float share = lobby.capacity > 0 ? std::clamp(static_cast<float>(lobby.taken) / static_cast<float>(lobby.capacity), 0.0f, 1.0f) : 0;
     if (share > 0) ui.RectFill(mx0, y, std::max(mx0 + 8, mx0 + (mx1 - mx0) * share), y + 8, accent, 4);
     y += 8 + 22;
-    if (!lobby.state_name.empty() || !lobby.course.empty()) {
+    if (!state_name.empty() || !lobby.course.empty()) {
         float tx = x0 + pad;
         ui.Disc(tx + 6, y + 16, 6, live ? pal.good : pal.warn);
         tx += 22;
-        if (!lobby.state_name.empty()) {
-            const std::string state = lobby.state_name + (lobby.course.empty() ? "" : " \xC2\xB7");
+        if (!state_name.empty()) {
+            const std::string state = state_name + (lobby.course.empty() ? "" : " \xC2\xB7");
             ui.Text(kit::Weight::Regular, 24, tx, y, pal.text_muted, state);
             tx += ui.TextWidth(kit::Weight::Regular, 24, state) + 8;
         }
@@ -136,6 +144,21 @@ float GameCommunityView::LobbyCard(kit::Ui &ui, const Lobby &lobby, int n, uint3
         cards::Chip c = chips[i];
         if (cards::ChipWidth(ui, c) > x1 - x0 - 2 * pad) c.text = c.text.substr(0, 16) + "\xE2\x80\xA6";
         cards::DrawChip(ui, c, at[i].first, at[i].second);
+    }
+    if (room) { // what the card does, or why it does nothing
+        const std::string words = join ? Fill(text_, "game.room.join") : Fill(text_, "game.room." + problem, {{"version", lobby.version}});
+        const float mid = join_y + join_h / 2, left = x0 + pad, right = x1 - pad;
+        if (join) {
+            const uint32_t fg = cards::OnColour(accent);
+            const float tw = ui.TextWidth(kit::Weight::ExtraBold, 26, words), tx = (left + right - tw - 40) / 2;
+            ui.RectFill(left, join_y, right, join_y + join_h, accent, 14);
+            ui.IconFill("fill.play", tx, mid - 14, 28, fg, accent);
+            ui.Text(kit::Weight::ExtraBold, 26, tx + 40, mid - 26 * kit::kLine / 2, fg, words);
+        } else {
+            ui.RectFill(left, join_y, right, join_y + join_h, Mix(pal.surface, pal.text, 0.05f), 14);
+            const float tw = std::min(ui.TextWidth(kit::Weight::SemiBold, 22, words), right - left - 32);
+            ui.TextFit(kit::Weight::SemiBold, 22, (left + right - tw) / 2, mid - 22 * kit::kLine / 2, pal.text_muted, words, right - left - 32);
+        }
     }
     return bottom - top;
 }
@@ -160,9 +183,9 @@ float GameCommunityView::Lobbies(kit::Ui &ui, const core::online::CommunitySnaps
         chip.em = 24;
         cx += cards::DrawChip(ui, chip, cx, y) + 12;
     };
-    stat(Fill(text_, "game.lobbies.online", {{"count", std::to_string(l.online)}}), pal.good);
+    if (!l.rooms) stat(Fill(text_, "game.lobbies.online", {{"count", std::to_string(l.online)}}), pal.good);
     stat(Fill(text_, "game.lobbies.in", {{"count", std::to_string(l.in_lobbies)}}), accent);
-    stat(Fill(text_, "game.lobbies.searching", {{"count", std::to_string(l.searching)}}), pal.warn);
+    if (!l.rooms) stat(Fill(text_, "game.lobbies.searching", {{"count", std::to_string(l.searching)}}), pal.warn);
     y += 52 + 30;
     if (l.lobbies.empty()) return y + Empty(ui, Fill(text_, l.supported ? "game.lobbies.none" : "game.lobbies.unsupported"), x0, y, x1) - top;
     // a grid of cards, a row as tall as its tallest
@@ -186,7 +209,7 @@ float GameCommunityView::Lobbies(kit::Ui &ui, const core::online::CommunitySnaps
 // ---- the leaderboard
 
 std::string GameCommunityView::Score(const Leaderboard &b, const BoardRow &r) const {
-    if (b.kind == "ranked") return cards::Thousands(r.points);
+    if (b.kind != "vr") return cards::Thousands(r.points);
     return cards::Thousands(r.vr);
 }
 
@@ -253,7 +276,7 @@ float GameCommunityView::Podium(kit::Ui &ui, const Leaderboard &b, float x0, flo
         const float nw = std::min(ui.TextWidth(kit::Weight::ExtraBold, 32, r.name), w - 40);
         ui.TextFit(kit::Weight::ExtraBold, 32, cx - nw / 2, ny, pal.text, r.name, w - 40);
         // the score: VR, or the grade and the points
-        const std::string score = Score(b, r), unit = b.kind == "ranked" ? "" : " VR";
+        const std::string score = Score(b, r), unit = b.kind == "vr" ? " VR" : "";
         const float sw = ui.TextWidth(kit::Weight::Bold, 28, score), uw = ui.TextWidth(kit::Weight::SemiBold, 22, unit);
         const float gw = b.kind == "ranked" && !r.grade.empty() ? std::max(36.0f, ui.TextWidth(kit::Weight::ExtraBold, 22, r.grade) + 22) + 12 : 0;
         float sx = cx - (gw + sw + uw) / 2;
@@ -298,7 +321,7 @@ float GameCommunityView::Place(kit::Ui &ui, const Leaderboard &b, const BoardRow
     // the score at the right: VR in a quieter unit, or the grade beside the points
     const std::string score = Score(b, r);
     float rx = x1 - 36;
-    if (b.kind != "ranked") {
+    if (b.kind == "vr") {
         const float uw = ui.TextWidth(kit::Weight::SemiBold, 22, " VR");
         ui.Text(kit::Weight::SemiBold, 22, rx - uw, y + (h - 22 * kit::kLine) / 2 + 3, pal.text_faint, " VR");
         rx -= uw;
@@ -319,8 +342,8 @@ float GameCommunityView::Board(kit::Ui &ui, const core::online::CommunitySnapsho
     if (!c.board) return Empty(ui, Fill(text_, c.loading ? "game.community.loading" : c.error.empty() ? "game.board.none" : "game.community.offline"), x0, y, x1);
     const Leaderboard &b = *c.board;
     y += Modes(ui, b, accent, scope, x0, y, x1);
-    if (b.kind == "ranked" && !b.month.empty()) {
-        ui.Text(kit::Weight::Bold, 22, x0, y, accent == 0 ? pal.accent : Mix(accent, pal.text, 0.2f), Fill(text_, "game.board.ranked"));
+    if (b.kind != "vr" && !b.month.empty()) {
+        ui.Text(kit::Weight::Bold, 22, x0, y, accent == 0 ? pal.accent : Mix(accent, pal.text, 0.2f), Fill(text_, b.kind == "points" ? "game.board.points" : "game.board.ranked"));
         std::string month = b.month; // "2026-12": "December 2026", in the player's words
         if (month.size() == 7 && month[4] == '-')
             if (const int n = std::atoi(month.c_str() + 5); n >= 1 && n <= 12)
@@ -328,7 +351,7 @@ float GameCommunityView::Board(kit::Ui &ui, const core::online::CommunitySnapsho
         ui.Text(kit::Weight::ExtraBold, 52, x0, y + 30, pal.text, month);
         y += 30 + 52 * kit::kLine + 20;
     }
-    if (b.rows.empty()) return y + Empty(ui, Fill(text_, "game.board.none"), x0, y, x1) - top;
+    if (b.rows.empty()) return y + Empty(ui, Fill(text_, b.kind == "points" ? "game.board.points.none" : "game.board.none"), x0, y, x1) - top;
     // the podium in a narrower column, the places under it
     const float inset = std::max(0.0f, (x1 - x0 - 1400) / 2), px0 = x0 + inset, px1 = x1 - inset;
     y += Podium(ui, b, px0, y, px1);

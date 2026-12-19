@@ -93,7 +93,14 @@ Application::Application(Options options) : options_(std::move(options)) {
     online_choice_ = std::make_unique<core::online::PlayerOnlineChoice>(*server_choice_, *servers_, *endpoints_);
     preparation_ = std::make_unique<core::games::ModSettingsPreparation>(*online_choice_, *accounts_);
     portal_ = std::make_unique<core::online::PortalApi>(*friends_);
-    community_ = std::make_unique<core::online::PortalCommunity>(*portal_);
+    portal_community_ = std::make_unique<core::online::PortalCommunity>(*portal_);
+    core::online::RoomCommunity::Sources rooms{[this] { return endpoints_->Beholder(); }, [this] { return signin_->Snapshot().name; }, {}};
+    for (const auto &g : games_->Catalog().All())
+        if (g.infinity.rooms) rooms.records[g.infinity.server_game] = g.infinity.rooms->records;
+    const auto own_rooms = rooms.records;
+    room_community_ = std::make_unique<core::online::RoomCommunity>(std::move(rooms), core::online::HttpAnswer);
+    community_ = std::make_unique<core::online::CommunityByGame>(*portal_community_);
+    for (const auto &[game, records] : own_rooms) community_->Use(game, *room_community_);
     // profiles from the Identity Provider in use, behind the player's sign-in (the social part of the network)
     // (its game numbers from the portal's leaderboards)
     social_profiles_ = std::make_unique<core::online::IdentityProfileSource>(*friends_);

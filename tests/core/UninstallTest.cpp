@@ -102,14 +102,14 @@ TEST_CASE("add a game: Recomp Launcher's installs to set up first, then the game
 
     std::vector<std::string> order;
     for (const ShelfItem &item : ArrangeShelf(catalog, games, found)) order.push_back(item.game->Id());
-    CHECK(order == std::vector<std::string>{"dread", "goldeneye", "mkw", "starfox", "mk8", "mtf"});
+    CHECK(order == std::vector<std::string>{"dread", "goldeneye", "mkw", "starfox", "mk8", "overbright", "mtf"});
 
     const auto shelf = ArrangeShelf(catalog, games, found);
     CHECK(shelf[0].state == ShelfState::FromRecompLauncher);
     CHECK(shelf[0].listed == &games[1]);
     CHECK(shelf[1].found == &found[0]);
     CHECK(shelf[3].state == ShelfState::NotInstalled);
-    CHECK(shelf[5].state == ShelfState::Installed);
+    CHECK(shelf[6].state == ShelfState::Installed);
 
     order.clear();
     for (const ShelfItem &item : ArrangeShelf(catalog, games, found, "  mario ")) order.push_back(item.game->Id());

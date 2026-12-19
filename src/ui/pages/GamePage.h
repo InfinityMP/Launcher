@@ -130,6 +130,7 @@ class GamePage final : public IPage {
     std::string asking_input_;              // the input being asked for
     std::filesystem::path offered_input_;   // the file offered for it; "" none
     bool same_inputs_ = false;              // the last setup's files are taken as they are (an update), not offered
+    std::string joining_, room_;            // the room asked for in the lobbies, and the one the start under way goes to
     std::optional<bool> play_after_privacy_; // Play waits for the privacy policy (true: the recomp's own front end asked for)
     // Play or Set up waits for the player to say which saves are theirs (InstallFacts::saves_places)
     After after_saves_ = After::Play;

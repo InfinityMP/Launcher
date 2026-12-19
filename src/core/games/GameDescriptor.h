@@ -190,6 +190,13 @@ struct InfinityProfile {
     // A recomp whose online is its own (no mod): the file where it keeps the server chosen, its endpoint as a JSON
     // string ("{data}/infinity-server.json", MK8-online's), written before each start with the launcher's choice.
     std::string server_file;
+    // Its lobbies are its players' own rooms, listed by the Beholder in use (RoomCommunity.h).
+    struct Rooms {
+        std::map<std::string, std::string> join; // set for one start to go straight into a room, {room} its code (empty: the game cannot)
+        std::string records;                     // the game's own records server: the month's points ("" none)
+    };
+    std::optional<Rooms> rooms;
+    bool reads_copy = false;                 // it reads the player's copy each time it runs: the copy must stay where its setup was told
     uint32_t accent = 0;                     // its colour, 0xFFRRGGBB, as the portal shows it (0: none)
     std::string repo;                        // the repo Infinity installs from (ours, or upstream when it loads mods)
     std::vector<std::string> accepted_repos; // installs from these run the mod as they are (repo included)

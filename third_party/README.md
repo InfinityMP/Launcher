@@ -15,6 +15,7 @@
 | liblzma (xz) | fetched at configure time, linked statically | 5.8.5, SHA-256 pinned: libarchive's LZMA, LZMA2 and XZ | 0BSD |
 | nstool | downloaded by the launcher the first time a player gives NSP files (`src/core/games/NspExtractor.cpp`), run as a program of its own | 1.9.2 from [jakcron/nstool](https://github.com/jakcron/nstool), SHA-256 pinned: opens the NSP files with the player's own keys | MIT |
 | RAR 4 test archives | `tests/fixtures/archives/rar4*.rar` | libarchive 3.8.11 `libarchive/test/test_read_format_rar*.rar.uu`, decoded (`tools/fixtures/make_archives.py`) | BSD-2-Clause |
+| Need for Speed Underground 2's pictures | `data/games/overbright/art/` | SteamGridDB: cover 43800 and logo 2845 by EthanBB, square 458490 by thatRdude, hero 137838 by Snakerov; scaled and cropped | the game's artwork and logo are Electronic Arts' |
 
 Files taken from elsewhere say so in their header. Changes to vendored code stay small and are marked.
 

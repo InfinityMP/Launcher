@@ -13,7 +13,7 @@ using namespace infinity::core::games;
 TEST_CASE("the built-in games all parse, and every package is pinned") {
     const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
     CHECK(catalog.Errors().empty());
-    REQUIRE(catalog.All().size() == 6);
+    REQUIRE(catalog.All().size() == 7);
     for (const GameDescriptor &g : catalog.All()) {
         CAPTURE(g.Id());
         CHECK_FALSE(g.Name().empty());

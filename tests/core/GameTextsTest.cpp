@@ -63,14 +63,14 @@ ManifestSetting Setting(std::string id, std::string label, std::string help, std
 TEST_CASE("game texts: every game's en.lang is its manifest's settings words, by their keys") {
     const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
     const auto files = infinity::app::EmbeddedGameTexts();
-    REQUIRE(catalog.All().size() == 6);
+    REQUIRE(catalog.All().size() == 7);
     for (const GameDescriptor &g : catalog.All()) {
         INFO("game ", g.Id(), ": run tools/i18n/game_texts.py");
         const GameTextFile *en = FileOf(files, g.Id(), "en");
         REQUIRE(en);
         const LangCatalog english = LangCatalog::Parse(en->text);
         const std::map<std::string, std::string> words = ManifestWords(g.manifest);
-        CHECK(words.size() > 50);
+        CHECK(words.empty() == g.manifest.settings.empty()); // Underground 2's settings are all in the game
         for (const auto &[key, value] : words) { // every word the page shows has its key
             INFO("key ", key);
             const auto text = english.Find(key);

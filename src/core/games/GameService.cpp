@@ -7,6 +7,7 @@
 #include "core/games/RecompSupport.h"
 #include "core/log/Log.h"
 #include "core/platform/Paths.h"
+#include "core/system/FileTree.h"
 
 namespace infinity::core::games {
 
@@ -289,6 +290,8 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
     req.paths = g->facts.Paths();
     req.copy = copy;
     req.others = others;
+    // copied from a share only the launcher reads, into its cache: a game that reads its copy each time needs it kept
+    if (g->facts.game->infinity.reads_copy && system::PathWithin(copy, data_dir_ / "cache" / "shares")) req.keep_copy = g->facts.install / "game-files";
     req.in_place = in_place;
     if (plan.update) { // the chosen release: kept here while the job unpacks it
         installing_ = *plan.package;
@@ -318,7 +321,7 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
     setup_game_ = std::string(game_id);
     // remember the copy and the package: a later rebuild uses the same copy
     LibraryEntry entry = g->entry;
-    if (!copy.empty() || !others.empty()) entry.copy = copy, entry.inputs = others;
+    if (!copy.empty() || !others.empty()) entry.copy = req.keep_copy.empty() ? copy : req.keep_copy, entry.inputs = others;
     if (plan.package) entry.package = plan.package->name, entry.package_sha256 = plan.package->sha256, entry.package_version = TagVersion(plan.package->tag);
     if (plan.update) { // a version the player chose is held; the latest, or one the launcher chose, lets updates come again
         const auto chosen = chosen_.find(game_id);

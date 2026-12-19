@@ -24,6 +24,7 @@ struct SetupRequest {
     std::filesystem::path install;        // {install}
     RecompPaths paths;                    // the parts the player keeps elsewhere (empty: the recomp's own places)
     std::filesystem::path copy;         // the player's copy ("" when not needed)
+    std::filesystem::path keep_copy;    // the copy is the launcher's own, soon cleared: it is moved here first ("": it stays where it is)
     InputPaths others;                    // the other files the setup asks for (the game's update, keys; the copy's NSPs)
     bool in_place = false;                // the copy is read where it is (the game's InPlaceSetup)
     const ReleaseAsset *package = nullptr; // unpack this package into install first (null: keep what is there)
@@ -40,7 +41,7 @@ struct SetupRequest {
 
 struct SetupSnapshot {
     enum class Phase { Idle, Running, Done, Failed, Cancelled };
-    enum class Stage { None, Download, Unpack, Mod, Extract, Build };
+    enum class Stage { None, Download, Unpack, Mod, Copy, Extract, Build }; // Copy: to its lasting place
     Phase phase = Phase::Idle;
     Stage stage = Stage::None;
     double overall = 0;                   // 0..1, the whole job
@@ -72,6 +73,7 @@ class SetupJob {
     bool Steps(SetupRequest &request, const std::filesystem::path &extracted);
     // The copy given as NSP files (NspExtractor.h), extracted into a folder that then is the copy.
     bool ExtractCopy(SetupRequest &request, const std::filesystem::path &extracted);
+    bool KeepCopy(SetupRequest &request);
     bool Fetch(const ReleaseAsset &asset, const std::filesystem::path &dir, std::filesystem::path *file);
     void PointManifestAtOurs(const SetupRequest &request);
     bool UnpackPackage(const SetupRequest &request, const std::filesystem::path &file);

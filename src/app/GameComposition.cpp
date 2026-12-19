@@ -45,6 +45,7 @@ const char *StageName(SetupSnapshot::Stage s) {
     case SetupSnapshot::Stage::Download: return "download";
     case SetupSnapshot::Stage::Unpack: return "unpack";
     case SetupSnapshot::Stage::Mod: return "mod";
+    case SetupSnapshot::Stage::Copy: return "copy";
     case SetupSnapshot::Stage::Extract: return "extract";
     case SetupSnapshot::Stage::Build: return "build";
     case SetupSnapshot::Stage::None: break;

@@ -37,6 +37,9 @@ class GameCommunityView {
     // Opens a player's profile. Set: the leaderboard's players are buttons, and a lobby's card lists its players to pick
     // one; unset: they only read.
     std::function<void(const std::string &gamertag)> on_player;
+    // A lobby that is a player's own room: why it cannot be joined (RoomProblem's words), and going into it.
+    std::function<std::string(const core::online::Lobby &)> room_problem;
+    std::function<void(const core::online::Lobby &)> on_join;
 
   private:
     float LobbyCard(kit::Ui &ui, const core::online::Lobby &lobby, int n, uint32_t accent, float x0, float y, float x1, bool draw);

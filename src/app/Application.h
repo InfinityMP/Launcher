@@ -33,7 +33,7 @@
 #include "ui/explorer/Explorer.h"
 #include "ui/media/MediaDevices.h"
 #include "core/online/Endpoints.h"
-#include "core/online/GameCommunity.h"
+#include "core/online/RoomCommunity.h"
 #include "core/online/PlayerProfiles.h"
 #include "core/online/PlayerReports.h"
 #include "core/online/PortalApi.h"
@@ -112,7 +112,8 @@ class Application final : public ui::IAppControl, public ui::IDataFolder {
     std::unique_ptr<core::online::SeatTaker> seats_;                // seats the launcher takes for a game (MK8-online's)
     std::unique_ptr<core::games::LaunchAdapters> adapters_;         // the recomps' additional setups for Play
     std::unique_ptr<core::online::IPortalApi> portal_;             // the portal's launcher API, as the player
-    std::unique_ptr<core::online::IGameCommunity> community_;      // each game's leaderboard and lobbies
+    std::unique_ptr<core::online::IGameCommunity> portal_community_, room_community_; // the network's, and that of games of players' own rooms
+    std::unique_ptr<core::online::CommunityByGame> community_;     // each game's leaderboard and lobbies, from its own of the two
     std::unique_ptr<core::online::IProfileSource> social_profiles_; // their social part: the Identity Provider
     std::unique_ptr<core::online::IProfileSource> profile_source_;  // with the portal's game numbers
     std::unique_ptr<core::online::IPlayerProfiles> profiles_;      // the players' profiles

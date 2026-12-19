@@ -150,9 +150,19 @@ std::optional<ProcessSpec> BuildStartCommand(const InstallFacts &facts, const La
         spec.env.erase(k); // its own front end: what would skip it is gone
         spec.unset_env.push_back(k);
     }
+    if (const auto &rooms = facts.game->infinity.rooms; rooms && !context.room.empty()) {
+        const Placeholders room = Placeholders(places).Set("room", context.room);
+        for (const auto &[k, v] : rooms->join) spec.env[k] = room.Expand(v);
+    }
     RecompLauncherEnvironment(spec, facts, places, context);
     spec.cwd = platform::ToUtf8(program.parent_path()); // a recomp reads its files beside its program
     return spec;
+}
+
+std::string RoomProblem(const InstallFacts &facts, const std::string &version, bool full) {
+    if (!facts.installed || !facts.set_up) return "setup";
+    if (version != facts.version) return "version"; // a room is for one release
+    return full ? "full" : "";
 }
 
 std::optional<ProcessSpec> BuildBeforeStartCommand(const InstallFacts &facts, const LaunchContext &context) {

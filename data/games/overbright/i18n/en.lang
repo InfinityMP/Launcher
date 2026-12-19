@@ -1,0 +1,3 @@
+# Need for Speed Underground 2: its settings' words in English, the source of every other language of this folder.
+# Written by tools/i18n/game_texts.py from ../recomplauncher.json: run it again, never edit this file.
+# key = value; "\n" is a line break. Keys: see the script.

@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- **Need for Speed Underground 2**, with Overbright, on Windows and Linux. Point the launcher at the folder of your own copy (PC, version 1.2) and play: nothing is built, and the folder is left as it is.
+- **Join a race from the launcher.** Underground 2's Lobbies tab lists the public lobbies, and Join starts the game and takes you straight into one. A lobby that is full or of another version says so. Its leaderboard is the month's points.
 - **A new leaderboard.** Its categories are beside it: the global one, and the season, championship and event ones still to come.
 - **Track records for Mario Kart World.** Every track, its best time and who holds it. Open Mario Kart World's card on a player's profile to see their place and all their times. They show "Coming soon" until the network has them.
 

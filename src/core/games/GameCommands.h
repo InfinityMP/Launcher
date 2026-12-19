@@ -19,6 +19,7 @@ struct LaunchContext {
     std::string pad;                    // "xbox" | "playstation" | "" unknown
     bool with_mod = true;               // online: the Infinity mod on
     bool front_end = false;             // the recomp's own launcher (the Play caret's "Open <recomp>"), not the game
+    std::string room;                   // straight into this player's room, by its code (InfinityProfile::rooms); "" none
 };
 
 // The setup (prepare) of an install. copy: the player's copy ("" when the manifest keeps one: arguments naming it
@@ -30,6 +31,9 @@ std::optional<system::ProcessSpec> BuildPrepareCommand(const InstallFacts &facts
 
 // The game itself.
 std::optional<system::ProcessSpec> BuildStartCommand(const InstallFacts &facts, const LaunchContext &context, std::string *error);
+
+// Why the player cannot go into a room of this version of the game: "setup", "version", "full"; "" they can.
+std::string RoomProblem(const InstallFacts &facts, const std::string &version, bool full);
 
 // What runs before the game each time (Star Fox's shader precompile); nullopt when nothing does.
 std::optional<system::ProcessSpec> BuildBeforeStartCommand(const InstallFacts &facts, const LaunchContext &context);

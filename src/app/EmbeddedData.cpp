@@ -124,6 +124,12 @@ constexpr char kGoldenEyeManifest[] = {
 constexpr char kGoldenEyeInfinity[] = {
 #embed "../../data/games/goldeneye/infinity.json"
     , '\0'};
+constexpr char kOverbrightManifest[] = {
+#embed "../../data/games/overbright/recomplauncher.json"
+    , '\0'};
+constexpr char kOverbrightInfinity[] = {
+#embed "../../data/games/overbright/infinity.json"
+    , '\0'};
 // Each game's own texts (data/games/<id>/i18n/<language>.lang), whichever there are: src/CMakeLists.txt lists them.
 struct GameTextBytes {
     const char *game, *code, *text;
@@ -200,6 +206,18 @@ constexpr unsigned char kDreadLogo[] = {
 constexpr unsigned char kDreadCover[] = {
 #embed "../../data/games/dread/art/cover.png"
 };
+constexpr unsigned char kOverbrightSquare[] = {
+#embed "../../data/games/overbright/art/square.png"
+};
+constexpr unsigned char kOverbrightHero[] = {
+#embed "../../data/games/overbright/art/hero.png"
+};
+constexpr unsigned char kOverbrightLogo[] = {
+#embed "../../data/games/overbright/art/logo.png"
+};
+constexpr unsigned char kOverbrightCover[] = {
+#embed "../../data/games/overbright/art/cover.png"
+};
 constexpr unsigned char kGoldenEyeSquare[] = {
 #embed "../../data/games/goldeneye/art/square.png"
 };
@@ -261,6 +279,7 @@ std::vector<core::games::GameFiles> EmbeddedGames() {
         {View(kMk8Manifest), View(kMk8Infinity)},
         {View(kDreadManifest), View(kDreadInfinity)},
         {View(kGoldenEyeManifest), View(kGoldenEyeInfinity)},
+        {View(kOverbrightManifest), View(kOverbrightInfinity)},
     };
 }
 
@@ -287,6 +306,7 @@ std::span<const unsigned char> EmbeddedArt(std::string_view game_id, GameArt kin
         {"mk8", Bytes(kMk8Square), Bytes(kMk8Hero), Bytes(kMk8Logo), Bytes(kMk8Cover)},
         {"dread", Bytes(kDreadSquare), Bytes(kDreadHero), Bytes(kDreadLogo), Bytes(kDreadCover)},
         {"goldeneye", Bytes(kGoldenEyeSquare), Bytes(kGoldenEyeHero), Bytes(kGoldenEyeLogo), Bytes(kGoldenEyeCover)},
+        {"overbright", Bytes(kOverbrightSquare), Bytes(kOverbrightHero), Bytes(kOverbrightLogo), Bytes(kOverbrightCover)},
     };
     for (const Set &s : kSets) {
         if (s.id != game_id) continue;
