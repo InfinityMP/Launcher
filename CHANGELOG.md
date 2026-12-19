@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+## 0.1.3 (2026-12-19)
+
 - **Nothing to set up inside the game.** Every online mod now starts with your gamertag, your sign-in and your server already filled in, so you never need to choose a gamertag or a server in the game's own menus.
 - **Metroid Dread from your NSP files.** Choose your `prod.keys`, the game's NSP and its update's, and the launcher extracts them and puts the update together with the game. A folder you already extracted still works.
 - **Mario Kart 8 Deluxe asks for your `prod.keys` file.** Its setup opened a folder picker for it, so it ended with "prod.keys was not found". It now opens a file picker, and a missing file is said before the build starts.
