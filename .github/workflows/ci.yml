@@ -51,7 +51,9 @@ jobs:
         run: |
           New-Item -ItemType Directory shots | Out-Null
           foreach ($page in 'home', 'gallery') {
-            build/windows/bin/infinity-launcher.exe --page $page --size 1600x900 --shot "shots/windows-$page.png"
+            # -Wait: PowerShell does not wait for a windowed program by itself, and the next step rewrites its file
+            $p = Start-Process build/windows/bin/infinity-launcher.exe -ArgumentList '--page', $page, '--size', '1600x900', '--shot', "shots/windows-$page.png" -Wait -PassThru
+            if ($p.ExitCode) { throw "the $page screenshot failed ($($p.ExitCode))" }
           }
 
       - name: Strip (the debug info stays out of what players download)
