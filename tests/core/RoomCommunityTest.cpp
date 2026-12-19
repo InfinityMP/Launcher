@@ -181,6 +181,32 @@ TEST_CASE("rooms: Join starts the game in the room, and only for that start") {
     CHECK(RoomProblem(bare, "0.12.0-infinity.1", false) == "setup");
 }
 
+// The release's own recomplauncher.json names Infinity's repository, so it stays in the folder: it starts Overbright's
+// launcher and has no setup step, which Infinity's manifest gives.
+TEST_CASE("setup: a supported build whose own manifest has no setup gets Infinity's") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const fs::path dir = Underground("rooms-own-manifest", "0.13.0");
+    fs::remove(dir / "recompdata" / "game-root.txt");
+    Touch(dir / "recomplauncher.json", R"({"format":1,"name":"Overbright","repo":"InfinityMP/overbright",
+        "inputs":[{"id":"game","formats":[{"type":"folder"}]}],
+        "start":{"program":["overbright.exe","overbright"],"env":{"NFSU2_ROOT":"{input:game}","NFSU2_DATA_DIR":"{data}"}}})");
+    const GameDescriptor &game = *catalog.Find("overbright");
+    InstallFacts facts = InspectInstall(game, dir);
+    REQUIRE(facts.installed);
+    CHECK(facts.accepted);
+    CHECK_FALSE(facts.set_up);
+    const auto setup = BuildPrepareCommand(facts, "C:/Games/NFSU2", {}, 1, false, nullptr);
+    REQUIRE(setup);
+    CHECK(setup->args.at(0) == "--set-root");
+    Touch(dir / "recompdata" / "game-root.txt", "C:/Games/NFSU2");
+    facts = InspectInstall(game, dir);
+    CHECK(facts.set_up);
+    const auto play = BuildStartCommand(facts, {}, nullptr);
+    REQUIRE(play);
+    CHECK(fs::path(play->program).stem() == "game");
+    CHECK_FALSE(play->env.contains("NFSU2_ROOT"));
+}
+
 TEST_CASE("setup: a copy from the launcher's cache is kept with a game that reads it each time") {
     const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
     const fs::path dir = Underground("rooms-keep", "1");

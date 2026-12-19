@@ -197,11 +197,13 @@ InstallFacts InspectInstall(const GameDescriptor &game, const fs::path &folder, 
     if (facts.manifest) {
         AdoptSettings(*facts.manifest, game.manifest), GiveGroupIcons(*facts.manifest, game.infinity.group_icons);
         // a build we support starts as our manifest says now (straight into the game), not as a copy an earlier setup
-        // left in the folder says
+        // left in the folder says; and one whose manifest has no setup (Overbright's: its own launcher asks for the
+        // game's folder) gets ours, which that start counts on
         const auto &accepted = game.infinity.accepted_repos;
-        if (!game.manifest.start.program.empty() &&
-            std::any_of(accepted.begin(), accepted.end(), [&](const std::string &r) { return SameRepo(r, facts.manifest->repo); }))
-            facts.manifest->start = game.manifest.start;
+        if (std::any_of(accepted.begin(), accepted.end(), [&](const std::string &r) { return SameRepo(r, facts.manifest->repo); })) {
+            if (!game.manifest.start.program.empty()) facts.manifest->start = game.manifest.start;
+            if (!facts.manifest->prepare) facts.manifest->prepare = game.manifest.prepare;
+        }
     }
     else facts.repo = repo;
     Fill(facts);
