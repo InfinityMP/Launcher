@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+## 0.1.5 (2026-12-19)
+
 - **Need for Speed Underground 2**, with Overbright, on Windows and Linux. Point the launcher at the folder of your own copy (PC, version 1.2) and play: nothing is built, and the folder is left as it is.
 - **Join a race from the launcher.** Underground 2's Lobbies tab lists the public lobbies, and Join starts the game and takes you straight into one. A lobby that is full or of another version says so. Its leaderboard is the month's points.
 - **Other versions of an online mod.** A game's Installation tab lists every version of its online mod, as it did the recomp's: go back to an older one and it stays until you take the latest.
