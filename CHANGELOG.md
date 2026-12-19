@@ -6,6 +6,7 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 - **Nothing to set up inside the game.** Every online mod now starts with your gamertag, your sign-in and your server already filled in, so you never need to choose a gamertag or a server in the game's own menus.
 - **Metroid Dread from your NSP files.** Choose your `prod.keys`, the game's NSP and its update's, and the launcher extracts them and puts the update together with the game. A folder you already extracted still works.
+- **Mario Tennis Fever installs.** A finished setup was shown as failed ("the setup ended but the game is not there"). If you saw that, your game is already built: with this version it is ready to play, with no need to set it up again.
 - **Sign out, or switch to another gamertag**, in the launcher, and the games follow at their next start.
 - **Your sign-in stays where it belongs.** On a server with accounts of its own, your Infinity account is not left in the game's settings.
 - **The privacy policy is asked before you play**, not inside the game.

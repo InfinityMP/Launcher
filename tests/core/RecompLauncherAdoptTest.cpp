@@ -104,3 +104,26 @@ TEST_CASE("install: a finished setup as the recomp's own record says counts, eve
     CHECK(facts.set_up);
     CHECK(facts.version == "1.0.2"); // its VERSION file, the manifest notwithstanding
 }
+
+TEST_CASE("install: Mario Tennis Fever set up from its release package is finished, with nothing its updater adds") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const GameDescriptor &mtf = *catalog.Find("mtf");
+    const fs::path dir = fs::temp_directory_path() / "infinity-tests" / "mtf-package";
+    fs::remove_all(dir);
+    fs::create_directories(dir / "installer");
+    std::string manifest = mtf.manifest_json; // the 1.1.0 package's own, which waits for a file its setup never makes
+    const std::string now = "{install}/mtf-install.json", before = "{install}/shaders.bin";
+    REQUIRE(manifest.find(now) != std::string::npos);
+    manifest.replace(manifest.find(now), now.size(), before);
+    std::ofstream(dir / "recomplauncher.json") << manifest;
+    std::ofstream(dir / "VERSION") << "1.1.0\n";
+    for (const char *f : {"installer/__init__.py", "MTF-Recomp-Setup.exe"}) std::ofstream(dir / f) << "x"; // no mtf-runtime-manifest.json
+    CHECK_FALSE(InspectInstall(mtf, dir).set_up);
+    std::ofstream(dir / "mtf-install.json") << "{}"; // written from the first step on: not enough alone
+    CHECK_FALSE(InspectInstall(mtf, dir).set_up);
+    for (const char *f : {"mtf-recomp.exe", "mtf-game.dll"}) std::ofstream(dir / f) << "x";
+    const InstallFacts facts = InspectInstall(mtf, dir);
+    CHECK(facts.set_up);
+    CHECK(facts.version == "1.1.0");
+    fs::remove_all(dir);
+}

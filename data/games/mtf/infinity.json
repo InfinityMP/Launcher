@@ -16,6 +16,8 @@
   "proof": ["installer/__init__.py"],
   "layouts": [
     { "proof": ["mtf-runtime-manifest.json", "mtf-recomp.exe"],
+      "done": ["{install}/mtf-game.dll", "{install}/mtf-install.json"], "version_file": "VERSION" },
+    { "proof": ["installer/__init__.py"],
       "done": ["{install}/mtf-game.dll", "{install}/mtf-install.json"], "version_file": "VERSION" }
   ],
   "disk_bytes": 10737418240,
