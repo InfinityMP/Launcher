@@ -76,6 +76,8 @@ class GamePage final : public IPage {
     std::filesystem::path LastCopy(const core::games::LibraryGame &g) const;
     void UseLastCopy(kit::Ui &ui, const core::games::LibraryGame &g);
     void UseNsp();
+    // The file given for an input the last time, or for another game that shares it, while it is still there; "" none.
+    std::filesystem::path KnownInput(const core::games::LibraryGame &g, const core::games::ManifestInput &input) const;
     std::vector<core::games::ManifestInput> Inputs(const core::games::LibraryGame &g) const;
     void PickCopy(const core::games::LibraryGame &g, bool file);
     // The copy is chosen: the setup's other files are asked in turn (the update, the keys), then it starts. in_place:
@@ -124,6 +126,8 @@ class GamePage final : public IPage {
     core::games::InputPaths other_inputs_;  // the setup's other files the player gave
     std::vector<std::string> skipped_inputs_; // the optional ones the player went without
     std::string asking_input_;              // the input being asked for
+    std::filesystem::path offered_input_;   // the file offered for it; "" none
+    bool same_inputs_ = false;              // the last setup's files are taken as they are (an update), not offered
     std::optional<bool> play_after_privacy_; // Play waits for the privacy policy (true: the recomp's own front end asked for)
     // Play or Set up waits for the player to say which saves are theirs (InstallFacts::saves_places)
     After after_saves_ = After::Play;

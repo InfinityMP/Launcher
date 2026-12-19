@@ -6,6 +6,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 - **Nothing to set up inside the game.** Every online mod now starts with your gamertag, your sign-in and your server already filled in, so you never need to choose a gamertag or a server in the game's own menus.
 - **Metroid Dread from your NSP files.** Choose your `prod.keys`, the game's NSP and its update's, and the launcher extracts them and puts the update together with the game. A folder you already extracted still works.
+- **Mario Kart 8 Deluxe asks for your `prod.keys` file.** Its setup opened a folder picker for it, so it ended with "prod.keys was not found". It now opens a file picker, and a missing file is said before the build starts.
+- **The files you chose before are offered again.** When a setup runs again, each file it needs shows the one you gave last time: use it, or choose another. Your `prod.keys` is offered to every game that needs it.
 - **Mario Tennis Fever installs.** A finished setup was shown as failed ("the setup ended but the game is not there"). If you saw that, your game is already built: with this version it is ready to play, with no need to set it up again.
 - **A game you already play keeps its saves.** Pick the folder of a Mario Kart World or Mario Kart 8 Deluxe you played on its own and it opens with the saves, settings and mods it has, with no second setup. A folder you chose inside Mario Kart World is followed too.
 - **Saves in two places?** The launcher asks once which ones you play with, with the date each was last used, and leaves the others as they are.

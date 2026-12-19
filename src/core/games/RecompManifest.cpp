@@ -35,6 +35,9 @@ ManifestInput ReadInput(yyjson_val *v) {
             for (const std::string &ext : Strings(f, "extensions")) in.extensions.push_back(ext);
         }
     }
+    // With no formats (the console's keys, NVIDIA's DLL) it is a file; only the player's copy can then be a folder.
+    if (!in.file && !in.folder && in.id != "game") in.file = true;
+    if (in.file && in.extensions.empty() && in.role == "key") in.extensions = {"keys"};
     in.check_file = Str(Get(v, "check"), "file");
     in.shared = Str(v, "shared");
     return in;
@@ -106,6 +109,21 @@ RecompManifest ReadManifestOptions(yyjson_val *object) {
     RecompManifest m;
     ReadOptions(object, m);
     return m;
+}
+
+bool Fits(const ManifestInput &input, const std::filesystem::path &path) {
+    std::error_code ec;
+    if (path.empty()) return false;
+    return (input.file && std::filesystem::is_regular_file(path, ec)) || (input.folder && std::filesystem::is_directory(path, ec));
+}
+
+const ManifestInput *MissingInput(const RecompManifest &manifest, const InputPaths &given) {
+    for (const ManifestInput &in : manifest.inputs) {
+        if (in.id == "game") continue;
+        const auto it = given.find(in.id);
+        if (it == given.end() ? !in.optional : !Fits(in, it->second)) return &in;
+    }
+    return nullptr;
 }
 
 const ManifestInput *RecompManifest::Input(std::string_view id) const {

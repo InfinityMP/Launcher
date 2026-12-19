@@ -114,6 +114,11 @@ struct RecompManifest {
 
 // nullopt with error set when the text is not a format 1 manifest. Keys the launcher does not use are ignored.
 std::optional<RecompManifest> ParseRecompManifest(std::string_view json, std::string *error);
+// Whether the path is there and what the input takes: a file, or a folder.
+bool Fits(const ManifestInput &input, const std::filesystem::path &path);
+// The first of the setup's files besides the player's copy ("game") that was not given and is needed, or that was given
+// and does not fit; null when the setup has them all.
+const ManifestInput *MissingInput(const RecompManifest &manifest, const InputPaths &given);
 // The "config", "settings" and "groups" of a JSON object written as a recomplauncher.json has them (infinity.json's
 // "online_options": the online mod's own options), into a manifest that has only those.
 RecompManifest ReadManifestOptions(yyjson_val *object);

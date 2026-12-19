@@ -38,6 +38,7 @@ add_executable(infinity_tests
     core/UninstallTest.cpp
     core/FileTreeTest.cpp
     core/DataFolderTest.cpp
+    core/SetupInputsTest.cpp
     ui/PageStackTest.cpp
     ui/ChangelogTest.cpp)
 target_compile_definitions(infinity_tests PRIVATE INFINITY_VERSION="${PROJECT_VERSION}")

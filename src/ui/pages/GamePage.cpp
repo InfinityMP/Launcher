@@ -1006,16 +1006,21 @@ fs::path GamePage::LastCopy(const core::games::LibraryGame &g) const {
 }
 
 void GamePage::UseLastCopy(kit::Ui &ui, const core::games::LibraryGame &g) {
-    if (!g.entry.copy.empty()) return CopyChosen(ui, g, core::platform::ToUtf8(g.entry.copy), g.entry.in_place);
     UseNsp();
-    for (const auto &[id, path] : g.entry.inputs) other_inputs_[id] = path;
+    if (!g.entry.copy.empty()) from_nsp_ = false, picked_copy_ = core::platform::ToUtf8(g.entry.copy), picked_in_place_ = g.entry.in_place;
+    same_inputs_ = g.facts.set_up; // one of a setup that never finished may be why it did not: each is offered again
     AskNextInput(ui, g);
+}
+
+fs::path GamePage::KnownInput(const core::games::LibraryGame &g, const core::games::ManifestInput &input) const {
+    if (const auto it = g.entry.inputs.find(input.id); it != g.entry.inputs.end() && core::games::Fits(input, it->second)) return it->second;
+    return input.shared.empty() ? fs::path() : games_.SharedInput(input.shared);
 }
 
 // The copy as NSP files: each asked for in turn, like the setup's other files; the setup extracts them.
 void GamePage::UseNsp() {
     from_nsp_ = true;
-    picked_copy_.clear(), picked_in_place_ = false;
+    picked_copy_.clear(), picked_in_place_ = false, same_inputs_ = false;
     other_inputs_.clear(), skipped_inputs_.clear();
 }
 
@@ -1086,6 +1091,8 @@ void GamePage::Refused(const std::string &error) {
     error_code_ = error;
     if (const core::games::LibraryGame *g = games_.Find(selection_.game_id); g && error == "data-missing")
         error_detail_ = core::platform::ToUtf8(core::games::MissingData(g->facts));
+    else if (g && error == "missing")
+        if (const auto *input = core::games::MissingInput(g->facts.Manifest(), other_inputs_)) error_detail_ = input->label.empty() ? input->id : input->label;
 }
 
 bool GamePage::AskSaves(kit::Ui &ui, const core::games::LibraryGame &g, After after) {
@@ -1122,35 +1129,40 @@ void GamePage::TakeSavesAnswer(kit::Ui &ui) {
 // A game that can read the copy where it is asks how: copied into its folder, or used from where it is (another disk,
 // a network share), which needs it kept there.
 void GamePage::CopyChosen(kit::Ui &ui, const core::games::LibraryGame &g, const std::string &copy, std::optional<bool> in_place) {
-    picked_copy_ = copy, picked_in_place_ = in_place;
+    picked_copy_ = copy, picked_in_place_ = in_place, same_inputs_ = false;
     other_inputs_.clear(), skipped_inputs_.clear();
     AskNextInput(ui, g);
 }
 
-// The next of the setup's files the player has not given nor gone without: what it is, chosen or (an optional one)
-// skipped. None left: the setup starts.
+// The next of the setup's files the player has not given nor gone without: what it is, the one given before when there
+// is one, chosen or (an optional one) skipped. None left: the setup starts.
 void GamePage::AskNextInput(kit::Ui &ui, const core::games::LibraryGame &g) {
-    const SetupSnapshot last = games_.Setup();
-    const bool again = games_.SetupGame() == g.entry.game_id && last.phase == SetupSnapshot::Phase::Failed;
     for (const core::games::ManifestInput &input : Inputs(g)) {
         if (other_inputs_.contains(input.id) ||
             std::find(skipped_inputs_.begin(), skipped_inputs_.end(), input.id) != skipped_inputs_.end())
             continue;
-        // the same file for every game (the console's keys), given to one before: not asked again, unless it just failed
-        if (!input.shared.empty() && !again)
-            if (const fs::path known = games_.SharedInput(input.shared); !known.empty()) {
-                other_inputs_[input.id] = known;
-                continue;
-            }
-        asking_input_ = input.id;
+        const fs::path known = KnownInput(g, input);
+        if (same_inputs_ && !known.empty()) {
+            other_inputs_[input.id] = known;
+            continue;
+        }
+        if (same_inputs_ && input.optional && !g.entry.inputs.contains(input.id)) continue; // gone without then too
+        asking_input_ = input.id, offered_input_ = known;
         kit::ModalSpec modal;
         modal.id = "game.input";
         modal.title = input.label.empty() ? Fill(text_, "game.input.title", {{"game", g.facts.game->Name()}}) : input.label;
         modal.body = input.help;
         if (input.optional) modal.paras.push_back({Fill(text_, "game.input.optional"), kit::ModalPara::Plain});
+        if (!known.empty()) {
+            modal.paras.push_back({core::platform::ToUtf8(known), kit::ModalPara::Plain});
+            kit::ModalAction use;
+            use.label = Fill(text_, "game.copy.again.use");
+            use.kind = kit::ButtonKind::Primary;
+            modal.actions.push_back(use);
+        }
         kit::ModalAction choose;
-        choose.label = Fill(text_, "game.input.choose");
-        choose.kind = kit::ButtonKind::Primary;
+        choose.label = Fill(text_, known.empty() ? "game.input.choose" : "game.copy.again.other");
+        if (known.empty()) choose.kind = kit::ButtonKind::Primary;
         modal.actions.push_back(choose);
         if (input.optional) {
             kit::ModalAction skip;
@@ -1220,7 +1232,9 @@ void GamePage::Modals(kit::Ui &ui, const core::games::LibraryGame &g) {
         return;
     }
     if (const auto r = ui.PollModal("game.input"); r.state == kit::ModalResult::Action) {
-        if (r.index == 0) PickInput(g);
+        const int choose = offered_input_.empty() ? 0 : 1; // after "Use it", when a file is offered
+        if (r.index < choose) other_inputs_[asking_input_] = offered_input_, AskNextInput(ui, g);
+        else if (r.index == choose) PickInput(g);
         else skipped_inputs_.push_back(asking_input_), AskNextInput(ui, g);
     }
     if (const auto r = ui.PollModal("game.copy.mode"); r.state == kit::ModalResult::Choice) StartSetup(picked_copy_, r.index == 0);

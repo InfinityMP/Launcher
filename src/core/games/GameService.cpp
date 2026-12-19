@@ -274,6 +274,10 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
         if (error) *error = plan.blocker;
         return false;
     }
+    if (plan.needs_copy && MissingInput(g->facts.Manifest(), others)) { // said now, not by a build that fails
+        if (error) *error = "missing";
+        return false;
+    }
     in_place = in_place && g->facts.game->infinity.in_place;
     if (plan.package && FreeBytes(g->facts.install) < DiskNeed(*g->facts.game, in_place)) {
         if (error) *error = "disk-space";
@@ -332,7 +336,6 @@ bool GameService::TakesNsp(std::string_view game_id) const {
 }
 
 fs::path GameService::SharedInput(std::string_view shared) const {
-    std::error_code ec;
     for (const LibraryGame &g : library_.Games()) {
         if (!g.facts.game || !g.facts.set_up) continue; // only a file a setup went through with
         std::vector<ManifestInput> inputs = g.facts.Manifest().inputs;
@@ -340,7 +343,7 @@ fs::path GameService::SharedInput(std::string_view shared) const {
             for (ManifestInput &in : NspInputs(*nsp)) inputs.push_back(std::move(in));
         for (const ManifestInput &in : inputs) {
             if (in.shared != shared) continue;
-            if (const auto it = g.entry.inputs.find(in.id); it != g.entry.inputs.end() && fs::is_regular_file(it->second, ec)) return it->second;
+            if (const auto it = g.entry.inputs.find(in.id); it != g.entry.inputs.end() && Fits(in, it->second)) return it->second;
         }
     }
     return {};
