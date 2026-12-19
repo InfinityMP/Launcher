@@ -4,6 +4,9 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- **A new leaderboard.** Its categories are beside it: the global one, and the season, championship and event ones still to come.
+- **Track records for Mario Kart World.** Every track, its best time and who holds it. Open Mario Kart World's card on a player's profile to see their place and all their times. They show "Coming soon" until the network has them.
+
 ## 0.1.3 (2026-12-19)
 
 - **Nothing to set up inside the game.** Every online mod now starts with your gamertag, your sign-in and your server already filled in, so you never need to choose a gamertag or a server in the game's own menus.

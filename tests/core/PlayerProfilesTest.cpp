@@ -49,6 +49,7 @@ class FakeSource final : public IProfileSource {
 class FakePortal final : public IPortalApi {
   public:
     PortalResult<Leaderboard> Board(const std::string &, const std::string &, int) override { return {}; }
+    PortalResult<TrackBoard> Tracks(const std::string &) override { return {}; }
     PortalResult<Lobbies> LiveLobbies(const std::string &) override { return {}; }
     PortalResult<Profile> PlayerProfile(const std::string &name) override {
         ++calls;
@@ -230,6 +231,7 @@ TEST_CASE("profile: the social part decides; the portal adds only the game numbe
         std::string asked;
         bool answer = true;
         PortalResult<Leaderboard> Board(const std::string &, const std::string &, int) override { return {}; }
+        PortalResult<TrackBoard> Tracks(const std::string &) override { return {}; }
         PortalResult<Lobbies> LiveLobbies(const std::string &) override { return {}; }
         PortalResult<Profile> PlayerProfile(const std::string &name) override {
             asked = name;

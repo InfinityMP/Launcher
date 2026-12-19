@@ -57,10 +57,25 @@ struct Lobbies {
     std::vector<LobbyPlayer> idle;
 };
 
-// A player's place on a VR game's leaderboard.
+// A track's best time: the game's (with who holds it) or one player's (with their place on it).
+struct TrackRecord {
+    uint32_t course = 0;      // the game's id for the track
+    std::string name;
+    int msec = 0;             // 0: nobody has set a time
+    std::string holder, avatar;
+    int rank = 0;             // a player's place on the track (0: not told)
+};
+// Every track of a game, in the game's order.
+struct TrackBoard {
+    std::string game;
+    std::vector<TrackRecord> tracks;
+};
+
+// A player's place on a VR game's leaderboard, and their times on its tracks.
 struct GameStats {
     std::string game, title;
-    int rank = 0, of = 0, vr = 0, races = -1; // races -1: not counted
+    int rank = 0, of = 0, vr = 0, races = -1; // rank 0: no place yet; races -1: not counted
+    std::optional<std::vector<TrackRecord>> tracks; // nullopt: the portal does not tell them for this game
     int page = 0;                             // the leaderboard's page with the player (50 a page)
 };
 
@@ -120,6 +135,8 @@ class IPortalApi {
     virtual ~IPortalApi() = default;
     // Blocking: a worker's calls.
     virtual PortalResult<Leaderboard> Board(const std::string &game, const std::string &scope, int page) = 0; // scope "": the game's first
+    // The best time on every track. A portal that has none for the game answers with no value (status 200 or 404).
+    virtual PortalResult<TrackBoard> Tracks(const std::string &game) = 0;
     virtual PortalResult<Lobbies> LiveLobbies(const std::string &game) = 0;
     virtual PortalResult<Profile> PlayerProfile(const std::string &name) = 0; // "" the player's own
     // POST /api/v1/reports: a player reported as the signed-in one; value true once the portal took it.
@@ -128,16 +145,22 @@ class IPortalApi {
 
 // The answers' JSON. Pure.
 std::optional<Leaderboard> ParseLeaderboard(std::string_view json);
+std::optional<TrackBoard> ParseTrackBoard(std::string_view json); // nullopt without "tracks" (a portal that has none yet)
 std::optional<Lobbies> ParseLobbies(std::string_view json);
 std::optional<Profile> ParseProfile(std::string_view json);
 // A token's expiry (its payload's exp, Unix seconds); 0 when it cannot be read.
 int64_t TokenExpiry(std::string_view token);
+// A time as the games show it: 87998 is "1:27.998". Pure.
+std::string RaceTime(int msec);
+// The tracks with a time, the fastest first. Pure.
+std::vector<TrackRecord> FastestFirst(std::vector<TrackRecord> tracks);
 
 class PortalApi final : public IPortalApi {
   public:
     PortalApi(identity::IIdentityTokens &tokens, std::string origin = "https://infinity.anarqz.dev")
         : tokens_(tokens), origin_(std::move(origin)) {}
     PortalResult<Leaderboard> Board(const std::string &game, const std::string &scope, int page) override;
+    PortalResult<TrackBoard> Tracks(const std::string &game) override;
     PortalResult<Lobbies> LiveLobbies(const std::string &game) override;
     PortalResult<Profile> PlayerProfile(const std::string &name) override;
     PortalResult<bool> ReportPlayer(const std::string &name, ReportReason reason) override;

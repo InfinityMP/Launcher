@@ -16,6 +16,7 @@
 #include "ui/nav/Pictures.h"
 #include "ui/pages/GameCommunityView.h"
 #include "ui/pages/GamePages.h"
+#include "ui/pages/LeaderboardView.h"
 #include "ui/pages/ModsView.h"
 
 namespace infinity::ui {
@@ -107,6 +108,7 @@ class GamePage final : public IPage {
     std::string versions_wanted_;                      // the game whose releases the player asked to see (shown once known)
     std::vector<core::update::Release> versions_;      // the releases the versions' list shows
     GameCommunityView view_;
+    LeaderboardView boards_; // the leaderboard tab; draws its global board with view_
     ModsView mods_;
     Tab tab_ = Tab::Install;
     std::string soon_key_;                  // which of the game's tabs still to come, when tab_ is Soon

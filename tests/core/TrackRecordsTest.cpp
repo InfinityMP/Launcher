@@ -1,0 +1,111 @@
+// A game's track records: the portal's answers read, a portal that has none told from one that cannot be reached, and
+// a player's own times.
+#include <doctest/doctest.h>
+
+#include <atomic>
+#include <chrono>
+#include <mutex>
+#include <string>
+#include <thread>
+
+#include "app/EmbeddedData.h"
+#include "core/games/GameCatalog.h"
+#include "core/online/GameCommunity.h"
+
+using namespace infinity::core::online;
+
+namespace {
+
+constexpr const char *kTracks = R"({"game":"mkwmp","board":"tracks","at":1797688000,"tracks":[
+    {"course":2242582622,"name":"Mario Bros. Circuit","msec":87998,"holder":{"name":"Ana","avatar":"https://cdn.discordapp.com/a.png"}},
+    {"course":7,"name":"Crown City","msec":null,"holder":null}]})";
+
+class FakePortal final : public IPortalApi {
+  public:
+    PortalResult<Leaderboard> Board(const std::string &, const std::string &, int) override { return {404, "", std::nullopt}; }
+    PortalResult<TrackBoard> Tracks(const std::string &) override {
+        ++calls;
+        std::lock_guard lock(mutex);
+        return answer;
+    }
+    PortalResult<Lobbies> LiveLobbies(const std::string &) override { return {404, "", std::nullopt}; }
+    PortalResult<Profile> PlayerProfile(const std::string &) override { return {}; }
+    PortalResult<bool> ReportPlayer(const std::string &, ReportReason) override { return {}; }
+    void Answer(PortalResult<TrackBoard> r) {
+        std::lock_guard lock(mutex);
+        answer = std::move(r);
+    }
+    std::mutex mutex;
+    PortalResult<TrackBoard> answer;
+    std::atomic<int> calls{0};
+};
+
+TracksSnapshot::State Settled(PortalCommunity &community) {
+    for (int i = 0; i < 400; ++i) {
+        const auto s = community.Tracks("mkwmp").state;
+        if (s != TracksSnapshot::State::Loading) return s;
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    return TracksSnapshot::State::Loading;
+}
+
+} // namespace
+
+TEST_CASE("track records: every track in the game's order, one with no record empty") {
+    const auto board = ParseTrackBoard(kTracks);
+    REQUIRE(board);
+    REQUIRE(board->tracks.size() == 2);
+    CHECK(board->tracks[0].course == 2242582622u); // past a signed 32-bit number
+    CHECK(board->tracks[0].msec == 87998);
+    CHECK(board->tracks[0].holder == "Ana");
+    CHECK(board->tracks[0].avatar == "https://cdn.discordapp.com/a.png");
+    CHECK(board->tracks[1].name == "Crown City");
+    CHECK(board->tracks[1].msec == 0);
+    CHECK(board->tracks[1].holder.empty());
+    // a portal without them answers the VR board to the same address: none yet, not an empty board
+    CHECK_FALSE(ParseTrackBoard(R"({"game":"mkwmp","kind":"vr","rows":[{"rank":1,"name":"Ana","vr":9000}]})"));
+    CHECK_FALSE(ParseTrackBoard("oops"));
+}
+
+TEST_CASE("track records: a time reads as the game shows it") {
+    CHECK(RaceTime(87998) == "1:27.998");
+    CHECK(RaceTime(60000) == "1:00.000");
+    CHECK(RaceTime(59007) == "0:59.007");
+    CHECK(RaceTime(754030) == "12:34.030");
+}
+
+TEST_CASE("track records: a player's come with their profile, the fastest first") {
+    const auto p = ParseProfile(R"({"name":"Ana","stats":[
+        {"game":"mkwmp","title":"Mario Kart World","rank":null,"vr":null,"tracks":[
+            {"course":1,"name":"Long","msec":150000,"rank":4},{"course":2,"name":"Short","msec":61500},{"course":3,"name":"Never","msec":null}]},
+        {"game":"starfoxmp","title":"Star Fox","rank":2,"of":9,"vr":100}]})");
+    REQUIRE(p);
+    REQUIRE(p->stats.size() == 2);
+    CHECK(p->stats[0].rank == 0); // times, but no place
+    REQUIRE(p->stats[0].tracks);
+    const auto tracks = FastestFirst(*p->stats[0].tracks);
+    REQUIRE(tracks.size() == 2);
+    CHECK(tracks[0].name == "Short");
+    CHECK(tracks[0].rank == 0);
+    CHECK(tracks[1].rank == 4);
+    CHECK_FALSE(p->stats[1].tracks); // not told: not the same as none
+}
+
+TEST_CASE("track records: not there yet, out of reach and there are told apart") {
+    using State = TracksSnapshot::State;
+    FakePortal portal;
+    State expected = State::Loading;
+    SUBCASE("the portal answers without them") { portal.Answer({200, "", std::nullopt}), expected = State::Soon; }
+    SUBCASE("the portal does not know the address") { portal.Answer({404, "", std::nullopt}), expected = State::Soon; }
+    SUBCASE("no answer") { portal.Answer({0, "", std::nullopt}), expected = State::Offline; }
+    SUBCASE("there") { portal.Answer({200, "", ParseTrackBoard(kTracks)}), expected = State::Ready; }
+    PortalCommunity community(portal);
+    CHECK(Settled(community) == expected);
+    CHECK(community.Tracks("mkwmp").board.tracks.size() == (expected == State::Ready ? 2 : 0));
+    CHECK(portal.calls == 1); // kept, not asked again each frame
+}
+
+TEST_CASE("track records: Mario Kart World has a board of them, by its own data file") {
+    const infinity::core::games::BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    for (const auto &game : catalog.All()) CHECK(game.infinity.track_records == (game.Id() == "mkw"));
+}

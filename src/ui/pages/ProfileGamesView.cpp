@@ -48,6 +48,30 @@ const core::games::GameDescriptor *PortalGame(core::games::IGameService &games, 
     return nullptr;
 }
 
+void DrawPlace(kit::Ui &ui, const core::i18n::ITextCatalog &text, const core::online::GameStats &s, uint32_t accent, float x0, float y, float x1) {
+    const auto &pal = ui.theme.pal;
+    struct Block {
+        std::string label, value, unit;
+        uint32_t colour;
+    };
+    std::vector<Block> blocks;
+    if (s.rank > 0) // else no place yet: only times on its tracks
+        blocks = {{Fill(text, "profile.place"), "#" + std::to_string(s.rank), Fill(text, "profile.place.of", {{"count", Thousands(s.of)}}),
+                   Mix(accent, pal.text, 0.35f)},
+                  {Fill(text, "profile.vr"), Thousands(s.vr), "", pal.text}};
+    if (s.rank > 0 && s.races >= 0) blocks.push_back({Fill(text, "profile.races"), Thousands(s.races), "", pal.text});
+    float bx = x0;
+    for (const Block &k : blocks) {
+        const float lw = ui.TextWidth(kit::Weight::Bold, 19, k.label), vw = ui.TextWidth(kit::Weight::ExtraBold, 48, k.value);
+        const float uw = k.unit.empty() ? 0 : ui.TextWidth(kit::Weight::SemiBold, 22, k.unit) + 10;
+        if (bx + std::max(lw, vw + uw) > x1) break;
+        ui.Text(kit::Weight::Bold, 19, bx, y, pal.text_faint, k.label);
+        ui.Text(kit::Weight::ExtraBold, 48, bx, y + 26, k.colour, k.value);
+        if (!k.unit.empty()) ui.Text(kit::Weight::SemiBold, 22, bx + vw + 10, y + 26 + 48 * kit::kLine - 22 * kit::kLine - 6, pal.text_muted, k.unit);
+        bx += std::max(lw, vw + uw) + 56;
+    }
+}
+
 std::string ProfileGamesView::MonthName(const std::string &month) const {
     if (month.size() != 7 || month[4] != '-') return month;
     const int n = std::atoi(month.c_str() + 5);
@@ -57,6 +81,7 @@ std::string ProfileGamesView::MonthName(const std::string &month) const {
 
 float ProfileGamesView::Draw(kit::Ui &ui, const core::online::Profile &p, float x0, float y, float x1) {
     const float top = y;
+    player_ = p.relation == "owner" ? std::string() : p.name; // the player's own profile is kept under ""
     y += ui.Section(Fill(text_, "profile.games"), x0, y, x1, 10) + 18;
     const std::vector<GameNumbers> games = core::online::NumbersByGame(p);
     if (games.empty()) return y + ui.Note(Fill(text_, "profile.games.none", {{"name", p.name}}), x0, y + 6, x1) + 30 - top;
@@ -76,7 +101,7 @@ float ProfileGamesView::CardHeight(const GameNumbers &g) const {
 }
 
 // A game's card: its picture, its name, its leaderboard place with VR and races, a ranked game's modes under them, and
-// its banner fading in at the right. A opens the game's leaderboard when the game is on Home.
+// its banner fading in at the right. A opens the player's stats or the game's leaderboard.
 void ProfileGamesView::Card(kit::Ui &ui, const GameNumbers &g, float x0, float y, float x1, float height) {
     const auto &pal = ui.theme.pal;
     const core::games::GameDescriptor *game = PortalGame(games_, g.game);
@@ -85,8 +110,12 @@ void ProfileGamesView::Card(kit::Ui &ui, const GameNumbers &g, float x0, float y
     const kit::Rect r{x0, y, x1, y + height};
     const uint32_t fill = Mix(pal.surface, accent, 0.06f);
     const std::string id = "profile.game." + g.game;
-    const kit::Reply reply = cards::Card(ui, id, r, fill, WithAlpha(pal.rule, 1), kRadius, on_home ? 0u : kit::kStopInert, false);
-    if (reply.activated && on_home) {
+    const bool stats = g.board && game && game->infinity.track_records;
+    const kit::Reply reply = cards::Card(ui, id, r, fill, WithAlpha(pal.rule, 1), kRadius, stats || on_home ? 0u : kit::kStopInert, false);
+    if (reply.activated && stats) {
+        selection_.player = player_, selection_.stats_game = g.game;
+        navigator_.Push("playergame");
+    } else if (reply.activated && on_home) {
         selection_.game_id = game->Id();
         selection_.tab = "board";
         navigator_.Push("game");
@@ -103,7 +132,7 @@ void ProfileGamesView::Card(kit::Ui &ui, const GameNumbers &g, float x0, float y
     Thumb(ui, game, title, accent, ax, ay);
     const float tx = ax + kArt + 32, tw = x1 - kPad - tx;
     ui.TextFit(kit::Weight::ExtraBold, 36, tx, ay - 4, pal.text, title, tw);
-    if (g.board) Numbers(ui, *g.board, accent, tx, ay + kArt - 92, x1 - kPad);
+    if (g.board) DrawPlace(ui, text_, *g.board, accent, tx, ay + kArt - 92, x1 - kPad);
     if (!g.ranked) return;
     if (!g.board) { // a ranked game alone: Ranked Match and its month under the name
         std::string month;
@@ -126,29 +155,6 @@ void ProfileGamesView::Thumb(kit::Ui &ui, const core::games::GameDescriptor *gam
     const float em = initials.size() > 2 ? 40 : 52;
     const float iw = std::min(ui.TextWidth(kit::Weight::ExtraBold, em, initials), kArt - 20);
     ui.TextFit(kit::Weight::ExtraBold, em, x + (kArt - iw) / 2, y + (kArt - em * kit::kLine) / 2, cards::OnColour(accent), initials, kArt - 20);
-}
-
-// Place, VR and races: label over value, side by side from x0, as many as fit before x1.
-void ProfileGamesView::Numbers(kit::Ui &ui, const core::online::GameStats &b, uint32_t accent, float x0, float y, float x1) {
-    const auto &pal = ui.theme.pal;
-    struct Block {
-        std::string label, value, unit;
-        uint32_t colour;
-    };
-    std::vector<Block> blocks = {{Fill(text_, "profile.place"), "#" + std::to_string(b.rank), Fill(text_, "profile.place.of", {{"count", Thousands(b.of)}}),
-                                  Mix(accent, pal.text, 0.35f)},
-                                 {Fill(text_, "profile.vr"), Thousands(b.vr), "", pal.text}};
-    if (b.races >= 0) blocks.push_back({Fill(text_, "profile.races"), Thousands(b.races), "", pal.text});
-    float bx = x0;
-    for (const Block &k : blocks) {
-        const float lw = ui.TextWidth(kit::Weight::Bold, 19, k.label), vw = ui.TextWidth(kit::Weight::ExtraBold, 48, k.value);
-        const float uw = k.unit.empty() ? 0 : ui.TextWidth(kit::Weight::SemiBold, 22, k.unit) + 10;
-        if (bx + std::max(lw, vw + uw) > x1) break;
-        ui.Text(kit::Weight::Bold, 19, bx, y, pal.text_faint, k.label);
-        ui.Text(kit::Weight::ExtraBold, 48, bx, y + 26, k.colour, k.value);
-        if (!k.unit.empty()) ui.Text(kit::Weight::SemiBold, 22, bx + vw + 10, y + 26 + 48 * kit::kLine - 22 * kit::kLine - 6, pal.text_muted, k.unit);
-        bx += std::max(lw, vw + uw) + 56;
-    }
 }
 
 // A ranked mode: its name and rackets at the left; this month's grade and points, place and record at the right, and

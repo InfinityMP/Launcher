@@ -65,18 +65,19 @@ GamePage::GamePage(INavigator &navigator, IAppControl &app, core::games::IGameSe
                    core::update::ILatestReleases &releases, IRemotePictures &pictures, core::mods::IModManager &mods,
                    core::mods::IModSource &mod_source, core::identity::IPrivacyConsent &consent, const core::i18n::ITextCatalog &text)
     : navigator_(navigator), app_(app), games_(games), art_(art), selection_(selection), community_(community), releases_(releases), consent_(consent), text_(text),
-      view_(pictures, servers, server_choice, text), mods_(app, games, mods, mod_source, pictures, text) {
+      view_(pictures, servers, server_choice, text), boards_(view_, community, pictures, text), mods_(app, games, mods, mod_source, pictures, text) {
     // a leaderboard's or a lobby's player: their profile
     view_.on_player = [this](const std::string &name) {
         selection_.player = name;
         navigator_.Push("profile");
     };
+    boards_.on_player = view_.on_player;
 }
 
 void GamePage::OnEnter() {
     games_.Refresh();
     drawn_tab_.reset(); // the mods are looked at again
-    if (shown_game_ != selection_.game_id) shown_game_ = selection_.game_id, pick_tab_ = true, scope_.clear(), error_code_.clear(), error_detail_.clear();
+    if (shown_game_ != selection_.game_id) shown_game_ = selection_.game_id, pick_tab_ = true, scope_.clear(), boards_.Reset(), error_code_.clear(), error_detail_.clear();
     for (const TabDef &t : kTabs)
         if (!selection_.tab.empty() && selection_.tab == t.key) Show(t), pick_tab_ = false;
     selection_.tab.clear();
@@ -160,7 +161,7 @@ void GamePage::Frame(kit::Ui &ui) {
     if (tabs.size() > 1) y += Tabs(ui, tabs, accent, x0, y, x1);
     switch (tab_) {
     case Tab::Lobbies: y += view_.Lobbies(ui, community, accent, x0, y, x1); break;
-    case Tab::Board: y += view_.Board(ui, community, accent, &scope_, x0, y, x1); break;
+    case Tab::Board: y += boards_.Draw(ui, profile, community, accent, &scope_, x0, y, x1); break;
     case Tab::Soon: y += Soon(ui, tabs[static_cast<size_t>(at)], accent, x0, y, x1); break;
     case Tab::Mods: y += mods_.Flow(ui, x0 + 8, y, x1 - 8, accent, hints); break;
     case Tab::Servers: {

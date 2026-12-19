@@ -1,7 +1,9 @@
 #include "core/online/PortalApi.h"
 
+#include <algorithm>
 #include <cctype>
 #include <chrono>
+#include <format>
 
 #include "core/games/JsonRead.h"
 #include "core/log/Log.h"
@@ -37,6 +39,23 @@ BoardRow Row(yyjson_val *v) {
     r.losses = Int(v, "losses");
     r.win_rate = Int(v, "winRate");
     return r;
+}
+
+std::vector<TrackRecord> TrackList(yyjson_val *arr) {
+    std::vector<TrackRecord> out;
+    size_t i, n;
+    yyjson_val *v;
+    yyjson_arr_foreach(arr, i, n, v) {
+        if (!yyjson_is_obj(v)) continue;
+        TrackRecord t;
+        t.course = static_cast<uint32_t>(json::Num(v, "course")); // unsigned: past an int
+        t.name = json::Str(v, "name");
+        t.msec = std::max(0, Int(v, "msec"));
+        t.rank = Int(v, "rank");
+        if (yyjson_val *holder = json::Get(v, "holder"); yyjson_is_obj(holder)) t.holder = json::Str(holder, "name"), t.avatar = json::Str(holder, "avatar");
+        out.push_back(std::move(t));
+    }
+    return out;
 }
 
 RankedMonth Month(yyjson_val *v) {
@@ -186,6 +205,25 @@ std::optional<Leaderboard> ParseLeaderboard(std::string_view text) {
     return b;
 }
 
+std::optional<TrackBoard> ParseTrackBoard(std::string_view text) {
+    const json::Doc doc(text);
+    yyjson_val *root = doc.Root();
+    yyjson_val *tracks = yyjson_is_obj(root) ? json::Get(root, "tracks") : nullptr;
+    if (!yyjson_is_arr(tracks)) return std::nullopt;
+    return TrackBoard{json::Str(root, "game"), TrackList(tracks)};
+}
+
+std::string RaceTime(int msec) {
+    msec = std::max(0, msec);
+    return std::format("{}:{:02}.{:03}", msec / 60000, msec / 1000 % 60, msec % 1000);
+}
+
+std::vector<TrackRecord> FastestFirst(std::vector<TrackRecord> tracks) {
+    std::erase_if(tracks, [](const TrackRecord &t) { return t.msec <= 0; });
+    std::stable_sort(tracks.begin(), tracks.end(), [](const TrackRecord &a, const TrackRecord &b) { return a.msec < b.msec; });
+    return tracks;
+}
+
 std::optional<Lobbies> ParseLobbies(std::string_view text) {
     const json::Doc doc(text);
     yyjson_val *root = doc.Root();
@@ -246,6 +284,7 @@ std::optional<Profile> ParseProfile(std::string_view text) {
             s.vr = Int(v, "vr");
             s.races = Int(v, "races", -1);
             s.page = Int(v, "page");
+            if (yyjson_val *tracks = json::Get(v, "tracks"); yyjson_is_arr(tracks)) s.tracks = TrackList(tracks);
             if (!s.game.empty()) p.stats.push_back(std::move(s));
         }
     }
@@ -384,6 +423,13 @@ PortalResult<Leaderboard> PortalApi::Board(const std::string &game, const std::s
     auto r = Get("/api/v1/games/" + Escape(game) + "/leaderboard?" + (scope.empty() ? "" : "scope=" + Escape(scope) + "&") + "page=" + std::to_string(page));
     PortalResult<Leaderboard> out{r.status, r.error, std::nullopt};
     if (r.value) out.value = ParseLeaderboard(*r.value);
+    return out;
+}
+
+PortalResult<TrackBoard> PortalApi::Tracks(const std::string &game) {
+    auto r = Get("/api/v1/games/" + Escape(game) + "/leaderboard?board=tracks");
+    PortalResult<TrackBoard> out{r.status, r.error, std::nullopt};
+    if (r.value) out.value = ParseTrackBoard(*r.value);
     return out;
 }
 

@@ -27,6 +27,7 @@
 #include "ui/pages/HomePage.h"
 #include "ui/pages/LauncherSettingsPage.h"
 #include "ui/pages/PrivacyPage.h"
+#include "ui/pages/PlayerGamePage.h"
 #include "ui/pages/ProfilePage.h"
 #include "ui/pages/SignInPage.h"
 
@@ -146,6 +147,8 @@ void Application::RegisterPages() {
                     [this] { return std::make_unique<ui::LauncherSettingsPage>(*localization_, *size_, *appearance_, *endpoints_, *updates_, *this, *this, *games_, Text()); });
     pages_.Register(std::string(ui::ProfilePage::kId),
                     [this] { return std::make_unique<ui::ProfilePage>(stack_, *profiles_, *reports_, *friends_, *signin_, *games_, *art_, *art_, *pictures_, selection_, Text()); });
+    pages_.Register(std::string(ui::PlayerGamePage::kId),
+                    [this] { return std::make_unique<ui::PlayerGamePage>(stack_, *profiles_, *games_, *art_, *pictures_, selection_, Text()); });
     pages_.Register(std::string(ui::GalleryPage::kId), [] { return std::make_unique<ui::GalleryPage>(); });
     pages_.Register(std::string(ui::ChangelogPage::kId),
                     [this] { return std::make_unique<ui::ChangelogPage>(*updates_, *this, EmbeddedChangelog(), Text()); });

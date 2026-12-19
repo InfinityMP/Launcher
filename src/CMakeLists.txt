@@ -143,7 +143,9 @@ add_library(infinity_ui STATIC
     ui/media/SdlMedia.cpp
     ui/pages/GetModsView.cpp
     ui/pages/HomePage.cpp
+    ui/pages/LeaderboardView.cpp
     ui/pages/ModsView.cpp
+    ui/pages/PlayerGamePage.cpp
     ui/pages/ProfileGamesView.cpp
     ui/pages/ProfilePage.cpp
     ui/pages/SignInPage.cpp

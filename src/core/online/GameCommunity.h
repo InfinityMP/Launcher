@@ -21,6 +21,12 @@ struct CommunitySnapshot {
     uint64_t revision = 0;
 };
 
+// The best times on a game's tracks, as last fetched.
+struct TracksSnapshot {
+    enum class State { Loading, Ready, Soon, Offline } state = State::Loading; // Soon: the portal has none for this game yet
+    TrackBoard board; // Ready (kept through a later failure)
+};
+
 class IGameCommunity {
   public:
     virtual ~IGameCommunity() = default;
@@ -29,6 +35,8 @@ class IGameCommunity {
     // scope: the board asked for (a ranked game's mode; "" the game's first). Another one is fetched at once; until it
     // comes the board is the one before (its scope says which).
     virtual CommunitySnapshot Snapshot(const std::string &game, const std::string &scope = "") = 0;
+    // The game's track records, kept fresh (every 5 minutes) while asked for.
+    virtual TracksSnapshot Tracks(const std::string &game) = 0;
 };
 
 class PortalCommunity final : public IGameCommunity {
@@ -39,6 +47,7 @@ class PortalCommunity final : public IGameCommunity {
     PortalCommunity &operator=(const PortalCommunity &) = delete;
 
     CommunitySnapshot Snapshot(const std::string &game, const std::string &scope = "") override;
+    TracksSnapshot Tracks(const std::string &game) override;
 
   private:
     using Clock = std::chrono::steady_clock;
@@ -48,12 +57,18 @@ class PortalCommunity final : public IGameCommunity {
         Clock::time_point asked{}, board_at{}, lobbies_at{};
         bool board_done = false, lobbies_done = false;
     };
+    struct TracksEntry {
+        TracksSnapshot snap;
+        Clock::time_point asked{}, due{}; // due: when it is fetched next
+    };
     void Work();
+    void FetchTracks(const std::string &game);
 
     IPortalApi &api_;
     std::mutex mutex_;
     std::condition_variable wake_;
     std::map<std::string, Entry> games_;
+    std::map<std::string, TracksEntry> tracks_;
     bool stop_ = false;
     std::thread worker_;
 };

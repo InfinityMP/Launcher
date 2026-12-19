@@ -6,6 +6,7 @@
   "short_name": "MKW",
   "version": "0.1.26",
   "soon_tabs": [{"id": "events", "icon": "star"}, {"id": "championships", "icon": "flag"}],
+  "track_records": true,
   "server_game": "mkwmp",
   "tile_seed": "#3",
   "accent": "#ffb21e",

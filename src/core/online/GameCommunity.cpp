@@ -33,11 +33,31 @@ CommunitySnapshot PortalCommunity::Snapshot(const std::string &game, const std::
     return e.snap;
 }
 
+TracksSnapshot PortalCommunity::Tracks(const std::string &game) {
+    std::lock_guard lock(mutex_);
+    const auto [it, added] = tracks_.try_emplace(game);
+    it->second.asked = Clock::now();
+    if (added) wake_.notify_all();
+    return it->second.snap;
+}
+
+void PortalCommunity::FetchTracks(const std::string &game) {
+    PortalResult<TrackBoard> r = api_.Tracks(game);
+    std::lock_guard lock(mutex_);
+    TracksEntry &e = tracks_[game];
+    using State = TracksSnapshot::State;
+    const bool failed = !r.value && r.status != 200 && r.status != 404;
+    e.due = Clock::now() + (failed ? std::chrono::duration_cast<Clock::duration>(std::chrono::seconds(15)) : kBoardEvery);
+    if (r.value) e.snap = {State::Ready, std::move(*r.value)};
+    else if (!failed) e.snap = {State::Soon, {}};
+    else if (e.snap.state != State::Ready) e.snap.state = State::Offline; // the last ones stay
+}
+
 void PortalCommunity::Work() {
     for (;;) {
         std::vector<std::pair<std::string, bool>> due; // (game, the board too)
         std::vector<std::string> scopes;
-        std::vector<std::string> lobbies_due;
+        std::vector<std::string> lobbies_due, tracks_due;
         {
             std::unique_lock lock(mutex_);
             wake_.wait_for(lock, std::chrono::seconds(1), [this] { return stop_; });
@@ -49,7 +69,10 @@ void PortalCommunity::Work() {
                 const bool lobbies = !e.lobbies_done || now - e.lobbies_at > kLobbiesEvery;
                 if (board || lobbies) due.emplace_back(game, board), lobbies_due.push_back(lobbies ? game : ""), scopes.push_back(e.scope);
             }
+            for (const auto &[game, e] : tracks_)
+                if (now - e.asked <= kAskedLately && now >= e.due) tracks_due.push_back(game);
         }
+        for (const std::string &game : tracks_due) FetchTracks(game);
         for (size_t i = 0; i < due.size(); ++i) {
             const std::string &game = due[i].first;
             std::optional<PortalResult<Leaderboard>> board;
