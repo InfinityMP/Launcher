@@ -1,5 +1,6 @@
 #include "core/online/PlayerProfiles.h"
 
+#include <algorithm>
 #include <cctype>
 
 namespace infinity::core::online {
@@ -31,9 +32,23 @@ PortalResult<Profile> ProfileWithNumbers::PlayerProfile(const std::string &name)
     PortalResult<Profile> r = social_.PlayerProfile(name);
     if (!r.value) return r;
     // the player's own numbers by their name as registered, so the portal is never asked for its own profile
-    const PortalResult<Profile> numbers = portal_.PlayerProfile(name.empty() ? r.value->name : name);
-    if (numbers.value) r.value->stats = numbers.value->stats, r.value->ranked = numbers.value->ranked;
+    const std::string known = name.empty() ? r.value->name : name;
+    const PortalResult<Profile> numbers = portal_.PlayerProfile(known);
+    if (!numbers.value) return r;
+    r.value->stats = numbers.value->stats, r.value->ranked = numbers.value->ranked;
+    AddTracks(*r.value, known);
     return r;
+}
+
+// The player's times, with their place in each game; a game they have times in and no place is one of theirs too.
+void ProfileWithNumbers::AddTracks(Profile &p, const std::string &name) {
+    for (const std::string &game : track_games_) {
+        PortalResult<GameStats> r = portal_.PlayerGame(game, name);
+        if (!r.value) continue;
+        const auto it = std::find_if(p.stats.begin(), p.stats.end(), [&](const GameStats &s) { return s.game == game; });
+        if (it != p.stats.end()) it->tracks = std::move(r.value->tracks);
+        else if (r.value->rank > 0 || !r.value->tracks->empty()) r.value->game = game, p.stats.push_back(std::move(*r.value));
+    }
 }
 
 Profile IdentityProfileSource::FromCard(const identity::PlayerCard &card) {

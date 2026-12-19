@@ -11,6 +11,7 @@
 #include "app/EmbeddedData.h"
 #include "core/games/GameCatalog.h"
 #include "core/online/GameCommunity.h"
+#include "core/online/PlayerProfiles.h"
 
 using namespace infinity::core::online;
 
@@ -30,6 +31,7 @@ class FakePortal final : public IPortalApi {
     }
     PortalResult<Lobbies> LiveLobbies(const std::string &) override { return {404, "", std::nullopt}; }
     PortalResult<Profile> PlayerProfile(const std::string &) override { return {}; }
+    PortalResult<GameStats> PlayerGame(const std::string &, const std::string &) override { return {}; }
     PortalResult<bool> ReportPlayer(const std::string &, ReportReason) override { return {}; }
     void Answer(PortalResult<TrackBoard> r) {
         std::lock_guard lock(mutex);
@@ -74,23 +76,82 @@ TEST_CASE("track records: a time reads as the game shows it") {
     CHECK(RaceTime(754030) == "12:34.030");
 }
 
-TEST_CASE("track records: a player's come with their profile, the fastest first") {
-    const auto p = ParseProfile(R"({"name":"Ana","stats":[
-        {"game":"mkwmp","title":"Mario Kart World","rank":null,"vr":null,"tracks":[
-            {"course":1,"name":"Long","msec":150000,"rank":4},{"course":2,"name":"Short","msec":61500},{"course":3,"name":"Never","msec":null}]},
-        {"game":"starfoxmp","title":"Star Fox","rank":2,"of":9,"vr":100}]})");
-    REQUIRE(p);
-    REQUIRE(p->stats.size() == 2);
-    CHECK(p->stats[0].rank == 0); // times, but no place
-    REQUIRE(p->stats[0].tracks);
-    const auto tracks = FastestFirst(*p->stats[0].tracks);
+TEST_CASE("track records: a player's in a game, the fastest first, with their place or without one") {
+    const auto ana = ParsePlayerGame(R"({"game":"mkwmp","name":"Ana","avatar":null,
+        "stats":{"game":"mkwmp","title":"Mario Kart World","rank":12,"of":431,"vr":7421,"races":310,"page":1},"tracks":[
+            {"course":1,"name":"Long","msec":150000,"rank":4},{"course":2,"name":"Short","msec":61500},{"course":3,"name":"Never","msec":null}]})");
+    REQUIRE(ana);
+    CHECK(ana->rank == 12);
+    REQUIRE(ana->tracks);
+    const auto tracks = FastestFirst(*ana->tracks);
     REQUIRE(tracks.size() == 2);
     CHECK(tracks[0].name == "Short");
     CHECK(tracks[0].rank == 0);
     CHECK(tracks[1].rank == 4);
-    CHECK_FALSE(p->stats[1].tracks); // not told: not the same as none
+
+    const auto new_one = ParsePlayerGame(R"({"game":"mkwmp","name":"Bo","avatar":null,"stats":null,"tracks":[]})");
+    REQUIRE(new_one);
+    CHECK(new_one->game == "mkwmp");
+    CHECK(new_one->rank == 0);
+    CHECK(new_one->tracks->empty());
+    CHECK_FALSE(ParsePlayerGame(R"({"error":"No player has this gamertag."})"));
 }
 
+TEST_CASE("track records: a player's times go with their profile's numbers") {
+    class Social final : public IProfileSource {
+      public:
+        PortalResult<Profile> PlayerProfile(const std::string &) override {
+            Profile p;
+            p.name = "Ana";
+            return {200, "", p};
+        }
+    } social;
+    class Portal final : public IPortalApi {
+      public:
+        PortalResult<Leaderboard> Board(const std::string &, const std::string &, int) override { return {}; }
+        PortalResult<TrackBoard> Tracks(const std::string &) override { return {}; }
+        PortalResult<Lobbies> LiveLobbies(const std::string &) override { return {}; }
+        PortalResult<bool> ReportPlayer(const std::string &, ReportReason) override { return {}; }
+        PortalResult<Profile> PlayerProfile(const std::string &) override {
+            Profile p;
+            p.name = "Ana";
+            if (placed) p.stats.push_back({"mkwmp", "Mario Kart World", 12, 431, 7421, 310, std::nullopt, 1});
+            return {200, "", p};
+        }
+        PortalResult<GameStats> PlayerGame(const std::string &game, const std::string &name) override {
+            asked += game + "/" + name + " ";
+            return answer;
+        }
+        bool placed = true;
+        std::string asked;
+        PortalResult<GameStats> answer;
+    } portal;
+    GameStats times;
+    times.game = "mkwmp";
+    times.tracks = std::vector<TrackRecord>(1);
+    ProfileWithNumbers source(social, portal, {"mkwmp"});
+
+    portal.answer = {200, "", times};
+    auto p = source.PlayerProfile("").value;
+    REQUIRE(p);
+    CHECK(portal.asked == "mkwmp/Ana ");
+    REQUIRE(p->stats.size() == 1);
+    CHECK(p->stats[0].rank == 12); // the place stays the profile's
+    REQUIRE(p->stats[0].tracks);
+    CHECK(p->stats[0].tracks->size() == 1);
+
+    portal.placed = false; // times, but no place: still a game of theirs
+    p = source.PlayerProfile("").value;
+    REQUIRE(p->stats.size() == 1);
+    CHECK(p->stats[0].tracks);
+
+    times.tracks->clear(); // neither
+    portal.answer = {200, "", times};
+    CHECK(source.PlayerProfile("").value->stats.empty());
+
+    portal.placed = true, portal.answer = {503, "", std::nullopt}; // they did not come: not the same as none
+    CHECK_FALSE(source.PlayerProfile("").value->stats.at(0).tracks);
+}
 TEST_CASE("track records: not there yet, out of reach and there are told apart") {
     using State = TracksSnapshot::State;
     FakePortal portal;

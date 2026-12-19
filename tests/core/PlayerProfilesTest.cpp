@@ -58,6 +58,7 @@ class FakePortal final : public IPortalApi {
         else r.status = 404, r.error = "No player has this gamertag.";
         return r;
     }
+    PortalResult<GameStats> PlayerGame(const std::string &, const std::string &) override { return {}; }
     PortalResult<bool> ReportPlayer(const std::string &name, ReportReason reason) override {
         PortalResult<bool> r;
         if (name == "Cheater" && reason == ReportReason::Cheating) r.status = 201, r.value = true;
@@ -241,6 +242,7 @@ TEST_CASE("profile: the social part decides; the portal adds only the game numbe
             r.value->online = false, r.value->relation = "friend"; // the portal's view of these never counts
             return r;
         }
+        PortalResult<GameStats> PlayerGame(const std::string &, const std::string &) override { return {}; }
         PortalResult<bool> ReportPlayer(const std::string &, ReportReason) override { return {}; }
     } portal;
     ProfileWithNumbers source(social, portal);

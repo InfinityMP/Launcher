@@ -8,6 +8,7 @@
 #include <optional>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include "core/identity/Session.h"
@@ -64,16 +65,19 @@ class IdentityProfileSource final : public IProfileSource {
 };
 
 // A profile's social part from one source, with the player's game numbers (leaderboard places, ranked months) from the
-// portal, the leaderboards' home. The social part decides: without it there is no profile; without the numbers the
-// profile still comes, with none.
+// portal, the leaderboards' home, and their times in the games with track records (the portal's ids). The social part
+// decides: without it there is no profile; without the numbers the profile still comes, with none.
 class ProfileWithNumbers final : public IProfileSource {
   public:
-    ProfileWithNumbers(IProfileSource &social, IPortalApi &portal) : social_(social), portal_(portal) {}
+    ProfileWithNumbers(IProfileSource &social, IPortalApi &portal, std::vector<std::string> track_games = {})
+        : social_(social), portal_(portal), track_games_(std::move(track_games)) {}
     PortalResult<Profile> PlayerProfile(const std::string &name) override;
 
   private:
+    void AddTracks(Profile &p, const std::string &name);
     IProfileSource &social_;
     IPortalApi &portal_;
+    std::vector<std::string> track_games_;
 };
 
 // The profiles kept for the profile page, asked on a worker of their own. Another player's profile is asked at most

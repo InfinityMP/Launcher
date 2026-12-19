@@ -104,7 +104,10 @@ Application::Application(Options options) : options_(std::move(options)) {
     // profiles from the Identity Provider in use, behind the player's sign-in (the social part of the network)
     // (its game numbers from the portal's leaderboards)
     social_profiles_ = std::make_unique<core::online::IdentityProfileSource>(*friends_);
-    profile_source_ = std::make_unique<core::online::ProfileWithNumbers>(*social_profiles_, *portal_);
+    std::vector<std::string> track_games;
+    for (const auto &g : games_->Catalog().All())
+        if (g.infinity.track_records) track_games.push_back(g.infinity.server_game);
+    profile_source_ = std::make_unique<core::online::ProfileWithNumbers>(*social_profiles_, *portal_, std::move(track_games));
     profiles_ = std::make_unique<core::online::ProfileCache>(*profile_source_);
     reports_ = std::make_unique<core::online::PortalReports>(*portal_);
     composition_->UsePreparation(*preparation_);

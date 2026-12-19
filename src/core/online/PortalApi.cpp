@@ -58,6 +58,18 @@ std::vector<TrackRecord> TrackList(yyjson_val *arr) {
     return out;
 }
 
+GameStats Stats(yyjson_val *v) {
+    GameStats s;
+    s.game = json::Str(v, "game");
+    s.title = json::Str(v, "title");
+    s.rank = Int(v, "rank");
+    s.of = Int(v, "of");
+    s.vr = Int(v, "vr");
+    s.races = Int(v, "races", -1);
+    s.page = Int(v, "page");
+    return s;
+}
+
 RankedMonth Month(yyjson_val *v) {
     RankedMonth m;
     m.month = json::Str(v, "month");
@@ -213,6 +225,18 @@ std::optional<TrackBoard> ParseTrackBoard(std::string_view text) {
     return TrackBoard{json::Str(root, "game"), TrackList(tracks)};
 }
 
+std::optional<GameStats> ParsePlayerGame(std::string_view text) {
+    const json::Doc doc(text);
+    yyjson_val *root = doc.Root();
+    yyjson_val *tracks = yyjson_is_obj(root) ? json::Get(root, "tracks") : nullptr;
+    if (!yyjson_is_arr(tracks)) return std::nullopt;
+    yyjson_val *place = json::Get(root, "stats"); // null without one
+    GameStats s = yyjson_is_obj(place) ? Stats(place) : GameStats{};
+    s.game = json::Str(root, "game");
+    s.tracks = TrackList(tracks);
+    return s;
+}
+
 std::string RaceTime(int msec) {
     msec = std::max(0, msec);
     return std::format("{}:{:02}.{:03}", msec / 60000, msec / 1000 % 60, msec % 1000);
@@ -276,15 +300,7 @@ std::optional<Profile> ParseProfile(std::string_view text) {
     yyjson_val *v;
     if (yyjson_val *stats = json::Get(root, "stats"); yyjson_is_arr(stats)) {
         yyjson_arr_foreach(stats, i, n, v) {
-            GameStats s;
-            s.game = json::Str(v, "game");
-            s.title = json::Str(v, "title");
-            s.rank = Int(v, "rank");
-            s.of = Int(v, "of");
-            s.vr = Int(v, "vr");
-            s.races = Int(v, "races", -1);
-            s.page = Int(v, "page");
-            if (yyjson_val *tracks = json::Get(v, "tracks"); yyjson_is_arr(tracks)) s.tracks = TrackList(tracks);
+            GameStats s = Stats(v);
             if (!s.game.empty()) p.stats.push_back(std::move(s));
         }
     }
@@ -444,6 +460,13 @@ PortalResult<Profile> PortalApi::PlayerProfile(const std::string &name) {
     auto r = Get(name.empty() ? std::string("/api/v1/me") : "/api/v1/profile/" + Escape(name));
     PortalResult<Profile> out{r.status, r.error, std::nullopt};
     if (r.value) out.value = ParseProfile(*r.value);
+    return out;
+}
+
+PortalResult<GameStats> PortalApi::PlayerGame(const std::string &game, const std::string &name) {
+    auto r = Get("/api/v1/games/" + Escape(game) + "/players/" + Escape(name));
+    PortalResult<GameStats> out{r.status, r.error, std::nullopt};
+    if (r.value) out.value = ParsePlayerGame(*r.value);
     return out;
 }
 

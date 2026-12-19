@@ -90,7 +90,7 @@ float PlayerGamePage::Band(kit::Ui &ui, const Profile &p, const GameStats &s, ui
 float PlayerGamePage::Tracks(kit::Ui &ui, const Profile &p, const GameStats &s, float x0, float y, float x1) {
     const auto &pal = ui.theme.pal;
     if (!s.tracks || s.tracks->empty())
-        return ui.Note(s.tracks ? Fill(text_, "profile.tracks.none", {{"name", p.name}}) : Fill(text_, "common.coming_soon"), x0, y + 6, x1) + 30;
+        return ui.Note(s.tracks ? Fill(text_, "profile.tracks.none", {{"name", p.name}}) : Fill(text_, "game.community.offline"), x0, y + 6, x1) + 30;
     const std::vector<TrackRecord> tracks = core::online::FastestFirst(*s.tracks);
     const float top = y, h = 76;
     ui.BeginGroup("playergame.tracks");

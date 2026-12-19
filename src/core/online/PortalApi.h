@@ -77,7 +77,7 @@ struct TrackBoard {
 struct GameStats {
     std::string game, title;
     int rank = 0, of = 0, vr = 0, races = -1; // rank 0: no place yet; races -1: not counted
-    std::optional<std::vector<TrackRecord>> tracks; // nullopt: the portal does not tell them for this game
+    std::optional<std::vector<TrackRecord>> tracks; // nullopt: not known (the game has none, or they did not come)
     int page = 0;                             // the leaderboard's page with the player (50 a page)
 };
 
@@ -144,6 +144,8 @@ class IPortalApi {
     virtual PortalResult<TrackBoard> Tracks(const std::string &game) = 0;
     virtual PortalResult<Lobbies> LiveLobbies(const std::string &game) = 0;
     virtual PortalResult<Profile> PlayerProfile(const std::string &name) = 0; // "" the player's own
+    // A player in one game with track records: their place (rank 0: none yet) and their times.
+    virtual PortalResult<GameStats> PlayerGame(const std::string &game, const std::string &name) = 0;
     // POST /api/v1/reports: a player reported as the signed-in one; value true once the portal took it.
     virtual PortalResult<bool> ReportPlayer(const std::string &name, ReportReason reason) = 0;
 };
@@ -153,6 +155,7 @@ std::optional<Leaderboard> ParseLeaderboard(std::string_view json);
 std::optional<TrackBoard> ParseTrackBoard(std::string_view json); // nullopt without "tracks" (a portal that has none yet)
 std::optional<Lobbies> ParseLobbies(std::string_view json);
 std::optional<Profile> ParseProfile(std::string_view json);
+std::optional<GameStats> ParsePlayerGame(std::string_view json); // nullopt without "tracks"
 // A token's expiry (its payload's exp, Unix seconds); 0 when it cannot be read.
 int64_t TokenExpiry(std::string_view token);
 // A time as the games show it: 87998 is "1:27.998". Pure.
@@ -168,6 +171,7 @@ class PortalApi final : public IPortalApi {
     PortalResult<TrackBoard> Tracks(const std::string &game) override;
     PortalResult<Lobbies> LiveLobbies(const std::string &game) override;
     PortalResult<Profile> PlayerProfile(const std::string &name) override;
+    PortalResult<GameStats> PlayerGame(const std::string &game, const std::string &name) override;
     PortalResult<bool> ReportPlayer(const std::string &name, ReportReason reason) override;
     // GET /api/v1/status: the network's games and servers, as JSON (ParseStatus).
     PortalResult<std::string> Status() { return Get("/api/v1/status"); }
