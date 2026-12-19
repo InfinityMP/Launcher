@@ -11,11 +11,13 @@
 #include "core/games/InstallInspector.h"
 #include "core/games/NspExtractor.h"
 #include "core/games/Placeholders.h"
+#include "core/games/PlayerFiles.h"
 #include "core/games/SetupEvents.h"
 #include "core/log/Log.h"
 #include "core/mods/ModInstall.h"
 #include "core/platform/Paths.h"
 #include "core/system/Archive.h"
+#include "core/system/FileTree.h"
 
 namespace infinity::core::games {
 
@@ -223,11 +225,14 @@ bool SetupJob::UnpackPackage(const SetupRequest &request, const fs::path &file) 
     Update([](SetupSnapshot &s) { s.stage = Stage::Unpack; });
     Progress(0);
     const ReleaseAsset &asset = *request.package;
+    // a package goes over the install that is there: its files change, what is the player's stays
+    const std::vector<fs::path> keep = PlayerFiles(InspectInstall(*request.game, request.install, request.paths));
+    [[maybe_unused]] auto keeps = [&](const fs::path &p) { return std::any_of(keep.begin(), keep.end(), [&](const fs::path &k) { return system::PathWithin(p, k); }); };
     if (asset.kind == AssetKind::Archive) {
         const auto r = system::ExtractArchive(
             file, request.install, asset.strip,
             [this, &asset](uint64_t bytes) { Progress(static_cast<double>(bytes) / static_cast<double>(std::max<uint64_t>(asset.size * 2, 1))); },
-            cancel_);
+            cancel_, keeps);
         if (!r.ok) Fail("unpack", r.error);
         return r.ok;
     }
@@ -254,15 +259,9 @@ bool SetupJob::UnpackPackage(const SetupRequest &request, const fs::path &file) 
         Fail("unpack", error.empty() ? "the AppImage did not unpack" : error);
         return false;
     }
-    for (const auto &entry : fs::directory_iterator(root, ec)) {
-        const fs::path target = request.install / entry.path().filename();
-        if (entry.path().filename() == "recompdata") continue;
-        fs::remove_all(target, ec);
-        fs::rename(entry.path(), target, ec);
-        if (ec) {
-            Fail("unpack", ec.message());
-            return false;
-        }
+    if (!system::MergeTree(root, request.install, keep, &error)) {
+        Fail("unpack", error);
+        return false;
     }
     fs::remove_all(work, ec);
     Progress(1);

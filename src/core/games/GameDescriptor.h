@@ -224,6 +224,9 @@ struct InfinityProfile {
     std::vector<SettingDefault> setting_defaults;
     std::optional<PlayerFolder> player_folder; // {player_folder} in its paths (null: it has no players)
     std::vector<InstallLayout> layouts;      // besides the manifest's own (proof, prepare.done, version_file)
+    // Where else this game's {data} can be, placeholders (the recomp started by hand, its portable build): looked in for
+    // the player's saves.
+    std::vector<std::string> data_places;
     std::optional<InPlaceSetup> in_place;    // the copy may stay where it is (null: always copied, or never needed)
     std::optional<NspCopy> nsp_copy;         // the copy may be given as NSP files (null: only what its setup takes)
     uint64_t disk_bytes = 0;                 // free space the setup needs

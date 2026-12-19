@@ -16,6 +16,7 @@
   "play": { "args": ["--play"] },
   "launch_adapter": "mk8-online",
   "proof": ["Launcher.exe", "portable.txt"],
+  "data_places": ["{install}/portable/data"],
   "layouts": [
     { "proof": ["Launcher.exe", "mk8-online.json"], "data": "{json:mk8-online.json:home}/data" }
   ],

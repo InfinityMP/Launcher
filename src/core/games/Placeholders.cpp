@@ -8,6 +8,7 @@
 #include "core/games/JsonRead.h"
 
 #include "core/platform/Paths.h"
+#include "core/settings/Ini.h"
 
 namespace infinity::core::games {
 
@@ -17,17 +18,17 @@ namespace {
 
 fs::path Normal(const fs::path &p) { return p.empty() ? p : fs::absolute(p).lexically_normal(); }
 
-// {json:<file>:<key>}: the text <key> holds in <install>/<file>; nothing when it is not there.
-std::optional<std::string> JsonValue(const fs::path &install, const std::string &name) {
-    if (!name.starts_with("json:")) return std::nullopt;
+// {json:<file>:<key>} and {ini:<file>:<key>}: the text <key> holds in <install>/<file>; nothing when it is not there.
+std::optional<std::string> FileValue(const fs::path &install, const std::string &name) {
+    const size_t start = name.starts_with("json:") ? 5 : name.starts_with("ini:") ? 4 : 0;
     const size_t colon = name.rfind(':');
-    if (colon <= 5) return std::nullopt;
-    std::ifstream in(install / platform::FromUtf8(name.substr(5, colon - 5)), std::ios::binary);
+    if (!start || colon <= start) return std::nullopt;
+    std::ifstream in(install / platform::FromUtf8(name.substr(start, colon - start)), std::ios::binary);
     if (!in) return std::nullopt;
     std::ostringstream text;
     text << in.rdbuf();
-    const json::Doc doc(text.str());
-    std::string value = json::Str(doc.Root(), name.substr(colon + 1).c_str());
+    const std::string key = name.substr(colon + 1);
+    const std::string value = start == 5 ? json::Str(json::Doc(text.str()).Root(), key.c_str()) : settings::IniValue(text.str(), key).value_or("");
     if (value.empty()) return std::nullopt;
     return value;
 }
@@ -98,7 +99,7 @@ std::string Placeholders::Expand(const std::string &text) const {
         const auto it = values_.find(name);
         if (it != values_.end()) out += it->second;
         else if (const auto lazy = lazy_.find(name); lazy != lazy_.end()) out += lazy->second(*this);
-        else if (const auto value = JsonValue(install_, name)) out += *value;
+        else if (const auto value = FileValue(install_, name)) out += *value;
         else out.append(text, open, close - open + 1);
         i = close + 1;
     }

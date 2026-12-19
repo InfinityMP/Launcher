@@ -12,6 +12,7 @@
 #include "core/games/JsonRead.h"
 #include "core/log/Log.h"
 #include "core/platform/Paths.h"
+#include "core/system/FileTree.h"
 
 namespace infinity::core::mods {
 
@@ -220,13 +221,12 @@ bool FolderModStore::Remove(const std::string &folder, std::string *error) {
         return false;
     }
     const fs::path dir = spec_.mods_dir / platform::FromUtf8(folder);
-    std::error_code ec;
     // a link to somewhere else is taken away, never what it points at
-    if (fs::is_symlink(dir, ec)) fs::remove(dir, ec);
-    else fs::remove_all(dir, ec);
-    if (ec) {
+    system::TreeFailures failed;
+    system::RemoveTree(dir, {}, failed);
+    if (!failed.empty()) {
         if (error) *error = "delete";
-        log::Warning("mods: {} not deleted: {}", platform::ToUtf8(dir), ec.message());
+        log::Warning("mods: {} not deleted: {}", platform::ToUtf8(failed.front().first), failed.front().second.message());
         return false;
     }
     if (list_ && !list_->Forget(folder)) log::Warning("mods: {} left in the list of mods", folder);

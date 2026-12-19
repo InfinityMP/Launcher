@@ -86,9 +86,11 @@ struct ExtractResult {
 // Safe on any system: refuses an entry that would land outside dest (absolute, a drive, "..") and a link that points
 // outside it (links are made last, and checked once made); a name that differs only by letter case from one already
 // in dest (or unpacked before) is that one (CaseFoldedTree). Keeps the executable bit of archives that carry Unix
-// modes. Each file is written as name.part, then renamed. on_progress: bytes written so far.
+// modes. Each file is written as name.part, then renamed. on_progress: bytes written so far. keeps: whether a file
+// that is there already stays as it is (the player's own).
 ExtractResult ExtractArchive(const std::filesystem::path &archive, const std::filesystem::path &dest, const std::string &strip,
-                             const std::function<void(uint64_t bytes)> &on_progress, const std::atomic<bool> &cancel);
+                             const std::function<void(uint64_t bytes)> &on_progress, const std::atomic<bool> &cancel,
+                             const std::function<bool(const std::filesystem::path &file)> &keeps = {});
 
 // An entry's name made a path under a folder, strip taken off its front: empty when it must not be written (absolute,
 // a drive, "..", an NTFS stream, a name Windows bends (a trailing dot or space), or outside strip). '\' is a separator.

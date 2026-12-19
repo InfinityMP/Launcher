@@ -36,6 +36,7 @@ add_executable(infinity_tests
     core/RecompUpdateTest.cpp
     core/RecompLauncherAdoptTest.cpp
     core/UninstallTest.cpp
+    core/FileTreeTest.cpp
     ui/PageStackTest.cpp
     ui/ChangelogTest.cpp)
 target_compile_definitions(infinity_tests PRIVATE INFINITY_VERSION="${PROJECT_VERSION}")

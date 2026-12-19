@@ -162,7 +162,7 @@ TEST_CASE("uninstall: a Recomp Launcher install stays unless chosen; its saves g
     const MkwInstall mkw;
     const LibraryGame game = Listed(catalog, "mkw", mkw.install, LibraryEntry::Origin::RecompLauncher);
     const UninstallPreview preview = PreviewUninstall(game, true, {});
-    CHECK(preview.recomplauncher);
+    CHECK(preview.owner == LibraryEntry::Origin::RecompLauncher);
     CHECK(preview.copy_blocker == "unknown"); // Recomp Launcher's setup: Infinity never saw the copy
 
     UninstallPlan plan = PlanUninstall(preview, {.copy = true}, {});
@@ -179,9 +179,74 @@ TEST_CASE("uninstall: a Recomp Launcher install stays unless chosen; its saves g
     CHECK(fs::exists(mkw.install / "mkw-recomp.exe"));
     CHECK_FALSE(fs::exists(mkw.save));
 
-    plan = PlanUninstall(preview, {.recomplauncher_install = true}, {});
+    plan = PlanUninstall(preview, {.foreign_install = true}, {});
     CHECK(Has({plan.install}, mkw.install));
     CHECK(plan.hide);
+}
+
+TEST_CASE("uninstall: a folder the player picked stays, with the saves its recomp keeps beside the program") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    // Mario Kart World played on its own for a week, then picked in Add a game: its data is beside mkw.exe
+    const fs::path root = Fresh("uninstall-picked"), install = root / "my mkw";
+    Touch(install / "mkw.exe");
+    Touch(install / "mkw.ini");
+    Touch(install / "romfs" / "a.bin");
+    Touch(install / "profile" / "slot0.sav");
+    const LibraryGame game = Listed(catalog, "mkw", install, LibraryEntry::Origin::Folder);
+    const UninstallPreview preview = PreviewUninstall(game, false, {});
+    CHECK(preview.owner == LibraryEntry::Origin::Folder);
+    CHECK(preview.saves_blocker.empty());
+    CHECK(Has(preview.saves, install / "profile"));
+
+    UninstallPlan plan = PlanUninstall(preview, {}, {});
+    CHECK(plan.install.empty()); // only forgotten
+    CHECK(plan.remove.empty());
+    CHECK_FALSE(plan.hide);
+
+    plan = PlanUninstall(preview, {.foreign_install = true}, {}); // the folder chosen, the saves not
+    CHECK(Has({plan.install}, install));
+    CHECK(CarryOut(plan, nullptr));
+    CHECK_FALSE(fs::exists(install / "mkw.exe"));
+    CHECK_FALSE(fs::exists(install / "romfs"));
+    CHECK(fs::exists(install / "profile" / "slot0.sav"));
+}
+
+TEST_CASE("uninstall: an install of Infinity's keeps saves wherever its recomp can put them") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const fs::path root = Fresh("uninstall-places");
+    SUBCASE("beside the program (started by hand) and in the folder chosen in the game") {
+        const MkwInstall mkw;
+        Touch(mkw.install / "profile" / "slot0.sav");
+        Touch(mkw.install / "second" / "profile" / "slot0.sav");
+        std::ofstream(mkw.install / "mkw.ini") << "[launcher]\ngame_dir = " << platform::ToUtf8(mkw.install / "second") << "\n";
+        const UninstallPreview preview = PreviewUninstall(Listed(catalog, "mkw", mkw.install, LibraryEntry::Origin::Infinity), false, {});
+        CHECK(preview.saves.size() == 3);
+        CHECK(CarryOut(PlanUninstall(preview, {}, {}), nullptr));
+        CHECK_FALSE(fs::exists(mkw.install / "mkw-recomp.exe"));
+        CHECK(fs::exists(mkw.save / "slot0.sav"));
+        CHECK(fs::exists(mkw.install / "profile" / "slot0.sav"));
+        CHECK(fs::exists(mkw.install / "second" / "profile" / "slot0.sav"));
+    }
+    SUBCASE("MK8-online's portable folder") {
+        for (const char *f : {"Launcher.exe", "portable.txt"}) Touch(root / f);
+        const fs::path save = root / "portable" / "data" / "user-no-mii" / "save" / "a.dat";
+        Touch(save);
+        const UninstallPreview preview = PreviewUninstall(Listed(catalog, "mk8", root, LibraryEntry::Origin::Infinity), false, {});
+        CHECK(CarryOut(PlanUninstall(preview, {}, {}), nullptr));
+        CHECK_FALSE(fs::exists(root / "Launcher.exe"));
+        CHECK(fs::exists(save));
+    }
+    SUBCASE("an install whose own manifest names no saves") {
+        std::ofstream(root / "recomplauncher.json") << R"({"format":1,"name":"MTF","repo":"InfinityMP/mtf-recompiled","start":{"program":["mtf-recomp.exe"]}})";
+        Touch(root / "mtf-recomp.exe");
+        Touch(root / "profile" / "save.dat");
+        const LibraryGame game = Listed(catalog, "mtf", root, LibraryEntry::Origin::Infinity);
+        REQUIRE(game.facts.manifest);
+        const UninstallPreview preview = PreviewUninstall(game, false, {});
+        CHECK(CarryOut(PlanUninstall(preview, {}, {}), nullptr));
+        CHECK_FALSE(fs::exists(root / "mtf-recomp.exe"));
+        CHECK(fs::exists(root / "profile" / "save.dat"));
+    }
 }
 
 TEST_CASE("uninstall: never a drive, a guarded folder or one holding it, nor a copy holding the install") {

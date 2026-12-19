@@ -196,7 +196,8 @@ std::optional<std::vector<ArchiveEntry>> ListArchive(const fs::path &archive, st
 }
 
 ExtractResult ExtractArchive(const fs::path &archive, const fs::path &dest, const std::string &strip_rule,
-                             const std::function<void(uint64_t bytes)> &on_progress, const std::atomic<bool> &cancel) {
+                             const std::function<void(uint64_t bytes)> &on_progress, const std::atomic<bool> &cancel,
+                             const std::function<bool(const fs::path &file)> &keeps) {
     std::string strip = strip_rule;
     if (strip == "*/") {
         std::string error;
@@ -225,6 +226,7 @@ ExtractResult ExtractArchive(const fs::path &archive, const fs::path &dest, cons
             fs::create_directories(target, ec);
             continue;
         }
+        if (keeps && fs::symlink_status(target, ec).type() != fs::file_type::not_found && keeps(target)) continue;
         if (e.link) {
             if (!LinkStaysInside(platform::ToUtf8(relative), e.target))
                 return Failed(ArchiveFault::Unsafe, "a link that leads outside: " + e.name + " -> " + e.target);

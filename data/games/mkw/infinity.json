@@ -15,6 +15,7 @@
   "protocol": "recomplauncher",
   "play": { "env": { "MKW_START_SCREEN": "skip" } },
   "proof": ["setup/src/tools/prepare/prepare.py"],
+  "data_places": ["{install}", "{ini:mkw.ini:game_dir}"],
   "disk_bytes": 32212254720,
   "in_place": {
     "protocol": "steps",

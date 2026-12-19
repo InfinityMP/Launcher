@@ -1,7 +1,6 @@
 #include "core/games/Uninstall.h"
 
 #include <algorithm>
-#include <cwctype>
 #include <system_error>
 
 #include "core/log/Log.h"
@@ -27,114 +26,12 @@ fs::path Normal(const fs::path &p) {
     return a.lexically_normal();
 }
 
-// A path's parts, without the empty one a trailing separator leaves; letter case folded on Windows.
-std::vector<fs::path::string_type> Parts(const fs::path &p) {
-    std::vector<fs::path::string_type> parts;
-    for (const fs::path &part : Normal(p)) {
-        fs::path::string_type s = part.native();
-        if (s.empty()) continue;
-#if defined(_WIN32)
-        for (auto &c : s) c = static_cast<wchar_t>(std::towlower(static_cast<wint_t>(c)));
-#endif
-        parts.push_back(std::move(s));
-    }
-    return parts;
-}
-
 bool IsUnc(const fs::path &p) {
     const std::string s = platform::ToUtf8(p);
     return s.size() > 2 && (s[0] == '\\' || s[0] == '/') && (s[1] == '\\' || s[1] == '/');
 }
 
-// * any run of characters, ? one (ASCII letter case aside on Windows).
-bool Matches(std::string_view name, std::string_view pattern) {
-    auto same = [](char a, char b) {
-#if defined(_WIN32)
-        auto lower = [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c; };
-        return lower(a) == lower(b);
-#else
-        return a == b;
-#endif
-    };
-    size_t n = 0, p = 0, star = std::string_view::npos, mark = 0;
-    while (n < name.size()) {
-        if (p < pattern.size() && (pattern[p] == '?' || same(pattern[p], name[n]))) ++n, ++p;
-        else if (p < pattern.size() && pattern[p] == '*') star = p++, mark = n;
-        else if (star != std::string_view::npos) p = star + 1, n = ++mark;
-        else return false;
-    }
-    while (p < pattern.size() && pattern[p] == '*') ++p;
-    return p == pattern.size();
-}
-
-bool Wild(const std::string &s) { return s.find_first_of("*?") != std::string::npos; }
-
-// The paths a pattern names that are there: each name with * or ? matched against its folder's.
-std::vector<fs::path> Glob(const fs::path &pattern) {
-    std::error_code ec;
-    if (!Wild(platform::ToUtf8(pattern))) {
-        if (fs::exists(pattern, ec)) return {pattern};
-        return {};
-    }
-    std::vector<fs::path> at = {pattern.root_path()};
-    for (const fs::path &part : pattern.relative_path()) {
-        const std::string name = platform::ToUtf8(part);
-        if (name.empty()) continue;
-        std::vector<fs::path> next;
-        for (const fs::path &dir : at) {
-            if (!Wild(name)) {
-                if (fs::exists(dir / part, ec)) next.push_back(dir / part);
-                continue;
-            }
-            for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
-                if (Matches(platform::ToUtf8(it->path().filename()), name)) next.push_back(it->path());
-        }
-        at = std::move(next);
-    }
-    std::sort(at.begin(), at.end());
-    return at;
-}
-
-// Removes path and everything in it; a file kept read-only is made writable first.
-void RemoveAll(const fs::path &path, std::error_code &ec) {
-    ec.clear();
-    fs::remove_all(path, ec);
-    if (!ec) return;
-    std::error_code walk;
-    fs::permissions(path, fs::perms::owner_write, fs::perm_options::add, walk);
-    for (fs::recursive_directory_iterator it(path, walk), end; !walk && it != end; it.increment(walk))
-        fs::permissions(it->path(), fs::perms::owner_write, fs::perm_options::add | fs::perm_options::nofollow, walk);
-    ec.clear();
-    fs::remove_all(path, ec);
-}
-
-// Removes path but what keep names in it (and the folders on the way to those).
-void RemoveExcept(const fs::path &path, const std::vector<fs::path> &keep, std::vector<std::pair<fs::path, std::error_code>> &failed) {
-    std::error_code ec;
-    if (!fs::exists(fs::symlink_status(path, ec))) return;
-    bool holds = false;
-    for (const fs::path &k : keep) {
-        if (PathWithin(path, k)) return; // kept whole
-        holds = holds || PathWithin(k, path);
-    }
-    if (!holds || fs::is_symlink(fs::symlink_status(path, ec))) {
-        RemoveAll(path, ec);
-        if (ec) failed.emplace_back(path, ec);
-        return;
-    }
-    std::vector<fs::path> children;
-    for (fs::directory_iterator it(path, ec), end; !ec && it != end; it.increment(ec)) children.push_back(it->path());
-    if (ec) failed.emplace_back(path, ec);
-    for (const fs::path &child : children) RemoveExcept(child, keep, failed);
-}
-
 } // namespace
-
-bool PathWithin(const fs::path &path, const fs::path &folder) {
-    if (path.empty() || folder.empty()) return false;
-    const auto p = Parts(path), f = Parts(folder);
-    return f.size() <= p.size() && std::equal(f.begin(), f.end(), p.begin());
-}
 
 bool PathGuarded(const fs::path &path, const std::vector<fs::path> &guarded) {
     if (path.empty()) return true;
@@ -190,29 +87,10 @@ std::vector<fs::path> GuardedFolders(const fs::path &launcher_data, const fs::pa
     return out;
 }
 
-std::vector<fs::path> FindSaves(const InstallFacts &facts) {
-    std::vector<fs::path> out;
-    if (!facts.game) return out;
-    const Placeholders places = facts.Places();
-    for (const std::string &text : facts.Manifest().saves) {
-        // a place it names that this computer has no value for ({appdata} unset) names nothing
-        if (text.starts_with('{')) {
-            const std::string head = text.substr(0, text.find('}') + 1);
-            const std::string value = places.Expand(head);
-            if (value.empty() || value == head) continue;
-        }
-        const fs::path pattern = places.Path(text);
-        if (platform::ToUtf8(pattern).find('{') != std::string::npos) continue;
-        for (const fs::path &p : Glob(pattern))
-            if (std::none_of(out.begin(), out.end(), [&](const fs::path &o) { return PathWithin(p, o) && PathWithin(o, p); })) out.push_back(p);
-    }
-    return out;
-}
-
 UninstallPreview PreviewUninstall(const LibraryGame &game, bool recomplauncher, const std::vector<fs::path> &guarded) {
     UninstallPreview p;
     p.install = Normal(game.entry.install);
-    p.recomplauncher = recomplauncher;
+    p.owner = recomplauncher ? LibraryEntry::Origin::RecompLauncher : game.entry.origin;
     std::error_code ec;
 
     if (game.entry.copy.empty()) {
@@ -225,7 +103,7 @@ UninstallPreview PreviewUninstall(const LibraryGame &game, bool recomplauncher, 
         else if (PathGuarded(p.copy, guarded) || PathWithin(p.install, p.copy)) p.copy_blocker = "unsafe";
     }
 
-    if (!game.facts.game || game.facts.Manifest().saves.empty()) {
+    if (!game.facts.game || (game.facts.Manifest().saves.empty() && game.facts.game->manifest.saves.empty())) {
         p.saves_blocker = "unknown";
     } else {
         p.saves = FindSaves(game.facts);
@@ -239,8 +117,8 @@ UninstallPreview PreviewUninstall(const LibraryGame &game, bool recomplauncher, 
 UninstallPlan PlanUninstall(const UninstallPreview &preview, const UninstallChoices &choices, const std::vector<fs::path> &guarded) {
     UninstallPlan plan;
     if (!preview.blocker.empty()) return plan;
-    plan.hide = preview.recomplauncher;
-    const bool take_install = !preview.recomplauncher || choices.recomplauncher_install;
+    plan.hide = preview.owner == LibraryEntry::Origin::RecompLauncher;
+    const bool take_install = preview.owner == LibraryEntry::Origin::Infinity || choices.foreign_install;
     if (take_install && !preview.install.empty() && !PathGuarded(preview.install, guarded)) plan.install = preview.install;
 
     const bool remove_saves = choices.saves && preview.saves_blocker.empty();
@@ -256,14 +134,9 @@ UninstallPlan PlanUninstall(const UninstallPreview &preview, const UninstallChoi
 }
 
 bool CarryOut(const UninstallPlan &plan, std::string *error) {
-    std::vector<std::pair<fs::path, std::error_code>> failed;
-    if (!plan.install.empty()) RemoveExcept(plan.install, plan.keep, failed);
-    for (const fs::path &p : plan.remove) {
-        std::error_code ec;
-        if (!fs::exists(fs::symlink_status(p, ec))) continue;
-        RemoveAll(p, ec);
-        if (ec) failed.emplace_back(p, ec);
-    }
+    system::TreeFailures failed;
+    if (!plan.install.empty()) system::RemoveTree(plan.install, plan.keep, failed);
+    for (const fs::path &p : plan.remove) system::RemoveTree(p, {}, failed);
     for (const auto &[path, ec] : failed) log::Warning("uninstall: {} not removed: {}", platform::ToUtf8(path), ec.message());
     if (!failed.empty() && error) *error = platform::ToUtf8(failed.front().first) + ": " + failed.front().second.message();
     return failed.empty();

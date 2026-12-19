@@ -141,6 +141,49 @@ TEST_CASE("setup: the package, the mod, then the build, as Recomp Launcher runs 
     CHECK(s.tail.back() == "progress 1 Setup complete");
 }
 
+TEST_CASE("setup: a package over an install leaves the saves and settings it also carries as the player has them") {
+    const char *manifest = R"({"format":1,"name":"Test","repo":"test/recomp","start":{"program":["game.exe"]},
+      "config":[{"id":"main","format":"ini","file":"{install}/game.ini"}],"saves":["{install}/userdata"]})";
+    const BuiltInCatalog catalog({{manifest, kInfinity}});
+    REQUIRE(catalog.Errors().empty());
+    const GameDescriptor &game = catalog.All().front();
+    const fs::path dir = Fresh("setup-over");
+    auto put = [](const fs::path &file, const char *text) {
+        fs::create_directories(file.parent_path());
+        std::ofstream(file) << text;
+    };
+    auto read = [](const fs::path &file) {
+        std::ifstream in(file);
+        std::string line;
+        std::getline(in, line);
+        return line;
+    };
+    put(dir / "install" / "game.exe", "old");
+    put(dir / "install" / "game.ini", "mine");
+    put(dir / "install" / "userdata" / "save.dat", "mine");
+    fs::create_directories(dir / "src");
+    MakeZip(dir / "src" / "pkg.zip", {{"recomp/game.exe", "new"}, {"recomp/game.ini", "theirs"}, {"recomp/userdata/save.dat", "theirs"},
+                                       {"recomp/userdata/new.dat", "new"}});
+    FakeDownloader downloads;
+    downloads.source_dir = dir / "src";
+    FakeProcesses processes;
+    SetupJob job(downloads, processes);
+    SetupRequest req;
+    req.game = &game;
+    req.install = dir / "install";
+    req.package = &game.infinity.packages.front().assets.front();
+    req.install_mod = false;
+    req.build = false;
+    req.downloads = dir / "downloads";
+    REQUIRE(job.Start(req));
+    const SetupSnapshot s = WaitDone(job);
+    CHECK_MESSAGE(s.phase == SetupSnapshot::Phase::Done, (s.error_code + " " + s.error));
+    CHECK(read(dir / "install" / "game.exe") == "new");
+    CHECK(read(dir / "install" / "game.ini") == "mine");
+    CHECK(read(dir / "install" / "userdata" / "save.dat") == "mine");
+    CHECK(read(dir / "install" / "userdata" / "new.dat") == "new");
+}
+
 TEST_CASE("setup: a refused copy, a failed build and a bad download say why") {
     const BuiltInCatalog catalog({{kManifest, kInfinity}});
     const GameDescriptor &game = catalog.All().front();

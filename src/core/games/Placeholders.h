@@ -20,7 +20,7 @@ struct RecompPaths {
 
 // Recomp Launcher's placeholders, for one install: {install}, {data} = {install}/recompdata (or the player's own),
 // {input:<id>}, the read-only {documents} {local} {config} {appdata} {home}, and {json:<file>:<key>}: the text <key> holds in
-// the JSON file <file> of {install} (a recomp's own installer may record a folder there).
+// the JSON file <file> of {install} (a recomp's own installer may record a folder there), {ini:<file>:<key>} an ini file's.
 class Placeholders {
   public:
     explicit Placeholders(const std::filesystem::path &install, const RecompPaths &own = {});

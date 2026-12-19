@@ -60,6 +60,7 @@ add_library(infinity_core STATIC
     core/games/InstallInspector.cpp
     core/games/Library.cpp
     core/games/Placeholders.cpp
+    core/games/PlayerFiles.cpp
     core/games/PlaySession.cpp
     core/games/adapters/Mk8Online.cpp
     core/games/RecompLauncherLibrary.cpp
@@ -82,6 +83,7 @@ add_library(infinity_core STATIC
     core/system/Archive.cpp
     core/system/ArchiveReader.cpp
     core/system/Download.cpp
+    core/system/FileTree.cpp
     core/system/Md5.cpp
     core/mods/GameBanana.cpp
     core/mods/ModArchive.cpp

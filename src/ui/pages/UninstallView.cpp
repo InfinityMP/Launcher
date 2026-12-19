@@ -11,7 +11,6 @@ namespace {
 
 constexpr const char *kLayer = "addgame.uninstall";
 constexpr const char *kError = "addgame.uninstall.error";
-constexpr size_t kPathsShown = 3; // the saves listed under their switch; the rest as "…"
 
 } // namespace
 
@@ -83,9 +82,12 @@ bool UninstallView::Frame(kit::Ui &ui, std::vector<kit::Hint> &hints) {
 float UninstallView::Content(kit::Ui &ui, const core::games::UninstallPreview &p, float x0, float y, float x1) {
     const auto &pal = ui.theme.pal;
     const float top = y;
-    const bool keeps_folder = p.recomplauncher && !choices_.recomplauncher_install;
+    // whose the folder is: "" Infinity's own, which goes; the others' stay unless chosen
+    using Origin = core::games::LibraryEntry::Origin;
+    const std::string owner = p.owner == Origin::Infinity ? "" : p.owner == Origin::RecompLauncher ? "recomplauncher" : "picked";
+    const bool keeps_folder = !owner.empty() && !choices_.foreign_install;
     const std::string install = core::platform::ToUtf8(p.install);
-    y += ui.Note(Fill(text_, keeps_folder ? "add.uninstall.body.recomplauncher" : "add.uninstall.body", {{"path", install}}), x0, y, x1) + 12;
+    y += ui.Note(Fill(text_, keeps_folder ? "add.uninstall.body." + owner : "add.uninstall.body", {{"path", install}}), x0, y, x1) + 12;
     const bool blocked = !p.blocker.empty();
     if (blocked) y += ui.Note(Fill(text_, "add.uninstall.blocked." + p.blocker), x0, y, x1, pal.warn) + 12;
     y += 8;
@@ -113,8 +115,7 @@ float UninstallView::Content(kit::Ui &ui, const core::games::UninstallPreview &p
     if (!p.saves_blocker.empty()) {
         saves.captions.push_back({Fill(text_, "add.uninstall.saves." + p.saves_blocker)});
     } else {
-        for (size_t i = 0; i < p.saves.size() && i < kPathsShown; ++i) saves.captions.push_back({core::platform::ToUtf8(p.saves[i])});
-        if (p.saves.size() > kPathsShown) saves.captions.push_back({"…"});
+        for (const auto &save : p.saves) saves.captions.push_back({core::platform::ToUtf8(save)}); // every one: what is ticked is what goes
         if (!choices_.saves) saves.captions.push_back({Fill(text_, "add.uninstall.saves.kept")});
     }
     on = saves.enabled && choices_.saves;
@@ -122,17 +123,17 @@ float UninstallView::Content(kit::Ui &ui, const core::games::UninstallPreview &p
     if (r.changed && saves.enabled) choices_.saves = on;
     y += r.h + 8;
 
-    // Recomp Launcher's install, used where it is
-    if (p.recomplauncher) {
-        kit::RowSpec rl;
-        rl.id = "addgame.uninstall.recomplauncher";
-        rl.icon = "folder";
-        rl.label = Fill(text_, "add.uninstall.recomplauncher");
-        rl.enabled = !blocked;
-        rl.captions.push_back({Fill(text_, "add.uninstall.recomplauncher.caption"), pal.warn});
-        on = rl.enabled && choices_.recomplauncher_install;
-        r = ui.ToggleRow(rl, &on, x0 - 12, y, x1 + 12);
-        if (r.changed && rl.enabled) choices_.recomplauncher_install = on;
+    // an install that is not Infinity's, used where it is
+    if (!owner.empty()) {
+        kit::RowSpec folder;
+        folder.id = "addgame.uninstall.folder";
+        folder.icon = "folder";
+        folder.label = Fill(text_, "add.uninstall." + owner);
+        folder.enabled = !blocked;
+        folder.captions.push_back({Fill(text_, "add.uninstall." + owner + ".caption"), pal.warn});
+        on = folder.enabled && choices_.foreign_install;
+        r = ui.ToggleRow(folder, &on, x0 - 12, y, x1 + 12);
+        if (r.changed && folder.enabled) choices_.foreign_install = on;
         y += r.h + 8;
     }
 
