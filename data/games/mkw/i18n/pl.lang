@@ -8,6 +8,10 @@ group.Controls = Sterowanie
 group.General = Ogólne
 group.Advanced = Zaawansowane
 group.Hacks = Hacki
+group.Key bindings = Przypisanie klawiszy
+group.Buttons = Przyciski
+group.Movement = Ruch
+group.Camera = Kamera
 
 fullscreen = Pełny ekran
 fullscreen.help = Wypełnia ekran grą; F11 przełącza.
@@ -492,3 +496,84 @@ classic_vs.help = Wyścigi VS po pierwszym odbywają się na następnej trasie z
 
 game_language.choice.22 = Hindi
 menu_language.choice.25 = Hindi
+
+bind_a = A
+bind_a.help = Przyspieszenie; potwierdzenie w menu.
+
+bind_b = B
+bind_b.help = Hamowanie, cofanie; powrót w menu.
+
+bind_x = X
+bind_x.help = Widok do tyłu.
+
+bind_y = Y
+bind_y.help = Mapa świata (swobodna jazda).
+
+bind_l = L
+bind_l.help = Użycie przedmiotu.
+
+bind_r = R
+bind_r.help = Podskok, drift, naładowany skok, wyczyn.
+
+bind_zl = ZL
+bind_zl.help = Użycie przedmiotu.
+
+bind_zr = ZR
+bind_zr.help = Podskok, drift, naładowany skok, wyczyn.
+
+bind_lclick = Naciśnięcie lewej gałki
+bind_lclick.help = Brak akcji na liście sterowania gry.
+
+bind_rclick = Naciśnięcie prawej gałki
+bind_rclick.help = Brak akcji na liście sterowania gry.
+
+bind_plus = Plus
+bind_plus.help = Pauza, ustawienia.
+
+bind_minus = Minus
+bind_minus.help = Tryb zdjęć.
+
+bind_up = Krzyżak w górę
+bind_up.help = Dół cofa czas; wszystkie cztery poruszają po menu.
+
+bind_down = Krzyżak w dół
+bind_down.help = Dół cofa czas; wszystkie cztery poruszają po menu.
+
+bind_left = Krzyżak w lewo
+bind_left.help = Dół cofa czas; wszystkie cztery poruszają po menu.
+
+bind_right = Krzyżak w prawo
+bind_right.help = Dół cofa czas; wszystkie cztery poruszają po menu.
+
+bind_mute = Przełącz wyciszenie
+bind_mute.help = Włącza i wyłącza dźwięk w każdej chwili, jak Wycisz na karcie Dźwięk. Klawisz lub przycisk kontrolera, który wtedy nie trafia już do gry; nie można użyć przycisków myszy ani F2–F5.
+
+bind_fpcam = Kamera z pierwszej osoby
+bind_fpcam.help = Przełącza kamerę wyścigu między widokiem zza gokarta a fotelem kierowcy, jak Kamera z pierwszej osoby na karcie Ekran. Klawisz lub przycisk kontrolera albo kierownicy, który wtedy nie trafia już do gry; nie można użyć przycisków myszy ani F2–F5.
+
+bind_shake = Potrząśnij kontrolerem
+bind_shake.help = Dopóki go przytrzymujesz, gra odczytuje kontroler tak, jakby nim potrząsano – dla kontrolerów bez czujników ruchu. Kontrolerami z czujnikami (DualSense, DualShock 4, kontrolery Switch) można też po prostu potrząsnąć. Klawisz, przycisk myszy lub przycisk kontrolera, który wtedy nie trafia już do gry; nie można użyć F2–F5.
+
+bind_lstick_up = Gałka w górę
+bind_lstick_up.help = Kieruje jak lewa gałka. Lewa gałka kontrolera też zawsze działa.
+
+bind_lstick_down = Gałka w dół
+bind_lstick_down.help = Kieruje jak lewa gałka. Lewa gałka kontrolera też zawsze działa.
+
+bind_lstick_left = Skręt w lewo
+bind_lstick_left.help = Kieruje jak lewa gałka. Lewa gałka kontrolera też zawsze działa.
+
+bind_lstick_right = Skręt w prawo
+bind_lstick_right.help = Kieruje jak lewa gałka. Lewa gałka kontrolera też zawsze działa.
+
+bind_rstick_up = Kamera w górę
+bind_rstick_up.help = Obraca kamerę jak prawa gałka. Mysz i prawa gałka kontrolera też zawsze działają.
+
+bind_rstick_down = Kamera w dół
+bind_rstick_down.help = Obraca kamerę jak prawa gałka. Mysz i prawa gałka kontrolera też zawsze działają.
+
+bind_rstick_left = Kamera w lewo
+bind_rstick_left.help = Obraca kamerę jak prawa gałka. Mysz i prawa gałka kontrolera też zawsze działają.
+
+bind_rstick_right = Kamera w prawo
+bind_rstick_right.help = Obraca kamerę jak prawa gałka. Mysz i prawa gałka kontrolera też zawsze działają.

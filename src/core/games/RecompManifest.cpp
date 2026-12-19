@@ -1,5 +1,7 @@
 #include "core/games/RecompManifest.h"
 
+#include <algorithm>
+
 #include "core/games/JsonRead.h"
 
 namespace infinity::core::games {
@@ -111,6 +113,43 @@ RecompManifest ReadManifestOptions(yyjson_val *object) {
     return m;
 }
 
+RecompManifest ReadKeyBindings(yyjson_val *object) {
+    RecompManifest m;
+    const std::string group = Str(object, "group"), in = Str(object, "in"), prefix = Str(object, "prefix");
+    m.groups.push_back({group, Str(object, "icon"), false});
+    m.pad_layout_key = Str(object, "layout_key");
+    size_t si, sn, ai, an;
+    yyjson_val *section, *action;
+    yyjson_arr_foreach(Get(object, "sections"), si, sn, section) {
+        yyjson_arr_foreach(Get(section, "actions"), ai, an, action) {
+            ManifestSetting s;
+            s.id = Str(action, "id"), s.label = Str(action, "label"), s.help = Str(action, "help");
+            s.group = group;
+            if (!in.empty()) s.in = in;
+            ManifestBind b;
+            b.key = prefix + s.id;
+            b.section = Str(section, "name");
+            b.keys = Strings(action, "keys");
+            b.stick = Str(action, "stick");
+            b.refuses = Strings(action, "refuses");
+            b.pad = yyjson_is_arr(Get(action, "pad")); // [] none by default, [x] in both layouts, [x, y] by layout
+            const std::vector<std::string> pads = Strings(action, "pad");
+            if (!pads.empty()) b.pads = {std::vector<std::string>{pads.front()}, std::vector<std::string>{pads.back()}};
+            s.bind = std::move(b);
+            m.settings.push_back(std::move(s));
+        }
+    }
+    return m;
+}
+
+void AddOptions(RecompManifest &manifest, const RecompManifest &options) {
+    // after the category the recomp has for its controls, where a player looks for them; else the last one
+    const auto controls = std::find_if(manifest.groups.begin(), manifest.groups.end(), [](const ManifestGroup &g) { return g.name == "Controls"; });
+    manifest.groups.insert(controls == manifest.groups.end() ? controls : controls + 1, options.groups.begin(), options.groups.end());
+    manifest.settings.insert(manifest.settings.end(), options.settings.begin(), options.settings.end());
+    if (!options.pad_layout_key.empty()) manifest.pad_layout_key = options.pad_layout_key;
+}
+
 bool Fits(const ManifestInput &input, const std::filesystem::path &path) {
     std::error_code ec;
     if (path.empty()) return false;
@@ -184,6 +223,7 @@ void AdoptSettings(RecompManifest &own, const RecompManifest &ours) {
     if (ours.settings.empty()) return;
     own.settings = ours.settings;
     own.groups = ours.groups;
+    own.pad_layout_key = ours.pad_layout_key;
     for (const ManifestConfig &c : ours.config)
         if (!own.Config(c.id)) own.config.push_back(c);
 }

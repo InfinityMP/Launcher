@@ -6,6 +6,9 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 - **Need for Speed Underground 2**, with Overbright, on Windows and Linux. Point the launcher at the folder of your own copy (PC, version 1.2) and play: nothing is built, and the folder is left as it is.
 - **Join a race from the launcher.** Underground 2's Lobbies tab lists the public lobbies, and Join starts the game and takes you straight into one. A lobby that is full or of another version says so. Its leaderboard is the month's points.
+- **Mario Kart World's keys and buttons.** Its options have a new category, Key bindings: choose two keys or mouse buttons and the controller button for each action, or go back to the defaults. What you already chose in the game is there too.
+- **Open Mario Kart World Recompiled opens it.** The second choice under Play went straight into the game, as Play does. It now opens the recomp's own launcher.
+- **A game you start gets the keyboard.** A game could open without it, so a controller worked while keys such as F1 did nothing.
 - **A new leaderboard.** Its categories are beside it: the global one, and the season, championship and event ones still to come.
 - **Track records for Mario Kart World.** Every track, its best time and who holds it. Open Mario Kart World's card on a player's profile to see their place and all their times. They show "Coming soon" until the network has them.
 

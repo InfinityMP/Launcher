@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <filesystem>
 #include <map>
 #include <optional>
@@ -76,12 +77,28 @@ struct ManifestDevice {
     std::string mirror; // camera: the key of its mirror switch ("camera_mirror"); "" none
 };
 
+// Which of a controller's face buttons is A: the right one, as Nintendo's, or the bottom one, as Xbox's.
+enum class PadLayout { EastAccepts, SouthAccepts };
+
+// Infinity's: an action of the game whose keys and controller button the player chooses ("key_bindings" in
+// infinity.json; KeyBindings has the names and the rules).
+struct ManifestBind {
+    std::string key;                  // where its line goes ("input/bind_a")
+    std::string section;              // the heading it is under ("Buttons")
+    std::vector<std::string> keys;    // its default keys
+    bool pad = false;                 // a controller button can be chosen for it
+    std::array<std::vector<std::string>, 2> pads; // its default ones, by PadLayout
+    std::string stick;                // the controller's stick that always does it: "left", "right"; "" none
+    std::vector<std::string> refuses; // keys it cannot have
+};
+
 struct ManifestSetting {
     std::string id, label, help;
     std::string in = "main";          // a config id, or "args"
     std::vector<ManifestChoice> choices;
     std::optional<ManifestSlider> slider;
     std::optional<ManifestDevice> device; // Infinity's (online options): neither choices nor a slider
+    std::optional<ManifestBind> bind;     // Infinity's: an action's keys and button, nothing else
     Values defaults, when;
     std::string group;
     bool advanced = false;
@@ -104,6 +121,7 @@ struct RecompManifest {
     std::vector<ManifestConfig> config;
     std::vector<ManifestSetting> settings;
     std::vector<ManifestGroup> groups; // optional: Infinity's, for the settings' categories
+    std::string pad_layout_key;        // Infinity's: the key of the controller's layout, for the bindings ("input/pad_layout")
     std::map<std::string, std::vector<std::string>> folders; // "logs" -> paths
     std::map<std::string, std::string> exit_codes;            // "71" -> message, or "ok"
     std::vector<std::string> saves;
@@ -122,6 +140,11 @@ const ManifestInput *MissingInput(const RecompManifest &manifest, const InputPat
 // The "config", "settings" and "groups" of a JSON object written as a recomplauncher.json has them (infinity.json's
 // "online_options": the online mod's own options), into a manifest that has only those.
 RecompManifest ReadManifestOptions(yyjson_val *object);
+// infinity.json's "key_bindings" as a manifest's category of settings. They are not in recomplauncher.json: Recomp Launcher
+// reads that file too, and its schema has no such setting.
+RecompManifest ReadKeyBindings(yyjson_val *object);
+// Adds options of Infinity's to a game's manifest: their category, and their settings.
+void AddOptions(RecompManifest &manifest, const RecompManifest &options);
 
 // An install's own manifest (upstream's, or one a package shipped) with Infinity's settings: Infinity's copy lists every
 // option the recomp's own menu has, in its categories, so its settings and categories are shown; a config they write that

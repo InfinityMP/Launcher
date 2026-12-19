@@ -8,6 +8,10 @@ group.Controls = Controlli
 group.General = Generale
 group.Advanced = Avanzate
 group.Hacks = Hack
+group.Key bindings = Assegnazione tasti
+group.Buttons = Tasti
+group.Movement = Movimento
+group.Camera = Visuale
 
 fullscreen = Schermo intero
 fullscreen.help = Il gioco riempie lo schermo; F11 lo attiva e disattiva.
@@ -492,3 +496,84 @@ classic_vs.help = Le gare VS dopo la prima si svolgono sulla pista successiva in
 
 game_language.choice.22 = Hindi
 menu_language.choice.25 = Hindi
+
+bind_a = A
+bind_a.help = Accelera; conferma nei menu.
+
+bind_b = B
+bind_b.help = Frena, retromarcia; indietro nei menu.
+
+bind_x = X
+bind_x.help = Visuale posteriore.
+
+bind_y = Y
+bind_y.help = Mappa del mondo (corsa libera).
+
+bind_l = L
+bind_l.help = Usa un oggetto.
+
+bind_r = R
+bind_r.help = Salto, derapata, salto caricato, trick.
+
+bind_zl = ZL
+bind_zl.help = Usa un oggetto.
+
+bind_zr = ZR
+bind_zr.help = Salto, derapata, salto caricato, trick.
+
+bind_lclick = Clic stick sinistro
+bind_lclick.help = Nessuna azione nell'elenco comandi del gioco.
+
+bind_rclick = Clic stick destro
+bind_rclick.help = Nessuna azione nell'elenco comandi del gioco.
+
+bind_plus = Più
+bind_plus.help = Pausa, impostazioni.
+
+bind_minus = Meno
+bind_minus.help = Modalità foto.
+
+bind_up = Croce su
+bind_up.help = Giù riavvolge; tutte e quattro si muovono nei menu.
+
+bind_down = Croce giù
+bind_down.help = Giù riavvolge; tutte e quattro si muovono nei menu.
+
+bind_left = Croce sinistra
+bind_left.help = Giù riavvolge; tutte e quattro si muovono nei menu.
+
+bind_right = Croce destra
+bind_right.help = Giù riavvolge; tutte e quattro si muovono nei menu.
+
+bind_mute = Attiva/disattiva audio
+bind_mute.help = Attiva e disattiva l'audio in qualsiasi momento, come Muto nella scheda Audio. Un tasto o un pulsante del controller, che poi non arriva più al gioco; non si possono usare i tasti del mouse né da F2 a F5.
+
+bind_fpcam = Visuale in prima persona
+bind_fpcam.help = Cambia la telecamera di gara tra dietro il kart e il sedile del pilota, come Visuale in prima persona della scheda Schermo. Un tasto o un pulsante del controller o del volante, che poi non arriva più al gioco; non si possono usare i pulsanti del mouse né F2-F5.
+
+bind_shake = Scuoti il controller
+bind_shake.help = Finché lo tieni premuto, il gioco legge il controller come se lo stessi scuotendo, per i controller senza sensori di movimento. Quelli che li hanno (DualSense, DualShock 4, controller Switch) si possono anche semplicemente scuotere. Un tasto, un pulsante del mouse o un pulsante del controller, che poi non arriva più al gioco; non si possono usare da F2 a F5.
+
+bind_lstick_up = Stick su
+bind_lstick_up.help = Sterza come lo stick sinistro. Anche lo stick sinistro del controller funziona sempre.
+
+bind_lstick_down = Stick giù
+bind_lstick_down.help = Sterza come lo stick sinistro. Anche lo stick sinistro del controller funziona sempre.
+
+bind_lstick_left = Sterza a sinistra
+bind_lstick_left.help = Sterza come lo stick sinistro. Anche lo stick sinistro del controller funziona sempre.
+
+bind_lstick_right = Sterza a destra
+bind_lstick_right.help = Sterza come lo stick sinistro. Anche lo stick sinistro del controller funziona sempre.
+
+bind_rstick_up = Visuale su
+bind_rstick_up.help = Ruota la visuale come lo stick destro. Anche il mouse e lo stick destro del controller funzionano sempre.
+
+bind_rstick_down = Visuale giù
+bind_rstick_down.help = Ruota la visuale come lo stick destro. Anche il mouse e lo stick destro del controller funzionano sempre.
+
+bind_rstick_left = Visuale a sinistra
+bind_rstick_left.help = Ruota la visuale come lo stick destro. Anche il mouse e lo stick destro del controller funzionano sempre.
+
+bind_rstick_right = Visuale a destra
+bind_rstick_right.help = Ruota la visuale come lo stick destro. Anche il mouse e lo stick destro del controller funzionano sempre.

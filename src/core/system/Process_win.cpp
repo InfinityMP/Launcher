@@ -238,6 +238,10 @@ std::unique_ptr<IProcess> NativeProcessLauncher::Start(const ProcessSpec &spec, 
         return nullptr;
     }
     if (job && !AssignProcessToJobObject(job, pi.hProcess)) CloseHandle(job), job = nullptr;
+    // A program with a window of its own (a game) takes the keyboard when it opens, and so may the one it starts: Windows
+    // gives it only to a program the one in front allows. Without this a game can open behind its launcher's focus, where
+    // a controller plays it but its keys (F1, the menu) go elsewhere.
+    if (!spec.new_console) AllowSetForegroundWindow(ASFW_ANY);
     ResumeThread(pi.hThread);
     CloseHandle(pi.hThread);
     if (in_write) {

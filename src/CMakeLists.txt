@@ -56,6 +56,7 @@ add_library(infinity_core STATIC
     core/games/LibraryMove.cpp
     core/games/GameService.cpp
     core/games/GameSettings.cpp
+    core/games/KeyBindings.cpp
     core/games/SettingText.cpp
     core/games/GameShelf.cpp
     core/games/InstallInspector.cpp
@@ -119,6 +120,7 @@ infinity_warnings(infinity_core)
 add_library(infinity_ui STATIC
     ui/host/SdlHost.cpp
     ui/host/SdlInput.cpp
+    ui/host/InputNames.cpp
     ui/host/DesktopLinks.cpp
     ui/nav/PageRegistry.cpp
     ui/nav/PageStack.cpp
@@ -140,6 +142,7 @@ add_library(infinity_ui STATIC
     ui/pages/GameSettingsPage.cpp
     ui/pages/OnlineOptionsPage.cpp
     ui/pages/SettingRows.cpp
+    ui/pages/BindingsView.cpp
     ui/media/AudioEndpoints.cpp
     ui/media/SdlMedia.cpp
     ui/pages/GetModsView.cpp

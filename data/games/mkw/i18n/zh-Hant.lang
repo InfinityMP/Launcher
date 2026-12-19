@@ -8,6 +8,10 @@ group.Controls = 操作
 group.General = 一般
 group.Advanced = 進階
 group.Hacks = 調校選項
+group.Key bindings = 按鍵綁定
+group.Buttons = 按鍵
+group.Movement = 移動
+group.Camera = 鏡頭
 
 fullscreen = 全螢幕
 fullscreen.help = 讓遊戲填滿螢幕；按 F11 切換。
@@ -492,3 +496,84 @@ classic_vs.help = 第一場之後的 VS 比賽在下一條賽道上進行，而�
 
 game_language.choice.22 = 印地語
 menu_language.choice.25 = 印地語
+
+bind_a = A
+bind_a.help = 加速；在選單中確定。
+
+bind_b = B
+bind_b.help = 煞車、倒車；在選單中返回。
+
+bind_x = X
+bind_x.help = 後視。
+
+bind_y = Y
+bind_y.help = 世界地圖（自由行駛）。
+
+bind_l = L
+bind_l.help = 使用道具。
+
+bind_r = R
+bind_r.help = 跳躍動作、漂移、蓄力跳躍、特技。
+
+bind_zl = ZL
+bind_zl.help = 使用道具。
+
+bind_zr = ZR
+bind_zr.help = 跳躍動作、漂移、蓄力跳躍、特技。
+
+bind_lclick = 左搖桿按下
+bind_lclick.help = 遊戲操作列表中沒有對應的動作。
+
+bind_rclick = 右搖桿按下
+bind_rclick.help = 遊戲操作列表中沒有對應的動作。
+
+bind_plus = +
+bind_plus.help = 暫停、設定。
+
+bind_minus = -
+bind_minus.help = 拍照模式。
+
+bind_up = 方向鍵 上
+bind_up.help = 下鍵倒帶；在選單中四個方向都用於移動。
+
+bind_down = 方向鍵 下
+bind_down.help = 下鍵倒帶；在選單中四個方向都用於移動。
+
+bind_left = 方向鍵 左
+bind_left.help = 下鍵倒帶；在選單中四個方向都用於移動。
+
+bind_right = 方向鍵 右
+bind_right.help = 下鍵倒帶；在選單中四個方向都用於移動。
+
+bind_mute = 切換靜音
+bind_mute.help = 隨時開關聲音，與「聲音」分頁的靜音相同。可用按鍵或控制器按鍵，設定後該按鍵不再傳給遊戲；不能使用滑鼠按鍵和 F2 至 F5。
+
+bind_fpcam = 第一人稱視角
+bind_fpcam.help = 在賽車後方與駕駛座之間切換比賽鏡頭，與螢幕分頁的第一人稱視角相同。可用按鍵、控制器或賽車方向盤按鍵，設定後該按鍵不再傳給遊戲；不能使用滑鼠按鈕和 F2 到 F5。
+
+bind_shake = 搖晃手把
+bind_shake.help = 按住時，遊戲會把手把當作正在搖晃，適用於沒有體感感應器的手把。有感應器的手把（DualSense、DualShock 4、Switch 手把）也可以直接搖晃。可以是按鍵、滑鼠按鍵或手把按鍵，綁定後不再傳給遊戲；無法使用 F2 到 F5。
+
+bind_lstick_up = 搖桿 上
+bind_lstick_up.help = 與左搖桿一樣駕駛。控制器的左搖桿也始終可用。
+
+bind_lstick_down = 搖桿 下
+bind_lstick_down.help = 與左搖桿一樣駕駛。控制器的左搖桿也始終可用。
+
+bind_lstick_left = 向左駕駛
+bind_lstick_left.help = 與左搖桿一樣駕駛。控制器的左搖桿也始終可用。
+
+bind_lstick_right = 向右駕駛
+bind_lstick_right.help = 與左搖桿一樣駕駛。控制器的左搖桿也始終可用。
+
+bind_rstick_up = 鏡頭 上
+bind_rstick_up.help = 與右搖桿一樣轉動鏡頭。滑鼠和控制器的右搖桿也始終可用。
+
+bind_rstick_down = 鏡頭 下
+bind_rstick_down.help = 與右搖桿一樣轉動鏡頭。滑鼠和控制器的右搖桿也始終可用。
+
+bind_rstick_left = 鏡頭 左
+bind_rstick_left.help = 與右搖桿一樣轉動鏡頭。滑鼠和控制器的右搖桿也始終可用。
+
+bind_rstick_right = 鏡頭 右
+bind_rstick_right.help = 與右搖桿一樣轉動鏡頭。滑鼠和控制器的右搖桿也始終可用。

@@ -4,8 +4,11 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
+#include <string>
 #include <vector>
 
+#include "ui/host/InputCapture.h"
 #include "ui/kit/widgets/kit.h"
 
 namespace infinity::ui {
@@ -20,10 +23,10 @@ class SdlClipboard final : public kit::IClipboard {
     void Set(const std::string &text) override;
 };
 
-class SdlInput {
+class SdlInput final : public IInputCapture {
   public:
     SdlInput();
-    ~SdlInput();
+    ~SdlInput() override;
     SdlInput(const SdlInput &) = delete;
     SdlInput &operator=(const SdlInput &) = delete;
 
@@ -38,9 +41,23 @@ class SdlInput {
     kit::PadFamily Family() const;
     kit::FaceLayout Layout() const;
 
+    void StartCapture(CaptureKind kind) override;
+    void StopCapture() override;
+    std::optional<Press> TakePress() override;
+    std::string KeyCharacter(const std::string &name) const override;
+    core::games::PadLayout ControllerLayout() const override;
+
   private:
     static constexpr int kPads = 8;
     int PadInUse() const;
+    void CaptureEvent(const SDL_Event &e);
+    uint32_t PadButtonsDown() const; // every controller's, a bit for each of kCaptured's
+
+    // a capture in progress: its press, and the controllers' buttons down at the last look
+    std::optional<CaptureKind> capture_;
+    std::optional<Press> press_;
+    uint32_t capture_down_ = 0;
+    uint32_t released_first_ = 0; // buttons held when a capture ended: not the launcher's until let go
 
     std::array<SDL_Gamepad *, kPads> pads_{};
     std::array<bool, kPads> east_accepts_{};

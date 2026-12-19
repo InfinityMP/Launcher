@@ -8,6 +8,10 @@ group.Controls = Controlos
 group.General = Geral
 group.Advanced = Avançado
 group.Hacks = Hacks
+group.Key bindings = Atribuição de teclas
+group.Buttons = Botões
+group.Movement = Movimento
+group.Camera = Câmara
 
 fullscreen = Ecrã inteiro
 fullscreen.help = Preenche o ecrã com o jogo; F11 alterna.
@@ -492,3 +496,84 @@ classic_vs.help = As corridas VS a seguir à primeira decorrem na pista seguinte
 
 game_language.choice.22 = Hindi
 menu_language.choice.25 = Hindi
+
+bind_a = A
+bind_a.help = Acelerar; confirmar nos menus.
+
+bind_b = B
+bind_b.help = Travar, marcha-atrás; voltar nos menus.
+
+bind_x = X
+bind_x.help = Vista traseira.
+
+bind_y = Y
+bind_y.help = Mapa do mundo (modo livre).
+
+bind_l = L
+bind_l.help = Usar um item.
+
+bind_r = R
+bind_r.help = Saltinho, derrapar, salto carregado, acrobacia.
+
+bind_zl = ZL
+bind_zl.help = Usar um item.
+
+bind_zr = ZR
+bind_zr.help = Saltinho, derrapar, salto carregado, acrobacia.
+
+bind_lclick = Premir stick esquerdo
+bind_lclick.help = Sem ação na lista de controlos do jogo.
+
+bind_rclick = Premir stick direito
+bind_rclick.help = Sem ação na lista de controlos do jogo.
+
+bind_plus = Mais
+bind_plus.help = Pausa, definições.
+
+bind_minus = Menos
+bind_minus.help = Modo foto.
+
+bind_up = Cruzeta cima
+bind_up.help = Baixo rebobina; as quatro movem nos menus.
+
+bind_down = Cruzeta baixo
+bind_down.help = Baixo rebobina; as quatro movem nos menus.
+
+bind_left = Cruzeta esquerda
+bind_left.help = Baixo rebobina; as quatro movem nos menus.
+
+bind_right = Cruzeta direita
+bind_right.help = Baixo rebobina; as quatro movem nos menus.
+
+bind_mute = Ligar/silenciar som
+bind_mute.help = Liga e silencia o som a qualquer momento, como Silenciar no separador Som. Uma tecla ou um botão do comando, que então deixa de chegar ao jogo; não se podem usar os botões do rato nem de F2 a F5.
+
+bind_fpcam = Câmara na primeira pessoa
+bind_fpcam.help = Alterna a câmara de corrida entre atrás do kart e o banco do piloto, como Câmara na primeira pessoa do separador Ecrã. Uma tecla ou um botão do comando ou do volante, que então deixa de chegar ao jogo; não se podem usar os botões do rato nem F2 a F5.
+
+bind_shake = Abanar o comando
+bind_shake.help = Enquanto o manténs premido, o jogo lê o comando como se o estivesses a abanar, para comandos sem sensores de movimento. Os que os têm (DualSense, DualShock 4, comandos da Switch) também podem simplesmente ser abanados. Uma tecla, um botão do rato ou um botão do comando, que deixa então de chegar ao jogo; não é possível usar de F2 a F5.
+
+bind_lstick_up = Stick para cima
+bind_lstick_up.help = Vira como o stick esquerdo. O stick esquerdo do comando também funciona sempre.
+
+bind_lstick_down = Stick para baixo
+bind_lstick_down.help = Vira como o stick esquerdo. O stick esquerdo do comando também funciona sempre.
+
+bind_lstick_left = Virar à esquerda
+bind_lstick_left.help = Vira como o stick esquerdo. O stick esquerdo do comando também funciona sempre.
+
+bind_lstick_right = Virar à direita
+bind_lstick_right.help = Vira como o stick esquerdo. O stick esquerdo do comando também funciona sempre.
+
+bind_rstick_up = Câmara para cima
+bind_rstick_up.help = Roda a câmara como o stick direito. O rato e o stick direito do comando também funcionam sempre.
+
+bind_rstick_down = Câmara para baixo
+bind_rstick_down.help = Roda a câmara como o stick direito. O rato e o stick direito do comando também funcionam sempre.
+
+bind_rstick_left = Câmara à esquerda
+bind_rstick_left.help = Roda a câmara como o stick direito. O rato e o stick direito do comando também funcionam sempre.
+
+bind_rstick_right = Câmara à direita
+bind_rstick_right.help = Roda a câmara como o stick direito. O rato e o stick direito do comando também funcionam sempre.

@@ -139,7 +139,7 @@ std::optional<ProcessSpec> BuildStartCommand(const InstallFacts &facts, const La
     }
     spec.args = places.Expand(context.front_end ? facts.game->infinity.front_end.args : direct.args);
     for (const std::string &arg : manifest.start.args) spec.args.push_back(places.Expand(arg));
-    if (context.with_mod && facts.game->infinity.mod)
+    if (context.with_mod && !context.front_end && facts.game->infinity.mod) // its own front end reads its own list of mods
         for (const std::string &arg : facts.game->infinity.mod->launch_args) spec.args.push_back(places.Expand(arg));
     for (const auto &[k, v] : manifest.start.env) spec.env[k] = places.Expand(v);
     for (const auto &[k, v] : direct.env) {
@@ -148,8 +148,10 @@ std::optional<ProcessSpec> BuildStartCommand(const InstallFacts &facts, const La
             continue;
         }
         spec.env.erase(k); // its own front end: what would skip it is gone
-        spec.unset_env.push_back(k);
+        if (!facts.game->infinity.front_end.env.contains(k)) spec.unset_env.push_back(k);
     }
+    if (context.front_end)
+        for (const auto &[k, v] : facts.game->infinity.front_end.env) spec.env[k] = places.Expand(v);
     if (const auto &rooms = facts.game->infinity.rooms; rooms && !context.room.empty()) {
         const Placeholders room = Placeholders(places).Set("room", context.room);
         for (const auto &[k, v] : rooms->join) spec.env[k] = room.Expand(v);

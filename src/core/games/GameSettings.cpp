@@ -93,6 +93,9 @@ std::optional<GameSettings> GameSettings::Load(const RecompManifest &options, co
         s.configs_.push_back(std::move(cfg));
     }
     if (!s.configs_.empty()) s.file_ = s.configs_.front().file;
+    s.bindings_ = KeyBindings(options);
+    for (const ManifestSetting &m : options.settings)
+        if (m.bind) s.bindings_.Read(m.id, s.Value(m, m.bind->key).value_or(""));
     return s;
 }
 
@@ -163,6 +166,8 @@ std::vector<SettingView> GameSettings::Views() const {
             v.number = raw ? Number(*raw) : std::nullopt;
             const auto def = s.defaults.find(s.slider->key);
             v.changed = raw && def != s.defaults.end() && !SameValue(*raw, def->second);
+        } else if (s.bind) {
+            v.changed = !bindings_.Line(s.id).empty();
         } else if (s.device) {
             v.raw = Value(s, s.device->key).value_or("");
             v.changed = !v.raw.empty();
@@ -197,6 +202,48 @@ void GameSettings::Write(const ManifestSetting &s, const std::string &key, const
     c->dirty = dirty_ = true;
 }
 
+void GameSettings::Remove(const ManifestSetting &s, const std::string &key) {
+    Config *c = ConfigFor(s);
+    if (!c || !c->ini.Get(IniKey(key))) return;
+    c->ini.Remove(IniKey(key));
+    c->dirty = dirty_ = true;
+}
+
+// Only the lines of the actions an edit changes are written: one the game's own page wrote stays as it wrote it.
+std::string GameSettings::EditBindings(const std::function<std::string(KeyBindings &)> &edit) {
+    const KeyBindings before = bindings_;
+    const std::string lost = edit(bindings_);
+    for (const ManifestSetting &s : manifest_->settings) {
+        if (!s.bind) continue;
+        const std::string line = bindings_.Line(s.id);
+        if (line == before.Line(s.id)) continue;
+        if (line.empty()) Remove(s, s.bind->key);
+        else Write(s, s.bind->key, line);
+    }
+    return lost;
+}
+
+std::string GameSettings::BindKey(const std::string &setting_id, size_t slot, const std::string &key) {
+    return EditBindings([&](KeyBindings &b) { return b.SetKey(setting_id, slot, key); });
+}
+
+std::string GameSettings::BindPad(const std::string &setting_id, PadLayout layout, const std::string &pad) {
+    return EditBindings([&](KeyBindings &b) { return b.SetPad(setting_id, layout, pad); });
+}
+
+void GameSettings::ResetBindings() {
+    bindings_.Reset();
+    for (const ManifestSetting &s : manifest_->settings)
+        if (s.bind) Remove(s, s.bind->key);
+}
+
+PadLayout GameSettings::LayoutInUse(PadLayout controllers) const {
+    const std::string named = manifest_->pad_layout_key.empty() ? "" : Value(manifest_->pad_layout_key).value_or("");
+    if (SameValue(named, "nintendo")) return PadLayout::EastAccepts;
+    if (SameValue(named, "xbox")) return PadLayout::SouthAccepts;
+    return controllers;
+}
+
 void GameSettings::Choose(const std::string &setting_id, int choice) {
     const ManifestSetting *s = Find(setting_id);
     if (!s || choice < 0 || static_cast<size_t>(choice) >= s->choices.size()) return;
@@ -214,12 +261,8 @@ void GameSettings::PickDevice(const std::string &setting_id, const std::string &
     const ManifestSetting *s = Find(setting_id);
     Config *c = s && s->device ? ConfigFor(*s) : nullptr;
     if (!c) return;
-    if (!device_id.empty()) {
-        Write(*s, s->device->key, device_id);
-    } else if (c->ini.Get(IniKey(s->device->key))) { // the default: no key, as the mod writes it
-        c->ini.Remove(IniKey(s->device->key));
-        c->dirty = dirty_ = true;
-    }
+    if (!device_id.empty()) Write(*s, s->device->key, device_id);
+    else Remove(*s, s->device->key); // the default: no key, as the mod writes it
 }
 
 void GameSettings::Reset(const std::string &setting_id) {
@@ -233,10 +276,7 @@ void GameSettings::Reset(const std::string &setting_id) {
         for (const auto &kv : ch.set) keys.push_back(kv.first);
     for (const std::string &k : keys) {
         if (const auto d = s->defaults.find(k); d != s->defaults.end()) Write(*s, k, d->second);
-        else if (c->ini.Get(IniKey(k))) {
-            c->ini.Remove(IniKey(k));
-            c->dirty = dirty_ = true;
-        }
+        else Remove(*s, k);
     }
 }
 

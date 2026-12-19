@@ -191,7 +191,7 @@ fs::path InstallFacts::FrontEndProgram() const {
 bool InstallFacts::HasFrontEnd() const {
     if (!game) return false;
     const auto &p = game->infinity;
-    return !FrontEndProgram().empty() || !p.front_end.args.empty() || !p.play.args.empty() || !p.play.env.empty() ||
+    return !FrontEndProgram().empty() || !p.front_end.args.empty() || !p.front_end.env.empty() || !p.play.args.empty() || !p.play.env.empty() ||
            !p.launch_adapter.empty();
 }
 

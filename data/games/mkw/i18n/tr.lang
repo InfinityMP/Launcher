@@ -8,6 +8,10 @@ group.Controls = Kontroller
 group.General = Genel
 group.Advanced = Gelişmiş
 group.Hacks = Hack'ler
+group.Key bindings = Tuş atamaları
+group.Buttons = Tuşlar
+group.Movement = Hareket
+group.Camera = Kamera
 
 fullscreen = Tam ekran
 fullscreen.help = Ekranı oyunla doldurur; F11 açıp kapatır.
@@ -492,3 +496,84 @@ classic_vs.help = İlkinden sonraki VS yarışları, oraya giden yol yerine bir 
 
 game_language.choice.22 = Hintçe
 menu_language.choice.25 = Hintçe
+
+bind_a = A
+bind_a.help = Hızlanma; menülerde onaylama.
+
+bind_b = B
+bind_b.help = Fren, geri vites; menülerde geri.
+
+bind_x = X
+bind_x.help = Arka görüş.
+
+bind_y = Y
+bind_y.help = Dünya haritası (serbest dolaşım).
+
+bind_l = L
+bind_l.help = Eşya kullanma.
+
+bind_r = R
+bind_r.help = Zıplama, drift, şarjlı zıplama, hareket.
+
+bind_zl = ZL
+bind_zl.help = Eşya kullanma.
+
+bind_zr = ZR
+bind_zr.help = Zıplama, drift, şarjlı zıplama, hareket.
+
+bind_lclick = Sol çubuğa basma
+bind_lclick.help = Oyunun kontrol listesinde eylemi yok.
+
+bind_rclick = Sağ çubuğa basma
+bind_rclick.help = Oyunun kontrol listesinde eylemi yok.
+
+bind_plus = Artı
+bind_plus.help = Duraklatma, ayarlar.
+
+bind_minus = Eksi
+bind_minus.help = Fotoğraf modu.
+
+bind_up = Yön tuşu yukarı
+bind_up.help = Aşağı geri sarar; dördü de menülerde gezinir.
+
+bind_down = Yön tuşu aşağı
+bind_down.help = Aşağı geri sarar; dördü de menülerde gezinir.
+
+bind_left = Yön tuşu sol
+bind_left.help = Aşağı geri sarar; dördü de menülerde gezinir.
+
+bind_right = Yön tuşu sağ
+bind_right.help = Aşağı geri sarar; dördü de menülerde gezinir.
+
+bind_mute = Sesi aç/kapat
+bind_mute.help = Ses sekmesindeki Sessiz gibi, sesi her an açıp kapatır. Bir tuş veya kumanda düğmesi; atandığında artık oyuna ulaşmaz. Fare düğmeleri ve F2-F5 kullanılamaz.
+
+bind_fpcam = Birinci şahıs kamera
+bind_fpcam.help = Yarış kamerasını kartın arkası ile sürücü koltuğu arasında değiştirir; Ekran sekmesindeki Birinci şahıs kamera gibi. Bir tuş veya kumanda ya da direksiyon düğmesi; atandığında artık oyuna ulaşmaz. Fare düğmeleri ve F2-F5 kullanılamaz.
+
+bind_shake = Kumandayı salla
+bind_shake.help = Basılı tuttuğun sürece oyun, hareket sensörü olmayan kumandalar için kumandanı sallanıyormuş gibi okur. Sensörü olanlar (DualSense, DualShock 4, Switch kumandaları) doğrudan da sallanabilir. Bir tuş, fare düğmesi ya da kumanda düğmesi; bundan sonra oyuna ulaşmaz. F2–F5 kullanılamaz.
+
+bind_lstick_up = Çubuk yukarı
+bind_lstick_up.help = Sol çubuk gibi direksiyon çevirir. Kumandanın sol çubuğu da her zaman çalışır.
+
+bind_lstick_down = Çubuk aşağı
+bind_lstick_down.help = Sol çubuk gibi direksiyon çevirir. Kumandanın sol çubuğu da her zaman çalışır.
+
+bind_lstick_left = Sola dön
+bind_lstick_left.help = Sol çubuk gibi direksiyon çevirir. Kumandanın sol çubuğu da her zaman çalışır.
+
+bind_lstick_right = Sağa dön
+bind_lstick_right.help = Sol çubuk gibi direksiyon çevirir. Kumandanın sol çubuğu da her zaman çalışır.
+
+bind_rstick_up = Kamera yukarı
+bind_rstick_up.help = Sağ çubuk gibi kamerayı döndürür. Fare ve kumandanın sağ çubuğu da her zaman çalışır.
+
+bind_rstick_down = Kamera aşağı
+bind_rstick_down.help = Sağ çubuk gibi kamerayı döndürür. Fare ve kumandanın sağ çubuğu da her zaman çalışır.
+
+bind_rstick_left = Kamera sol
+bind_rstick_left.help = Sağ çubuk gibi kamerayı döndürür. Fare ve kumandanın sağ çubuğu da her zaman çalışır.
+
+bind_rstick_right = Kamera sağ
+bind_rstick_right.help = Sağ çubuk gibi kamerayı döndürür. Fare ve kumandanın sağ çubuğu da her zaman çalışır.

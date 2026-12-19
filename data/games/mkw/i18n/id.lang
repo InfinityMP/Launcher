@@ -8,6 +8,10 @@ group.Controls = Kontrol
 group.General = Umum
 group.Advanced = Lanjutan
 group.Hacks = Hack
+group.Key bindings = Pengaturan tombol
+group.Buttons = Tombol
+group.Movement = Gerakan
+group.Camera = Kamera
 
 fullscreen = Layar penuh
 fullscreen.help = Memenuhi layar dengan game; F11 mengubahnya.
@@ -492,3 +496,84 @@ classic_vs.help = Balapan VS setelah yang pertama berlangsung di lintasan beriku
 
 game_language.choice.22 = Hindi
 menu_language.choice.25 = Hindi
+
+bind_a = A
+bind_a.help = Akselerasi; konfirmasi di menu.
+
+bind_b = B
+bind_b.help = Rem, mundur; kembali di menu.
+
+bind_x = X
+bind_x.help = Pandangan belakang.
+
+bind_y = Y
+bind_y.help = Peta dunia (jelajah bebas).
+
+bind_l = L
+bind_l.help = Pakai item.
+
+bind_r = R
+bind_r.help = Lompat kecil, drift, lompatan isi daya, trik.
+
+bind_zl = ZL
+bind_zl.help = Pakai item.
+
+bind_zr = ZR
+bind_zr.help = Lompat kecil, drift, lompatan isi daya, trik.
+
+bind_lclick = Klik stik kiri
+bind_lclick.help = Tidak ada aksi di daftar kontrol game.
+
+bind_rclick = Klik stik kanan
+bind_rclick.help = Tidak ada aksi di daftar kontrol game.
+
+bind_plus = Plus
+bind_plus.help = Jeda, pengaturan.
+
+bind_minus = Minus
+bind_minus.help = Mode foto.
+
+bind_up = D-pad atas
+bind_up.help = Bawah memutar mundur; keempatnya menggerakkan di menu.
+
+bind_down = D-pad bawah
+bind_down.help = Bawah memutar mundur; keempatnya menggerakkan di menu.
+
+bind_left = D-pad kiri
+bind_left.help = Bawah memutar mundur; keempatnya menggerakkan di menu.
+
+bind_right = D-pad kanan
+bind_right.help = Bawah memutar mundur; keempatnya menggerakkan di menu.
+
+bind_mute = Bisukan
+bind_mute.help = Menyalakan dan mematikan suara kapan saja, seperti Bisukan di tab Suara. Satu tombol keyboard atau tombol controller, yang lalu tidak lagi sampai ke permainan; tombol mouse dan F2 sampai F5 tidak bisa dipakai.
+
+bind_fpcam = Kamera orang pertama
+bind_fpcam.help = Mengganti kamera balapan antara di belakang kart dan kursi pengemudi, seperti Kamera orang pertama di tab Layar. Satu tombol keyboard, tombol controller, atau tombol setir balap, yang lalu tidak lagi sampai ke permainan; tombol mouse dan F2 sampai F5 tidak bisa dipakai.
+
+bind_shake = Guncang kontroler
+bind_shake.help = Selama ditahan, game membaca kontrolermu seperti sedang diguncang, untuk kontroler tanpa sensor gerak. Kontroler yang memilikinya (DualSense, DualShock 4, kontroler Switch) juga bisa langsung diguncang. Tombol keyboard, tombol mouse, atau tombol kontroler, yang lalu tidak lagi sampai ke game; F2 sampai F5 tidak bisa dipakai.
+
+bind_lstick_up = Stik atas
+bind_lstick_up.help = Mengemudi seperti stik kiri. Stik kiri controller juga selalu berfungsi.
+
+bind_lstick_down = Stik bawah
+bind_lstick_down.help = Mengemudi seperti stik kiri. Stik kiri controller juga selalu berfungsi.
+
+bind_lstick_left = Belok kiri
+bind_lstick_left.help = Mengemudi seperti stik kiri. Stik kiri controller juga selalu berfungsi.
+
+bind_lstick_right = Belok kanan
+bind_lstick_right.help = Mengemudi seperti stik kiri. Stik kiri controller juga selalu berfungsi.
+
+bind_rstick_up = Kamera atas
+bind_rstick_up.help = Memutar kamera seperti stik kanan. Mouse dan stik kanan controller juga selalu berfungsi.
+
+bind_rstick_down = Kamera bawah
+bind_rstick_down.help = Memutar kamera seperti stik kanan. Mouse dan stik kanan controller juga selalu berfungsi.
+
+bind_rstick_left = Kamera kiri
+bind_rstick_left.help = Memutar kamera seperti stik kanan. Mouse dan stik kanan controller juga selalu berfungsi.
+
+bind_rstick_right = Kamera kanan
+bind_rstick_right.help = Memutar kamera seperti stik kanan. Mouse dan stik kanan controller juga selalu berfungsi.

@@ -8,6 +8,10 @@ group.Controls = Controles
 group.General = Geral
 group.Advanced = Avançado
 group.Hacks = Hacks
+group.Key bindings = Teclas e botões
+group.Buttons = Botões
+group.Movement = Movimento
+group.Camera = Câmera
 
 fullscreen = Tela cheia
 fullscreen.help = Preenche a tela com o jogo; F11 alterna.
@@ -492,3 +496,84 @@ classic_vs.help = As corridas VS depois da primeira acontecem na próxima pista 
 
 game_language.choice.22 = Hindi
 menu_language.choice.25 = Hindi
+
+bind_a = A
+bind_a.help = Acelerar; confirmar nos menus.
+
+bind_b = B
+bind_b.help = Frear, ré; voltar nos menus.
+
+bind_x = X
+bind_x.help = Vista traseira.
+
+bind_y = Y
+bind_y.help = Mapa do mundo (modo livre).
+
+bind_l = L
+bind_l.help = Usar um item.
+
+bind_r = R
+bind_r.help = Pulinho, derrapar, pulo carregado, manobra.
+
+bind_zl = ZL
+bind_zl.help = Usar um item.
+
+bind_zr = ZR
+bind_zr.help = Pulinho, derrapar, pulo carregado, manobra.
+
+bind_lclick = Clicar analógico esquerdo
+bind_lclick.help = Sem ação na lista de controles do jogo.
+
+bind_rclick = Clicar analógico direito
+bind_rclick.help = Sem ação na lista de controles do jogo.
+
+bind_plus = Mais
+bind_plus.help = Pausa, configurações.
+
+bind_minus = Menos
+bind_minus.help = Modo foto.
+
+bind_up = Direcional cima
+bind_up.help = Baixo retrocede; as quatro movem nos menus.
+
+bind_down = Direcional baixo
+bind_down.help = Baixo retrocede; as quatro movem nos menus.
+
+bind_left = Direcional esquerdo
+bind_left.help = Baixo retrocede; as quatro movem nos menus.
+
+bind_right = Direcional direito
+bind_right.help = Baixo retrocede; as quatro movem nos menus.
+
+bind_mute = Ativar/silenciar som
+bind_mute.help = Ativa e silencia o som a qualquer momento, como Silenciar na aba Som. Uma tecla ou um botão do controle, que então deixa de chegar ao jogo; não é possível usar os botões do mouse nem de F2 a F5.
+
+bind_fpcam = Câmera em primeira pessoa
+bind_fpcam.help = Alterna a câmera de corrida entre atrás do kart e o assento do piloto, como Câmera em primeira pessoa da aba Tela. Uma tecla ou um botão do controle ou do volante, que então deixa de chegar ao jogo; não dá para usar os botões do mouse nem F2 a F5.
+
+bind_shake = Sacudir o controle
+bind_shake.help = Enquanto você segura, o jogo lê o controle como se estivesse sendo sacudido, para controles sem sensores de movimento. Os que têm sensores (DualSense, DualShock 4, controles do Switch) também podem ser simplesmente sacudidos. Uma tecla, um botão do mouse ou um botão do controle, que então não chega mais ao jogo; não é possível usar de F2 a F5.
+
+bind_lstick_up = Analógico para cima
+bind_lstick_up.help = Vira como o analógico esquerdo. O analógico esquerdo do controle também funciona sempre.
+
+bind_lstick_down = Analógico para baixo
+bind_lstick_down.help = Vira como o analógico esquerdo. O analógico esquerdo do controle também funciona sempre.
+
+bind_lstick_left = Virar à esquerda
+bind_lstick_left.help = Vira como o analógico esquerdo. O analógico esquerdo do controle também funciona sempre.
+
+bind_lstick_right = Virar à direita
+bind_lstick_right.help = Vira como o analógico esquerdo. O analógico esquerdo do controle também funciona sempre.
+
+bind_rstick_up = Câmera para cima
+bind_rstick_up.help = Gira a câmera como o analógico direito. O mouse e o analógico direito do controle também funcionam sempre.
+
+bind_rstick_down = Câmera para baixo
+bind_rstick_down.help = Gira a câmera como o analógico direito. O mouse e o analógico direito do controle também funcionam sempre.
+
+bind_rstick_left = Câmera à esquerda
+bind_rstick_left.help = Gira a câmera como o analógico direito. O mouse e o analógico direito do controle também funcionam sempre.
+
+bind_rstick_right = Câmera à direita
+bind_rstick_right.help = Gira a câmera como o analógico direito. O mouse e o analógico direito do controle também funcionam sempre.

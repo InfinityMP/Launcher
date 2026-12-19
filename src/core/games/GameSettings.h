@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
@@ -8,6 +9,7 @@
 
 #include "core/config/IniFile.h"
 #include "core/games/InstallInspector.h"
+#include "core/games/KeyBindings.h"
 
 namespace infinity::core::games {
 
@@ -45,6 +47,14 @@ class GameSettings {
     void Slide(const std::string &setting_id, double value);
     // A device setting's device, by its id ("": the system's default, the key removed).
     void PickDevice(const std::string &setting_id, const std::string &device_id);
+    // The game's keys and controller buttons, as the file has them (empty for a game that lets none be chosen). The edits
+    // are KeyBindings' own, written as the lines they change; each answers with the action that lost the key or button.
+    const KeyBindings &Bindings() const { return bindings_; }
+    std::string BindKey(const std::string &setting_id, size_t slot, const std::string &key);
+    std::string BindPad(const std::string &setting_id, PadLayout layout, const std::string &pad);
+    void ResetBindings();
+    // The controller's layout the game uses: the one its settings name, else (automatic) the controller's own.
+    PadLayout LayoutInUse(PadLayout controllers) const;
     // Back to the recomp's own values (the setting's defaults; keys without one are removed from the file).
     void Reset(const std::string &setting_id);
     bool Dirty() const { return dirty_; }
@@ -65,11 +75,14 @@ class GameSettings {
     std::optional<std::string> Value(const ManifestSetting &s, const std::string &key) const;
     std::optional<std::string> Value(const std::string &key) const; // in any setting's config (for "when")
     void Write(const ManifestSetting &s, const std::string &key, const std::string &value);
+    void Remove(const ManifestSetting &s, const std::string &key);
+    std::string EditBindings(const std::function<std::string(KeyBindings &)> &edit);
     const ManifestSetting *Find(const std::string &id) const;
 
     const RecompManifest *manifest_ = nullptr;
     std::vector<std::string> text_keys_; // the game's keys written as text
     std::vector<Config> configs_;
+    KeyBindings bindings_{RecompManifest{}};
     std::filesystem::path file_;
     bool dirty_ = false;
 };

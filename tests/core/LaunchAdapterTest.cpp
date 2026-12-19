@@ -268,7 +268,7 @@ TEST_CASE("start: Play goes straight into the game; the caret's start is the rec
     CHECK(std::find(own->args.begin(), own->args.end(), "--data-dir") != own->args.end());
 }
 
-TEST_CASE("start: a recomp skipped by its environment (MKW's start screen) shows it again from the caret") {
+TEST_CASE("start: MKW's own launcher opens from the caret: no mod argument, which would skip it, and always shown") {
     const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
     const fs::path dir = Fresh("start-env-front-end");
     // an install whose own manifest still skips the start screen: the caret's start unsets it all the same
@@ -281,12 +281,15 @@ TEST_CASE("start: a recomp skipped by its environment (MKW's start screen) shows
     const auto direct = BuildStartCommand(facts, context, nullptr);
     REQUIRE(direct);
     CHECK(direct->env.at("MKW_START_SCREEN") == "skip");
+    CHECK(direct->args == std::vector<std::string>{"--mod", "mkwmp"});
     context.front_end = true;
     const auto own = BuildStartCommand(facts, context, nullptr);
     REQUIRE(own);
-    CHECK_FALSE(own->env.contains("MKW_START_SCREEN"));
-    CHECK(std::find(own->unset_env.begin(), own->unset_env.end(), "MKW_START_SCREEN") != own->unset_env.end());
+    CHECK(own->env.at("MKW_START_SCREEN") == "always"); // on a Steam Deck too, where the recomp's own choice is to skip it
+    CHECK(std::find(own->unset_env.begin(), own->unset_env.end(), "MKW_START_SCREEN") == own->unset_env.end());
+    CHECK(own->args.empty());
 }
+
 TEST_CASE("start: the caret opens the recomp's own launcher, another program of the install, with nothing of Play's") {
     const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
     const fs::path dir = Fresh("start-front-end-program");

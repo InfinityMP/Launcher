@@ -10,6 +10,7 @@
 #include "core/i18n/TextCatalog.h"
 #include "ui/nav/Navigator.h"
 #include "ui/nav/Page.h"
+#include "ui/pages/BindingsView.h"
 #include "ui/pages/GamePages.h"
 
 namespace infinity::ui {
@@ -22,10 +23,11 @@ class GameSettingsPage final : public IPage {
 
     // game_texts: each game's own words (its settings' labels, helps, choices, categories) in the player's language.
     GameSettingsPage(core::games::IGameService &games, GameSelection &selection, const core::i18n::ITextCatalog &text,
-                     const core::i18n::IGameTexts &game_texts);
+                     const core::i18n::IGameTexts &game_texts, IInputCapture &input);
 
     std::string_view Id() const override { return kId; }
     void OnEnter() override;
+    void OnLeave() override { bindings_.Cancel(); }
     void Frame(kit::Ui &ui) override;
 
   private:
@@ -38,6 +40,7 @@ class GameSettingsPage final : public IPage {
     std::string game_id_; // the catalog's id of the game shown ("mkw"): its own texts' folder
     std::string shown_game_; // the game the category below is of
     int category_ = 0;
+    BindingsView bindings_; // the category of the keys and buttons
     bool advanced_ = false;
     std::map<std::string, float> slides_; // a slider's value while the player moves it
 };

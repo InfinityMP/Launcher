@@ -4,6 +4,7 @@
 |---|---|---|---|
 | Dear ImGui | `third_party/imgui` | 1.91.9, as [mkw-recomp](https://github.com/adriadam10/mkw-recomp) v0.1.26 ships it, with its text patches (marked `mkw-recomp:` in `imgui_draw.cpp`) | MIT (`LICENSE.txt`) |
 | UI kit | `src/ui/kit` | mkw-recomp v0.1.26 `runtime/ui/kit` | MIT (`src/ui/kit/LICENSE`) |
+| Key binding rules, key names and their translations | `src/core/games/KeyBindings.cpp`, `src/ui/host/InputNames.cpp`, `src/ui/pages/BindingsView.cpp`, the `bind.` and `key.` texts of `data/i18n` and the `bind_` ones of `data/games/mkw` | mkw-recomp v0.1.26 `runtime/input`, `runtime/ui/menu/binds_page.cpp` and `i18n/ui` | MIT (Copyright (c) 2026 Adrià; `src/ui/kit/LICENSE`) |
 | Nunito | `src/ui/fonts` | as mkw-recomp v0.1.26 | SIL OFL 1.1 (`src/ui/fonts/LICENSE-Nunito.txt`) |
 | npln core (C) | `third_party/npln` | [NobodyPlaysLonelyNow](https://github.com/InfinityMP/NobodyPlaysLonelyNow) `mod-core/src` at d6d4bf1: the Identity Provider API, HTTP, secrets and the shared Infinity account store | AGPL-3.0-or-later with additional terms (`third_party/npln/LICENSE`, `third_party/npln/ADDITIONAL-TERMS.md`); its attribution line is shown in Settings > About |
 | qrcodegen | `third_party/npln/third_party` | as the npln core ships it | MIT |

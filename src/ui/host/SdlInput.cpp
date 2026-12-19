@@ -1,6 +1,10 @@
 #include "ui/host/SdlInput.h"
 
 #include <algorithm>
+#include <iterator>
+#include <utility>
+
+#include "ui/host/InputNames.h"
 
 namespace infinity::ui {
 
@@ -25,6 +29,7 @@ uint32_t KeyButton(SDL_Scancode sc, bool typing) {
     case SDL_SCANCODE_SPACE: return Bit(Pad::Accept);
     case SDL_SCANCODE_ESCAPE:
     case SDL_SCANCODE_BACKSPACE: return Bit(Pad::Back);
+    case SDL_SCANCODE_DELETE: // a binding's cell: Delete clears it, as X
     case SDL_SCANCODE_X: return Bit(Pad::X);
     case SDL_SCANCODE_F: return Bit(Pad::Y);
     case SDL_SCANCODE_Q: return Bit(Pad::LB);
@@ -74,6 +79,7 @@ void SdlInput::RefreshPads() {
 }
 
 void SdlInput::Event(const SDL_Event &e) {
+    if (capture_) return CaptureEvent(e);
     switch (e.type) {
     case SDL_EVENT_KEY_DOWN: {
         const auto hid = static_cast<uint32_t>(e.key.scancode);
@@ -176,6 +182,15 @@ kit::Input SdlInput::Take(bool typing, bool in_place) {
     }
     const uint32_t pad_pressed = held & ~pad_held_;
     pad_held_ = held;
+    if (capture_) { // the press is the capture's: the page under its window gets none
+        key_pressed_ = key_held_ = 0;
+        keys_.clear(), text_.clear();
+        pressed_ = released_ = back_ = pointer_down_ = false, wheel_ = 0;
+        released_first_ = held;
+        return in;
+    }
+    released_first_ &= held;
+    held &= ~released_first_;
     in.pressed = pad_pressed | key_pressed_;
     in.held = held | key_held_;
     in.from_keyboard = key_pressed_ != 0 && pad_pressed == 0;
@@ -202,6 +217,82 @@ kit::Input SdlInput::Take(bool typing, bool in_place) {
     typing_ = typing;
     in_place_ = in_place;
     return in;
+}
+
+namespace {
+
+// A controller's buttons by the names a game's settings give them; the triggers (ZL, ZR) are axes.
+constexpr struct {
+    const char *name;
+    SDL_GamepadButton button;
+} kCaptured[] = {{"south", SDL_GAMEPAD_BUTTON_SOUTH},         {"east", SDL_GAMEPAD_BUTTON_EAST},
+                 {"west", SDL_GAMEPAD_BUTTON_WEST},           {"north", SDL_GAMEPAD_BUTTON_NORTH},
+                 {"lstick", SDL_GAMEPAD_BUTTON_LEFT_STICK},   {"rstick", SDL_GAMEPAD_BUTTON_RIGHT_STICK},
+                 {"l", SDL_GAMEPAD_BUTTON_LEFT_SHOULDER},     {"r", SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER},
+                 {"start", SDL_GAMEPAD_BUTTON_START},         {"back", SDL_GAMEPAD_BUTTON_BACK},
+                 {"dpad_left", SDL_GAMEPAD_BUTTON_DPAD_LEFT}, {"dpad_up", SDL_GAMEPAD_BUTTON_DPAD_UP},
+                 {"dpad_right", SDL_GAMEPAD_BUTTON_DPAD_RIGHT}, {"dpad_down", SDL_GAMEPAD_BUTTON_DPAD_DOWN}};
+constexpr uint32_t kZl = 1u << 30, kZr = 1u << 31;
+
+} // namespace
+
+uint32_t SdlInput::PadButtonsDown() const {
+    uint32_t down = 0;
+    for (SDL_Gamepad *pad : pads_) {
+        if (!pad) continue;
+        for (std::size_t i = 0; i < std::size(kCaptured); ++i)
+            if (SDL_GetGamepadButton(pad, kCaptured[i].button)) down |= 1u << i;
+        if (Axis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 0.5f) down |= kZl;
+        if (Axis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 0.5f) down |= kZr;
+    }
+    return down;
+}
+
+void SdlInput::StartCapture(CaptureKind kind) {
+    capture_ = kind;
+    press_.reset();
+    capture_down_ = PadButtonsDown();
+}
+
+void SdlInput::StopCapture() {
+    capture_.reset();
+    press_.reset();
+}
+
+void SdlInput::CaptureEvent(const SDL_Event &e) {
+    if (press_) return; // the first one is the answer
+    const bool key = capture_ == CaptureKind::Key;
+    if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) {
+        if (e.key.scancode == SDL_SCANCODE_ESCAPE) press_ = Press{true, {}};
+        else if (const std::string name = KeyName(e.key.scancode); key && !name.empty()) press_ = Press{false, name};
+    } else if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && key) {
+        if (const std::string name = MouseName(e.button.button); !name.empty()) press_ = Press{false, name};
+    } else if (e.type == SDL_EVENT_MOUSE_MOTION) { // where the pointer is when the window closes
+        x_ = e.motion.x, y_ = e.motion.y;
+    }
+}
+
+std::optional<IInputCapture::Press> SdlInput::TakePress() {
+    if (capture_ == CaptureKind::Pad && !press_) {
+        const uint32_t down = PadButtonsDown(), pressed = down & ~capture_down_;
+        capture_down_ = down;
+        if (pressed & kZl) press_ = Press{false, "zl"};
+        else if (pressed & kZr) press_ = Press{false, "zr"};
+        for (std::size_t i = 0; i < std::size(kCaptured) && !press_; ++i)
+            if (pressed & (1u << i)) press_ = Press{false, kCaptured[i].name};
+    }
+    return std::exchange(press_, std::nullopt);
+}
+
+std::string SdlInput::KeyCharacter(const std::string &name) const {
+    const SDL_Keycode code = SDL_GetKeyFromScancode(KeyByName(name), SDL_KMOD_NONE, false);
+    if (code <= 0x20 || code == 0x7F || (code & (SDLK_SCANCODE_MASK | SDLK_EXTENDED_MASK))) return {};
+    const char *text = SDL_GetKeyName(code); // a letter's name is its capital
+    return text ? text : "";
+}
+
+core::games::PadLayout SdlInput::ControllerLayout() const {
+    return Layout() == kit::FaceLayout::EastAccepts ? core::games::PadLayout::EastAccepts : core::games::PadLayout::SouthAccepts;
 }
 
 std::string SdlClipboard::Get() {

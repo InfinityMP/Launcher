@@ -3,6 +3,7 @@ add_executable(infinity_tests
     core/FriendsTest.cpp
     core/GameCatalogTest.cpp
     core/GameSettingsTest.cpp
+    core/KeyBindingsTest.cpp
     core/IniFileTest.cpp
     core/ModsTest.cpp
     core/InstallTest.cpp

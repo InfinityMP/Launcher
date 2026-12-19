@@ -42,6 +42,7 @@ BuiltInCatalog::BuiltInCatalog(const std::vector<GameFiles> &files) {
             errors_.push_back(profile->id + "/recomplauncher.json: " + error);
             continue;
         }
+        if (profile->key_bindings) AddOptions(*manifest, *profile->key_bindings);
         GiveGroupIcons(*manifest, profile->group_icons);
         games_.push_back({std::move(*profile), std::move(*manifest), std::string(f.recomplauncher_json)});
     }

@@ -8,6 +8,10 @@ group.Controls = 操作
 group.General = 一般
 group.Advanced = 詳細
 group.Hacks = ハック
+group.Key bindings = キー割り当て
+group.Buttons = ボタン
+group.Movement = 移動
+group.Camera = カメラ
 
 fullscreen = フルスクリーン
 fullscreen.help = ゲームを画面いっぱいに表示します。F11 で切り替えられます。
@@ -492,3 +496,84 @@ classic_vs.help = 2 戦目以降の VS レースを、次のコースへの道�
 
 game_language.choice.22 = ヒンディー語
 menu_language.choice.25 = ヒンディー語
+
+bind_a = A
+bind_a.help = アクセル。メニューでは決定。
+
+bind_b = B
+bind_b.help = ブレーキ、バック。メニューでは戻る。
+
+bind_x = X
+bind_x.help = うしろを見る。
+
+bind_y = Y
+bind_y.help = ワールドマップ（フリーラン）。
+
+bind_l = L
+bind_l.help = アイテムを使う。
+
+bind_r = R
+bind_r.help = ホップ、ドリフト、ためジャンプ、トリック。
+
+bind_zl = ZL
+bind_zl.help = アイテムを使う。
+
+bind_zr = ZR
+bind_zr.help = ホップ、ドリフト、ためジャンプ、トリック。
+
+bind_lclick = 左スティック押し込み
+bind_lclick.help = ゲームの操作一覧では割り当てなし。
+
+bind_rclick = 右スティック押し込み
+bind_rclick.help = ゲームの操作一覧では割り当てなし。
+
+bind_plus = +ボタン
+bind_plus.help = ポーズ、設定。
+
+bind_minus = -ボタン
+bind_minus.help = カメラ（フォトモード）。
+
+bind_up = 十字ボタン上
+bind_up.help = 下でリワインド。メニューでは4方向すべてで移動。
+
+bind_down = 十字ボタン下
+bind_down.help = 下でリワインド。メニューでは4方向すべてで移動。
+
+bind_left = 十字ボタン左
+bind_left.help = 下でリワインド。メニューでは4方向すべてで移動。
+
+bind_right = 十字ボタン右
+bind_right.help = 下でリワインド。メニューでは4方向すべてで移動。
+
+bind_mute = 消音の切り替え
+bind_mute.help = サウンドタブの消音と同じく、いつでも音のオン/オフを切り替えます。キーまたはコントローラーのボタンを使え、割り当てたボタンはゲームに届かなくなります。マウスボタンとF2～F5は使えません。
+
+bind_fpcam = 一人称カメラ
+bind_fpcam.help = レースのカメラをカートの後ろとドライバーの座席で切り替えます（画面タブの一人称カメラと同じ）。キー、コントローラーまたはレーシングホイールのボタンを使え、割り当てたボタンはゲームに届かなくなります。マウスボタンと F2〜F5 は使えません。
+
+bind_shake = コントローラーを振る
+bind_shake.help = 押している間、モーションセンサーのないコントローラーでも、ゲームはコントローラーが振られているものとして読み取ります。センサーのあるもの(DualSense、DualShock 4、Switchのコントローラー)はそのまま振ることもできます。キー、マウスボタン、コントローラーのボタンを割り当てられ、そのボタンはゲームに届かなくなります。F2〜F5は使えません。
+
+bind_lstick_up = スティック上
+bind_lstick_up.help = 左スティックと同じようにハンドルを切ります。コントローラーの左スティックも常に使えます。
+
+bind_lstick_down = スティック下
+bind_lstick_down.help = 左スティックと同じようにハンドルを切ります。コントローラーの左スティックも常に使えます。
+
+bind_lstick_left = 左にハンドル
+bind_lstick_left.help = 左スティックと同じようにハンドルを切ります。コントローラーの左スティックも常に使えます。
+
+bind_lstick_right = 右にハンドル
+bind_lstick_right.help = 左スティックと同じようにハンドルを切ります。コントローラーの左スティックも常に使えます。
+
+bind_rstick_up = カメラ上
+bind_rstick_up.help = 右スティックと同じようにカメラを回します。マウスとコントローラーの右スティックも常に使えます。
+
+bind_rstick_down = カメラ下
+bind_rstick_down.help = 右スティックと同じようにカメラを回します。マウスとコントローラーの右スティックも常に使えます。
+
+bind_rstick_left = カメラ左
+bind_rstick_left.help = 右スティックと同じようにカメラを回します。マウスとコントローラーの右スティックも常に使えます。
+
+bind_rstick_right = カメラ右
+bind_rstick_right.help = 右スティックと同じようにカメラを回します。マウスとコントローラーの右スティックも常に使えます。

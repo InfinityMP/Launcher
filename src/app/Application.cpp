@@ -144,7 +144,7 @@ void Application::RegisterPages() {
                                                 composition_->Mods(), *mod_source_, *friends_, Text());
     });
     pages_.Register(std::string(ui::GameSettingsPage::kId),
-                    [this] { return std::make_unique<ui::GameSettingsPage>(*games_, selection_, Text(), localization_->GameTexts()); });
+                    [this] { return std::make_unique<ui::GameSettingsPage>(*games_, selection_, Text(), localization_->GameTexts(), *input_); });
     pages_.Register(std::string(ui::OnlineOptionsPage::kId), [this] {
         return std::make_unique<ui::OnlineOptionsPage>(*games_, selection_, Text(), *media_devices_, *microphone_test_, *camera_preview_);
     });

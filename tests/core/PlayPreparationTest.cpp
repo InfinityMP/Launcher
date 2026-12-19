@@ -169,6 +169,27 @@ TEST_CASE("privacy: the policy's Markdown as headings and paragraphs") {
     CHECK(blocks[3].text == "\xE2\x80\xA2 two x");
     CHECK(blocks[4].heading);
 }
+TEST_CASE("play: a mod started by its arguments is in the recomp's list when the recomp's own front end opens") {
+    ModGame g("infinity-front-end-list");
+    g.game.infinity.mod->id = "mkwmp";
+    g.game.infinity.mod->launch_args = {"--mod", "mkwmp"};
+    g.game.infinity.mods.emplace();
+    g.game.infinity.mods->list.file = "{data}/mkw.ini";
+    g.game.infinity.mods->list.section = "launcher";
+    g.game.infinity.mods->list.key = "mods";
+    const fs::path ini = g.facts.install / "recompdata/mkw.ini";
+    WriteAll(ini, "[launcher]\nmods = skin\n");
+    g.prepare.BeforePlay(g.facts, {});
+    CHECK(ReadAll(ini) == "[launcher]\nmods = skin\n"); // Play names it itself
+    games::LaunchContext context;
+    context.front_end = true;
+    g.prepare.BeforePlay(g.facts, context);
+    CHECK(settings::IniValue(ReadAll(ini), "mods") == "skin,mkwmp");
+    const std::string once = ReadAll(ini);
+    g.prepare.BeforePlay(g.facts, context);
+    CHECK(ReadAll(ini) == once);
+}
+
 TEST_CASE("play: a recomp online on its own gets the server picked, where it keeps its choice") {
     FakeDirectory dir;
     dir.list = online::ParseListings(R"({"items":[{"endpoint":"https://deluxekartmp.example","official":true}]})");

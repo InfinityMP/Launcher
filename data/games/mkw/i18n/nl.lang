@@ -8,6 +8,10 @@ group.Controls = Besturing
 group.General = Algemeen
 group.Advanced = Geavanceerd
 group.Hacks = Hacks
+group.Key bindings = Toetsen toewijzen
+group.Buttons = Knoppen
+group.Movement = Beweging
+group.Camera = Camera
 
 fullscreen = Volledig scherm
 fullscreen.help = Vult het scherm met de game; F11 schakelt het om.
@@ -492,3 +496,84 @@ classic_vs.help = VS-races na de eerste vinden plaats op de volgende baan in pla
 
 game_language.choice.22 = Hindi
 menu_language.choice.25 = Hindi
+
+bind_a = A
+bind_a.help = Gas geven; bevestigen in menu's.
+
+bind_b = B
+bind_b.help = Remmen, achteruit; terug in menu's.
+
+bind_x = X
+bind_x.help = Achteruitkijken.
+
+bind_y = Y
+bind_y.help = Wereldkaart (rondrijden).
+
+bind_l = L
+bind_l.help = Voorwerp gebruiken.
+
+bind_r = R
+bind_r.help = Hop, driften, oplaadsprong, truc.
+
+bind_zl = ZL
+bind_zl.help = Voorwerp gebruiken.
+
+bind_zr = ZR
+bind_zr.help = Hop, driften, oplaadsprong, truc.
+
+bind_lclick = Linkerstick indrukken
+bind_lclick.help = Geen actie in de besturingslijst van het spel.
+
+bind_rclick = Rechterstick indrukken
+bind_rclick.help = Geen actie in de besturingslijst van het spel.
+
+bind_plus = Plus
+bind_plus.help = Pauze, instellingen.
+
+bind_minus = Min
+bind_minus.help = Foto maken.
+
+bind_up = D-pad omhoog
+bind_up.help = Omlaag spoelt terug; alle vier bewegen in menu's.
+
+bind_down = D-pad omlaag
+bind_down.help = Omlaag spoelt terug; alle vier bewegen in menu's.
+
+bind_left = D-pad links
+bind_left.help = Omlaag spoelt terug; alle vier bewegen in menu's.
+
+bind_right = D-pad rechts
+bind_right.help = Omlaag spoelt terug; alle vier bewegen in menu's.
+
+bind_mute = Geluid aan/uit
+bind_mute.help = Zet het geluid op elk moment aan en uit, zoals Dempen op het tabblad Geluid. Een toets of een controllerknop, die dan niet meer bij het spel aankomt; muisknoppen en F2 tot F5 kunnen niet.
+
+bind_fpcam = Eerstepersoonscamera
+bind_fpcam.help = Wisselt de racecamera tussen achter de kart en de bestuurdersstoel, zoals Eerstepersoonscamera op het tabblad Scherm. Een toets of een controller- of racestuurknop, die dan niet meer bij het spel aankomt; muisknoppen en F2 tot F5 kunnen niet.
+
+bind_shake = Controller schudden
+bind_shake.help = Zolang je hem ingedrukt houdt, leest het spel je controller alsof hij geschud wordt, voor controllers zonder bewegingssensoren. Controllers met sensoren (DualSense, DualShock 4, Switch-controllers) kun je ook gewoon schudden. Een toets, muisknop of controllerknop, die dan het spel niet meer bereikt; F2 tot en met F5 kunnen niet.
+
+bind_lstick_up = Stick omhoog
+bind_lstick_up.help = Stuurt zoals de linkerstick. De linkerstick van de controller werkt ook altijd.
+
+bind_lstick_down = Stick omlaag
+bind_lstick_down.help = Stuurt zoals de linkerstick. De linkerstick van de controller werkt ook altijd.
+
+bind_lstick_left = Naar links sturen
+bind_lstick_left.help = Stuurt zoals de linkerstick. De linkerstick van de controller werkt ook altijd.
+
+bind_lstick_right = Naar rechts sturen
+bind_lstick_right.help = Stuurt zoals de linkerstick. De linkerstick van de controller werkt ook altijd.
+
+bind_rstick_up = Camera omhoog
+bind_rstick_up.help = Draait de camera zoals de rechterstick. De muis en de rechterstick van de controller werken ook altijd.
+
+bind_rstick_down = Camera omlaag
+bind_rstick_down.help = Draait de camera zoals de rechterstick. De muis en de rechterstick van de controller werken ook altijd.
+
+bind_rstick_left = Camera links
+bind_rstick_left.help = Draait de camera zoals de rechterstick. De muis en de rechterstick van de controller werken ook altijd.
+
+bind_rstick_right = Camera rechts
+bind_rstick_right.help = Draait de camera zoals de rechterstick. De muis en de rechterstick van de controller werken ook altijd.

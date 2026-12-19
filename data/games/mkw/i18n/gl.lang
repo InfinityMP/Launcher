@@ -8,6 +8,10 @@ group.Controls = Controis
 group.General = Xeral
 group.Advanced = Avanzado
 group.Hacks = Trucos
+group.Key bindings = Asignación de teclas
+group.Buttons = Botóns
+group.Movement = Movemento
+group.Camera = Cámara
 
 fullscreen = Pantalla completa
 fullscreen.help = Enche a pantalla co xogo; F11 cámbiao.
@@ -492,3 +496,84 @@ classic_vs.help = As carreiras VS despois da primeira córrense no seguinte circ
 
 game_language.choice.22 = Hindi
 menu_language.choice.25 = Hindi
+
+bind_a = A
+bind_a.help = Acelerar; aceptar nos menús.
+
+bind_b = B
+bind_b.help = Frear, marcha atrás; volver nos menús.
+
+bind_x = X
+bind_x.help = Vista traseira.
+
+bind_y = Y
+bind_y.help = Mapa do mundo (modo libre).
+
+bind_l = L
+bind_l.help = Usar un obxecto.
+
+bind_r = R
+bind_r.help = Saltiño, derrapaxe, salto cargado, acrobacia.
+
+bind_zl = ZL
+bind_zl.help = Usar un obxecto.
+
+bind_zr = ZR
+bind_zr.help = Saltiño, derrapaxe, salto cargado, acrobacia.
+
+bind_lclick = Premer panca esquerda
+bind_lclick.help = Sen acción na lista de controis do xogo.
+
+bind_rclick = Premer panca dereita
+bind_rclick.help = Sen acción na lista de controis do xogo.
+
+bind_plus = Máis
+bind_plus.help = Pausa, configuración.
+
+bind_minus = Menos
+bind_minus.help = Modo foto.
+
+bind_up = Cruceta arriba
+bind_up.help = Abaixo rebobina; as catro móvense polos menús.
+
+bind_down = Cruceta abaixo
+bind_down.help = Abaixo rebobina; as catro móvense polos menús.
+
+bind_left = Cruceta esquerda
+bind_left.help = Abaixo rebobina; as catro móvense polos menús.
+
+bind_right = Cruceta dereita
+bind_right.help = Abaixo rebobina; as catro móvense polos menús.
+
+bind_mute = Activar/silenciar son
+bind_mute.help = Activa e silencia o son en calquera momento, como Silenciar da lapela Son. Unha tecla ou un botón do mando, que entón xa non chega ao xogo; non se poden usar os botóns do rato nin de F2 a F5.
+
+bind_fpcam = Cámara en primeira persoa
+bind_fpcam.help = Cambia a cámara de carreira entre detrás do kart e o asento do piloto, como Cámara en primeira persoa da lapela Pantalla. Unha tecla ou un botón do mando ou do volante, que entón xa non chega ao xogo; non se poden usar os botóns do rato nin F2 a F5.
+
+bind_shake = Abanear o mando
+bind_shake.help = Mentres o mantés premido, o xogo le o teu mando coma se o abaneases, para mandos sen sensores de movemento. Os que os teñen (DualSense, DualShock 4, mandos de Switch) tamén se poden abanear sen máis. Unha tecla, un botón do rato ou un botón do mando, que entón xa non chega ao xogo; non se poden usar de F2 a F5.
+
+bind_lstick_up = Panca arriba
+bind_lstick_up.help = Xira como a panca esquerda. A panca esquerda do mando tamén funciona sempre.
+
+bind_lstick_down = Panca abaixo
+bind_lstick_down.help = Xira como a panca esquerda. A panca esquerda do mando tamén funciona sempre.
+
+bind_lstick_left = Virar á esquerda
+bind_lstick_left.help = Xira como a panca esquerda. A panca esquerda do mando tamén funciona sempre.
+
+bind_lstick_right = Virar á dereita
+bind_lstick_right.help = Xira como a panca esquerda. A panca esquerda do mando tamén funciona sempre.
+
+bind_rstick_up = Cámara arriba
+bind_rstick_up.help = Xira a cámara como a panca dereita. O rato e a panca dereita do mando tamén funcionan sempre.
+
+bind_rstick_down = Cámara abaixo
+bind_rstick_down.help = Xira a cámara como a panca dereita. O rato e a panca dereita do mando tamén funcionan sempre.
+
+bind_rstick_left = Cámara á esquerda
+bind_rstick_left.help = Xira a cámara como a panca dereita. O rato e a panca dereita do mando tamén funcionan sempre.
+
+bind_rstick_right = Cámara á dereita
+bind_rstick_right.help = Xira a cámara como a panca dereita. O rato e a panca dereita do mando tamén funcionan sempre.

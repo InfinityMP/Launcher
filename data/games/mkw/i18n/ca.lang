@@ -8,6 +8,10 @@ group.Controls = Controls
 group.General = General
 group.Advanced = Avançat
 group.Hacks = Pedaços
+group.Key bindings = Assignació de tecles
+group.Buttons = Botons
+group.Movement = Moviment
+group.Camera = Càmera
 
 fullscreen = Pantalla completa
 fullscreen.help = Omple la pantalla amb el joc; F11 l'activa o el desactiva.
@@ -492,3 +496,84 @@ classic_vs.help = Les curses VS posteriors a la primera es fan al circuit següe
 
 game_language.choice.22 = Hindi
 menu_language.choice.25 = Hindi
+
+bind_a = A
+bind_a.help = Accelerar; acceptar als menús.
+
+bind_b = B
+bind_b.help = Frenar, marxa enrere; tornar als menús.
+
+bind_x = X
+bind_x.help = Vista del darrere.
+
+bind_y = Y
+bind_y.help = Mapa del món (mode lliure).
+
+bind_l = L
+bind_l.help = Fer servir un objecte.
+
+bind_r = R
+bind_r.help = Saltet, derrapatge, salt carregat, truc.
+
+bind_zl = ZL
+bind_zl.help = Fer servir un objecte.
+
+bind_zr = ZR
+bind_zr.help = Saltet, derrapatge, salt carregat, truc.
+
+bind_lclick = Prémer palanca esquerra
+bind_lclick.help = Sense acció a la llista de controls del joc.
+
+bind_rclick = Prémer palanca dreta
+bind_rclick.help = Sense acció a la llista de controls del joc.
+
+bind_plus = Més
+bind_plus.help = Pausa, configuració.
+
+bind_minus = Menys
+bind_minus.help = Mode fotos.
+
+bind_up = Creueta amunt
+bind_up.help = Avall rebobina; les quatre mouen pels menús.
+
+bind_down = Creueta avall
+bind_down.help = Avall rebobina; les quatre mouen pels menús.
+
+bind_left = Creueta esquerra
+bind_left.help = Avall rebobina; les quatre mouen pels menús.
+
+bind_right = Creueta dreta
+bind_right.help = Avall rebobina; les quatre mouen pels menús.
+
+bind_mute = Activa/desactiva el so
+bind_mute.help = Activa i desactiva el so en qualsevol moment, com Silencia de la pestanya So. Una tecla o un botó del comandament, que llavors ja no arriba al joc; no es poden fer servir els botons del ratolí ni de F2 a F5.
+
+bind_fpcam = Càmera en primera persona
+bind_fpcam.help = Canvia la càmera de cursa entre darrere del kart i el seient del pilot, com Càmera en primera persona de la pestanya Pantalla. Una tecla o un botó del comandament o del volant, que llavors ja no arriba al joc; no es poden fer servir els botons del ratolí ni de F2 a F5.
+
+bind_shake = Sacsejar el comandament
+bind_shake.help = Mentre el mantens premut, el joc llegeix el comandament com si el sacsegessis, per als comandaments sense sensors de moviment. Els que en tenen (DualSense, DualShock 4, comandaments de Switch) també es poden sacsejar i prou. Una tecla, un botó del ratolí o un botó del comandament, que llavors ja no arriba al joc; no es poden fer servir de F2 a F5.
+
+bind_lstick_up = Palanca amunt
+bind_lstick_up.help = Gira com la palanca esquerra. La palanca esquerra del comandament també funciona sempre.
+
+bind_lstick_down = Palanca avall
+bind_lstick_down.help = Gira com la palanca esquerra. La palanca esquerra del comandament també funciona sempre.
+
+bind_lstick_left = Girar a l'esquerra
+bind_lstick_left.help = Gira com la palanca esquerra. La palanca esquerra del comandament també funciona sempre.
+
+bind_lstick_right = Girar a la dreta
+bind_lstick_right.help = Gira com la palanca esquerra. La palanca esquerra del comandament també funciona sempre.
+
+bind_rstick_up = Càmera amunt
+bind_rstick_up.help = Gira la càmera com la palanca dreta. El ratolí i la palanca dreta del comandament també funcionen sempre.
+
+bind_rstick_down = Càmera avall
+bind_rstick_down.help = Gira la càmera com la palanca dreta. El ratolí i la palanca dreta del comandament també funcionen sempre.
+
+bind_rstick_left = Càmera a l'esquerra
+bind_rstick_left.help = Gira la càmera com la palanca dreta. El ratolí i la palanca dreta del comandament també funcionen sempre.
+
+bind_rstick_right = Càmera a la dreta
+bind_rstick_right.help = Gira la càmera com la palanca dreta. El ratolí i la palanca dreta del comandament també funcionen sempre.

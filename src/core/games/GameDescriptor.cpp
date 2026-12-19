@@ -146,6 +146,7 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
     p.play.env = Map(Get(root, "play"), "env");
     p.front_end.program = Strings(Get(root, "front_end"), "program");
     p.front_end.args = Strings(Get(root, "front_end"), "args");
+    p.front_end.env = Map(Get(root, "front_end"), "env");
     p.launch_adapter = Str(root, "launch_adapter");
     p.proof = Strings(root, "proof");
     p.version_file = Str(root, "version_file");
@@ -232,6 +233,7 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
         RecompManifest m = ReadManifestOptions(options);
         if (!m.settings.empty() && !m.config.empty()) p.online_options = std::move(m);
     }
+    if (yyjson_val *binds = Get(root, "key_bindings"); yyjson_is_obj(binds)) p.key_bindings = ReadKeyBindings(binds);
     if (yyjson_val *mods = Get(root, "mods"); yyjson_is_obj(mods)) p.mods = ReadModLoading(mods);
     if (yyjson_val *layouts = Get(root, "layouts"); yyjson_is_arr(layouts)) {
         size_t li, ln;

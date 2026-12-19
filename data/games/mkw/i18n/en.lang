@@ -6,9 +6,13 @@ group.Screen = Screen
 group.Graphics = Graphics
 group.Sound = Sound
 group.Controls = Controls
+group.Key bindings = Key bindings
 group.General = General
 group.Advanced = Advanced
 group.Hacks = Hacks
+group.Buttons = Buttons
+group.Movement = Movement
+group.Camera = Camera
 
 fullscreen = Fullscreen
 fullscreen.help = Fills the screen with the game; F11 toggles it.
@@ -492,3 +496,84 @@ classic_gp.help = Grand Prix races take place on each course instead of the road
 
 classic_vs = Classic VS races
 classic_vs.help = VS races after the first take place on the next course instead of the road to it.
+
+bind_a = A
+bind_a.help = Accelerate; confirm in menus.
+
+bind_b = B
+bind_b.help = Brake, reverse; back in menus.
+
+bind_x = X
+bind_x.help = Rear view.
+
+bind_y = Y
+bind_y.help = World map (free roam).
+
+bind_l = L
+bind_l.help = Use an item.
+
+bind_r = R
+bind_r.help = Hop, drift, charge jump, trick.
+
+bind_zl = ZL
+bind_zl.help = Use an item.
+
+bind_zr = ZR
+bind_zr.help = Hop, drift, charge jump, trick.
+
+bind_lclick = Left stick click
+bind_lclick.help = No action in the game's control list.
+
+bind_rclick = Right stick click
+bind_rclick.help = No action in the game's control list.
+
+bind_plus = Plus
+bind_plus.help = Pause, settings.
+
+bind_minus = Minus
+bind_minus.help = Photo mode.
+
+bind_up = D-pad up
+bind_up.help = Down rewinds; all four move in menus.
+
+bind_down = D-pad down
+bind_down.help = Down rewinds; all four move in menus.
+
+bind_left = D-pad left
+bind_left.help = Down rewinds; all four move in menus.
+
+bind_right = D-pad right
+bind_right.help = Down rewinds; all four move in menus.
+
+bind_mute = Mute Toggle
+bind_mute.help = Turns the sound on and off at any time, as the Sound tab's Mute. A key or a controller button, which then no longer reaches the game; the mouse buttons and F2 to F5 cannot be used.
+
+bind_fpcam = First-Person Camera
+bind_fpcam.help = Switches the race camera between behind the kart and the driver's seat, as the Screen tab's First-Person Camera. A key or a controller or wheel button, which then no longer reaches the game; the mouse buttons and F2 to F5 cannot be used.
+
+bind_shake = Shake Controller
+bind_shake.help = While held, the game reads your controller as being shaken, for controllers without motion sensors. Controllers with them (DualSense, DualShock 4, Switch controllers) can also just be shaken. A key, a mouse button or a controller button, which then no longer reaches the game; F2 to F5 cannot be used.
+
+bind_lstick_up = Stick up
+bind_lstick_up.help = Steers like the left stick. The controller's left stick always works too.
+
+bind_lstick_down = Stick down
+bind_lstick_down.help = Steers like the left stick. The controller's left stick always works too.
+
+bind_lstick_left = Steer left
+bind_lstick_left.help = Steers like the left stick. The controller's left stick always works too.
+
+bind_lstick_right = Steer right
+bind_lstick_right.help = Steers like the left stick. The controller's left stick always works too.
+
+bind_rstick_up = Camera up
+bind_rstick_up.help = Turns the camera like the right stick. The mouse and the controller's right stick always work too.
+
+bind_rstick_down = Camera down
+bind_rstick_down.help = Turns the camera like the right stick. The mouse and the controller's right stick always work too.
+
+bind_rstick_left = Camera left
+bind_rstick_left.help = Turns the camera like the right stick. The mouse and the controller's right stick always work too.
+
+bind_rstick_right = Camera right
+bind_rstick_right.help = Turns the camera like the right stick. The mouse and the controller's right stick always work too.

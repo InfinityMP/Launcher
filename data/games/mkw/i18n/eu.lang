@@ -8,6 +8,10 @@ group.Controls = Kontrolak
 group.General = Orokorra
 group.Advanced = Aurreratua
 group.Hacks = Hackak
+group.Key bindings = Tekla-esleipena
+group.Buttons = Botoiak
+group.Movement = Mugimendua
+group.Camera = Kamera
 
 fullscreen = Pantaila osoa
 fullscreen.help = Jokoarekin pantaila betetzen du; F11 teklak aktibatu eta desaktibatzen du.
@@ -492,3 +496,84 @@ classic_vs.help = Lehenengoaren ondorengo VS lasterketak hurrengo zirkuituan egi
 
 game_language.choice.22 = Hindia
 menu_language.choice.25 = Hindia
+
+bind_a = A
+bind_a.help = Azeleratu; menuetan baieztatu.
+
+bind_b = B
+bind_b.help = Balaztatu, atzera egin; menuetan atzera.
+
+bind_x = X
+bind_x.help = Atzeko ikuspegia.
+
+bind_y = Y
+bind_y.help = Munduko mapa (ibilaldi librea).
+
+bind_l = L
+bind_l.help = Objektu bat erabili.
+
+bind_r = R
+bind_r.help = Salto txikia, drifta, salto kargatua, trikimailua.
+
+bind_zl = ZL
+bind_zl.help = Objektu bat erabili.
+
+bind_zr = ZR
+bind_zr.help = Salto txikia, drifta, salto kargatua, trikimailua.
+
+bind_lclick = Ezkerreko palanka sakatzea
+bind_lclick.help = Ez dago ekintzarik jokoaren aginte-zerrendan.
+
+bind_rclick = Eskuineko palanka sakatzea
+bind_rclick.help = Ez dago ekintzarik jokoaren aginte-zerrendan.
+
+bind_plus = Plus
+bind_plus.help = Pausa, ezarpenak.
+
+bind_minus = Minus
+bind_minus.help = Argazki modua.
+
+bind_up = Gurutze-botoia gora
+bind_up.help = Behekoak atzera bobinatzen du; lauek menuetan mugitzen dute.
+
+bind_down = Gurutze-botoia behera
+bind_down.help = Behekoak atzera bobinatzen du; lauek menuetan mugitzen dute.
+
+bind_left = Gurutze-botoia ezkerrera
+bind_left.help = Behekoak atzera bobinatzen du; lauek menuetan mugitzen dute.
+
+bind_right = Gurutze-botoia eskuinera
+bind_right.help = Behekoak atzera bobinatzen du; lauek menuetan mugitzen dute.
+
+bind_mute = Soinua piztu/itzali
+bind_mute.help = Soinua edozein unetan pizten eta itzaltzen du, Soinua fitxako Isilarazi bezala. Tekla bat edo mandoaren botoi bat, eta orduan jokoak ez du jasotzen; ezin dira saguaren botoiak ez F2tik F5era erabili.
+
+bind_fpcam = Lehen pertsonako kamera
+bind_fpcam.help = Lasterketako kamera kartaren atzetik eta gidariaren eserlekutik aldatzen du, Pantaila fitxako Lehen pertsonako kamera bezala. Tekla bat edo mandoaren zein boladearen botoi bat, eta orduan jokoak ez du jasotzen; saguaren botoiak eta F2-F5 ezin dira erabili.
+
+bind_shake = Agintea astindu
+bind_shake.help = Sakatuta duzun bitartean, jokoak zure agintea astintzen ari bazina bezala irakurtzen du, mugimendu-sentsorerik gabeko aginteentzat. Sentsoreak dituztenak (DualSense, DualShock 4, Switch-eko aginteak) astindu ere egin daitezke. Tekla bat, saguaren botoi bat edo agintearen botoi bat, jokora iristen ez dena gero; F2tik F5era ezin dira erabili.
+
+bind_lstick_up = Palanka gora
+bind_lstick_up.help = Ezkerreko palankak bezala gidatzen du. Aginteko ezkerreko palanka ere beti dabil.
+
+bind_lstick_down = Palanka behera
+bind_lstick_down.help = Ezkerreko palankak bezala gidatzen du. Aginteko ezkerreko palanka ere beti dabil.
+
+bind_lstick_left = Biratu ezkerrera
+bind_lstick_left.help = Ezkerreko palankak bezala gidatzen du. Aginteko ezkerreko palanka ere beti dabil.
+
+bind_lstick_right = Biratu eskuinera
+bind_lstick_right.help = Ezkerreko palankak bezala gidatzen du. Aginteko ezkerreko palanka ere beti dabil.
+
+bind_rstick_up = Kamera gora
+bind_rstick_up.help = Kamera eskuineko palankak bezala biratzen du. Sagua eta aginteko eskuineko palanka ere beti dabiltza.
+
+bind_rstick_down = Kamera behera
+bind_rstick_down.help = Kamera eskuineko palankak bezala biratzen du. Sagua eta aginteko eskuineko palanka ere beti dabiltza.
+
+bind_rstick_left = Kamera ezkerrera
+bind_rstick_left.help = Kamera eskuineko palankak bezala biratzen du. Sagua eta aginteko eskuineko palanka ere beti dabiltza.
+
+bind_rstick_right = Kamera eskuinera
+bind_rstick_right.help = Kamera eskuineko palankak bezala biratzen du. Sagua eta aginteko eskuineko palanka ere beti dabiltza.

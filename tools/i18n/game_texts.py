@@ -10,7 +10,9 @@ word's key is the manifest's id of what it names, never its English, so an Engli
                                src/core/games/SettingText.cpp, the same rule as below): not "Off" / "On" (the launcher's
                                own settings.off / settings.on), nor a number, a size, an acronym or a name ("60", "4x",
                                "1080p", "SMAA", "Vulkan", "日本語")
-  group.<group id>             a category's name
+  group.<group id>             a category's name, or the name of a heading of the key bindings
+
+The key bindings (infinity.json's "key_bindings") are a category like the others: an action is a setting.
 
 Run it after a manifest changes (the tests stop on an en.lang that differs from its manifest). It also tells, for every
 other language, the keys it lacks and the ones en.lang no longer has. A translation whose English changed keeps its key:
@@ -80,6 +82,19 @@ def entries(manifest: dict) -> list[tuple[str, str]]:
     return out
 
 
+def with_key_bindings(manifest: dict, bindings: dict) -> dict:
+    """The manifest with infinity.json's "key_bindings" as the launcher adds them: a category after Controls, with its
+    headings (named as categories are) and a setting for each action."""
+    if not bindings:
+        return manifest
+    groups = [g.get("id") or g.get("name", "") for g in manifest.get("groups", [])]
+    at = groups.index("Controls") + 1 if "Controls" in groups else len(groups)
+    sections = bindings["sections"]
+    groups = groups[:at] + [bindings["group"]] + groups[at:] + [s["name"] for s in sections]
+    actions = [{"group": bindings["group"], **a} for s in sections for a in s["actions"]]
+    return {**manifest, "groups": [{"id": g} for g in groups], "settings": manifest.get("settings", []) + actions}
+
+
 def render(name: str, items: list[tuple[str, str]]) -> str:
     lines = [f"# {name}: its settings' words in English, the source of every other language of this folder.",
              "# Written by tools/i18n/game_texts.py from ../recomplauncher.json: run it again, never edit this file.",
@@ -108,8 +123,9 @@ def main() -> int:
     stale = 0
     for game in sorted(p for p in GAMES.iterdir() if (p / "recomplauncher.json").is_file()):
         manifest = json.loads((game / "recomplauncher.json").read_text(encoding="utf-8"))
-        name = json.loads((game / "infinity.json").read_text(encoding="utf-8")).get("name", game.name)
-        items = entries(manifest)
+        infinity = json.loads((game / "infinity.json").read_text(encoding="utf-8"))
+        name = infinity.get("name", game.name)
+        items = entries(with_key_bindings(manifest, infinity.get("key_bindings", {})))
         text = render(name, items)
         target = game / "i18n" / "en.lang"
         if check:

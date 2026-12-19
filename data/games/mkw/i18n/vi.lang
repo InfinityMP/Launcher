@@ -8,6 +8,10 @@ group.Controls = Điều khiển
 group.General = Chung
 group.Advanced = Nâng cao
 group.Hacks = Hack
+group.Key bindings = Gán phím
+group.Buttons = Các nút
+group.Movement = Di chuyển
+group.Camera = Camera
 
 fullscreen = Toàn màn hình
 fullscreen.help = Game lấp đầy màn hình; F11 bật/tắt.
@@ -492,3 +496,84 @@ classic_vs.help = Các cuộc đua VS sau cuộc đầu tiên diễn ra trên đ
 
 game_language.choice.22 = Tiếng Hindi
 menu_language.choice.25 = Tiếng Hindi
+
+bind_a = A
+bind_a.help = Tăng tốc; xác nhận trong menu.
+
+bind_b = B
+bind_b.help = Phanh, lùi; quay lại trong menu.
+
+bind_x = X
+bind_x.help = Nhìn phía sau.
+
+bind_y = Y
+bind_y.help = Bản đồ thế giới (dạo chơi tự do).
+
+bind_l = L
+bind_l.help = Dùng một vật phẩm.
+
+bind_r = R
+bind_r.help = Nhảy, drift, nhảy tích lực, trick.
+
+bind_zl = ZL
+bind_zl.help = Dùng một vật phẩm.
+
+bind_zr = ZR
+bind_zr.help = Nhảy, drift, nhảy tích lực, trick.
+
+bind_lclick = Nhấn cần trái
+bind_lclick.help = Không có hành động nào trong danh sách điều khiển của game.
+
+bind_rclick = Nhấn cần phải
+bind_rclick.help = Không có hành động nào trong danh sách điều khiển của game.
+
+bind_plus = Plus
+bind_plus.help = Tạm dừng, cài đặt.
+
+bind_minus = Minus
+bind_minus.help = Chế độ chụp ảnh.
+
+bind_up = Phím điều hướng lên
+bind_up.help = Xuống là tua lại; cả bốn đều di chuyển trong menu.
+
+bind_down = Phím điều hướng xuống
+bind_down.help = Xuống là tua lại; cả bốn đều di chuyển trong menu.
+
+bind_left = Phím điều hướng trái
+bind_left.help = Xuống là tua lại; cả bốn đều di chuyển trong menu.
+
+bind_right = Phím điều hướng phải
+bind_right.help = Xuống là tua lại; cả bốn đều di chuyển trong menu.
+
+bind_mute = Bật/tắt tiếng
+bind_mute.help = Bật và tắt âm thanh bất cứ lúc nào, như Tắt tiếng trong thẻ Âm thanh. Một phím hoặc một nút tay cầm, nút này khi đó không còn đến được trò chơi; không dùng được các nút chuột và F2 đến F5.
+
+bind_fpcam = Camera góc nhìn thứ nhất
+bind_fpcam.help = Chuyển camera đua giữa phía sau xe kart và ghế lái, như Camera góc nhìn thứ nhất ở thẻ Màn hình. Một phím hoặc một nút tay cầm hay vô lăng đua, nút này khi đó không còn đến được trò chơi; không dùng được nút chuột và F2 đến F5.
+
+bind_shake = Lắc tay cầm
+bind_shake.help = Khi giữ, trò chơi đọc tay cầm của bạn như đang bị lắc, dành cho tay cầm không có cảm biến chuyển động. Tay cầm có cảm biến (DualSense, DualShock 4, tay cầm Switch) cũng có thể lắc trực tiếp. Một phím, nút chuột hoặc nút tay cầm, khi đó không còn đến trò chơi; không dùng được F2 đến F5.
+
+bind_lstick_up = Cần lên
+bind_lstick_up.help = Lái như cần trái. Cần trái của tay cầm cũng luôn hoạt động.
+
+bind_lstick_down = Cần xuống
+bind_lstick_down.help = Lái như cần trái. Cần trái của tay cầm cũng luôn hoạt động.
+
+bind_lstick_left = Lái sang trái
+bind_lstick_left.help = Lái như cần trái. Cần trái của tay cầm cũng luôn hoạt động.
+
+bind_lstick_right = Lái sang phải
+bind_lstick_right.help = Lái như cần trái. Cần trái của tay cầm cũng luôn hoạt động.
+
+bind_rstick_up = Camera lên
+bind_rstick_up.help = Xoay camera như cần phải. Chuột và cần phải của tay cầm cũng luôn hoạt động.
+
+bind_rstick_down = Camera xuống
+bind_rstick_down.help = Xoay camera như cần phải. Chuột và cần phải của tay cầm cũng luôn hoạt động.
+
+bind_rstick_left = Camera sang trái
+bind_rstick_left.help = Xoay camera như cần phải. Chuột và cần phải của tay cầm cũng luôn hoạt động.
+
+bind_rstick_right = Camera sang phải
+bind_rstick_right.help = Xoay camera như cần phải. Chuột và cần phải của tay cầm cũng luôn hoạt động.

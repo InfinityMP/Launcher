@@ -214,10 +214,13 @@ struct InfinityProfile {
     } play;
     // The recomp's own front end, opened by the caret: another program of the install (its first found: Star Fox's
     // lanceur.exe, MTF's setup) started with args alone, or, with no program, the game's own started with these args
-    // before start.args (GoldenEye's --ge_show_setup=true).
+    // before start.args (GoldenEye's --ge_show_setup=true) and this environment (MKW's MKW_START_SCREEN=always). Then the
+    // online mod's launch_args are left out: a recomp given one goes straight into the game. The mod is in the recomp's
+    // own list of mods instead, so a game started from its front end is online too.
     struct FrontEnd {
         std::vector<std::string> program;
         std::vector<std::string> args;
+        std::map<std::string, std::string> env;
     } front_end;
     // A launch adapter of the launcher's (LaunchAdapter.h), by id: the recomp's additional setup that starts the game
     // straight into online play when the recomp's own launcher does that only from its window. "" none.
@@ -228,6 +231,8 @@ struct InfinityProfile {
     // The online mod's own options ("online_options": its settings file, categories and settings, written as a
     // recomplauncher.json writes them; a device setting is Infinity's). Null: none to show.
     std::optional<RecompManifest> online_options;
+    // The keys and controller buttons the player can choose ("key_bindings"): a category of the recomp's options. Null: none.
+    std::optional<RecompManifest> key_bindings;
     std::optional<ModLoading> mods;          // the player's own mods (null: the recomp loads none)
     std::vector<SettingDefault> setting_defaults;
     std::optional<PlayerFolder> player_folder; // {player_folder} in its paths (null: it has no players)

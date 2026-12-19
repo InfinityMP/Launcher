@@ -419,6 +419,7 @@ class Ui {
     Reply RangeRow(const RangeSpec &r, float *value, float x0, float y, float x1);
     // A opens the on-screen keyboard.
     Reply TextRow(const TextSpec &t, std::string *value, float x0, float y, float x1);
+    float BindHeader(const std::string (&heads)[3], float x0, float y, float x1); // Infinity: the names over BindRow's cells; its height
     Reply BindRow(const BindSpec &b, float x0, float y, float x1);
     float Section(const std::string &text, float x0, float y, float x1, float top = 44); // its height
     float Note(const std::string &text, float x0, float y, float x1, uint32_t colour = 0); // a caption paragraph; its height

@@ -8,6 +8,10 @@ group.Controls = Steuerung
 group.General = Allgemein
 group.Advanced = Erweitert
 group.Hacks = Hacks
+group.Key bindings = Tastenbelegung
+group.Buttons = Tasten
+group.Movement = Bewegung
+group.Camera = Kamera
 
 fullscreen = Vollbild
 fullscreen.help = Füllt den Bildschirm mit dem Spiel; F11 schaltet es um.
@@ -492,3 +496,84 @@ classic_vs.help = VS-Rennen nach dem ersten werden auf der nächsten Strecke sel
 
 game_language.choice.22 = Hindi
 menu_language.choice.25 = Hindi
+
+bind_a = A
+bind_a.help = Beschleunigen; in Menüs bestätigen.
+
+bind_b = B
+bind_b.help = Bremsen, rückwärts; in Menüs zurück.
+
+bind_x = X
+bind_x.help = Blick nach hinten.
+
+bind_y = Y
+bind_y.help = Weltkarte (Freies Fahren).
+
+bind_l = L
+bind_l.help = Item benutzen.
+
+bind_r = R
+bind_r.help = Hüpfen, Driften, Powersprung, Trick.
+
+bind_zl = ZL
+bind_zl.help = Item benutzen.
+
+bind_zr = ZR
+bind_zr.help = Hüpfen, Driften, Powersprung, Trick.
+
+bind_lclick = Linker Stick (Klick)
+bind_lclick.help = Keine Aktion in der Steuerungsliste des Spiels.
+
+bind_rclick = Rechter Stick (Klick)
+bind_rclick.help = Keine Aktion in der Steuerungsliste des Spiels.
+
+bind_plus = Plus
+bind_plus.help = Pause, Einstellungen.
+
+bind_minus = Minus
+bind_minus.help = Fotomodus.
+
+bind_up = Steuerkreuz oben
+bind_up.help = Unten spult zurück; alle vier bewegen in Menüs.
+
+bind_down = Steuerkreuz unten
+bind_down.help = Unten spult zurück; alle vier bewegen in Menüs.
+
+bind_left = Steuerkreuz links
+bind_left.help = Unten spult zurück; alle vier bewegen in Menüs.
+
+bind_right = Steuerkreuz rechts
+bind_right.help = Unten spult zurück; alle vier bewegen in Menüs.
+
+bind_mute = Ton an/aus
+bind_mute.help = Schaltet den Ton jederzeit an und aus, wie Stumm im Tab Ton. Eine Taste oder eine Controller-Taste, die dann nicht mehr beim Spiel ankommt; Maustasten und F2 bis F5 sind nicht möglich.
+
+bind_fpcam = Ego-Perspektive
+bind_fpcam.help = Schaltet die Rennkamera zwischen hinter dem Kart und dem Fahrersitz um, wie „Ego-Perspektive“ im Reiter Bildschirm. Eine Taste oder eine Controller- bzw. Lenkradtaste, die dann nicht mehr beim Spiel ankommt; Maustasten und F2 bis F5 gehen nicht.
+
+bind_shake = Controller schütteln
+bind_shake.help = Solange gedrückt, liest das Spiel deinen Controller, als würde er geschüttelt – für Controller ohne Bewegungssensoren. Controller mit Sensoren (DualSense, DualShock 4, Switch-Controller) kannst du auch einfach schütteln. Eine Taste, eine Maustaste oder eine Controllertaste, die dann nicht mehr beim Spiel ankommt; F2 bis F5 sind nicht möglich.
+
+bind_lstick_up = Stick hoch
+bind_lstick_up.help = Lenkt wie der linke Stick. Der linke Stick des Controllers funktioniert immer auch.
+
+bind_lstick_down = Stick runter
+bind_lstick_down.help = Lenkt wie der linke Stick. Der linke Stick des Controllers funktioniert immer auch.
+
+bind_lstick_left = Links lenken
+bind_lstick_left.help = Lenkt wie der linke Stick. Der linke Stick des Controllers funktioniert immer auch.
+
+bind_lstick_right = Rechts lenken
+bind_lstick_right.help = Lenkt wie der linke Stick. Der linke Stick des Controllers funktioniert immer auch.
+
+bind_rstick_up = Kamera hoch
+bind_rstick_up.help = Dreht die Kamera wie der rechte Stick. Die Maus und der rechte Stick des Controllers funktionieren immer auch.
+
+bind_rstick_down = Kamera runter
+bind_rstick_down.help = Dreht die Kamera wie der rechte Stick. Die Maus und der rechte Stick des Controllers funktionieren immer auch.
+
+bind_rstick_left = Kamera links
+bind_rstick_left.help = Dreht die Kamera wie der rechte Stick. Die Maus und der rechte Stick des Controllers funktionieren immer auch.
+
+bind_rstick_right = Kamera rechts
+bind_rstick_right.help = Dreht die Kamera wie der rechte Stick. Die Maus und der rechte Stick des Controllers funktionieren immer auch.

@@ -30,6 +30,7 @@ std::map<std::string, std::string> ManifestWords(const RecompManifest &m) {
     for (const std::string &g : groups)
         if (!g.empty()) out[setting_keys::Group(g)] = g;
     for (const ManifestSetting &s : m.settings) {
+        if (s.bind) out[setting_keys::Group(s.bind->section)] = s.bind->section;
         if (!s.label.empty()) out[setting_keys::Label(s)] = s.label;
         if (!s.help.empty()) out[setting_keys::Help(s)] = s.help;
         for (size_t i = 0; i < s.choices.size(); ++i)

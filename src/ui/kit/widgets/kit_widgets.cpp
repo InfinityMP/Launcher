@@ -316,10 +316,21 @@ Reply Ui::TextRow(const TextSpec &t, std::string *value, float x0, float y, floa
 // A binding's row: the label, then its three cells (key 1, key 2, the controller), each a stop of its own drawn as a
 // text box (its text, or its button's glyph); A on a cell answers activated, X cleared, with `cell`. The cell being
 // captured is outlined in the accent.
+static constexpr float kBindCell = 230, kBindGap = 14;
+
+float Ui::BindHeader(const std::string (&heads)[3], float x0, float y, float x1) {
+    const float em = theme.type.caption, left = x1 - theme.m.row_pad - 3 * kBindCell - 2 * kBindGap;
+    for (int i = 0; i < 3 && left > x0; ++i) {
+        const float cx = left + static_cast<float>(i) * (kBindCell + kBindGap) + kBindCell / 2, w = std::min(kBindCell, TextWidth(Weight::Regular, em, heads[i]));
+        TextFit(Weight::Regular, em, cx - w / 2, y + 14, theme.pal.text_muted, heads[i], kBindCell);
+    }
+    return 14 + em * kLine + 2;
+}
+
 Reply Ui::BindRow(const BindSpec &b, float x0, float y, float x1) {
     const Palette &p = theme.pal;
     const float h0 = theme.m.row, pad = theme.m.row_pad, em = theme.type.row, cy = y + h0 / 2;
-    const float cw = 230, gap = 14, ch = 72;
+    const float cw = kBindCell, gap = kBindGap, ch = 72;
     RectFill(x0, y + h0 - theme.m.rule, x1, y + h0, p.rule);
     const float cells_x0 = x1 - pad - 3 * cw - 2 * gap;
     Reply reply;

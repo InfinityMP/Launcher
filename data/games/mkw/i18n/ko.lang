@@ -8,6 +8,10 @@ group.Controls = 조작
 group.General = 일반
 group.Advanced = 고급
 group.Hacks = 핵 기능
+group.Key bindings = 키 설정
+group.Buttons = 버튼
+group.Movement = 이동
+group.Camera = 카메라
 
 fullscreen = 전체 화면
 fullscreen.help = 게임으로 화면을 채웁니다. F11로 전환합니다.
@@ -492,3 +496,84 @@ classic_vs.help = 첫 번째 이후의 VS 레이스가 다음 코스로 가는 �
 
 game_language.choice.22 = 힌디어
 menu_language.choice.25 = 힌디어
+
+bind_a = A
+bind_a.help = 액셀. 메뉴에서는 결정.
+
+bind_b = B
+bind_b.help = 브레이크, 후진. 메뉴에서는 뒤로.
+
+bind_x = X
+bind_x.help = 뒤쪽 보기.
+
+bind_y = Y
+bind_y.help = 월드 맵(프리 런).
+
+bind_l = L
+bind_l.help = 아이템 사용.
+
+bind_r = R
+bind_r.help = 점프 액션, 드리프트, 차지 점프, 트릭.
+
+bind_zl = ZL
+bind_zl.help = 아이템 사용.
+
+bind_zr = ZR
+bind_zr.help = 점프 액션, 드리프트, 차지 점프, 트릭.
+
+bind_lclick = 왼쪽 스틱 누르기
+bind_lclick.help = 게임의 조작 목록에는 동작이 없습니다.
+
+bind_rclick = 오른쪽 스틱 누르기
+bind_rclick.help = 게임의 조작 목록에는 동작이 없습니다.
+
+bind_plus = +
+bind_plus.help = 일시 정지, 설정.
+
+bind_minus = -
+bind_minus.help = 카메라 모드.
+
+bind_up = 십자 버튼 위
+bind_up.help = 아래로 리와인드. 메뉴에서는 네 방향 모두 이동에 사용.
+
+bind_down = 십자 버튼 아래
+bind_down.help = 아래로 리와인드. 메뉴에서는 네 방향 모두 이동에 사용.
+
+bind_left = 십자 버튼 왼쪽
+bind_left.help = 아래로 리와인드. 메뉴에서는 네 방향 모두 이동에 사용.
+
+bind_right = 십자 버튼 오른쪽
+bind_right.help = 아래로 리와인드. 메뉴에서는 네 방향 모두 이동에 사용.
+
+bind_mute = 음소거 전환
+bind_mute.help = 사운드 탭의 음소거처럼 언제든지 소리를 켜고 끕니다. 키 또는 컨트롤러 버튼을 쓸 수 있으며, 지정한 버튼은 게임에 전달되지 않습니다. 마우스 버튼과 F2~F5는 사용할 수 없습니다.
+
+bind_fpcam = 1인칭 카메라
+bind_fpcam.help = 레이스 카메라를 카트 뒤와 운전석 사이에서 전환합니다. 화면 탭의 1인칭 카메라와 같습니다. 키, 컨트롤러 또는 레이싱 휠 버튼을 쓸 수 있으며, 지정한 버튼은 게임에 전달되지 않습니다. 마우스 버튼과 F2~F5는 사용할 수 없습니다.
+
+bind_shake = 컨트롤러 흔들기
+bind_shake.help = 누르고 있는 동안 게임은 컨트롤러를 흔드는 것으로 읽습니다. 모션 센서가 없는 컨트롤러용입니다. 센서가 있는 컨트롤러(DualSense, DualShock 4, Switch 컨트롤러)는 그냥 흔들어도 됩니다. 키, 마우스 버튼 또는 컨트롤러 버튼이며, 그 버튼은 더 이상 게임에 전달되지 않습니다. F2~F5는 사용할 수 없습니다.
+
+bind_lstick_up = 스틱 위
+bind_lstick_up.help = 왼쪽 스틱처럼 핸들을 조작합니다. 컨트롤러의 왼쪽 스틱도 항상 사용할 수 있습니다.
+
+bind_lstick_down = 스틱 아래
+bind_lstick_down.help = 왼쪽 스틱처럼 핸들을 조작합니다. 컨트롤러의 왼쪽 스틱도 항상 사용할 수 있습니다.
+
+bind_lstick_left = 왼쪽으로 핸들
+bind_lstick_left.help = 왼쪽 스틱처럼 핸들을 조작합니다. 컨트롤러의 왼쪽 스틱도 항상 사용할 수 있습니다.
+
+bind_lstick_right = 오른쪽으로 핸들
+bind_lstick_right.help = 왼쪽 스틱처럼 핸들을 조작합니다. 컨트롤러의 왼쪽 스틱도 항상 사용할 수 있습니다.
+
+bind_rstick_up = 카메라 위
+bind_rstick_up.help = 오른쪽 스틱처럼 카메라를 돌립니다. 마우스와 컨트롤러의 오른쪽 스틱도 항상 사용할 수 있습니다.
+
+bind_rstick_down = 카메라 아래
+bind_rstick_down.help = 오른쪽 스틱처럼 카메라를 돌립니다. 마우스와 컨트롤러의 오른쪽 스틱도 항상 사용할 수 있습니다.
+
+bind_rstick_left = 카메라 왼쪽
+bind_rstick_left.help = 오른쪽 스틱처럼 카메라를 돌립니다. 마우스와 컨트롤러의 오른쪽 스틱도 항상 사용할 수 있습니다.
+
+bind_rstick_right = 카메라 오른쪽
+bind_rstick_right.help = 오른쪽 스틱처럼 카메라를 돌립니다. 마우스와 컨트롤러의 오른쪽 스틱도 항상 사용할 수 있습니다.

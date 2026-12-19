@@ -8,6 +8,10 @@ group.Controls = Commandes
 group.General = Général
 group.Advanced = Avancé
 group.Hacks = Hacks
+group.Key bindings = Touches
+group.Buttons = Boutons
+group.Movement = Déplacement
+group.Camera = Caméra
 
 fullscreen = Plein écran
 fullscreen.help = Le jeu remplit l'écran ; F11 le bascule.
@@ -492,3 +496,84 @@ classic_vs.help = Les courses VS après la première ont lieu sur le circuit sui
 
 game_language.choice.22 = Hindi
 menu_language.choice.25 = Hindi
+
+bind_a = A
+bind_a.help = Accélérer ; valider dans les menus.
+
+bind_b = B
+bind_b.help = Freiner, reculer ; retour dans les menus.
+
+bind_x = X
+bind_x.help = Vue arrière.
+
+bind_y = Y
+bind_y.help = Carte du monde (balade libre).
+
+bind_l = L
+bind_l.help = Utiliser un objet.
+
+bind_r = R
+bind_r.help = Saut, dérapage, saut chargé, figure.
+
+bind_zl = ZL
+bind_zl.help = Utiliser un objet.
+
+bind_zr = ZR
+bind_zr.help = Saut, dérapage, saut chargé, figure.
+
+bind_lclick = Clic du stick gauche
+bind_lclick.help = Aucune action dans la liste des commandes du jeu.
+
+bind_rclick = Clic du stick droit
+bind_rclick.help = Aucune action dans la liste des commandes du jeu.
+
+bind_plus = Plus
+bind_plus.help = Pause, paramètres.
+
+bind_minus = Moins
+bind_minus.help = Mode photo.
+
+bind_up = Croix haut
+bind_up.help = Bas rembobine ; les quatre déplacent dans les menus.
+
+bind_down = Croix bas
+bind_down.help = Bas rembobine ; les quatre déplacent dans les menus.
+
+bind_left = Croix gauche
+bind_left.help = Bas rembobine ; les quatre déplacent dans les menus.
+
+bind_right = Croix droite
+bind_right.help = Bas rembobine ; les quatre déplacent dans les menus.
+
+bind_mute = Activer/couper le son
+bind_mute.help = Active et coupe le son à tout moment, comme Muet de l'onglet Son. Une touche ou un bouton de manette, qui n'arrive alors plus au jeu ; les boutons de la souris et F2 à F5 ne peuvent pas être utilisés.
+
+bind_fpcam = Caméra à la première personne
+bind_fpcam.help = Bascule la caméra de course entre derrière le kart et le siège du pilote, comme Caméra à la première personne de l'onglet Écran. Une touche ou un bouton de manette ou de volant, qui n'arrive alors plus au jeu ; ni les boutons de la souris ni F2 à F5.
+
+bind_shake = Secouer la manette
+bind_shake.help = Tant qu'il est maintenu, le jeu lit ta manette comme si tu la secouais, pour les manettes sans capteurs de mouvement. Celles qui en ont (DualSense, DualShock 4, manettes Switch) peuvent aussi simplement être secouées. Une touche, un bouton de souris ou un bouton de manette, qui n'arrive alors plus au jeu ; F2 à F5 ne peuvent pas être utilisées.
+
+bind_lstick_up = Stick vers le haut
+bind_lstick_up.help = Dirige comme le stick gauche. Le stick gauche de la manette fonctionne toujours aussi.
+
+bind_lstick_down = Stick vers le bas
+bind_lstick_down.help = Dirige comme le stick gauche. Le stick gauche de la manette fonctionne toujours aussi.
+
+bind_lstick_left = Tourner à gauche
+bind_lstick_left.help = Dirige comme le stick gauche. Le stick gauche de la manette fonctionne toujours aussi.
+
+bind_lstick_right = Tourner à droite
+bind_lstick_right.help = Dirige comme le stick gauche. Le stick gauche de la manette fonctionne toujours aussi.
+
+bind_rstick_up = Caméra en haut
+bind_rstick_up.help = Tourne la caméra comme le stick droit. La souris et le stick droit de la manette fonctionnent toujours aussi.
+
+bind_rstick_down = Caméra en bas
+bind_rstick_down.help = Tourne la caméra comme le stick droit. La souris et le stick droit de la manette fonctionnent toujours aussi.
+
+bind_rstick_left = Caméra à gauche
+bind_rstick_left.help = Tourne la caméra comme le stick droit. La souris et le stick droit de la manette fonctionnent toujours aussi.
+
+bind_rstick_right = Caméra à droite
+bind_rstick_right.help = Tourne la caméra comme le stick droit. La souris et le stick droit de la manette fonctionnent toujours aussi.

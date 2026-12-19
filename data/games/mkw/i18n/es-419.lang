@@ -8,6 +8,10 @@ group.Controls = Controles
 group.General = General
 group.Advanced = Avanzado
 group.Hacks = Hacks
+group.Key bindings = Asignación de teclas
+group.Buttons = Botones
+group.Movement = Movimiento
+group.Camera = Cámara
 
 fullscreen = Pantalla completa
 fullscreen.help = Llena la pantalla con el juego; F11 lo alterna.
@@ -492,3 +496,84 @@ classic_vs.help = Las carreras VS después de la primera se corren en la siguien
 
 game_language.choice.22 = Hindi
 menu_language.choice.25 = Hindi
+
+bind_a = A
+bind_a.help = Acelerar; confirmar en los menús.
+
+bind_b = B
+bind_b.help = Frenar, marcha atrás; volver en los menús.
+
+bind_x = X
+bind_x.help = Vista trasera.
+
+bind_y = Y
+bind_y.help = Mapa del mundo (paseo libre).
+
+bind_l = L
+bind_l.help = Usar un objeto.
+
+bind_r = R
+bind_r.help = Saltito, derrape, salto cargado, truco.
+
+bind_zl = ZL
+bind_zl.help = Usar un objeto.
+
+bind_zr = ZR
+bind_zr.help = Saltito, derrape, salto cargado, truco.
+
+bind_lclick = Presionar palanca izquierda
+bind_lclick.help = Sin acción en la lista de controles del juego.
+
+bind_rclick = Presionar palanca derecha
+bind_rclick.help = Sin acción en la lista de controles del juego.
+
+bind_plus = Más
+bind_plus.help = Pausa, ajustes.
+
+bind_minus = Menos
+bind_minus.help = Modo foto.
+
+bind_up = Cruceta arriba
+bind_up.help = Abajo rebobina; las cuatro mueven por los menús.
+
+bind_down = Cruceta abajo
+bind_down.help = Abajo rebobina; las cuatro mueven por los menús.
+
+bind_left = Cruceta izquierda
+bind_left.help = Abajo rebobina; las cuatro mueven por los menús.
+
+bind_right = Cruceta derecha
+bind_right.help = Abajo rebobina; las cuatro mueven por los menús.
+
+bind_mute = Activar/silenciar sonido
+bind_mute.help = Activa y silencia el sonido en cualquier momento, como Silenciar de la pestaña Sonido. Una tecla o un botón del control, que entonces ya no llega al juego; no se pueden usar los botones del mouse ni de F2 a F5.
+
+bind_fpcam = Cámara en primera persona
+bind_fpcam.help = Cambia la cámara de carrera entre atrás del kart y el asiento del piloto, como Cámara en primera persona de la pestaña Pantalla. Una tecla o un botón del control o del volante, que entonces ya no llega al juego; no se pueden usar los botones del mouse ni F2 a F5.
+
+bind_shake = Sacudir el control
+bind_shake.help = Mientras lo mantienes presionado, el juego lee tu control como si lo sacudieras, para controles sin sensores de movimiento. Los que los tienen (DualSense, DualShock 4, controles de Switch) también se pueden sacudir sin más. Una tecla, un botón del mouse o un botón del control, que entonces ya no llega al juego; no se pueden usar F2 a F5.
+
+bind_lstick_up = Palanca arriba
+bind_lstick_up.help = Gira como la palanca izquierda. La palanca izquierda del control siempre funciona también.
+
+bind_lstick_down = Palanca abajo
+bind_lstick_down.help = Gira como la palanca izquierda. La palanca izquierda del control siempre funciona también.
+
+bind_lstick_left = Girar a la izquierda
+bind_lstick_left.help = Gira como la palanca izquierda. La palanca izquierda del control siempre funciona también.
+
+bind_lstick_right = Girar a la derecha
+bind_lstick_right.help = Gira como la palanca izquierda. La palanca izquierda del control siempre funciona también.
+
+bind_rstick_up = Cámara arriba
+bind_rstick_up.help = Gira la cámara como la palanca derecha. El mouse y la palanca derecha del control siempre funcionan también.
+
+bind_rstick_down = Cámara abajo
+bind_rstick_down.help = Gira la cámara como la palanca derecha. El mouse y la palanca derecha del control siempre funcionan también.
+
+bind_rstick_left = Cámara a la izquierda
+bind_rstick_left.help = Gira la cámara como la palanca derecha. El mouse y la palanca derecha del control siempre funcionan también.
+
+bind_rstick_right = Cámara a la derecha
+bind_rstick_right.help = Gira la cámara como la palanca derecha. El mouse y la palanca derecha del control siempre funcionan también.

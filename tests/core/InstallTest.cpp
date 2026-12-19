@@ -71,6 +71,20 @@ TEST_CASE("inspect: upstream Mario Tennis Fever needs our build swapped in") {
     CHECK(facts.needs_swap);
 }
 
+TEST_CASE("inspect: upstream's Overbright is not ours, whatever version it says") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const fs::path dir = Fresh("inspect-overbright");
+    Touch(dir / "recomplauncher.json", R"({"format":1,"repo":"j0braun/overbright","start":{"program":["game.exe","game"]}})");
+    Touch(dir / "VERSION", catalog.Find("overbright")->infinity.version);
+    Touch(dir / "overbright.exe");
+    Touch(dir / "game.exe");
+    const InstallFacts facts = InspectInstall(catalog, dir);
+    REQUIRE(facts.game);
+    CHECK(facts.game->Id() == "overbright");
+    CHECK_FALSE(facts.accepted);
+    CHECK(facts.needs_swap);
+}
+
 TEST_CASE("inspect: Star Fox by its files, and its version; an unknown folder is nothing") {
     const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
     const fs::path dir = Fresh("inspect-starfox");
