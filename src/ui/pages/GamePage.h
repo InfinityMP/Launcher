@@ -59,11 +59,21 @@ class GamePage final : public IPage {
     // button then updates).
     void AutoQueue(const core::games::LibraryGame &g);
     float Files(kit::Ui &ui, const core::games::LibraryGame &g, float x0, float y, float x1);
-    // The online mod's latest release, when it is newer than the one installed (and its file for the update, if any).
+    // The online mod's release offered (a pre-release too when the player wants them), when newer than the one installed.
     std::optional<core::update::Release> NewerMod(const core::games::LibraryGame &g) const;
-    void Versions(kit::Ui &ui, const core::games::LibraryGame &g, const std::vector<core::update::Release> &releases);
-    void Offer(kit::Ui &ui, const core::games::LibraryGame &g, const std::string &version, const std::string &tag,
+    // The releases to choose from are the recomp's, or its online mod's.
+    enum class Part { Recomp, Mod };
+    std::string RepoOf(const core::games::LibraryGame &g, Part part) const;
+    // "Other versions": every release of the part, listed once GitHub answered.
+    float VersionsRow(kit::Ui &ui, const core::games::LibraryGame &g, Part part, bool busy, float x0, float y, float x1);
+    void Versions(kit::Ui &ui, const core::games::LibraryGame &g, Part part, const std::vector<core::update::Release> &releases);
+    // The player's choice of a version: an older one than the latest is held.
+    core::games::ChosenBy ByPlayer(const std::string &version, const std::string &repo) const;
+    std::string StageText(const core::update::Release &release) const; // "Alpha", "Beta", "Pre-release"; "" a finished one
+    void Offer(kit::Ui &ui, const core::games::LibraryGame &g, const core::update::Release &release,
                const std::optional<core::games::ReleaseAsset> &asset);
+    void OfferMod(kit::Ui &ui, const core::games::LibraryGame &g, const core::update::Release &release);
+    void AskInstall(kit::Ui &ui, kit::ModalSpec modal, bool installable);
     float Checklist(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1);
     float Failure(kit::Ui &ui, const core::games::SetupSnapshot &s, float x0, float y, float x1);
     void BeginSetup(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan);
@@ -104,8 +114,9 @@ class GamePage final : public IPage {
     std::string offered_page_;                         // its page on GitHub
     std::string offered_version_;                      // its version (another than the latest: held once installed)
     std::optional<core::games::ReleaseAsset> mod_offered_; // the online mod's release its question is about
-    std::string mod_offered_page_;
+    std::string mod_offered_page_, mod_offered_version_;
     std::string versions_wanted_;                      // the game whose releases the player asked to see (shown once known)
+    Part versions_part_ = Part::Recomp;                // and which of its two
     std::vector<core::update::Release> versions_;      // the releases the versions' list shows
     GameCommunityView view_;
     LeaderboardView boards_; // the leaderboard tab; draws its global board with view_

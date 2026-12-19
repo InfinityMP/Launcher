@@ -62,6 +62,10 @@ void GameLibrary::Refresh() {
         if (!game || e.hidden) continue; // a game an older launcher supported, or one taken off Home: kept, not shown
         InstallFacts facts = InspectInstall(*game, e.install, e.paths, repo_of(e.install));
         if (facts.version.empty()) facts.version = RecordedVersion(e, game->infinity); // a recomp that does not say it
+        if (!e.mod_held.empty() && facts.mod_installed) { // the version chosen, while the mod is still that one
+            if (facts.mod_version.empty()) facts.mod_version = e.mod_held; // an old one that does not say it
+            facts.mod_held = update::CompareVersions(facts.mod_version, e.mod_held) == 0;
+        }
         games_.push_back({e, std::move(facts)});
     }
     // the catalog's order on Home, as Add a game lists them

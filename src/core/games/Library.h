@@ -25,6 +25,8 @@ struct LibraryEntry {
     std::string runner;                   // RunnerInfo::id chosen for it ("" the best there is)
     bool in_place = false;                // the setup reads the copy where it is (it must stay there)
     bool held = false;                    // the player chose the recomp's version: no automatic update until they take the latest
+    std::string mod_held;                 // the online mod's version the player chose, while it is the one installed ("" none)
+    bool pre_releases = false;            // the online mod's pre-releases are offered too
     bool hidden = false;                  // a Recomp Launcher install the player took off Home: not listed again
     RecompPaths paths;                    // the parts the player keeps elsewhere (empty: the recomp's own places)
 };

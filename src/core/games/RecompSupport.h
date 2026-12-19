@@ -30,8 +30,12 @@ bool OwnRecomp(const InstallFacts &facts); // the folder's recomp (its manifest'
 // installed yet, than the pinned one), with a file for this computer, and no version the player chose held.
 std::optional<ReleaseAsset> AutoUpdate(const InstallFacts &facts, const LibraryEntry &entry, const HostFacts &host, const update::Release &latest);
 // The online mod's: every release of it is supported, so its latest when newer than the one installed (or, before it
-// is, than the pinned one).
+// is, than the pinned one); never over a version the player chose. Neither update is ever a pre-release.
 std::optional<ReleaseAsset> AutoModUpdate(const InstallFacts &facts, const update::Release &latest);
+
+// Whether a version the player chose stays, no automatic update replacing it: one older than the latest (or the latest
+// is not known). The latest, or a pre-release newer than it, goes on to the next finished version by itself.
+bool Holds(const std::string &chosen, const std::optional<update::Release> &latest);
 
 // The repository the game's recomp is released from: the pinned package's.
 std::string RecompRepo(const InfinityProfile &profile);
@@ -41,8 +45,6 @@ std::string RecompRepo(const InfinityProfile &profile);
 // same way. Nothing when the release has no such file, or GitHub gave it no SHA-256 (it is never installed unchecked).
 std::optional<ReleaseAsset> UpdateAsset(const InfinityProfile &profile, const HostFacts &host, const update::Release &release);
 
-// A release's version from its tag ("v0.1.26" -> "0.1.26").
-std::string TagVersion(const std::string &tag);
 
 // The version of the recomp the launcher installed in an entry's folder, for a recomp that does not write it: the one
 // recorded with its package, else the pinned one when the package is a pinned build. "" when it is not known.

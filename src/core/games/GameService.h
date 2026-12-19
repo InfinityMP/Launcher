@@ -19,6 +19,10 @@
 
 namespace infinity::core::games {
 
+// Who chose the release a setup installs. Launcher: an automatic update, which never replaces a choice of the player's.
+// Player: theirs, updates go on after it. PlayerHeld: theirs, and it stays until they take the latest (Holds).
+enum class ChosenBy { Launcher, Player, PlayerHeld };
+
 // What the game pages ask of the launcher: the player's games, what each one needs, setting them up and playing.
 // Every call returns at once; long work runs on the setup and play threads and is read back by snapshot.
 class IGameService {
@@ -68,12 +72,12 @@ class IGameService {
     virtual std::filesystem::path SharedInput(std::string_view shared) const = 0;
     // A release of the recomp to install over the game's (its update, or any other the player picked): Plan has it as
     // its package until a setup starts with it. Forget drops it.
-    // A release of the recomp for the next setup. held: the player chose it (an older one, a rollback): it stays, and no
-    // automatic update replaces it, until they take the latest. One the launcher chose never replaces a held one.
-    virtual void ChooseRelease(std::string_view game_id, const ReleaseAsset &asset, bool held) = 0;
+    virtual void ChooseRelease(std::string_view game_id, const ReleaseAsset &asset, ChosenBy by) = 0;
     virtual void ForgetRelease(std::string_view game_id) = 0; // and the chosen mod release
     // A release of the online mod for the next setup (it installs only the mod, unless more is needed).
-    virtual void ChooseModRelease(std::string_view game_id, const ReleaseAsset &asset) = 0;
+    virtual void ChooseModRelease(std::string_view game_id, const ReleaseAsset &asset, ChosenBy by) = 0;
+    // Whether the online mod's pre-releases are offered to the player too (LibraryEntry::pre_releases), remembered.
+    virtual void OfferPreReleases(std::string_view game_id, bool offered) = 0;
     // The recomp's setup again for the next setup, from the files the player gives anew (forgotten as ForgetRelease's).
     virtual void RequestRebuild(std::string_view game_id) = 0;
     virtual SetupSnapshot Setup() const = 0;
@@ -123,9 +127,10 @@ class GameService final : public IGameService {
                     std::string *error) override;
     bool TakesNsp(std::string_view game_id) const override;
     std::filesystem::path SharedInput(std::string_view shared) const override;
-    void ChooseRelease(std::string_view game_id, const ReleaseAsset &asset, bool held) override;
+    void ChooseRelease(std::string_view game_id, const ReleaseAsset &asset, ChosenBy by) override;
     void ForgetRelease(std::string_view game_id) override;
-    void ChooseModRelease(std::string_view game_id, const ReleaseAsset &asset) override;
+    void ChooseModRelease(std::string_view game_id, const ReleaseAsset &asset, ChosenBy by) override;
+    void OfferPreReleases(std::string_view game_id, bool offered) override;
     void RequestRebuild(std::string_view game_id) override;
     SetupSnapshot Setup() const override { return setup_.Snapshot(); }
     std::string SetupGame() const override { return setup_game_; }
@@ -163,13 +168,15 @@ class GameService final : public IGameService {
     std::string setup_game_;
     struct Chosen {
         ReleaseAsset asset;
-        bool held = false;
+        ChosenBy by = ChosenBy::Launcher;
     };
-    std::map<std::string, Chosen, std::less<>> chosen_;       // ChooseRelease's, until a setup starts with it
+    using ChosenReleases = std::map<std::string, Chosen, std::less<>>; // by game id
+    static void Choose(ChosenReleases &releases, std::string_view game_id, const ReleaseAsset &asset, ChosenBy by);
+    ChosenReleases chosen_;                                    // ChooseRelease's, until a setup starts with it
     std::optional<ReleaseAsset> installing_;                   // the chosen release the setup runs with (it points here)
-    std::map<std::string, ReleaseAsset, std::less<>> chosen_mods_; // ChooseModRelease's, until a setup starts with it
-    std::optional<ReleaseAsset> installing_mod_;
-    std::set<std::string, std::less<>> rebuilds_;            // RequestRebuild's, until a setup starts               // the chosen mod release the setup runs with
+    ChosenReleases chosen_mods_;                               // ChooseModRelease's, until a setup starts with it
+    std::optional<ReleaseAsset> installing_mod_;               // the chosen mod release the setup runs with
+    std::set<std::string, std::less<>> rebuilds_;              // RequestRebuild's, until a setup starts
     std::vector<std::unique_ptr<system::IRunner>> runners_;
     LibraryMoveJob library_move_;
     bool library_move_applied_ = true; // the finished move's folder is the library's

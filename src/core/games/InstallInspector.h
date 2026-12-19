@@ -29,6 +29,7 @@ struct InstallFacts {
     bool set_up = false;                   // its prepare.done files all exist
     bool mod_installed = false;            // the Infinity mod's folder is there
     std::string mod_version;               // what its mod.json says ("" unknown)
+    bool mod_held = false;                 // the player chose that version of the mod (LibraryEntry::mod_held): it stays
     std::optional<RecompManifest> manifest; // the install's own recomplauncher.json, when it has one
     RecompPaths paths;                     // the parts the player keeps elsewhere (empty: the recomp's own places)
     // {data}, when the player chose none: where the install's own files say the recomp keeps it (it goes there itself),
@@ -63,7 +64,7 @@ struct InstallFacts {
 };
 
 // Whether the pinned mod must be installed: missing, or older than the pin. A newer one (the mod updates itself, and
-// online play needs its newest version) is never replaced by an older pin.
+// online play needs its newest version) is never replaced by an older pin, nor is the version the player chose.
 bool ModNeedsInstall(const InstallFacts &facts);
 
 // true when version a is newer than b, number by number ("2.0.15" > "2.0.9"); text around the numbers is ignored.

@@ -7,6 +7,14 @@
 
 namespace infinity::core::update {
 
+std::optional<Release> OfferedRelease(const LatestSnapshot &latest, const ReleaseListSnapshot &list, bool pre_releases) {
+    std::optional<Release> offered = latest.release;
+    if (!offered || !pre_releases) return offered;
+    for (const Release &r : list.releases)
+        if (r.prerelease && CompareVersions(r.version, offered->version) > 0) offered = r;
+    return offered;
+}
+
 LatestReleases::LatestReleases(SourceFor source_for, std::filesystem::path cache_dir, std::chrono::seconds fresh)
     : source_for_(std::move(source_for)), cache_dir_(std::move(cache_dir)), fresh_(fresh) {
     if (!source_for_) source_for_ = [](const std::string &repo) { return std::make_unique<GitHubReleases>(repo); };

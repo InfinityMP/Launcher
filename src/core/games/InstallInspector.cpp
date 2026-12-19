@@ -11,6 +11,7 @@
 #include "core/games/PlayerFiles.h"
 #include "core/platform/Paths.h"
 #include "core/settings/Ini.h"
+#include "core/update/Releases.h"
 
 namespace infinity::core::games {
 
@@ -121,31 +122,17 @@ void Fill(InstallFacts &facts) {
 
 } // namespace
 
-// A pre-release ("0.2.0-rc.6") is older than its release ("0.2.0"): the mod's own updater may have put the release.
 bool VersionNewer(const std::string &a, const std::string &b) {
-    auto split = [](const std::string &v) { // the numbers, and the "-rc.6" after them
+    auto numbers = [](const std::string &v) { // what a file says before them ("mkw-recomp 0.1.26") left out
         const size_t digit = v.find_first_of("0123456789");
-        const size_t dash = digit == std::string::npos ? std::string::npos : v.find('-', digit);
-        return std::pair{v.substr(0, dash), dash == std::string::npos ? std::string() : v.substr(dash + 1)};
+        return digit == std::string::npos ? std::string_view() : std::string_view(v).substr(digit);
     };
-    const auto [na, sa] = split(a);
-    const auto [nb, sb] = split(b);
-    size_t i = 0, j = 0;
-    while (i < na.size() || j < nb.size()) {
-        while (i < na.size() && !std::isdigit(static_cast<unsigned char>(na[i]))) ++i;
-        while (j < nb.size() && !std::isdigit(static_cast<unsigned char>(nb[j]))) ++j;
-        unsigned long x = 0, y = 0;
-        while (i < na.size() && std::isdigit(static_cast<unsigned char>(na[i]))) x = x * 10 + static_cast<unsigned long>(na[i++] - '0');
-        while (j < nb.size() && std::isdigit(static_cast<unsigned char>(nb[j]))) y = y * 10 + static_cast<unsigned long>(nb[j++] - '0');
-        if (x != y) return x > y;
-    }
-    if (sa.empty() != sb.empty()) return sa.empty(); // the release is newer than its pre-release
-    return !sa.empty() && VersionNewer(sa, sb);      // "rc.6" against "rc.5"
+    return update::CompareVersions(numbers(a), numbers(b)) > 0;
 }
-
 bool ModNeedsInstall(const InstallFacts &facts) {
     if (!facts.game || !facts.game->infinity.mod) return false;
     if (!facts.mod_installed) return true;
+    if (facts.mod_held) return false;
     const std::string &pinned = facts.game->infinity.mod->version;
     return facts.mod_version.empty() || VersionNewer(pinned, facts.mod_version);
 }

@@ -37,6 +37,10 @@ struct ReleaseListSnapshot {
     uint64_t revision = 0;
 };
 
+// The release a player is offered: the latest, or with pre_releases a newer pre-release of the list. A finished version
+// newer than every pre-release is the one again. Nothing while the latest is not known.
+std::optional<Release> OfferedRelease(const LatestSnapshot &latest, const ReleaseListSnapshot &list, bool pre_releases);
+
 // The releases of the recomps' repositories, asked when the player (or a page) wants them. Each answer is kept on disk:
 // one younger than `fresh` is used without asking GitHub (its anonymous limit is 60 requests an hour), and an older one
 // stands in when GitHub refuses. Nothing is asked on its own.

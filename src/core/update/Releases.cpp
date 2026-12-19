@@ -1,5 +1,6 @@
 #include "core/update/Releases.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cstdlib>
 
@@ -17,9 +18,52 @@ namespace {
 
 constexpr size_t kMaxBytes = 2 * 1024 * 1024;
 
+bool IsDigit(char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; }
+bool IsLetter(char c) { return std::isalpha(static_cast<unsigned char>(c)) != 0; }
+char Lower(char c) { return static_cast<char>(std::tolower(static_cast<unsigned char>(c))); }
+
+// The letters text starts with, in lower case.
+std::string Word(std::string_view text) {
+    std::string word;
+    for (size_t i = 0; i < text.size() && IsLetter(text[i]); ++i) word += Lower(text[i]);
+    return word;
+}
+
+Stage StageOfWord(std::string_view word) {
+    if (word == "alpha") return Stage::Alpha;
+    if (word == "beta") return Stage::Beta;
+    if (word == "rc" || word == "pre" || word == "prerelease" || word == "preview") return Stage::Candidate;
+    return Stage::Final;
+}
+
+// A version without what is before its numbers: a "v", and a stage said first ("alpha-v").
 std::string_view Bare(std::string_view v) {
-    if (!v.empty() && (v.front() == 'v' || v.front() == 'V')) v.remove_prefix(1);
+    if (const std::string word = Word(v); StageOfWord(word) != Stage::Final && word.size() < v.size() && !IsDigit(v[word.size()]))
+        v.remove_prefix(word.size() + 1);
+    if (!v.empty() && Lower(v.front()) == 'v') v.remove_prefix(1);
     return v;
+}
+
+// What is after a version's "-", its numbers compared as numbers: "rc.2" before "rc.10", "rc1" the same as "rc.1".
+int CompareSuffixes(std::string_view a, std::string_view b) {
+    auto separators = [](std::string_view &s) {
+        while (!s.empty() && !IsDigit(s.front()) && !IsLetter(s.front())) s.remove_prefix(1);
+    };
+    auto number = [](std::string_view &s) {
+        unsigned long long n = 0;
+        for (; !s.empty() && IsDigit(s.front()); s.remove_prefix(1)) n = n * 10 + static_cast<unsigned>(s.front() - '0');
+        return n;
+    };
+    for (;;) {
+        separators(a), separators(b);
+        if (a.empty() || b.empty()) return a.empty() == b.empty() ? 0 : a.empty() ? -1 : 1;
+        if (IsDigit(a.front()) && IsDigit(b.front())) {
+            if (const auto x = number(a), y = number(b); x != y) return x < y ? -1 : 1;
+            continue;
+        }
+        if (const char x = Lower(a.front()), y = Lower(b.front()); x != y) return x < y ? -1 : 1;
+        a.remove_prefix(1), b.remove_prefix(1);
+    }
 }
 
 // A release of GitHub's JSON; nothing for a draft (or one that is not a release).
@@ -27,9 +71,9 @@ std::optional<Release> ReleaseFrom(yyjson_val *root) {
     Release r;
     r.tag = json::Str(root, "tag_name");
     if (r.tag.empty() || json::Bool(root, "draft")) return std::nullopt;
-    r.version = std::string(Bare(r.tag));
+    r.version = TagVersion(r.tag);
     r.notes = json::Str(root, "body");
-    r.prerelease = json::Bool(root, "prerelease");
+    r.prerelease = json::Bool(root, "prerelease") || StageOf(r.tag) != Stage::Final;
     yyjson_val *assets = json::Get(root, "assets");
     size_t i, n;
     yyjson_val *a;
@@ -78,11 +122,30 @@ std::string Written(yyjson_mut_doc *doc) {
 
 } // namespace
 
+// A stage is a word of its own in the tag ("alpha-v2.0.19-rc.1", "v1.0.0-beta2"); the first one said.
+Stage StageOf(std::string_view tag) {
+    for (size_t i = 0; i < tag.size();) {
+        const std::string word = Word(tag.substr(i));
+        if (const Stage stage = StageOfWord(word); stage != Stage::Final) return stage;
+        i += std::max<size_t>(word.size(), 1);
+    }
+    return Stage::Final;
+}
+
+std::string TagVersion(std::string_view tag) { return std::string(Bare(tag)); }
+
+const Release *NewestRelease(const std::vector<Release> &releases) {
+    const Release *newest = nullptr;
+    for (const Release &r : releases) {
+        if (newest && r.prerelease != newest->prerelease ? r.prerelease : newest && CompareVersions(r.version, newest->version) <= 0) continue;
+        newest = &r;
+    }
+    return newest;
+}
+
 std::optional<Release> ParseGitHubRelease(std::string_view text) {
     const json::Doc doc(text);
-    std::optional<Release> r = ReleaseFrom(doc.Root());
-    if (r && r->prerelease) return std::nullopt; // the latest: never a pre-release
-    return r;
+    return ReleaseFrom(doc.Root());
 }
 
 std::optional<std::vector<Release>> ParseGitHubReleases(std::string_view text) {
@@ -116,7 +179,7 @@ int CompareVersions(std::string_view a, std::string_view b) {
     }
     const bool sa = da != std::string_view::npos, sb = db != std::string_view::npos;
     if (sa != sb) return sa ? -1 : 1; // 1.0.0-rc1 before 1.0.0
-    return sa ? a.substr(da).compare(b.substr(db)) : 0;
+    return sa ? CompareSuffixes(a.substr(da), b.substr(db)) : 0;
 }
 
 const ReleaseAsset *LauncherAsset(const Release &release, bool windows, bool appimage, bool package) {
@@ -140,7 +203,7 @@ const ReleaseAsset *UpdaterAsset(const Release &release, bool windows) {
     return nullptr;
 }
 
-std::optional<std::string> GitHubReleases::Get(const std::string &url) const {
+std::optional<std::string> GitHubReleases::Get(const std::string &url, int *answered) const {
     std::string body;
     int status = 0;
     system::HttpStreamHandlers handlers;
@@ -154,6 +217,7 @@ std::optional<std::string> GitHubReleases::Get(const std::string &url) const {
         return true;
     };
     const auto result = system::HttpGetStream(url, 0, handlers);
+    if (answered) *answered = status;
     if (status != 200 || result.aborted) {
         if (status != 404) log::Info("update: {} answered {} {}", url, status, result.error); // 404: no release yet
         return std::nullopt;
@@ -162,8 +226,15 @@ std::optional<std::string> GitHubReleases::Get(const std::string &url) const {
 }
 
 std::optional<Release> GitHubReleases::Latest() {
-    const auto body = Get("https://api.github.com/repos/" + repo_ + "/releases/latest");
-    return body ? ParseGitHubRelease(*body) : std::nullopt;
+    int status = 0;
+    if (const auto body = Get("https://api.github.com/repos/" + repo_ + "/releases/latest", &status)) {
+        if (auto latest = ParseGitHubRelease(*body); latest && !latest->prerelease) return latest;
+    } else if (status != 404) { // refused or offline: the list would be too
+        return std::nullopt;
+    }
+    const auto all = All();
+    const Release *newest = all ? NewestRelease(*all) : nullptr;
+    return newest ? std::optional(*newest) : std::nullopt;
 }
 
 std::optional<std::vector<Release>> GitHubReleases::All() {

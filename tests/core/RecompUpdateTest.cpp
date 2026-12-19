@@ -109,8 +109,6 @@ TEST_CASE("recomp version: recorded with the package the launcher installed, els
     CHECK(RecordedVersion(entry, mkw).empty());
     entry.package_version = "0.1.27";
     CHECK(RecordedVersion(entry, mkw) == "0.1.27");
-    CHECK(TagVersion("v0.1.27") == "0.1.27");
-    CHECK(TagVersion("1.0") == "1.0");
 
     entry.game_id = "mkw", entry.install = "games/mkw";
     const std::vector<LibraryEntry> back = ReadLibraryJson(WriteLibraryJson({entry}));
@@ -164,6 +162,47 @@ TEST_CASE("mod policy: every newer release of the online mod is taken, before an
     facts.mod_version = "9.0.1";
     CHECK_FALSE(AutoModUpdate(facts, latest));
     CHECK_FALSE(AutoModUpdate(Installed(*catalog.Find("mk8"), "0.8.0"), latest)); // no online mod
+
+    update::Release pre = ReleaseOf("9.1.0-rc1", {{"mkwmp-mod-9.1.0-rc1.zip", "u", 12, "dd"}});
+    pre.prerelease = true;
+    CHECK_FALSE(AutoModUpdate(facts, pre)); // only the player's choice
+    REQUIRE(ModUpdateAsset(*mkw.infinity.mod, pre));
+    facts.mod_version = "9.1.0-rc1"; // a pre-release installed goes on to the finished version
+    CHECK(AutoModUpdate(facts, ReleaseOf("9.1.0", {{"mkwmp-mod-9.1.0.zip", "u", 12, "dd"}})));
+}
+
+TEST_CASE("mod policy: an older version the player chose stays, under the pin too") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const GameDescriptor &mkw = *catalog.Find("mkw");
+    const update::Release latest = ReleaseOf("9.0.1", {{"mkwmp-mod-9.0.1.zip", "u", 12, "dd"}});
+    InstallFacts facts = Installed(mkw, "0.1.26");
+    facts.mod_installed = true, facts.mod_version = "1.0.0";
+    CHECK(ModNeedsInstall(facts));
+    facts.mod_held = true;
+    CHECK_FALSE(ModNeedsInstall(facts));
+    CHECK_FALSE(AutoModUpdate(facts, latest));
+    CHECK_FALSE(PlanSetup(facts, HostFacts{}, false).install_mod);
+    facts.mod_installed = false; // gone: it is needed again
+    CHECK(ModNeedsInstall(facts));
+
+    CHECK(Holds("9.0.0", latest));
+    CHECK_FALSE(Holds("9.0.1", latest));
+    CHECK_FALSE(Holds("9.1.0-rc1", latest)); // newer than the latest: goes on to 9.1.0
+    CHECK(Holds("9.0.1", std::nullopt));
+}
+
+TEST_CASE("offered release: a newer pre-release only to the player who wants them") {
+    update::LatestSnapshot latest;
+    update::ReleaseListSnapshot list;
+    update::Release rc = ReleaseOf("2.1.0-rc2", {}), rc10 = ReleaseOf("2.1.0-rc10", {}), old = ReleaseOf("1.9.0-rc1", {});
+    rc.prerelease = rc10.prerelease = old.prerelease = true;
+    list.releases = {rc10, rc, ReleaseOf("2.0.0", {}), old};
+    CHECK_FALSE(update::OfferedRelease(latest, list, true)); // the latest is not known
+    latest.release = ReleaseOf("2.0.0", {});
+    CHECK(update::OfferedRelease(latest, list, false)->version == "2.0.0");
+    CHECK(update::OfferedRelease(latest, list, true)->version == "2.1.0-rc10");
+    latest.release = ReleaseOf("2.1.0", {}); // it came out
+    CHECK(update::OfferedRelease(latest, list, true)->version == "2.1.0");
 }
 
 TEST_CASE("mod update: the release's file is the pinned one's name with its version, checked by GitHub's SHA-256") {
@@ -301,7 +340,7 @@ TEST_CASE("releases: a kept release reads back as it was, its files' SHA-256 inc
     CHECK(back->assets[0].size == 5);
 }
 
-TEST_CASE("releases: GitHub's list keeps pre-releases, marked, and leaves drafts out; the latest is never a pre-release") {
+TEST_CASE("releases: GitHub's list keeps pre-releases, marked, and leaves drafts out") {
     const char *json = R"([
       {"tag_name": "v1.2.0-rc1", "prerelease": true, "draft": false, "assets": []},
       {"tag_name": "v1.1.0", "prerelease": false, "draft": false,
@@ -319,7 +358,7 @@ TEST_CASE("releases: GitHub's list keeps pre-releases, marked, and leaves drafts
     REQUIRE(back);
     REQUIRE(back->size() == 2);
     CHECK((*back)[0].prerelease);
-    CHECK_FALSE(update::ParseGitHubRelease(update::GitHubReleaseJson((*all)[0])));
+    CHECK(update::ParseGitHubRelease(update::GitHubReleaseJson((*all)[0]))->prerelease);
     CHECK_FALSE(update::ParseGitHubReleases("{}"));
 }
 

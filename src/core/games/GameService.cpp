@@ -100,7 +100,7 @@ SetupPlan GameService::Plan(std::string_view game_id) const {
     const auto chosen = chosen_.find(game_id);
     const auto chosen_mod = chosen_mods_.find(game_id);
     SetupPlan plan = PlanSetup(g->facts, host_, fresh, chosen == chosen_.end() ? nullptr : &chosen->second.asset,
-                               chosen_mod == chosen_mods_.end() ? nullptr : &chosen_mod->second);
+                               chosen_mod == chosen_mods_.end() ? nullptr : &chosen_mod->second.asset);
     if (rebuilds_.contains(game_id) && g->facts.installed) plan.build = plan.needs_copy = true; // from the files given anew
     if (plan.blocker.empty() && plan.package && FreeBytes(g->facts.install) < DiskNeed(*g->facts.game, true)) plan.blocker = "disk-space";
     return plan;
@@ -322,10 +322,15 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
     // remember the copy and the package: a later rebuild uses the same copy
     LibraryEntry entry = g->entry;
     if (!copy.empty() || !others.empty()) entry.copy = req.keep_copy.empty() ? copy : req.keep_copy, entry.inputs = others;
-    if (plan.package) entry.package = plan.package->name, entry.package_sha256 = plan.package->sha256, entry.package_version = TagVersion(plan.package->tag);
+    if (plan.package) entry.package = plan.package->name, entry.package_sha256 = plan.package->sha256, entry.package_version = update::TagVersion(plan.package->tag);
     if (plan.update) { // a version the player chose is held; the latest, or one the launcher chose, lets updates come again
         const auto chosen = chosen_.find(game_id);
-        entry.held = chosen != chosen_.end() && chosen->second.held;
+        entry.held = chosen != chosen_.end() && chosen->second.by == ChosenBy::PlayerHeld;
+    }
+    if (plan.install_mod) { // the same of the online mod
+        const auto chosen = plan.mod ? chosen_mods_.find(game_id) : chosen_mods_.end();
+        const bool held = chosen != chosen_mods_.end() && chosen->second.by == ChosenBy::PlayerHeld;
+        entry.mod_held = held ? update::TagVersion(plan.mod->tag) : std::string();
     }
     entry.in_place = in_place;
     library_.Update(entry);
@@ -352,12 +357,22 @@ fs::path GameService::SharedInput(std::string_view shared) const {
     return {};
 }
 
-void GameService::ChooseRelease(std::string_view game_id, const ReleaseAsset &asset, bool held) {
-    if (const auto it = chosen_.find(game_id); it != chosen_.end() && it->second.held && !held) return; // the player's stays
-    chosen_.insert_or_assign(std::string(game_id), Chosen{asset, held});
+void GameService::Choose(ChosenReleases &releases, std::string_view game_id, const ReleaseAsset &asset, ChosenBy by) {
+    if (const auto it = releases.find(game_id); it != releases.end() && it->second.by != ChosenBy::Launcher && by == ChosenBy::Launcher) return; // the player's stays
+    releases.insert_or_assign(std::string(game_id), Chosen{asset, by});
 }
 
-void GameService::ChooseModRelease(std::string_view game_id, const ReleaseAsset &asset) { chosen_mods_.insert_or_assign(std::string(game_id), asset); }
+void GameService::ChooseRelease(std::string_view game_id, const ReleaseAsset &asset, ChosenBy by) { Choose(chosen_, game_id, asset, by); }
+
+void GameService::ChooseModRelease(std::string_view game_id, const ReleaseAsset &asset, ChosenBy by) { Choose(chosen_mods_, game_id, asset, by); }
+
+void GameService::OfferPreReleases(std::string_view game_id, bool offered) {
+    const LibraryGame *g = library_.Find(game_id);
+    if (!g || g->entry.pre_releases == offered) return;
+    LibraryEntry entry = g->entry;
+    entry.pre_releases = offered;
+    library_.Update(entry);
+}
 
 void GameService::RequestRebuild(std::string_view game_id) { rebuilds_.emplace(game_id); }
 

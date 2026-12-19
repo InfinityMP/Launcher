@@ -87,7 +87,10 @@ void GamePage::OnEnter() {
     if (games_.Setup().phase != SetupSnapshot::Phase::Running) games_.ForgetRelease(selection_.game_id);
     if (const core::games::GameDescriptor *game = games_.Catalog().Find(selection_.game_id)) {
         releases_.Ask(core::games::RecompRepo(game->infinity));
-        if (game->infinity.mod && !game->infinity.mod->asset.repo.empty()) releases_.Ask(game->infinity.mod->asset.repo); // its online mod's too
+        if (game->infinity.mod && !game->infinity.mod->asset.repo.empty()) { // its online mod's too
+            releases_.Ask(game->infinity.mod->asset.repo);
+            if (const auto *g = games_.Find(selection_.game_id); g && g->entry.pre_releases) releases_.AskList(game->infinity.mod->asset.repo);
+        }
     }
 }
 
@@ -440,8 +443,9 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
     if (const auto &mod = facts.game->infinity.mod) {
         Stat stat{Fill(text_, "game.stat.mod"), mod->name + (facts.mod_version.empty() ? "" : " " + facts.mod_version), 0, false};
         if (const auto newer = NewerMod(g)) {
-            stat.chip.text = Fill(text_, "game.update.chip", {{"version", newer->version}});
-            stat.chip.fill = WithAlpha(accent, 0.2f), stat.chip.fg = Mix(accent, pal.text, 0.3f);
+            const std::string stage = StageText(*newer);
+            stat.chip.text = (stage.empty() ? "" : stage + " · ") + Fill(text_, "game.update.chip", {{"version", newer->version}});
+            stat.chip.fill = WithAlpha(stage.empty() ? accent : pal.warn, 0.2f), stat.chip.fg = stage.empty() ? Mix(accent, pal.text, 0.3f) : pal.warn;
             stat.chip.height = 34, stat.chip.em = 17, stat.chip.weight = kit::Weight::Bold;
         }
         stats.push_back(std::move(stat));
@@ -451,8 +455,10 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
     if (c.lobbies) stats.push_back({Fill(text_, "game.stat.online"), std::to_string(c.lobbies->online), pal.good, false});
     float sx = sx0;
     for (const Stat &s : stats) {
-        const float cw = s.chip.text.empty() ? 0 : cards::ChipWidth(ui, s.chip) + 14;
-        const float lw = ui.TextWidth(kit::Weight::Bold, 19, s.label), vw = ui.TextWidth(kit::Weight::Bold, 28, s.value) + (s.dot || s.busy ? 24 : 0) + cw;
+        const float value = ui.TextWidth(kit::Weight::Bold, 28, s.value) + (s.dot || s.busy ? 24 : 0);
+        float cw = s.chip.text.empty() ? 0 : cards::ChipWidth(ui, s.chip) + 14;
+        if (sx + value + cw > sx1) cw = 0; // no room for it before the icons: its tab says it too
+        const float lw = ui.TextWidth(kit::Weight::Bold, 19, s.label), vw = value + cw;
         const float w = std::max(lw, vw);
         if (sx + std::min(w, 160.0f) > sx1) break;
         ui.Text(kit::Weight::Bold, 19, sx, cy - 38, pal.text_faint, s.label);
@@ -634,21 +640,31 @@ void GamePage::AutoQueue(const core::games::LibraryGame &g) {
     const auto &profile = g.facts.game->infinity;
     if (const core::update::LatestSnapshot latest = releases_.Snapshot(core::games::RecompRepo(profile)); latest.phase == Phase::Known && latest.release)
         if (const auto asset = core::games::AutoUpdate(g.facts, g.entry, core::games::CurrentHost(games_.System()), *latest.release))
-            games_.ChooseRelease(g.entry.game_id, *asset, false);
+            games_.ChooseRelease(g.entry.game_id, *asset, core::games::ChosenBy::Launcher);
     if (profile.mod && !profile.mod->asset.repo.empty())
         if (const core::update::LatestSnapshot latest = releases_.Snapshot(profile.mod->asset.repo); latest.phase == Phase::Known && latest.release)
-            if (const auto asset = core::games::AutoModUpdate(g.facts, *latest.release)) games_.ChooseModRelease(g.entry.game_id, *asset);
+            if (const auto asset = core::games::AutoModUpdate(g.facts, *latest.release)) games_.ChooseModRelease(g.entry.game_id, *asset, core::games::ChosenBy::Launcher);
 }
 
 std::optional<core::update::Release> GamePage::NewerMod(const core::games::LibraryGame &g) const {
     const auto &mod = g.facts.game->infinity.mod;
     if (!mod || mod->asset.repo.empty() || !g.facts.mod_installed) return std::nullopt;
-    const core::update::LatestSnapshot latest = releases_.Snapshot(mod->asset.repo);
-    const std::string &have = g.facts.mod_version.empty() ? mod->version : g.facts.mod_version;
-    if (latest.phase != core::update::LatestSnapshot::Phase::Known || !latest.release || have.empty() ||
-        core::update::CompareVersions(latest.release->version, have) <= 0)
-        return std::nullopt;
-    return latest.release;
+    const std::string &repo = mod->asset.repo, &have = g.facts.mod_version.empty() ? mod->version : g.facts.mod_version;
+    const auto offered = core::update::OfferedRelease(releases_.Snapshot(repo), releases_.ListSnapshot(repo), g.entry.pre_releases);
+    if (!offered || have.empty() || core::update::CompareVersions(offered->version, have) <= 0) return std::nullopt;
+    return offered;
+}
+
+core::games::ChosenBy GamePage::ByPlayer(const std::string &version, const std::string &repo) const {
+    return core::games::Holds(version, releases_.Snapshot(repo).release) ? core::games::ChosenBy::PlayerHeld : core::games::ChosenBy::Player;
+}
+
+std::string GamePage::StageText(const core::update::Release &release) const {
+    if (!release.prerelease) return {};
+    const core::update::Stage stage = core::update::StageOf(release.tag);
+    return Fill(text_, stage == core::update::Stage::Alpha  ? "game.versions.alpha"
+                       : stage == core::update::Stage::Beta ? "game.versions.beta"
+                                                            : "game.versions.pre");
 }
 
 // The online mod: the version installed and its updates, the latest release of its repository (checked against
@@ -670,6 +686,7 @@ float GamePage::OnlineMod(kit::Ui &ui, const core::games::LibraryGame &g, float 
     version.value = !g.facts.mod_installed ? Fill(text_, "game.check.mod.missing")
                     : g.facts.mod_version.empty() ? Fill(text_, "game.recomp.untold") : g.facts.mod_version;
     version.value_colour = g.facts.mod_installed ? pal.text_muted : pal.warn;
+    if (g.facts.mod_held) version.captions.push_back({Fill(text_, "game.update.held"), pal.text_muted});
     y += ui.Row(version, x0, y, x1).h;
 
     const core::update::LatestSnapshot latest = releases_.Snapshot(mod.asset.repo);
@@ -684,31 +701,31 @@ float GamePage::OnlineMod(kit::Ui &ui, const core::games::LibraryGame &g, float 
     update.enabled = !busy && g.facts.mod_installed;
     if (latest.phase == Phase::Checking) update.value = Fill(text_, "game.update.checking"), update.busy = true, update.value_colour = pal.text_muted;
     else if (latest.phase == Phase::Failed) update.value = Fill(text_, "game.update.check"), update.captions.push_back({Fill(text_, "game.update.offline"), pal.warn});
-    else if (newer) update.value = Fill(text_, asset ? "game.update.install" : "game.update.nofile", {{"version", newer->version}});
+    else if (newer) {
+        update.value = Fill(text_, asset ? "game.update.install" : "game.update.nofile", {{"version", newer->version}});
+        if (const std::string stage = StageText(*newer); !stage.empty()) update.value += " · " + stage, update.value_colour = pal.warn;
+    }
     else if (latest.phase == Phase::Known) update.value = Fill(text_, "game.update.latest"), update.value_colour = pal.good;
     else update.value = Fill(text_, "game.update.check");
     if (const kit::Reply r = ui.Row(update, x0, y, x1); y += r.h, r.activated && update.enabled) {
         if (newer) {
-            mod_offered_ = asset;
-            mod_offered_page_ = "https://github.com/" + mod.asset.repo + "/releases/tag/" + newer->tag;
-            kit::ModalSpec modal;
-            modal.id = "game.mod.update";
-            modal.title = Fill(text_, "game.update.modal.title", {{"game", mod.name}, {"version", newer->version}});
-            modal.paras.push_back({Fill(text_, asset ? "game.mod.modal.body" : "game.update.modal.nofile"), kit::ModalPara::Plain});
-            if (asset) {
-                kit::ModalAction install;
-                install.label = Fill(text_, "game.update.modal.install");
-                install.kind = kit::ButtonKind::Primary;
-                modal.actions.push_back(install);
-            }
-            kit::ModalAction page;
-            page.label = Fill(text_, "game.update.modal.page");
-            modal.actions.push_back(page);
-            modal.bottom = Fill(text_, "common.cancel");
-            ui.OpenModal(modal);
-        } else if (latest.phase != Phase::Checking) {
-            releases_.Ask(mod.asset.repo, true); // the player asks: GitHub again
+            OfferMod(ui, g, *newer);
+        } else if (latest.phase != Phase::Checking) { // the player asks: GitHub again
+            releases_.Ask(mod.asset.repo, true);
+            if (g.entry.pre_releases) releases_.AskList(mod.asset.repo, true);
         }
+    }
+    y += VersionsRow(ui, g, Part::Mod, busy || !g.facts.mod_installed, x0, y, x1);
+
+    kit::RowSpec pre;
+    pre.id = "game.mod.pre";
+    pre.label = Fill(text_, "game.mod.pre");
+    pre.captions.push_back({Fill(text_, "game.mod.pre.caption"), pal.text_muted});
+    pre.icon = "flag";
+    bool offered = g.entry.pre_releases;
+    if (const kit::Reply r = ui.ToggleRow(pre, &offered, x0, y, x1); y += r.h, r.changed) {
+        games_.OfferPreReleases(g.entry.game_id, offered);
+        if (offered) releases_.AskList(mod.asset.repo);
     }
     return y - top;
 }
@@ -762,29 +779,11 @@ float GamePage::Recomp(kit::Ui &ui, const core::games::LibraryGame &g, float x0,
     else update.value = Fill(text_, "game.update.check");
     if (g.entry.held && core::games::OwnRecomp(facts)) update.captions.push_back({Fill(text_, "game.update.held"), pal.text_muted});
     if (const kit::Reply r = ui.Row(update, x0, y, x1); y += r.h, r.activated && !busy) {
-        if (newer) Offer(ui, g, latest.release->version, latest.release->tag, asset);
+        if (newer) Offer(ui, g, *latest.release, asset);
         else if (latest.phase != Phase::Checking) releases_.Ask(repo, true); // the player asks: GitHub again
     }
 
-    // any release of the recomp: the player picks the version (asked when the row is pressed, shown once known)
-    const core::update::ReleaseListSnapshot list = releases_.ListSnapshot(repo);
-    if (versions_wanted_ == g.entry.game_id && list.phase != Phase::Checking) {
-        versions_wanted_.clear();
-        if (list.phase == Phase::Known) Versions(ui, g, list.releases);
-    }
-    kit::RowSpec others;
-    others.id = "game.recomp.versions";
-    others.label = Fill(text_, "game.versions");
-    others.icon = "clock";
-    others.kind = kit::RowKind::Value;
-    others.enabled = !busy;
-    if (list.phase == Phase::Checking) others.value = Fill(text_, "game.update.checking"), others.busy = true, others.value_colour = pal.text_muted;
-    else if (list.phase == Phase::Failed) others.value = Fill(text_, "game.update.failed"), others.value_colour = pal.warn;
-    else others.value = Fill(text_, "game.versions.value");
-    if (const kit::Reply r = ui.Row(others, x0, y, x1); y += r.h, r.activated && !busy && list.phase != Phase::Checking) {
-        versions_wanted_ = g.entry.game_id;
-        releases_.AskList(repo, list.phase == Phase::Failed); // refused before: GitHub again
-    }
+    y += VersionsRow(ui, g, Part::Recomp, busy, x0, y, x1);
 
     // its setup again (a recomp that builds the game from the player's files): the files picked anew
     if (facts.Manifest().prepare) {
@@ -812,7 +811,8 @@ float GamePage::Recomp(kit::Ui &ui, const core::games::LibraryGame &g, float x0,
         }
     }
 
-    // another build: the one Infinity supports, back    if (support == RecompSupport::Unknown)
+    // another build: the one Infinity supports, back
+    if (support == RecompSupport::Unknown)
         if (const core::games::ReleaseAsset *pinned = core::games::ChoosePackage(profile, host, nullptr)) {
             kit::RowSpec back;
             back.id = "game.recomp.pinned";
@@ -820,50 +820,115 @@ float GamePage::Recomp(kit::Ui &ui, const core::games::LibraryGame &g, float x0,
             back.icon = "shield";
             back.kind = kit::RowKind::Chevron;
             back.enabled = !busy;
-            if (const kit::Reply r = ui.Row(back, x0, y, x1); y += r.h, r.activated && !busy) Offer(ui, g, profile.version, pinned->tag, *pinned);
+            if (const kit::Reply r = ui.Row(back, x0, y, x1); y += r.h, r.activated && !busy) {
+                core::update::Release supported;
+                supported.tag = pinned->tag, supported.version = profile.version;
+                Offer(ui, g, supported, *pinned);
+            }
         }
     return y - top;
 }
 
-// Every release of the recomp's repository, newest first: the one installed, the one Infinity supports and the ones
-// without a file for this computer said under each. The one picked is offered as an update is.
-void GamePage::Versions(kit::Ui &ui, const core::games::LibraryGame &g, const std::vector<core::update::Release> &releases) {
+std::string GamePage::RepoOf(const core::games::LibraryGame &g, Part part) const {
+    const auto &profile = g.facts.game->infinity;
+    return part == Part::Recomp ? core::games::RecompRepo(profile) : profile.mod ? profile.mod->asset.repo : std::string();
+}
+
+// Any release of the recomp or of its online mod: the player picks the version (asked when the row is pressed, shown
+// once known).
+float GamePage::VersionsRow(kit::Ui &ui, const core::games::LibraryGame &g, Part part, bool busy, float x0, float y, float x1) {
+    using Phase = core::update::AskPhase;
+    const auto &pal = ui.theme.pal;
+    const std::string repo = RepoOf(g, part);
+    const core::update::ReleaseListSnapshot list = releases_.ListSnapshot(repo);
+    if (versions_wanted_ == g.entry.game_id && versions_part_ == part && list.phase != Phase::Checking) {
+        versions_wanted_.clear();
+        if (list.phase == Phase::Known) Versions(ui, g, part, list.releases);
+    }
+    kit::RowSpec others;
+    others.id = part == Part::Recomp ? "game.recomp.versions" : "game.mod.versions";
+    others.label = Fill(text_, "game.versions");
+    others.icon = "clock";
+    others.kind = kit::RowKind::Value;
+    others.enabled = !busy;
+    if (list.phase == Phase::Checking) others.value = Fill(text_, "game.update.checking"), others.busy = true, others.value_colour = pal.text_muted;
+    else if (list.phase == Phase::Failed) others.value = Fill(text_, "game.update.failed"), others.value_colour = pal.warn;
+    else others.value = Fill(text_, "game.versions.value");
+    const kit::Reply r = ui.Row(others, x0, y, x1);
+    if (r.activated && !busy && list.phase != Phase::Checking) {
+        versions_wanted_ = g.entry.game_id, versions_part_ = part;
+        releases_.AskList(repo, list.phase == Phase::Failed); // refused before: GitHub again
+    }
+    return r.h;
+}
+
+// Every release of the recomp's repository (or of its online mod's), newest first: the one installed, the one Infinity
+// supports, the pre-releases and the ones without a file for this computer said under each. The one picked is offered as
+// an update is. A release of the mod's from before it was one for this recomp has no file of it: left out.
+void GamePage::Versions(kit::Ui &ui, const core::games::LibraryGame &g, Part part, const std::vector<core::update::Release> &releases) {
     const auto &profile = g.facts.game->infinity;
     const core::games::HostFacts host = core::games::CurrentHost(games_.System());
-    versions_ = releases;
+    const bool recomp = part == Part::Recomp, own = core::games::OwnRecomp(g.facts);
+    const std::string &have = recomp ? g.facts.version : g.facts.mod_version;
+    versions_.clear();
     kit::ModalSpec modal;
     modal.id = "game.versions";
-    modal.title = Fill(text_, "game.versions.title", {{"game", g.facts.game->Name()}});
-    const bool own = core::games::OwnRecomp(g.facts);
-    modal.body = Fill(text_, releases.empty() ? "game.versions.none" : own ? "game.versions.body.own" : "game.versions.body", {{"version", profile.version}});
+    modal.title = recomp ? Fill(text_, "game.versions.title", {{"game", g.facts.game->Name()}}) : Fill(text_, "game.mod.versions.title", {{"mod", profile.mod->name}});
+    modal.body = Fill(text_, releases.empty() ? "game.versions.none" : !recomp ? "game.mod.versions.body" : own ? "game.versions.body.own" : "game.versions.body", {{"version", profile.version}});
     for (const core::update::Release &r : releases) {
+        if (!recomp && !core::games::ModUpdateAsset(*profile.mod, r)) continue;
+        const bool installed = !have.empty() && core::update::CompareVersions(r.version, have) == 0;
         std::string caption;
         auto add = [&](const std::string &said) { caption += (caption.empty() ? "" : " · ") + said; };
-        if (!g.facts.version.empty() && core::update::CompareVersions(r.version, g.facts.version) == 0) add(Fill(text_, "game.versions.installed"));
-        if (!own && core::update::CompareVersions(r.version, profile.version) == 0) add(Fill(text_, "game.support.ok"));
-        if (r.prerelease) add(Fill(text_, "game.versions.pre"));
-        if (!core::games::UpdateAsset(profile, host, r)) add(Fill(text_, "game.versions.nofile"));
-        modal.choices.push_back({r.version, caption, !g.facts.version.empty() && core::update::CompareVersions(r.version, g.facts.version) == 0});
+        if (installed) add(Fill(text_, "game.versions.installed"));
+        if (recomp && !own && core::update::CompareVersions(r.version, profile.version) == 0) add(Fill(text_, "game.support.ok"));
+        if (const std::string stage = StageText(r); !stage.empty()) add(stage);
+        if (recomp && !core::games::UpdateAsset(profile, host, r)) add(Fill(text_, "game.versions.nofile"));
+        modal.choices.push_back({r.version, caption, installed});
+        versions_.push_back(r);
     }
     modal.bottom = Fill(text_, "common.cancel");
     ui.OpenModal(modal);
 }
 
-// Asks before a release of the recomp goes over the game's: one Infinity does not pin says so, a rebuild is said too.
-void GamePage::Offer(kit::Ui &ui, const core::games::LibraryGame &g, const std::string &version, const std::string &tag,
+// Asks before a release of the recomp goes over the game's: one Infinity does not pin says so, a pre-release and a
+// rebuild are said too.
+void GamePage::Offer(kit::Ui &ui, const core::games::LibraryGame &g, const core::update::Release &release,
                      const std::optional<core::games::ReleaseAsset> &asset) {
     const auto &profile = g.facts.game->infinity;
     offered_ = asset;
-    offered_page_ = "https://github.com/" + core::games::RecompRepo(profile) + "/releases/tag/" + tag;
-    offered_version_ = version;
+    offered_page_ = "https://github.com/" + core::games::RecompRepo(profile) + "/releases/tag/" + release.tag;
+    offered_version_ = release.version;
     kit::ModalSpec modal;
     modal.id = "game.update";
-    modal.title = Fill(text_, "game.update.modal.title", {{"game", g.facts.game->Name()}, {"version", version}});
-    if (version != profile.version && !core::games::OwnRecomp(g.facts))
+    modal.title = Fill(text_, "game.update.modal.title", {{"game", g.facts.game->Name()}, {"version", release.version}});
+    if (release.prerelease) modal.paras.push_back({Fill(text_, "game.update.modal.pre"), kit::ModalPara::Warning});
+    if (release.version != profile.version && !core::games::OwnRecomp(g.facts))
         modal.paras.push_back({Fill(text_, "game.update.modal.unknown", {{"supported", profile.version}}), kit::ModalPara::Warning});
     if (!asset) modal.paras.push_back({Fill(text_, "game.update.modal.nofile"), kit::ModalPara::Plain});
     else if (profile.update_rebuilds) modal.paras.push_back({Fill(text_, "game.update.modal.rebuild"), kit::ModalPara::Plain});
-    if (asset) {
+    AskInstall(ui, std::move(modal), asset.has_value());
+}
+
+// The same of the online mod: a pre-release and one older than the mod installed are said.
+void GamePage::OfferMod(kit::Ui &ui, const core::games::LibraryGame &g, const core::update::Release &release) {
+    const core::games::ModSpec &mod = *g.facts.game->infinity.mod;
+    mod_offered_ = core::games::ModUpdateAsset(mod, release);
+    mod_offered_page_ = "https://github.com/" + mod.asset.repo + "/releases/tag/" + release.tag;
+    mod_offered_version_ = release.version;
+    kit::ModalSpec modal;
+    modal.id = "game.mod.update";
+    modal.title = Fill(text_, "game.update.modal.title", {{"game", mod.name}, {"version", release.version}});
+    if (release.prerelease) modal.paras.push_back({Fill(text_, "game.update.modal.pre"), kit::ModalPara::Warning});
+    if (!g.facts.mod_version.empty() && core::update::CompareVersions(release.version, g.facts.mod_version) < 0)
+        modal.paras.push_back({Fill(text_, "game.mod.modal.older"), kit::ModalPara::Warning});
+    modal.paras.push_back({Fill(text_, mod_offered_ ? "game.mod.modal.body" : "game.update.modal.nofile"), kit::ModalPara::Plain});
+    AskInstall(ui, std::move(modal), mod_offered_.has_value());
+}
+
+// The question's buttons: install it (when there is a file to), or see its page on GitHub.
+void GamePage::AskInstall(kit::Ui &ui, kit::ModalSpec modal, bool installable) {
+    if (installable) {
         kit::ModalAction install;
         install.label = Fill(text_, "game.update.modal.install");
         install.kind = kit::ButtonKind::Primary;
@@ -1271,14 +1336,12 @@ void GamePage::Modals(kit::Ui &ui, const core::games::LibraryGame &g) {
     }
     if (const auto r = ui.PollModal("game.versions"); r.state == kit::ModalResult::Choice && r.index >= 0 && static_cast<size_t>(r.index) < versions_.size()) {
         const core::update::Release picked = versions_[static_cast<size_t>(r.index)];
-        Offer(ui, g, picked.version, picked.tag, core::games::UpdateAsset(g.facts.game->infinity, core::games::CurrentHost(games_.System()), picked));
+        if (versions_part_ == Part::Mod) OfferMod(ui, g, picked);
+        else Offer(ui, g, picked, core::games::UpdateAsset(g.facts.game->infinity, core::games::CurrentHost(games_.System()), picked));
     }
     if (const auto r = ui.PollModal("game.update"); r.state == kit::ModalResult::Action) {
         if (offered_ && r.index == 0) {
-            // the latest lets updates come by themselves again; another (a rollback) is held
-            const auto latest = releases_.Snapshot(core::games::RecompRepo(g.facts.game->infinity)).release;
-            const bool held = !latest || core::update::CompareVersions(offered_version_, latest->version) != 0;
-            games_.ChooseRelease(g.entry.game_id, *offered_, held);
+            games_.ChooseRelease(g.entry.game_id, *offered_, ByPlayer(offered_version_, RepoOf(g, Part::Recomp)));
             BeginSetup(ui, g, games_.Plan(g.entry.game_id));
         } else {
             app_.OpenUrl(offered_page_);
@@ -1291,7 +1354,7 @@ void GamePage::Modals(kit::Ui &ui, const core::games::LibraryGame &g) {
     }
     if (const auto r = ui.PollModal("game.mod.update"); r.state == kit::ModalResult::Action) {
         if (mod_offered_ && r.index == 0) {
-            games_.ChooseModRelease(g.entry.game_id, *mod_offered_);
+            games_.ChooseModRelease(g.entry.game_id, *mod_offered_, ByPlayer(mod_offered_version_, RepoOf(g, Part::Mod)));
             BeginSetup(ui, g, games_.Plan(g.entry.game_id));
         } else {
             app_.OpenUrl(mod_offered_page_);

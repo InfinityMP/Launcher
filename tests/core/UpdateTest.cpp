@@ -31,7 +31,9 @@ TEST_CASE("update: GitHub's release read, its SHA-256 from its digest; drafts an
     CHECK(LauncherAsset(*r, false, false) == &r->assets[1]);
     CHECK(LauncherAsset(*r, false, true) == nullptr);
     CHECK_FALSE(ParseGitHubRelease(R"({"tag_name":"v1","draft":true})"));
-    CHECK_FALSE(ParseGitHubRelease(R"({"tag_name":"v1","prerelease":true})"));
+    const auto marked = ParseGitHubRelease(R"({"tag_name":"v1","prerelease":true})");
+    REQUIRE(marked);
+    CHECK(marked->prerelease);
     CHECK_FALSE(ParseGitHubRelease("not json"));
 }
 
@@ -39,6 +41,13 @@ TEST_CASE("update: versions compared as numbers") {
     CHECK(CompareVersions("0.1.10", "v0.1.9") > 0);
     CHECK(CompareVersions("v1.0.0", "1.0") == 0);
     CHECK(CompareVersions("1.0.0-rc1", "1.0.0") < 0);
+    CHECK(CompareVersions("1.0.0-rc2", "1.0.0-rc10") < 0); // numbers, not letters
+    CHECK(CompareVersions("1.0.0-rc.1", "1.0.0-rc1") == 0);
+    CHECK(CompareVersions("1.0.0-alpha2", "1.0.0-beta1") < 0);
+    CHECK(CompareVersions("1.0.0-beta3", "1.0.0-rc1") < 0);
+    CHECK(CompareVersions("1.0.0-rc.1", "1.0.0-rc.1.1") < 0);
+    CHECK(CompareVersions("alpha-v2.0.19-rc.1", "2.0.18") > 0);
+    CHECK(CompareVersions("alpha-v2.0.19-rc.1", "2.0.19") < 0);
     CHECK(CompareVersions("0.2.0", "0.10.0") < 0);
 }
 
@@ -162,4 +171,36 @@ TEST_CASE("update: every release file has its updater; a launcher without one be
         SelfUpdater again(source, downloads, "0.1.0", data, self);
         CHECK(wait([&] { return std::filesystem::exists(beside); }));
     }
+}
+
+TEST_CASE("releases: a tag says whether its version is finished, however GitHub marks it") {
+    CHECK(StageOf("v2.0.19") == Stage::Final);
+    CHECK(StageOf("v0.6.1.6") == Stage::Final);
+    CHECK(StageOf("v0.12.0-infinity.1") == Stage::Final); // a suffix that says nothing of it
+    CHECK(StageOf("v9.99.9-rc1") == Stage::Candidate);
+    CHECK(StageOf("v0.2.0-rc.6") == Stage::Candidate);
+    CHECK(StageOf("v1.0-PRE2") == Stage::Candidate);
+    CHECK(StageOf("v1.0.0-beta") == Stage::Beta);
+    CHECK(StageOf("alpha-v2.0.19-rc.1") == Stage::Alpha);
+    CHECK(TagVersion("v0.1.27") == "0.1.27");
+    CHECK(TagVersion("1.0") == "1.0");
+    CHECK(TagVersion("alpha-v2.0.19-rc.1") == "2.0.19-rc.1");
+    const auto unticked = ParseGitHubRelease(R"({"tag_name":"v9.99.9-rc1","draft":false,"prerelease":false})");
+    REQUIRE(unticked);
+    CHECK(unticked->prerelease);
+}
+
+TEST_CASE("releases: the newest is a finished one while there is any") {
+    auto release = [](const char *tag) {
+        Release r;
+        r.tag = tag, r.version = TagVersion(tag), r.prerelease = StageOf(tag) != Stage::Final;
+        return r;
+    };
+    CHECK(NewestRelease({}) == nullptr);
+    const std::vector<Release> mixed{release("v2.0.0-rc1"), release("v1.9.0"), release("v1.10.0"), release("v1.8.0")};
+    REQUIRE(NewestRelease(mixed));
+    CHECK(NewestRelease(mixed)->version == "1.10.0");
+    const std::vector<Release> early{release("v0.2.0-rc.2"), release("v0.2.0-rc.10"), release("v0.2.0-rc.9")}; // nothing finished yet
+    REQUIRE(NewestRelease(early));
+    CHECK(NewestRelease(early)->version == "0.2.0-rc.10");
 }

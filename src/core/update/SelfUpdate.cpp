@@ -192,7 +192,7 @@ void SelfUpdater::Check() {
     }
     auto latest = releases_.Latest();
     if (!latest) return; // offline, rate-limited, or no release yet: asked again later
-    const bool newer = CompareVersions(latest->version, current_) > 0;
+    const bool newer = !latest->prerelease && CompareVersions(latest->version, current_) > 0;
     const ReleaseAsset *asset = LauncherAsset(*latest, self_.windows, self_.appimage, CanHandOff(*latest));
     Set([&](UpdateSnapshot &s) {
         if (!newer) {

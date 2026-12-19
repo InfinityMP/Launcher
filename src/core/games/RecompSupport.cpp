@@ -78,9 +78,6 @@ std::optional<ReleaseAsset> UpdateAsset(const InfinityProfile &profile, const Ho
     return std::nullopt;
 }
 
-std::string TagVersion(const std::string &tag) {
-    return !tag.empty() && (tag[0] == 'v' || tag[0] == 'V') ? tag.substr(1) : tag;
-}
 
 std::string RecordedVersion(const LibraryEntry &entry, const InfinityProfile &profile) {
     if (!entry.package_version.empty()) return entry.package_version;
@@ -110,11 +107,15 @@ std::optional<ReleaseAsset> AutoUpdate(const InstallFacts &facts, const LibraryE
 }
 
 std::optional<ReleaseAsset> AutoModUpdate(const InstallFacts &facts, const update::Release &latest) {
-    if (!facts.game || !facts.game->infinity.mod || latest.prerelease) return std::nullopt;
+    if (!facts.game || !facts.game->infinity.mod || facts.mod_held || latest.prerelease) return std::nullopt;
     const ModSpec &mod = *facts.game->infinity.mod;
     const std::string &have = facts.mod_installed && !facts.mod_version.empty() ? facts.mod_version : mod.version;
     if (have.empty() || update::CompareVersions(latest.version, have) <= 0) return std::nullopt;
     return ModUpdateAsset(mod, latest);
+}
+
+bool Holds(const std::string &chosen, const std::optional<update::Release> &latest) {
+    return !latest || update::CompareVersions(chosen, latest->version) < 0;
 }
 
 bool IsNewer(const update::Release &latest, const InstallFacts &facts) {

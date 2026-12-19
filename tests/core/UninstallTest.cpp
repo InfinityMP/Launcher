@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <thread>
 
 #include "app/EmbeddedData.h"
 #include "core/games/GameCatalog.h"
@@ -50,9 +51,9 @@ fs::path Fresh(const char *name) {
     return dir;
 }
 
-void Touch(const fs::path &file) {
+void Touch(const fs::path &file, const std::string &text = "x") {
     fs::create_directories(file.parent_path());
-    std::ofstream(file) << "x";
+    std::ofstream(file) << text;
 }
 
 std::string JsonPath(const fs::path &p) {
@@ -335,6 +336,52 @@ TEST_CASE("uninstall: the game leaves the library; a Recomp Launcher one stays h
 
     CHECK_FALSE(service.Uninstall("mkw", {}, &error));
     CHECK(error == "unknown game");
+}
+
+TEST_CASE("mod version: the player's choice is never replaced by the launcher's, and an older one is remembered as held") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const MkwInstall mkw;
+    Touch(mkw.install / "mkw.exe");
+    Touch(mkw.install / "mkw");
+    MemoryStore store;
+    LibraryEntry e;
+    e.game_id = "mkw";
+    e.install = mkw.install;
+    store.entries.push_back(e);
+    GameLibrary library(catalog, store, mkw.root / "no-rl");
+    NoProbe probe;
+    NoDownloads downloads;
+    NoProcesses processes;
+    GameService service(library, probe, downloads, processes, mkw.root / "data");
+    REQUIRE(service.Find("mkw"));
+
+    service.OfferPreReleases("mkw", true);
+    CHECK(service.Find("mkw")->entry.pre_releases);
+    CHECK(ReadLibraryJson(WriteLibraryJson(store.entries, {})).at(0).pre_releases);
+
+    ReleaseAsset older = service.Find("mkw")->facts.game->infinity.mod->asset, newer = older;
+    older.tag = "v1.0.0", newer.tag = "v9.0.0";
+    service.ChooseModRelease("mkw", newer, ChosenBy::Launcher);
+    service.ChooseModRelease("mkw", older, ChosenBy::PlayerHeld);
+    service.ChooseModRelease("mkw", newer, ChosenBy::Launcher);
+    REQUIRE(service.Plan("mkw").mod);
+    CHECK(service.Plan("mkw").mod->tag == "v1.0.0");
+
+    // a setup with it remembers it, held while the mod in the folder is that version
+    std::string error;
+    REQUIRE_MESSAGE(service.StartSetup("mkw", mkw.copy, {}, false, &error), error);
+    for (int i = 0; i < 500 && service.Setup().phase == SetupSnapshot::Phase::Running; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    CHECK(service.Setup().phase != SetupSnapshot::Phase::Running);
+    CHECK(ReadLibraryJson(WriteLibraryJson(store.entries, {})).at(0).mod_held == "1.0.0");
+    const fs::path mod = service.Find("mkw")->facts.ModsDir() / "mkwmp";
+    Touch(mod / "mod.json", R"({"version": "1.0.0"})");
+    service.Refresh();
+    CHECK(service.Find("mkw")->facts.mod_held);
+    CHECK_FALSE(ModNeedsInstall(service.Find("mkw")->facts));
+    Touch(mod / "mod.json", R"({"version": "1.0.1"})"); // another put there since
+    service.Refresh();
+    CHECK_FALSE(service.Find("mkw")->facts.mod_held);
+    CHECK(ModNeedsInstall(service.Find("mkw")->facts));
 }
 
 TEST_CASE("setup again: a set-up game builds once more, from files asked for anew; forgotten when left") {

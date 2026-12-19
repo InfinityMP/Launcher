@@ -57,7 +57,7 @@ class ShotReleases final : public core::update::IReleaseSource {
         for (size_t at = 0; at <= list.size();) {
             const size_t end = std::min(list.find(',', at), list.size());
             core::update::Release r;
-            r.version = list.substr(at, end - at), r.tag = "v" + r.version, r.prerelease = r.version.find('-') != std::string::npos;
+            r.version = list.substr(at, end - at), r.tag = "v" + r.version, r.prerelease = core::update::StageOf(r.tag) != core::update::Stage::Final;
             for (const char *name : {"infinity-launcher-windows-x64.zip", "infinity-launcher-linux-x86_64.zip", "infinity-launcher-x86_64.AppImage.zip",
                                      "infinity-launcher-windows-x64.exe", "infinity-launcher-linux-x86_64", "infinity-launcher-x86_64.AppImage"})
                 r.assets.push_back({name, "", 0, std::string(64, '0')});
@@ -298,8 +298,9 @@ int Application::Run() {
     art_ = std::make_unique<EmbeddedGameArt>(host_.Renderer());
     device_ = std::make_unique<DeviceStatusPoller>();
     online_ = std::make_unique<core::online::PortalStatusPoller>([this] { return portal_->Status(); });
-    // a screenshot run asks GitHub nothing (INFINITY_SHOT_RELEASE: a made-up latest release of every repository)
-    const bool shooting = !options_.screenshot.empty();
+    // a screenshot run asks GitHub nothing (INFINITY_SHOT_RELEASE: a made-up latest release of every repository), unless
+    // INFINITY_SHOT_ONLINE
+    const bool shooting = !options_.screenshot.empty() && !SDL_getenv("INFINITY_SHOT_ONLINE");
     if (shooting) releases_ = std::make_unique<ShotReleases>();
     else releases_ = std::make_unique<core::update::GitHubReleases>("InfinityMP/Launcher");
     recomp_releases_ = std::make_unique<core::update::LatestReleases>(
