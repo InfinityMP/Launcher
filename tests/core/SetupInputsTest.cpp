@@ -94,7 +94,8 @@ TEST_CASE("inputs: the keys' folder instead of the file, or no keys, is found be
     MemoryStore store;
     LibraryEntry e;
     e.game_id = "mk8";
-    e.install = root / "mk8";
+    e.install = root / "mk8"; // unpacked already: a fresh one would need this computer to have the disk space
+    for (const char *program : {"Launcher.exe", "AppRun", "portable.txt"}) Touch(e.install / program);
     store.entries.push_back(e);
     GameLibrary library(catalog, store, root / "no-rl");
     NoProbe probe;
@@ -102,6 +103,8 @@ TEST_CASE("inputs: the keys' folder instead of the file, or no keys, is found be
     NoProcesses processes;
     GameService service(library, probe, downloads, processes, root / "data");
     REQUIRE(service.Plan("mk8").blocker.empty());
+    REQUIRE(service.Plan("mk8").needs_copy);
+    REQUIRE_FALSE(service.Plan("mk8").package);
     std::string error;
     CHECK_FALSE(service.StartSetup("mk8", Touch(root / "game.nsp"), {{"update", update}, {"prod_keys", keys.parent_path()}}, false, &error));
     CHECK(error == "missing");
