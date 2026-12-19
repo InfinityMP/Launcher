@@ -4,9 +4,12 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- **Need for Speed Underground 2**, with Overbright, on Windows and Linux. Point the launcher at the folder of your own copy (PC, version 1.2) and play: nothing is built, and the folder is left as it is.
+- **Join a race from the launcher.** Underground 2's Lobbies tab lists the public lobbies, and Join starts the game and takes you straight into one. A lobby that is full or of another version says so. Its leaderboard is the month's points.
 - **Other versions of an online mod.** A game's Installation tab lists every version of its online mod, as it did the recomp's: go back to an older one and it stays until you take the latest.
 - **Pre-releases are told apart.** Alpha, beta and release candidate versions are marked as such and never installed by themselves. Turn on Offer pre-releases, under a game's online mod, to be offered the mod's.
 - **Track records for Mario Kart World are in.** Every track's best time is on its leaderboard, and a player's own times, with their place on each track, are on their profile.
+- **An icon of its own.** The launcher has the Infinity logo as its icon, and the updater one that tells it apart.
 - **Back to the supported version** is shown only when another version of the recomp is installed.
 
 ## 0.1.4 (2026-12-19)

@@ -25,7 +25,7 @@ for program in infinity-launcher infinity-updater; do
     cp "$BIN/$program" "$APPDIR/usr/bin/$program"
     strip "$APPDIR/usr/bin/$program" || true
 done
-cp "$ROOT/data/brand/logo.png" "$APPDIR/infinity-launcher.png"
+cp "$ROOT/data/brand/icons/launcher.png" "$APPDIR/infinity-launcher.png"
 cat > "$APPDIR/infinity-launcher.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application

@@ -215,6 +215,14 @@ infinity_warnings(infinity-launcher)
 infinity_static_runtime(infinity-launcher)
 set_target_properties(infinity-launcher PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/bin)
 
+# An icon inside a Windows program (Linux has none: the window gets a picture, SdlHost, and the AppImage its own).
+function(infinity_icon target script icon)
+    if(WIN32)
+        target_sources(${target} PRIVATE ${script})
+        set_source_files_properties(${script} PROPERTIES OBJECT_DEPENDS ${PROJECT_SOURCE_DIR}/data/brand/icons/${icon})
+    endif()
+endfunction()
+infinity_icon(infinity-launcher app/infinity-launcher.rc launcher.ico)
 
 # infinity-updater: installs a launcher update once the launcher ends (the stages in a window), then starts it again.
 # It reads the launcher's settings for its language and look.
@@ -227,3 +235,4 @@ target_link_libraries(infinity-updater PRIVATE infinity_ui infinity_app_logic)
 infinity_warnings(infinity-updater)
 infinity_static_runtime(infinity-updater)
 set_target_properties(infinity-updater PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/bin)
+infinity_icon(infinity-updater updater/infinity-updater.rc updater.ico)

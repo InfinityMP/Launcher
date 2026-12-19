@@ -3,6 +3,7 @@
 #include <SDL3/SDL.h>
 
 #include <filesystem>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -15,6 +16,7 @@ struct HostOptions {
     int width = 0, height = 0; // 0: 1280 x 720 at the display's scale, at most 90 % of its usable area
     bool fullscreen = false;   // also the default under Steam's Game Mode / Big Picture
     bool hidden = false;       // never shown (screenshots on a desktop session)
+    std::span<const unsigned char> icon; // the window's, a PNG. Windows takes the program's own, in every size
 };
 
 // The window: SDL3 with SDL's renderer, Dear ImGui as the drawing layer only (no ImGui windows, widgets or input),

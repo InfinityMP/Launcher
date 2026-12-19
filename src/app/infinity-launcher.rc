@@ -1,0 +1,2 @@
+// The launcher's icon: in Explorer, the taskbar and the window's title bar (SDL takes the program's first).
+1 ICON "../../data/brand/icons/launcher.ico"

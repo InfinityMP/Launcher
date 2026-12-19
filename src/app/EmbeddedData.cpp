@@ -140,6 +140,13 @@ struct GameTextBytes {
 constexpr unsigned char kBrandLogo[] = {
 #embed "../../data/brand/logo.png"
 };
+// The programs' icons (tools/brand/make_icons.py).
+constexpr unsigned char kLauncherIcon[] = {
+#embed "../../data/brand/icons/launcher.png"
+};
+constexpr unsigned char kUpdaterIcon[] = {
+#embed "../../data/brand/icons/updater.png"
+};
 // Infinity's backdrop: its neon network around the mark, cut to a wide strip.
 constexpr unsigned char kBrandBackdrop[] = {
 #embed "../../data/brand/backdrop.png"
@@ -291,6 +298,10 @@ std::vector<core::i18n::GameTextFile> EmbeddedGameTexts() {
 }
 
 std::span<const unsigned char> EmbeddedBrandLogo() { return Bytes(kBrandLogo); }
+
+std::span<const unsigned char> EmbeddedLauncherIcon() { return Bytes(kLauncherIcon); }
+
+std::span<const unsigned char> EmbeddedUpdaterIcon() { return Bytes(kUpdaterIcon); }
 
 std::span<const unsigned char> EmbeddedBrandBackdrop() { return Bytes(kBrandBackdrop); }
 

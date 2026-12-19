@@ -90,6 +90,13 @@ bool SdlHost::Open(const HostOptions &options) {
         error_ = std::string("The window cannot open: ") + SDL_GetError();
         return false;
     }
+#ifndef _WIN32
+    if (!options.icon.empty())
+        if (SDL_Surface *icon = SDL_LoadPNG_IO(SDL_IOFromConstMem(options.icon.data(), options.icon.size()), true)) {
+            SDL_SetWindowIcon(window_, icon);
+            SDL_DestroySurface(icon);
+        }
+#endif
     renderer_ = SDL_CreateRenderer(window_, nullptr);
     if (!renderer_) {
         error_ = std::string("No renderer for the window: ") + SDL_GetError();

@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "app/Appearance.h"
+#include "app/EmbeddedData.h"
 #include "app/Localization.h"
 #include "core/log/Log.h"
 #include "core/platform/Paths.h"
@@ -115,6 +116,7 @@ int main(int argc, char *argv[]) {
     host_options.title = "Infinity Updater";
     host_options.width = 1000, host_options.height = 640;
     host_options.hidden = !options->shot.empty();
+    host_options.icon = infinity::app::EmbeddedUpdaterIcon();
     if (!host.Open(host_options)) {
         log::Error("updater: {}", host.Error());
         return 1;

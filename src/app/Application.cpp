@@ -292,6 +292,7 @@ int Application::Run() {
     host_options.width = options_.width, host_options.height = options_.height;
     host_options.fullscreen = options_.fullscreen;
     host_options.hidden = !options_.screenshot.empty();
+    host_options.icon = EmbeddedLauncherIcon();
     if (!host_.Open(host_options)) {
         log::Error("{}", host_.Error());
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Infinity Launcher", host_.Error().c_str(), nullptr);

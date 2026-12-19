@@ -31,6 +31,9 @@ enum class GameArt { Square, Hero, Logo, Cover };
 std::span<const unsigned char> EmbeddedArt(std::string_view game_id, GameArt kind);
 // The Infinity logo as PNG bytes (data/brand/logo.png).
 std::span<const unsigned char> EmbeddedBrandLogo();
+// The programs' icons as PNG bytes (data/brand/icons/*.png, 256 x 256).
+std::span<const unsigned char> EmbeddedLauncherIcon();
+std::span<const unsigned char> EmbeddedUpdaterIcon();
 // Infinity's backdrop as PNG bytes (data/brand/backdrop.png, 1672 x 540): the profile's band.
 std::span<const unsigned char> EmbeddedBrandBackdrop();
 
