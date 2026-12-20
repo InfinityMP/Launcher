@@ -390,6 +390,7 @@ game.remove.body = A pasta e os seus saves continuam onde estão. Adicione de no
 game.remove.confirm = Remover
 game.ready = Pronto para jogar online.
 game.plan.download = Baixa {size} e depois cria o jogo a partir da sua cópia. Cerca de {minutes} minutos.
+game.plan.download_only = Baixa {size}.
 game.plan.mod = Adiciona o mod online.
 game.plan.build = Cria o jogo a partir da sua cópia.
 game.note.migrate = Do Recomp Launcher ({repo}), que não joga online. Configure: a build multijogador da Infinity do recomp e o {mod} entram no lugar; seus saves ficam.

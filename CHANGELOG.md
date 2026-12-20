@@ -4,6 +4,9 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- **Need for Speed Underground 2** starts from Overbright 0.14.0.
+- **What an update does is said right.** Updates that only download no longer say they build the game from your copy.
+
 ## 0.1.5 (2026-12-19)
 
 - **Need for Speed Underground 2**, with Overbright, on Windows and Linux. Point the launcher at the folder of your own copy (PC, version 1.2) and play: nothing is built, and the folder is left as it is.

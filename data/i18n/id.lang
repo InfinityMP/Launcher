@@ -390,6 +390,7 @@ game.remove.body = Folder dan save-mu tetap di tempatnya. Tambahkan lagi kapan s
 game.remove.confirm = Hapus
 game.ready = Siap main online.
 game.plan.download = Mengunduh {size}, lalu membangun game dari salinanmu. Sekitar {minutes} menit.
+game.plan.download_only = Mengunduh {size}.
 game.plan.mod = Menambahkan mod online.
 game.plan.build = Membangun game dari salinanmu.
 game.note.migrate = Dari Recomp Launcher ({repo}), yang tidak bisa bermain online. Siapkan: build multipemain Infinity untuk recomp dan {mod} menggantikannya; save-mu tetap ada.

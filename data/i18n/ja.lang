@@ -390,6 +390,7 @@ game.remove.body = フォルダーとセーブデータはそのまま残りま�
 game.remove.confirm = 削除
 game.ready = オンラインで遊ぶ準備ができています。
 game.plan.download = {size} をダウンロードし、お持ちのコピーからゲームを作成します。約 {minutes} 分。
+game.plan.download_only = {size} をダウンロードします。
 game.plan.mod = オンラインMODを追加します。
 game.plan.build = お持ちのコピーからゲームを作成します。
 game.note.migrate = Recomp Launcher ({repo}) 由来で、オンラインではプレイできません。セットアップすると、Infinity のマルチプレイ版 recomp と {mod} に置き換わります。セーブデータはそのままです。

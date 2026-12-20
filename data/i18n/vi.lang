@@ -390,6 +390,7 @@ game.remove.body = Thư mục và bản lưu của bạn vẫn giữ nguyên. C�
 game.remove.confirm = Gỡ
 game.ready = Sẵn sàng chơi trực tuyến.
 game.plan.download = Tải {size}, rồi dựng game từ bản sao của bạn. Khoảng {minutes} phút.
+game.plan.download_only = Tải {size}.
 game.plan.mod = Thêm mod trực tuyến.
 game.plan.build = Dựng game từ bản sao của bạn.
 game.note.migrate = Từ Recomp Launcher ({repo}), không chơi trực tuyến được. Hãy thiết lập: bản dựng nhiều người chơi của Infinity cho recomp và {mod} sẽ thay thế nó; dữ liệu lưu của bạn vẫn còn.

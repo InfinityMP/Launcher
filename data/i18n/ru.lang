@@ -389,6 +389,7 @@ game.remove.body = Папка и ваши сохранения останутс�
 game.remove.confirm = Убрать
 game.ready = Готово к игре онлайн.
 game.plan.download = Загрузит {size}, затем соберёт игру из вашей копии. Около {minutes} мин.
+game.plan.download_only = Загрузит {size}.
 game.plan.mod = Добавит онлайн-мод.
 game.plan.build = Соберёт игру из вашей копии.
 game.note.migrate = Из Recomp Launcher ({repo}), где онлайн-игра недоступна. Настройте: мультиплеерная сборка recomp от Infinity и {mod} встанут на её место; сохранения останутся.

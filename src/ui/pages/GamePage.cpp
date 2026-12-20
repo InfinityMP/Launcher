@@ -984,6 +984,8 @@ float GamePage::Checklist(kit::Ui &ui, const core::games::LibraryGame &g, const 
 
 std::string GamePage::PlanText(const core::games::LibraryGame &g, const core::games::SetupPlan &plan) const {
     const auto &profile = g.facts.game->infinity;
+    // an update that builds nothing, or a game that reads the player's copy as it is (Underground 2)
+    if (plan.package && (!plan.build || profile.reads_copy)) return Fill(text_, "game.plan.download_only", {{"size", BytesText(plan.package->size)}});
     if (plan.package)
         return Fill(text_, "game.plan.download",
                     {{"size", BytesText(plan.package->size)}, {"minutes", std::to_string(std::max(profile.setup_minutes, 1))}});

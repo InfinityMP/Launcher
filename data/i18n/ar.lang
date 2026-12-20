@@ -390,6 +390,7 @@ game.remove.body = يبقى مجلدها وحفظك في مكانهما. يمك�
 game.remove.confirm = إزالة
 game.ready = جاهزة للعب أونلاين.
 game.plan.download = تنزيل {size}، ثم بناء اللعبة من نسختك. حوالي {minutes} دقيقة.
+game.plan.download_only = تنزيل {size}.
 game.plan.mod = يضيف التعديل الأونلاين.
 game.plan.build = يبني اللعبة من نسختك.
 game.note.migrate = من Recomp Launcher ({repo})، الذي لا يدعم اللعب عبر الإنترنت. أعدّها: تحلّ نسخة Infinity متعددة اللاعبين من الـ recomp و{mod} محلّه؛ وتبقى حفظاتك.

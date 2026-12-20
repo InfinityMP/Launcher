@@ -390,6 +390,7 @@ game.remove.body = O seu cartafol e as túas partidas gardadas quedan onde está
 game.remove.confirm = Quitar
 game.ready = Listo para xogar en liña.
 game.plan.download = Descarga {size}, despois crea o xogo a partir da túa copia. Uns {minutes} minutos.
+game.plan.download_only = Descarga {size}.
 game.plan.mod = Engade o mod en liña.
 game.plan.build = Crea o xogo a partir da túa copia.
 game.note.migrate = De Recomp Launcher ({repo}), que non pode xogar en liña. Configúrao: a versión multixogador de Infinity do recomp e {mod} ocupan o seu lugar; as túas partidas gardadas quedan.

@@ -390,6 +390,7 @@ game.remove.body = Son dossier et vos sauvegardes restent où ils sont. Ajoutez-
 game.remove.confirm = Retirer
 game.ready = Prêt à jouer en ligne.
 game.plan.download = Télécharge {size}, puis crée le jeu à partir de votre copie. Environ {minutes} minutes.
+game.plan.download_only = Télécharge {size}.
 game.plan.mod = Ajoute le mod en ligne.
 game.plan.build = Crée le jeu à partir de votre copie.
 game.note.migrate = Vient de Recomp Launcher ({repo}), qui ne permet pas de jouer en ligne. Configurez-le : la version multijoueur d'Infinity du recomp et {mod} prennent sa place ; vos sauvegardes restent.

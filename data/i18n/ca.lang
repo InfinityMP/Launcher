@@ -390,6 +390,7 @@ game.remove.body = La seva carpeta i les teves partides es queden on són. Pots 
 game.remove.confirm = Treu
 game.ready = Llest per jugar en línia.
 game.plan.download = Baixa {size} i després fa el joc a partir de la teva còpia. Uns {minutes} minuts.
+game.plan.download_only = Baixa {size}.
 game.plan.mod = Afegeix el mod en línia.
 game.plan.build = Fa el joc a partir de la teva còpia.
 game.note.migrate = De Recomp Launcher ({repo}), que no pot jugar en línia. Configura'l: la versió multijugador de Infinity del recomp i {mod} ocupen el seu lloc; les teves partides desades es queden.

@@ -390,6 +390,7 @@ game.remove.body = De map en je opgeslagen spellen blijven staan waar ze staan. 
 game.remove.confirm = Verwijderen
 game.ready = Klaar om online te spelen.
 game.plan.download = Downloadt {size}, bouwt daarna het spel uit je kopie. Ongeveer {minutes} minuten.
+game.plan.download_only = Downloadt {size}.
 game.plan.mod = Voegt de online mod toe.
 game.plan.build = Bouwt het spel uit je kopie.
 game.note.migrate = Uit Recomp Launcher ({repo}), waarmee je niet online kunt spelen. Stel het in: Infinity's multiplayer-build van de recomp en {mod} komen ervoor in de plaats; je savegames blijven.

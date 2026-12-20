@@ -390,6 +390,7 @@ game.remove.body = Its folder and your saves stay where they are. Add it again a
 game.remove.confirm = Remove
 game.ready = Ready to play online.
 game.plan.download = Downloads {size}, then builds the game from your copy. About {minutes} minutes.
+game.plan.download_only = Downloads {size}.
 game.plan.mod = Adds the online mod.
 game.plan.build = Builds the game from your copy.
 game.note.migrate = From Recomp Launcher ({repo}), which can't play online. Set it up: Infinity's multiplayer build of the recomp and {mod} go in its place; your saves stay.

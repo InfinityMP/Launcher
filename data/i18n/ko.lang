@@ -390,6 +390,7 @@ game.remove.body = 폴더와 세이브는 그대로 남습니다. 언제든 다�
 game.remove.confirm = 제거
 game.ready = 온라인 플레이 준비 완료.
 game.plan.download = {size}를 다운로드한 뒤 내 사본으로 게임을 빌드합니다. 약 {minutes}분 걸립니다.
+game.plan.download_only = {size}를 다운로드합니다.
 game.plan.mod = 온라인 모드를 추가합니다.
 game.plan.build = 내 사본으로 게임을 빌드합니다.
 game.note.migrate = 온라인 플레이가 불가능한 Recomp Launcher({repo})에서 가져왔습니다. 설정하면 Infinity의 멀티플레이어용 recomp 빌드와 {mod}이(가) 그 자리를 대신하며, 세이브는 그대로 유지됩니다.

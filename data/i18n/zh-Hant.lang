@@ -390,6 +390,7 @@ game.remove.body = 其資料夾和你的存檔會保留在原處。之後隨時�
 game.remove.confirm = 移除
 game.ready = 已準備好線上遊戲。
 game.plan.download = 將下載 {size}，然後從你的複本建置遊戲。約 {minutes} 分鐘。
+game.plan.download_only = 將下載 {size}。
 game.plan.mod = 加入線上模組。
 game.plan.build = 從你的複本建置遊戲。
 game.note.migrate = 來自無法連線遊玩的 Recomp Launcher（{repo}）。完成設定後，Infinity 的多人遊戲版 recomp 和 {mod} 會取而代之；你的存檔會保留。

@@ -389,6 +389,7 @@ game.remove.body = Klasörü ve kayıtların olduğu yerde kalır. İstediğin z
 game.remove.confirm = Kaldır
 game.ready = Çevrim içi oynamaya hazır.
 game.plan.download = {size} indirir, sonra oyunu kendi kopyandan derler. Yaklaşık {minutes} dakika.
+game.plan.download_only = {size} indirir.
 game.plan.mod = Çevrim içi modu ekler.
 game.plan.build = Oyunu kendi kopyandan derler.
 game.note.migrate = Çevrimiçi oynayamayan Recomp Launcher'dan ({repo}). Ayarla: Infinity'nin çok oyunculu recomp yapısı ve {mod} onun yerine geçer; kayıtların kalır.

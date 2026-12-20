@@ -389,6 +389,7 @@ game.remove.body = โฟลเดอร์และเซฟของคุณ�
 game.remove.confirm = นำออก
 game.ready = พร้อมเล่นออนไลน์
 game.plan.download = ดาวน์โหลด {size} แล้วสร้างเกมจากสำเนาของคุณ ราว {minutes} นาที
+game.plan.download_only = ดาวน์โหลด {size}
 game.plan.mod = เพิ่มม็อดออนไลน์
 game.plan.build = สร้างเกมจากสำเนาของคุณ
 game.note.migrate = มาจาก Recomp Launcher ({repo}) ซึ่งเล่นออนไลน์ไม่ได้ ตั้งค่าเลย: บิลด์มัลติเพลเยอร์ของ Infinity สำหรับ recomp และ {mod} จะเข้ามาแทนที่ ส่วนเซฟของคุณยังอยู่

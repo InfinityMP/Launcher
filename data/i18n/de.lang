@@ -390,6 +390,7 @@ game.remove.body = Sein Ordner und deine Spielstände bleiben, wo sie sind. Du k
 game.remove.confirm = Entfernen
 game.ready = Bereit zum Online-Spielen.
 game.plan.download = Lädt {size} herunter und erstellt dann das Spiel aus deiner Kopie. Etwa {minutes} Minuten.
+game.plan.download_only = Lädt {size} herunter.
 game.plan.mod = Fügt den Online-Mod hinzu.
 game.plan.build = Erstellt das Spiel aus deiner Kopie.
 game.note.migrate = Aus Recomp Launcher ({repo}), das nicht online spielen kann. Richte es ein: Infinitys Multiplayer-Build des Recomps und {mod} ersetzen es; deine Spielstände bleiben.

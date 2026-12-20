@@ -390,6 +390,7 @@ game.remove.body = 其文件夹和你的存档会保留在原处。之后随时�
 game.remove.confirm = 移除
 game.ready = 已准备好在线游戏。
 game.plan.download = 将下载 {size}，然后从你的副本构建游戏。约 {minutes} 分钟。
+game.plan.download_only = 将下载 {size}。
 game.plan.mod = 添加在线模组。
 game.plan.build = 从你的副本构建游戏。
 game.note.migrate = 来自无法联机游玩的 Recomp Launcher（{repo}）。完成设置后，Infinity 的多人游戏版 recomp 和 {mod} 会取而代之；你的存档会保留。

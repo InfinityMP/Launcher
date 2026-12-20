@@ -390,6 +390,7 @@ game.remove.body = Jego folder i zapisy zostaną tam, gdzie są. Możesz dodać 
 game.remove.confirm = Usuń
 game.ready = Gotowe do gry online.
 game.plan.download = Pobierze {size}, a potem zbuduje grę z twojej kopii. Około {minutes} minut.
+game.plan.download_only = Pobierze {size}.
 game.plan.mod = Dodaje mod online.
 game.plan.build = Buduje grę z twojej kopii.
 game.note.migrate = Z Recomp Launcher ({repo}), który nie pozwala grać online. Skonfiguruj: wieloosobowa wersja recompa od Infinity i {mod} zajmą jego miejsce; twoje zapisy zostaną.

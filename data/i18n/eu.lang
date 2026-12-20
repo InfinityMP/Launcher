@@ -390,6 +390,7 @@ game.remove.body = Bere karpeta eta zure gordetako partidak lekuan geratzen dira
 game.remove.confirm = Kendu
 game.ready = Prest lineaz jolasteko.
 game.plan.download = {size} deskargatzen du, eta gero jokoa zure kopiatik eraikitzen du. {minutes} minutu inguru.
+game.plan.download_only = {size} deskargatzen du.
 game.plan.mod = Lineako mod-a gehitzen du.
 game.plan.build = Jokoa zure kopiatik eraikitzen du.
 game.note.migrate = Recomp Launcher-etik ({repo}), eta honek ezin du linean jokatu. Konfiguratu: Infinity-ren recomp multijokalari bertsioa eta {mod} haren lekuan jartzen dira; zure gordetako partidak mantentzen dira.
