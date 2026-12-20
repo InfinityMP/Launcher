@@ -159,6 +159,27 @@ TEST_CASE("setup options: a required license stops the setup until the player ac
     CHECK(asked() == "sdk extra ");
 }
 
+TEST_CASE("an install whose own manifest names no repo and no finished files starts and counts as built as ours says") {
+    const std::vector<GameFiles> files = {{kManifest, kInfinity}};
+    const BuiltInCatalog catalog(files);
+    const fs::path install = Fresh("no-repo");
+    Touch(install / "S.exe"), Touch(install / "prepare.cmd");
+    Touch(install / "recomplauncher.json", R"({"format":1,"name":"S","prepare":{"program":["prepare.cmd"],"args":["-Own"]},
+        "start":{"program":["S.exe"],"args":["--play"]}})"); // as OpenSmash's
+    const InstallFacts before = InspectInstall(catalog, install);
+    REQUIRE(before.game);
+    CHECK(before.accepted);
+    CHECK_FALSE(before.set_up);
+    Touch(install / "build" / "s.exe");
+    const InstallFacts facts = InspectInstall(catalog, install);
+    CHECK(facts.set_up);
+    CHECK(facts.Manifest().prepare->args == std::vector<std::string>{"-Own"}); // how it is set up stays its own to say
+    const auto start = BuildStartCommand(facts, {}, nullptr);
+    REQUIRE(start);
+    CHECK(platform::FromUtf8(start->program) == install / "build" / "s.exe");
+    CHECK(start->args == std::vector<std::string>{"dump/modules"});
+}
+
 TEST_CASE("prepare: a version that is not known leaves the environment the install's own manifest gives") {
     const std::vector<GameFiles> files = {{kManifest, kInfinity}};
     const BuiltInCatalog catalog(files);

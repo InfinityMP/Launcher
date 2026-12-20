@@ -199,8 +199,9 @@ InstallFacts InspectInstall(const GameDescriptor &game, const fs::path &folder, 
         // a build we support starts as our manifest says now (straight into the game), not as a copy an earlier setup
         // left in the folder says; and one whose manifest has no setup (Overbright's: its own launcher asks for the
         // game's folder) gets ours, which that start counts on
+        // (one that names no repo, as OpenSmash's, is taken for the recomp its files say it is, as Fill does)
         const auto &accepted = game.infinity.accepted_repos;
-        if (std::any_of(accepted.begin(), accepted.end(), [&](const std::string &r) { return SameRepo(r, facts.manifest->repo); })) {
+        if (facts.manifest->repo.empty() || std::any_of(accepted.begin(), accepted.end(), [&](const std::string &r) { return SameRepo(r, facts.manifest->repo); })) {
             if (!game.manifest.start.program.empty()) {
                 // its own program still counts after ours: the build for this system may name another (an AppImage's AppRun)
                 std::vector<std::string> own = std::move(facts.manifest->start.program);
@@ -210,6 +211,8 @@ InstallFacts InspectInstall(const GameDescriptor &game, const fs::path &folder, 
                     if (std::find(programs.begin(), programs.end(), p) == programs.end()) programs.push_back(std::move(p));
             }
             if (!facts.manifest->prepare) facts.manifest->prepare = game.manifest.prepare;
+            else if (facts.manifest->prepare->done.empty() && game.manifest.prepare) // it never says when its setup is finished
+                facts.manifest->prepare->done = game.manifest.prepare->done;
         }
     }
     else facts.repo = repo;
