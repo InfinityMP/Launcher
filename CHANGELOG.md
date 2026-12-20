@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+## 0.1.6 (2026-12-20)
+
 - **Mario Kart World plays on Linux and the Steam Deck.** A finished setup went back to Configure and never let you play, because the launcher looked for the Windows program. If that happened to you, your game is already built: with this version it is ready to play.
 - **A game picked from a network share is copied once.** On Linux, Mario Kart World now uses the very file that was copied, kept in the game's folder, with no second copy and no question about it. For the other games that copy is deleted once the setup is done, and one that didn't finish keeps it, so you don't wait for it again.
 - **New games and versions without a new launcher.** The games now come from Infinity's game library. The launcher checks it each time it opens, downloads what changed and offers to restart. Without a connection it keeps the games it has.
