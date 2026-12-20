@@ -4,6 +4,10 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+## 0.1.8 (2026-12-20)
+
+- **Folder names with accents work from the command line.** Setting up a game with `--setup` and `--install` now uses the folder exactly as you wrote it. Before, a name like `Juegos ñ` came out garbled.
+
 ## 0.1.7 (2026-12-20)
 
 - **New games make an entrance.** When a game joins Infinity's library, the launcher shows it to you: its art, what the project is and who made it. Take me there opens Add a game, where the new ones come first, glowing and marked NEW. Several new games come one after the other, and each is shown once.
