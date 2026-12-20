@@ -1,6 +1,7 @@
 #include <doctest/doctest.h>
 
 #include "app/CommandLine.h"
+#include "core/platform/Paths.h"
 
 using infinity::app::ParseCommandLine;
 
@@ -46,4 +47,11 @@ TEST_CASE("a game library folder: to run with, or to check") {
     CHECK(check.options.check_library == "games");
     CHECK_FALSE(ParseCommandLine({"--library"}).Ok());
     CHECK_FALSE(ParseCommandLine({"--check-library"}).Ok());
+}
+
+TEST_CASE("a folder with accents in its name is read as it is") {
+    const auto r = ParseCommandLine({"--install", "Juegos \xC3\xB1", "--shot", "\xC3\xA9.png"}); // UTF-8
+    REQUIRE(r.Ok());
+    CHECK(infinity::core::platform::ToUtf8(r.options.install) == "Juegos \xC3\xB1");
+    CHECK(infinity::core::platform::ToUtf8(r.options.screenshot) == "\xC3\xA9.png");
 }

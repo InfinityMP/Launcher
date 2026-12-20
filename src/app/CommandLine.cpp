@@ -60,7 +60,7 @@ ParseResult ParseCommandLine(const std::vector<std::string> &args) {
             o.accept.push_back(v);
         } else if (arg == "--install") {
             if (!value(&v)) return result;
-            o.install = v;
+            o.install = infinity::core::platform::FromUtf8(v);
         } else if (arg == "--library") {
             if (!value(&v)) return result;
             o.library = infinity::core::platform::FromUtf8(v);
@@ -78,7 +78,7 @@ ParseResult ParseCommandLine(const std::vector<std::string> &args) {
             if (!value(&o.page)) return result;
         } else if (arg == "--shot") {
             if (!value(&v)) return result;
-            o.screenshot = v;
+            o.screenshot = infinity::core::platform::FromUtf8(v);
         } else if (arg == "--shot-frame") {
             if (!value(&v)) return result;
             if (!ParseInt(v, &o.screenshot_frame) || o.screenshot_frame < 1) {
