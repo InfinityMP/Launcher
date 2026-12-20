@@ -4,6 +4,7 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- **New games make an entrance.** When a game joins Infinity's library, the launcher shows it to you: its art, what the project is and who made it. Take me there opens Add a game, where the new ones come first, glowing and marked NEW. Several new games come one after the other, and each is shown once.
 - **Licenses are yours to accept.** When a game's setup downloads something under another company's license, such as Microsoft's compiler files, the launcher shows which one it is and where to read it, and waits for your answer. It asks once for each game, and again only if the license changes.
 
 ## 0.1.6 (2026-12-20)

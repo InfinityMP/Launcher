@@ -105,6 +105,13 @@ SetupProtocol ParseProtocol(std::string_view name) {
 
 } // namespace
 
+Credit CreditOf(const InfinityProfile &p) {
+    Credit credit;
+    credit.repo = p.fork && !p.known_repos.empty() ? p.known_repos.front() : p.repo;
+    credit.authors = p.credits.empty() ? credit.repo.substr(0, credit.repo.find('/')) : p.credits;
+    return credit;
+}
+
 std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::string *error) {
     const Doc doc(text);
     yyjson_val *root = doc.Root();
@@ -116,6 +123,8 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
     p.id = Str(root, "id");
     p.name = Str(root, "name");
     p.short_name = Str(root, "short_name");
+    p.about = Str(root, "about");
+    p.credits = Str(root, "credits");
     p.version = Str(root, "version");
     p.server_game = Str(root, "server_game");
     p.held = Bool(root, "held");

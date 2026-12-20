@@ -56,6 +56,7 @@ add_library(infinity_core STATIC
     core/games/GamePacks.cpp
     core/games/GamePackUpdates.cpp
     core/games/LibraryMove.cpp
+    core/games/NewGames.cpp
     core/games/GameService.cpp
     core/games/GameSettings.cpp
     core/games/KeyBindings.cpp
@@ -152,6 +153,7 @@ add_library(infinity_ui STATIC
     ui/pages/HomePage.cpp
     ui/pages/LeaderboardView.cpp
     ui/pages/ModsView.cpp
+    ui/pages/NewGameView.cpp
     ui/pages/PlayerGamePage.cpp
     ui/pages/ProfileGamesView.cpp
     ui/pages/ProfilePage.cpp

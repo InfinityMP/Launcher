@@ -38,6 +38,7 @@ void StateChip(kit::Ui &ui, const std::string &text, uint32_t dot, float x, floa
 // art's top right, a progress strip at the art's foot. A stop with its id.
 struct Cover {
     std::string id, name, state, badge;
+    std::string fresh;          // "NEW", in a lit pill at the art's top left ("": none)
     uint32_t dot = 0;           // the state's dot (0: the faint text colour)
     ImTextureID image = 0;
     float image_w = 0, image_h = 0;
@@ -47,5 +48,10 @@ struct Cover {
 };
 float CoverHeight(float width);
 kit::Reply DrawCover(kit::Ui &ui, const Cover &c, float x, float y, float width);
+
+// What says a game is new: light breathing around its card (drawn before any card, so the ones beside it stay clean),
+// in the game's colour, and the pill with the word, its width.
+void NewGlow(kit::Ui &ui, const kit::Rect &r, uint32_t accent, float radius = 20);
+float NewPill(kit::Ui &ui, const std::string &text, float x, float y, float em = 20);
 
 } // namespace infinity::ui::cards

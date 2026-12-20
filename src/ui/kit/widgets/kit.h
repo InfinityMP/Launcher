@@ -399,6 +399,11 @@ class Ui {
     void ScaleAbout(int from, float cx, float cy, float k);
     // The focus card over a stop: the faint halo, the fill (0: none), the turning gradient ring.
     void FocusRing(float x0, float y0, float x1, float y1, float radius, uint32_t fill, float thickness = 5);
+    // Light around a rounded box, behind what is drawn on it next: the ring's turning colours mixed with tint (0: them
+    // alone), brightest at the edge and gone spread units out. A box without size is a round halo.
+    void Glow(float x0, float y0, float x1, float y1, float radius, float spread, uint32_t tint, float a = 1);
+    // Rays of light from a point, count of them, the first at angle (radians), gone at reach.
+    void Rays(float cx, float cy, float reach, int count, float angle, uint32_t col, float a = 1);
     // The pointer's wash over a stop drawn by the caller (darker while pressed there), never on the focused one.
     void HoverFill(const std::string &id, float x0, float y0, float x1, float y1, float r, ImDrawFlags flags = 0);
     void Spinner(float cx, float cy, float size = 44);

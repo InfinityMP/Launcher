@@ -1,5 +1,7 @@
 #include "app/Application.h"
 
+#include <ctime>
+
 #include "core/games/adapters/Mk8Online.h"
 #include "core/games/adapters/OpenSmash.h"
 
@@ -89,6 +91,9 @@ Application::Application(Options options, const core::games::PackSet &packs) : o
 
     composition_ = std::make_unique<GameComposition>(packs_);
     games_ = &composition_->Games();
+    std::vector<std::string> offered;
+    for (const auto &g : games_->Catalog().All()) offered.push_back(g.Id());
+    new_games_ = std::make_unique<core::games::NewGames>(*settings_, std::move(offered), static_cast<int64_t>(std::time(nullptr)));
     servers_ = std::make_unique<core::online::BeholderDirectory>(*endpoints_);
     server_choice_ = std::make_unique<core::online::SettingsServerChoice>(*settings_);
     online_choice_ = std::make_unique<core::online::PlayerOnlineChoice>(*server_choice_, *servers_, *endpoints_);
@@ -141,9 +146,9 @@ void Application::RegisterPages() {
                                                 ui::WelcomeChoices{*localization_, *appearance_, *size_, *first_run_}, Text());
     });
     pages_.Register(std::string(ui::HomePage::kId),
-                    [this] { return std::make_unique<ui::HomePage>(stack_, *this, *signin_, *games_, *art_, ui::ShellServices{*art_, *pictures_, *device_, *online_, *endpoints_, *updates_, *pack_updates_, *friends_}, selection_, *friends_, *home_layout_, Text()); });
+                    [this] { return std::make_unique<ui::HomePage>(stack_, *this, *signin_, *games_, *art_, ui::ShellServices{*art_, *pictures_, *device_, *online_, *endpoints_, *updates_, *pack_updates_, *new_games_, localization_->GameTexts(), *friends_}, selection_, *friends_, *home_layout_, Text()); });
     pages_.Register(std::string(ui::AddGamePage::kId),
-                    [this] { return std::make_unique<ui::AddGamePage>(stack_, *this, *games_, *art_, selection_, Text()); });
+                    [this] { return std::make_unique<ui::AddGamePage>(stack_, *this, *games_, *new_games_, *art_, selection_, Text()); });
     pages_.Register(std::string(ui::GamePage::kId),
                     [this] { return std::make_unique<ui::GamePage>(stack_, *this, *games_, *art_, selection_, *servers_, *server_choice_, *community_, *recomp_releases_, *pictures_,
                                                 composition_->Mods(), *mod_source_, *friends_, Text());

@@ -7,6 +7,7 @@ add_executable(infinity_tests
     core/KeyBindingsTest.cpp
     core/IniFileTest.cpp
     core/ModsTest.cpp
+    core/NewGamesTest.cpp
     core/InstallTest.cpp
     core/RunnersTest.cpp
     core/SteamLinuxTest.cpp

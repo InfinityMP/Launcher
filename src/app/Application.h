@@ -16,6 +16,7 @@
 #include "app/Localization.h"
 #include "core/games/GamePackUpdates.h"
 #include "core/games/GameService.h"
+#include "core/games/NewGames.h"
 #include "core/games/LaunchAdapter.h"
 #include "core/i18n/TextCatalog.h"
 #include "core/online/Seats.h"
@@ -136,6 +137,7 @@ class Application final : public ui::IAppControl, public ui::IDataFolder {
     std::unique_ptr<core::update::LatestReleases> recomp_releases_; // the recomps', asked when a game's page opens
     std::unique_ptr<core::system::IDownloader> update_downloader_;
     std::unique_ptr<core::update::IUpdates> updates_;
+    std::unique_ptr<core::games::INewGames> new_games_; // the library's games the player has not heard of
     std::unique_ptr<core::games::GamePackUpdater> pack_updates_; // a newer game library, for the next start
     std::unique_ptr<ui::SdlInput> input_;
     kit::Ui ui_;

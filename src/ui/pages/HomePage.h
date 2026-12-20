@@ -7,6 +7,7 @@
 #include "ui/pages/AccountMenu.h"
 #include "ui/pages/FriendsPanel.h"
 #include "ui/pages/GamePages.h"
+#include "ui/pages/NewGameView.h"
 #include "ui/nav/Navigator.h"
 #include "ui/nav/Page.h"
 #include "ui/nav/Shell.h"
@@ -26,7 +27,7 @@ class HomePage final : public IPage {
     std::string_view Id() const override { return kId; }
     void OnEnter() override { games_.Refresh(); }
     void Frame(kit::Ui &ui) override;
-    bool OnBack() override { return true; } // Home is the bottom of the stack: Back does nothing here
+    bool OnBack() override { new_game_.Back(); return true; } // Home is the bottom of the stack: Back goes nowhere from here
 
   private:
     void TopBar(kit::Ui &ui);
@@ -39,6 +40,8 @@ class HomePage final : public IPage {
     };
 
     std::vector<Shelved> Shelf();
+    void Announce(kit::Ui &ui); // opens new_game_ when there is something to tell and nothing in its way
+    bool Busy() const;          // a setup or a game runs
     void Open(const Shelved &s);
     void Library(kit::Ui &ui, float top, float bottom);
     void Row(kit::Ui &ui, const std::vector<Shelved> &shelf, float top, float bottom);
@@ -61,6 +64,8 @@ class HomePage final : public IPage {
     IGameArt &art_;
     ShellServices shell_;
     GameSelection &selection_;
+    NewGameView new_game_;      // the games that came with a newer library, announced
+    uint64_t since_ = 0;        // when Home was first drawn
     FriendsPanel friends_;
     AccountMenu account_;       // the account button's modal
     bool show_friends_ = false; // the sidebar, opened from its hint (Y)

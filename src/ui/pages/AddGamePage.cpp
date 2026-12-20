@@ -1,6 +1,7 @@
 #include "ui/pages/AddGamePage.h"
 
 #include <algorithm>
+#include <utility>
 
 #include "core/platform/Paths.h"
 #include "ui/kit/widgets/kit.h"
@@ -30,9 +31,9 @@ std::string Trimmed(const std::string &s) {
 
 } // namespace
 
-AddGamePage::AddGamePage(INavigator &navigator, IAppControl &app, core::games::IGameService &games, IGameArt &art,
+AddGamePage::AddGamePage(INavigator &navigator, IAppControl &app, core::games::IGameService &games, const core::games::INewGames &new_games, IGameArt &art,
                          GameSelection &selection, const core::i18n::ITextCatalog &text)
-    : navigator_(navigator), app_(app), games_(games), art_(art), selection_(selection), text_(text), uninstall_(games, text) {}
+    : navigator_(navigator), app_(app), games_(games), new_games_(new_games), art_(art), selection_(selection), text_(text), uninstall_(games, text) {}
 
 void AddGamePage::Frame(kit::Ui &ui) {
     const auto &m = ui.theme.m;
@@ -44,14 +45,17 @@ void AddGamePage::Frame(kit::Ui &ui) {
     // what the field holds, or what the keyboard over it holds now: the cards follow the typing
     std::string filter = search_;
     if (const kit::KeyboardResult live = ui.PollKeyboard(kSearch); live.state == kit::KeyboardResult::Open) filter = live.text;
-    const std::vector<ShelfItem> items = core::games::ArrangeShelf(games_.Catalog(), games_.Games(), games_.Found(), filter);
+    std::vector<ShelfItem> items = core::games::ArrangeShelf(games_.Catalog(), games_.Games(), games_.Found(), filter);
+    std::stable_partition(items.begin(), items.end(), [this](const ShelfItem &item) { return IsNew(item); });
+    const float top = !items.empty() && IsNew(items.front()) ? 44 : 16; // the first row's light has its room
+    if (!selection_.add_game.empty()) ui.SetFocus("addgame.card." + std::exchange(selection_.add_game, {}));
 
     const float off = ui.BeginScroll("addgame.grid", kit::Rect{x0 - 40, y, x1 + 40, bottom});
-    const float gy = y + 16 - off;
+    const float gy = y + top - off;
     float h = 0;
     if (items.empty()) h = ui.Note(Fill(text_, "add.none_found", {{"search", Trimmed(filter)}}), x0, gy, x1);
     else h = Grid(ui, items, x0, gy, x1);
-    ui.EndScroll(h + 16 + 32);
+    ui.EndScroll(h + top + 32);
 
     std::vector<kit::Hint> hints;
     if (uninstall_.Frame(ui, hints)) games_.Refresh();
@@ -59,6 +63,8 @@ void AddGamePage::Frame(kit::Ui &ui) {
     if (!uninstall_.IsOpen()) hints = {{kit::Pad::Back, Fill(text_, "hint.back")}, {kit::Pad::Accept, Fill(text_, "hint.select")}};
     ui.HintBar(hints);
 }
+
+bool AddGamePage::IsNew(const ShelfItem &item) const { return !item.listed && new_games_.IsNew(item.game->Id()); }
 
 float AddGamePage::Search(kit::Ui &ui, float x0, float y, float x1) {
     kit::TextSpec search;
@@ -80,13 +86,19 @@ float AddGamePage::Grid(kit::Ui &ui, const std::vector<ShelfItem> &items, float 
     const int cols = std::clamp(static_cast<int>((x1 - x0 + gap) / (230 + gap)), 3, 6);
     const float cw = (x1 - x0 - gap * static_cast<float>(cols - 1)) / static_cast<float>(cols);
     const float ch = cards::CoverHeight(cw);
+    const auto place = [&](int i) { return ImVec2(x0 + static_cast<float>(i % cols) * (cw + gap), y + static_cast<float>(i / cols) * (ch + gap)); };
+    for (int i = 0; i < static_cast<int>(items.size()) && IsNew(items[static_cast<size_t>(i)]); ++i) { // the new ones come first
+        const ImVec2 at = place(i);
+        cards::NewGlow(ui, kit::Rect{at.x, at.y, at.x + cw, at.y + ch}, items[static_cast<size_t>(i)].game->infinity.accent);
+    }
     int n = 0;
     for (const ShelfItem &item : items) {
         const core::games::GameDescriptor &game = *item.game;
-        const float cx = x0 + static_cast<float>(n % cols) * (cw + gap), cy = y + static_cast<float>(n / cols) * (ch + gap);
+        const auto [cx, cy] = place(n);
         cards::Cover cover;
         cover.id = "addgame.card." + game.Id();
         cover.name = game.Name();
+        if (IsNew(item)) cover.fresh = Fill(text_, "add.new");
         cover.flags = n == 0 ? kit::kStopDefault : 0u;
         ++n;
         // the box art (the Home tile's square art cropped to it when there is none)

@@ -105,6 +105,19 @@ float ArtHeight(float width) { return width * 1.5f; }
 
 float CoverHeight(float width) { return ArtHeight(width) + 16 + kCoverName * kit::kLine + 10 + kCoverChip + 18; }
 
+void NewGlow(kit::Ui &ui, const kit::Rect &r, uint32_t accent, float radius) {
+    const float breath = 0.5f + 0.5f * std::sin(static_cast<float>(ui.Now() % 2600) / 2600 * 6.2831853f);
+    ui.Glow(r.x0, r.y0, r.x1, r.y1, radius, 38 + 14 * breath, accent, 0.72f + 0.28f * breath);
+}
+
+float NewPill(kit::Ui &ui, const std::string &text, float x, float y, float em) {
+    const float h = em * 2, star = em * 1.05f, w = ui.TextWidth(kit::Weight::ExtraBold, em, text) + star + em * 1.5f;
+    ui.RectGradient(x, y, x + w, y + h, 0xFF2F74FF, 0xFFE0479E, h / 2);
+    ui.IconFill("fill.star", x + em * 0.55f, y + (h - star) / 2, star, 0xFFFFFFFF, 0);
+    ui.Text(kit::Weight::ExtraBold, em, x + em * 0.7f + star, y + (h - em * kit::kLine) / 2, 0xFFFFFFFF, text);
+    return w;
+}
+
 kit::Reply DrawCover(kit::Ui &ui, const Cover &c, float x, float y, float width) {
     const auto &pal = ui.theme.pal;
     const float ih = ArtHeight(width), h = CoverHeight(width);
@@ -120,6 +133,7 @@ kit::Reply DrawCover(kit::Ui &ui, const Cover &c, float x, float y, float width)
         ui.RectFill(bx1 - bw, by, bx1, by + 40, 0xF2FFFFFF, 20);
         ui.Text(kit::Weight::Bold, 20, bx1 - bw + 16, by + (40 - 20 * kit::kLine) / 2, 0xFF2B2B2B, c.badge);
     }
+    if (!c.fresh.empty()) NewPill(ui, c.fresh, x + 14, y + 14);
     if (c.progress >= 0) {
         const float sx0 = x + 16, sx1 = x + width - 16, sy = y + ih - 22;
         ui.RectFill(sx0, sy, sx1, sy + 8, 0x66000000, 4);

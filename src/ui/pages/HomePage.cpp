@@ -36,7 +36,8 @@ std::string ClockText() {
 HomePage::HomePage(INavigator &navigator, IAppControl &app, core::identity::ISignIn &signin, core::games::IGameService &games,
                    IGameArt &art, ShellServices shell, GameSelection &selection, core::identity::IFriends &friends,
                    IHomeLayout &layout, const core::i18n::ITextCatalog &text)
-    : navigator_(navigator), app_(app), signin_(signin), games_(games), art_(art), shell_(shell), selection_(selection), friends_(friends, shell.pictures, text),
+    : navigator_(navigator), app_(app), signin_(signin), games_(games), art_(art), shell_(shell), selection_(selection),
+      new_game_(navigator, games, shell.new_games, shell.game_texts, art, selection, text), friends_(friends, shell.pictures, text),
       account_(signin, text), layout_(layout), text_(text) {
     friends_.open_profile = [this](const std::string &player) { OpenProfile(player); };
 }
@@ -67,6 +68,11 @@ void HomePage::Frame(kit::Ui &ui) {
     const float dock = ui.H() - ui.theme.m.hint_bar - ui.DockHeight() - 24; // the focused button's label clear of the hint bar
     Library(ui, ui.theme.m.top_bar + 60, dock - 24);
     Dock(ui, dock);
+    Announce(ui);
+    if (new_game_.IsOpen()) { // over the page, until it is answered
+        new_game_.Frame(ui);
+        return;
+    }
     // Friends: a sidebar over the page, opened from its hint (Y), never open by itself
     if (show_friends_) {
         show_friends_ = friends_.Frame(ui);
@@ -75,6 +81,19 @@ void HomePage::Frame(kit::Ui &ui) {
         ui.HintBar({{kit::Pad::Accept, Str(text_.Get("hint.select"))}, {kit::Pad::Y, Str(text_.Get("home.friends"))}});
         if (ui.Pressed(kit::Pad::Y)) show_friends_ = true;
     }
+}
+
+bool HomePage::Busy() const {
+    const auto setup = games_.Setup().phase;
+    const auto play = games_.Playing().phase;
+    return setup == core::games::SetupSnapshot::Phase::Running || play == core::games::PlaySnapshot::Phase::Preparing ||
+           play == core::games::PlaySnapshot::Phase::Running;
+}
+
+void HomePage::Announce(kit::Ui &ui) {
+    if (!since_) since_ = ui.Now();
+    if (ui.Now() < since_ + 600 || new_game_.IsOpen() || show_friends_ || ui.AnyModal() || Busy()) return; // Home settles first
+    new_game_.Offer(ui);
 }
 
 void HomePage::TopBar(kit::Ui &ui) {
@@ -171,10 +190,7 @@ float HomePage::Device(kit::Ui &ui, float x1, float cy) {
 float HomePage::Update(kit::Ui &ui, float x1, float cy) {
     using Phase = core::update::UpdateSnapshot::Phase;
     const core::update::UpdateSnapshot u = shell_.updates.Snapshot();
-    const auto setup = games_.Setup().phase;
-    const auto play = games_.Playing().phase;
-    const bool busy = setup == core::games::SetupSnapshot::Phase::Running || play == core::games::PlaySnapshot::Phase::Preparing ||
-                      play == core::games::PlaySnapshot::Phase::Running;
+    const bool busy = Busy();
     if (u.phase == Phase::Ready && !busy) {
         app_.RequestRestart();
         return x1;
@@ -211,7 +227,7 @@ float HomePage::Update(kit::Ui &ui, float x1, float cy) {
 // bell's dot and its page's banner keep it at hand).
 void HomePage::Offer(kit::Ui &ui, const core::update::UpdateSnapshot &u) {
     using Phase = core::update::UpdateSnapshot::Phase;
-    if (u.phase == Phase::Available && !u.dismissed && offered_ != u.version && !ui.AnyModal()) {
+    if (u.phase == Phase::Available && !u.dismissed && offered_ != u.version && !ui.AnyModal() && !new_game_.IsOpen()) {
         offered_ = u.version;
         kit::ModalSpec modal;
         modal.id = "home.update.offer";
@@ -233,7 +249,7 @@ void HomePage::Offer(kit::Ui &ui, const core::update::UpdateSnapshot &u) {
 // once, never over a game or a setup running.
 void HomePage::OfferRestart(kit::Ui &ui) {
     const auto news = shell_.game_packs.News();
-    if (news.ready && !ui.AnyModal()) {
+    if (news.ready && !ui.AnyModal() && !new_game_.IsOpen()) {
         shell_.game_packs.Told();
         std::string names;
         for (const std::string &n : news.games) names += (names.empty() ? "" : ", ") + n;
@@ -320,6 +336,8 @@ std::vector<HomePage::Shelved> HomePage::Shelf() {
         add.name = Str(text_.Get("home.add_game"));
         add.state = Str(text_.Get("home.add_game.subtitle"));
         add.seed = "#2";
+        for (const auto &game : games_.Catalog().All())
+            if (shell_.new_games.IsNew(game.Id()) && !games_.Find(game.Id())) add.badge = Str(text_.Get("add.new"));
         out.push_back(std::move(add));
     }
     return out;

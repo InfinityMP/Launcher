@@ -24,7 +24,7 @@ class EmbeddedGameArt final : public ui::IGameArt, public ui::IBrandArt {
     ui::Picture Backdrop() override;
 
   private:
-    ui::Picture Load(std::string key, std::span<const unsigned char> bytes);
+    ui::Picture Load(std::string key, std::span<const unsigned char> bytes, bool blurred = false);
     SDL_Renderer *renderer_;
     const core::games::PackSet &packs_;
     std::map<std::string, ui::Picture, std::less<>> cache_; // "<id>/<kind>"; an empty Picture: none, not tried again

@@ -17,6 +17,7 @@ std::string Label(const ManifestSetting &s);                    // "<setting id>
 std::string Help(const ManifestSetting &s);                     // "<setting id>.help"
 std::string Choice(const ManifestSetting &s, std::size_t index); // "<setting id>.choice.<index>"
 std::string Group(std::string_view group_id);                   // "group.<group id>"
+inline constexpr std::string_view kAbout = "game.about";        // infinity.json's "about", the game's announcement
 } // namespace setting_keys
 
 // A choice's label has words to translate: a run of ASCII letters (2 or more, a lowercase one) that is not a name or a

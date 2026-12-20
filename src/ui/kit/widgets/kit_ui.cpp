@@ -807,6 +807,68 @@ void Ui::FocusRing(float x0, float y0, float x1, float y1, float radius, uint32_
     animating_ = true; // it never stops turning
 }
 
+// Rings of a contour (the corners' arcs and points along the edges, for the colours to turn on them), each further out
+// and fainter than the one inside it.
+void Ui::Glow(float x0, float y0, float x1, float y1, float radius, float spread, uint32_t tint, float a) {
+    constexpr int kArc = 8, kEdge = 6, kRings = 10, kPoints = 4 * (kArc + 1 + kEdge);
+    if (a <= 0 || spread <= 0 || !dl_) return;
+    const float r = std::max(0.0f, std::min(radius, std::min(x1 - x0, y1 - y0) / 2));
+    struct Point {
+        float x, y, nx, ny;
+    } points[kPoints];
+    const float corner[5][2] = {{x0 + r, y0 + r}, {x1 - r, y0 + r}, {x1 - r, y1 - r}, {x0 + r, y1 - r}, {x0 + r, y0 + r}};
+    int n = 0;
+    for (int c = 0; c < 4; ++c) {
+        for (int i = 0; i <= kArc; ++i) {
+            const float at = kTwoPi / 4 * (static_cast<float>(c) + 2 + static_cast<float>(i) / kArc);
+            points[n++] = {corner[c][0], corner[c][1], std::cos(at), std::sin(at)};
+        }
+        const Point last = points[n - 1];
+        for (int i = 1; i <= kEdge; ++i) {
+            const float t = static_cast<float>(i) / (kEdge + 1);
+            points[n++] = {Lerp(corner[c][0], corner[c + 1][0], t), Lerp(corner[c][1], corner[c + 1][1], t), last.nx, last.ny};
+        }
+    }
+    const float bx = x0 - spread, by = y0 - spread, bw = x1 - x0 + 2 * spread, bh = y1 - y0 + 2 * spread;
+    const ImVec2 white = ImGui::GetFontTexUvWhitePixel();
+    dl_->PrimReserve(kPoints * kRings * 6, kPoints * (kRings + 1));
+    const unsigned base = dl_->_VtxCurrentIdx;
+    for (int ring = 0; ring <= kRings; ++ring) {
+        const float t = static_cast<float>(ring) / kRings, out = r + spread * t;
+        const float alpha = a * alpha_ * (1 - t) * (1 - t);
+        for (const Point &p : points) {
+            const float x = p.x + p.nx * out, y = p.y + p.ny * out;
+            ImU32 col = RingColour((x - bx) / bw, (y - by) / bh, alpha);
+            if (tint) {
+                const auto mix = [&](int shift, uint32_t of) { return ((col >> shift & 0xFF) + (of & 0xFF) + 1) / 2; };
+                col = IM_COL32(mix(IM_COL32_R_SHIFT, tint >> 16), mix(IM_COL32_G_SHIFT, tint >> 8), mix(IM_COL32_B_SHIFT, tint), col >> IM_COL32_A_SHIFT & 0xFF);
+            }
+            dl_->PrimWriteVtx(P(x, y), white, col);
+        }
+    }
+    for (unsigned ring = 0; ring < kRings; ++ring)
+        for (unsigned i = 0; i < kPoints; ++i) {
+            const unsigned in = base + ring * kPoints, next = (i + 1) % kPoints;
+            for (const unsigned v : {in + i, in + next, in + kPoints + next, in + i, in + kPoints + next, in + kPoints + i}) dl_->PrimWriteIdx(static_cast<ImDrawIdx>(v));
+        }
+    animating_ = true; // it never stops turning
+}
+
+// Each ray two triangles: lit along its middle, dark at its sides and its end.
+void Ui::Rays(float cx, float cy, float reach, int count, float angle, uint32_t col, float a) {
+    if (a <= 0 || count <= 0 || !dl_) return;
+    const ImVec2 white = ImGui::GetFontTexUvWhitePixel();
+    const ImU32 lit = C(col, a), dark = C(col, 0);
+    for (int i = 0; i < count; ++i) {
+        const float at = angle + kTwoPi * static_cast<float>(i) / static_cast<float>(count);
+        const float half = kTwoPi / static_cast<float>(count) * (i % 2 ? 0.16f : 0.28f), length = reach * (i % 2 ? 0.82f : 1.0f);
+        const auto point = [&](float turn) { return P(cx + std::cos(at + turn) * length, cy + std::sin(at + turn) * length); };
+        dl_->PrimReserve(6, 6);
+        dl_->PrimVtx(P(cx, cy), white, lit), dl_->PrimVtx(point(-half), white, dark), dl_->PrimVtx(point(0), white, dark);
+        dl_->PrimVtx(P(cx, cy), white, lit), dl_->PrimVtx(point(0), white, dark), dl_->PrimVtx(point(half), white, dark);
+    }
+}
+
 // The wash under the pointer (darker while pressed there), never on the focused stop: its ring is there.
 void Ui::HoverFill(const std::string &id, float x0, float y0, float x1, float y1, float r, ImDrawFlags flags) {
     if (!Hovered(id) || Focused(id)) return;

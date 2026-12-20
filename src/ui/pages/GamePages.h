@@ -14,7 +14,7 @@ struct Picture {
     explicit operator bool() const { return id != 0; }
 };
 
-enum class ArtKind { Square, Hero, Logo, Cover }; // Cover: the box art, portrait (2:3)
+enum class ArtKind { Square, Hero, Logo, Cover, Blurred }; // Cover: the box art, portrait (2:3); Blurred: it, small and blurred, to fill a ground
 
 // Each game's art, by game id. A game without art gets an empty Picture (its tile draws the generated art).
 class IGameArt {
@@ -36,6 +36,7 @@ class IBrandArt {
 struct GameSelection {
     std::string game_id;
     std::string tab; // the game page's tab to open with ("lobbies", "board", "servers"; "" its first), or its settings' category, taken once
+    std::string add_game; // Add a game's card to open on, taken once ("" its first)
     bool privacy_asked = false; // Play asked for the privacy policy already, this run
     std::string player; // the profile page's player, taken when it opens ("" the signed-in player); a player's stats page's too
     std::string stats_game; // that stats page's game: the portal's id ("mkwmp")

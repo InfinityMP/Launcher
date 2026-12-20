@@ -5,6 +5,7 @@
 
 #include "core/games/GameService.h"
 #include "core/games/GameShelf.h"
+#include "core/games/NewGames.h"
 #include "core/i18n/TextCatalog.h"
 #include "ui/nav/Navigator.h"
 #include "ui/nav/Page.h"
@@ -14,13 +15,13 @@
 namespace infinity::ui {
 
 // Add a game: Infinity's games as box art, a search over them, Recomp Launcher's installs to set up first, then the
-// games not installed, then the installed ones. A game not on Home is added (install it, Recomp Launcher's, a folder
+// games not installed, then the installed ones; before them all the new ones, lit and marked. A game not on Home is added (install it, Recomp Launcher's, a folder
 // the player has) and its page opens, where what it still needs is set up; an installed one offers to be uninstalled.
 class AddGamePage final : public IPage {
   public:
     static constexpr std::string_view kId = "addgame";
 
-    AddGamePage(INavigator &navigator, IAppControl &app, core::games::IGameService &games, IGameArt &art, GameSelection &selection,
+    AddGamePage(INavigator &navigator, IAppControl &app, core::games::IGameService &games, const core::games::INewGames &new_games, IGameArt &art, GameSelection &selection,
                 const core::i18n::ITextCatalog &text);
 
     std::string_view Id() const override { return kId; }
@@ -29,6 +30,7 @@ class AddGamePage final : public IPage {
     bool OnBack() override { return uninstall_.Back(); }
 
   private:
+    bool IsNew(const core::games::ShelfItem &item) const; // came with a newer library, and is not on Home yet
     float Search(kit::Ui &ui, float x0, float y, float x1);
     // The cards, cols across from y; their height.
     float Grid(kit::Ui &ui, const std::vector<core::games::ShelfItem> &items, float x0, float y, float x1);
@@ -42,6 +44,7 @@ class AddGamePage final : public IPage {
     INavigator &navigator_;
     IAppControl &app_;
     core::games::IGameService &games_;
+    const core::games::INewGames &new_games_;
     IGameArt &art_;
     GameSelection &selection_;
     const core::i18n::ITextCatalog &text_;

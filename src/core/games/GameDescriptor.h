@@ -180,6 +180,8 @@ struct InfinityProfile {
     bool held = false;                       // not out yet (no public package of it): the launcher does not offer it
     std::string name;                        // "Mario Kart World"
     std::string short_name;                  // "MKW"
+    std::string about;                       // what it is, in a sentence or two, for its announcement (its texts' "game.about"); "" none
+    std::string credits;                     // who made the recomp, as they are named ("" the owner of its repo)
     std::string version;                     // the recomp's pinned version ("0.1.26")
     std::string server_game;                 // the network's id for it ("mkwmp")
     std::string tile_seed;                   // the tile's gradient ("#0".."#7")
@@ -265,6 +267,13 @@ struct InfinityProfile {
 };
 
 std::optional<InfinityProfile> ParseInfinityProfile(std::string_view json, std::string *error);
+
+// Whose project a game is: its authors, and their repository ("owner/name"). Infinity's own build of one credits the
+// project it was made from, the first of its known repos.
+struct Credit {
+    std::string authors, repo;
+};
+Credit CreditOf(const InfinityProfile &profile);
 
 struct GameDescriptor {
     InfinityProfile infinity;
