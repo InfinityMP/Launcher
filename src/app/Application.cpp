@@ -148,7 +148,7 @@ void Application::RegisterPages() {
     pages_.Register(std::string(ui::HomePage::kId),
                     [this] { return std::make_unique<ui::HomePage>(stack_, *this, *signin_, *games_, *art_, ui::ShellServices{*art_, *pictures_, *device_, *online_, *endpoints_, *updates_, *pack_updates_, *new_games_, localization_->GameTexts(), *friends_}, selection_, *friends_, *home_layout_, Text()); });
     pages_.Register(std::string(ui::AddGamePage::kId),
-                    [this] { return std::make_unique<ui::AddGamePage>(stack_, *this, *games_, *new_games_, *art_, selection_, Text()); });
+                    [this] { return std::make_unique<ui::AddGamePage>(stack_, *this, *games_, composition_->ComingSoon(), *new_games_, *art_, localization_->GameTexts(), selection_, Text()); });
     pages_.Register(std::string(ui::GamePage::kId),
                     [this] { return std::make_unique<ui::GamePage>(stack_, *this, *games_, *art_, selection_, *servers_, *server_choice_, *community_, *recomp_releases_, *pictures_,
                                                 composition_->Mods(), *mod_source_, *friends_, Text());
@@ -322,8 +322,10 @@ int Application::Run() {
     updates_ = std::make_unique<core::update::SelfUpdater>(*releases_, *update_downloader_, INFINITY_VERSION, shooting ? fs::path() : data_dir_);
     {   // a newer game library; not over one given with --library, nor in a screenshot run
         const char *published = SDL_getenv("INFINITY_GAME_LIBRARY"); // another address, for tests
+        std::vector<std::string> offered;
+        for (const auto &g : games_->Catalog().All()) offered.push_back(g.Id());
         pack_updates_ = std::make_unique<core::games::GamePackUpdater>(*update_downloader_, published && *published ? published : core::games::GamePackUpdater::kPublished,
-                                                                       data_dir_, packs_.Revision(), INFINITY_VERSION);
+                                                                       data_dir_, packs_.Revision(), INFINITY_VERSION, std::move(offered));
         if (!shooting && options_.library.empty()) pack_updates_->Start();
     }
     pictures_ = std::make_unique<RemotePictures>(host_.Renderer(), data_dir_ / "cache" / "avatars", data_dir_ / "cache" / "mods");

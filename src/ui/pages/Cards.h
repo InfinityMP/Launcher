@@ -39,6 +39,7 @@ void StateChip(kit::Ui &ui, const std::string &text, uint32_t dot, float x, floa
 struct Cover {
     std::string id, name, state, badge;
     std::string fresh;          // "NEW", in a lit pill at the art's top left ("": none)
+    bool faded = false;         // its art dimmed: a game that cannot be had yet
     uint32_t dot = 0;           // the state's dot (0: the faint text colour)
     ImTextureID image = 0;
     float image_w = 0, image_h = 0;

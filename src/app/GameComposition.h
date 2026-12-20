@@ -21,13 +21,15 @@ class GameComposition {
     // packs: the game library it runs with; it outlives this.
     explicit GameComposition(const core::games::PackSet &packs);
     core::games::IGameService &Games() { return *games_; }
+    // The games coming soon: shown on Add a game, never added.
+    const core::games::IGameCatalog &ComingSoon() const { return *soon_; }
     // The player's own mods: each game's, and the one install at a time (downloads kept in <data>/downloads/mods).
     core::mods::IModManager &Mods() { return *mods_; }
     void UsePreparation(core::games::IPlayPreparation &preparation) { service_->SetPreparation(&preparation); }
     void UseAdapters(const core::games::LaunchAdapters &adapters) { service_->SetAdapters(adapters); }
 
   private:
-    std::unique_ptr<core::games::IGameCatalog> catalog_;
+    std::unique_ptr<core::games::IGameCatalog> catalog_, soon_;
     std::unique_ptr<core::games::ILibraryStore> store_;
     std::unique_ptr<core::games::GameLibrary> library_;
     std::unique_ptr<core::system::ISystemProbe> probe_;

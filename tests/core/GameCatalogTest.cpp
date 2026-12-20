@@ -13,10 +13,11 @@ using namespace infinity::core::games;
 TEST_CASE("the built-in games all parse, and every package is pinned") {
     const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
     CHECK(catalog.Errors().empty());
-    REQUIRE(catalog.All().size() == 7);
+    REQUIRE(catalog.All().size() == 12);
     for (const GameDescriptor &g : catalog.All()) {
         CAPTURE(g.Id());
         CHECK_FALSE(g.Name().empty());
+        if (g.infinity.stage == GameStage::Soon && g.infinity.packages.empty()) continue; // what it is, no recipe yet (the Forza games)
         CHECK(g.manifest.Input("game") != nullptr);
         CHECK(g.manifest.prepare.has_value());
         REQUIRE(g.infinity.PackageFor(Platform::WindowsX64) != nullptr);
@@ -116,11 +117,28 @@ TEST_CASE("a game's tabs still to come, in order, each with its icon") {
     CHECK(catalog.Find("goldeneye")->infinity.soon_tabs.empty());
 }
 
-TEST_CASE("catalog: a game not out yet is built in, never offered") {
+TEST_CASE("catalog: a game not out yet is built in, never offered; one coming soon is shown, never added") {
     const auto files = infinity::app::EmbeddedGames();
-    const BuiltInCatalog all(files), offered(files, BuiltInCatalog::Held::Without);
+    const BuiltInCatalog all(files), offered(files, BuiltInCatalog::Pick::Playable), soon(files, BuiltInCatalog::Pick::ComingSoon);
     for (const GameDescriptor &g : all.All()) {
         INFO(g.Id());
-        CHECK((offered.Find(g.Id()) != nullptr) == !g.infinity.held);
+        const bool coming = g.infinity.stage == GameStage::Soon;
+        CHECK((offered.Find(g.Id()) != nullptr) == (!g.infinity.held && !coming));
+        CHECK((soon.Find(g.Id()) != nullptr) == (!g.infinity.held && coming));
     }
+    CHECK(all.Find("mk8")->infinity.stage == GameStage::Released);
+    CHECK(all.Find("mkw")->infinity.stage == GameStage::Beta);
+    for (const char *id : {"fh2", "fm5", "fh3", "diablo3", "ssbu"}) CHECK(soon.Find(id) != nullptr);
+}
+
+TEST_CASE("catalog: a game's stage, released when it says none, coming soon when this launcher does not know the word") {
+    const auto stage = [](const char *word) {
+        const std::string profile = std::string(R"({"id":"x","name":"X","repo":"a/b")") + (*word ? std::string(R"(,"stage":")") + word + "\"" : "") + "}";
+        return ParseInfinityProfile(profile, nullptr)->stage;
+    };
+    CHECK(stage("") == GameStage::Released);
+    CHECK(stage("released") == GameStage::Released);
+    CHECK(stage("beta") == GameStage::Beta);
+    CHECK(stage("soon") == GameStage::Soon);
+    CHECK(stage("alpha") == GameStage::Soon);
 }

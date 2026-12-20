@@ -124,6 +124,7 @@ kit::Reply DrawCover(kit::Ui &ui, const Cover &c, float x, float y, float width)
     const kit::Reply reply = Card(ui, c.id, kit::Rect{x, y, x + width, y + h}, pal.surface, WithAlpha(pal.rule, 1), kCoverRadius, c.flags);
     if (c.image && c.image_w > 0 && c.image_h > 0) {
         ui.Image(c.image, c.image_w, c.image_h, x, y, x + width, y + ih, kCoverRadius, 1, ImDrawFlags_RoundCornersTop);
+        if (c.faded) ui.RectFill(x, y, x + width, y + ih, pal.background, kCoverRadius, 0.55f, ImDrawFlags_RoundCornersTop);
     } else {
         ui.RectFill(x, y, x + width, y + ih, Mix(pal.surface_alt, pal.text, 0.05f), kCoverRadius, 1, ImDrawFlags_RoundCornersTop);
         ui.Icon(c.icon, x + (width - 56) / 2, y + (ih - 56) / 2, 56, pal.text_faint, 2.0f);

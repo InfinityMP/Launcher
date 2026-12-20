@@ -29,7 +29,7 @@ const GameDescriptor *IGameCatalog::FindByRepo(std::string_view repo) const {
     return nullptr;
 }
 
-BuiltInCatalog::BuiltInCatalog(const std::vector<GameFiles> &files, Held held) {
+BuiltInCatalog::BuiltInCatalog(const std::vector<GameFiles> &files, Pick pick) {
     for (const GameFiles &f : files) {
         std::string error;
         auto profile = ParseInfinityProfile(f.infinity_json, &error);
@@ -37,7 +37,7 @@ BuiltInCatalog::BuiltInCatalog(const std::vector<GameFiles> &files, Held held) {
             errors_.push_back("infinity.json: " + error);
             continue;
         }
-        if (profile->held && held == Held::Without) continue;
+        if (pick != Pick::All && (profile->held || (profile->stage == GameStage::Soon) != (pick == Pick::ComingSoon))) continue;
         auto manifest = ParseRecompManifest(f.recomplauncher_json, &error);
         if (!manifest) {
             errors_.push_back(profile->id + "/recomplauncher.json: " + error);

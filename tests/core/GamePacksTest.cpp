@@ -29,11 +29,13 @@ fs::path Fresh(const char *name) {
 }
 
 std::string Manifest() { return R"({"format":1,"name":"T","repo":"a/b","start":{"program":["t.exe"]}})"; }
-std::string Profile(const std::string &id, const std::string &name) { return R"({"id":")" + id + R"(","name":")" + name + R"(","repo":"a/b"})"; }
+std::string Profile(const std::string &id, const std::string &name, const std::string &stage = "") {
+    return R"({"id":")" + id + R"(","name":")" + name + R"(","repo":"a/b")" + (stage.empty() ? "" : R"(,"stage":")" + stage + "\"") + "}";
+}
 
 using Files = std::map<std::string, std::string>;
-Files Game(const std::string &id, const std::string &name) {
-    return {{"recomplauncher.json", Manifest()}, {"infinity.json", Profile(id, name)}, {"art/cover.png", "png of " + name}, {"i18n/pt.lang", "a = " + name}};
+Files Game(const std::string &id, const std::string &name, const std::string &stage = "") {
+    return {{"recomplauncher.json", Manifest()}, {"infinity.json", Profile(id, name, stage)}, {"art/cover.png", "png of " + name}, {"i18n/pt.lang", "a = " + name}};
 }
 
 // The published library: what its address answers, by the end of the URL.
@@ -106,7 +108,10 @@ struct Shelf {
     // a run of the launcher: what it starts with, then its check
     GamePackNews Run(const std::string &version = "1.0.0") {
         const PackSet now = Start();
-        GamePackUpdater updater(web, "https://x/library.json", data, now.Revision(), version);
+        std::vector<std::string> offered; // as the launcher gives them: those players can add
+        const BuiltInCatalog playable(now.Files(), BuiltInCatalog::Pick::Playable);
+        for (const GameDescriptor &g : playable.All()) offered.push_back(g.Id());
+        GamePackUpdater updater(web, "https://x/library.json", data, now.Revision(), version, offered);
         updater.Check();
         return updater.News();
     }
@@ -117,7 +122,7 @@ struct Shelf {
 TEST_CASE("game library: the one built in is whole, in library.json's order") {
     const PackSet &packs = infinity::app::EmbeddedPacks();
     CHECK(packs.Revision() >= 1);
-    REQUIRE(packs.Games().size() == 7);
+    REQUIRE(packs.Games().size() == 12);
     CHECK(packs.Games().front().id == "mkw");
     for (const GamePack &g : packs.Games()) {
         CAPTURE(g.id);
@@ -217,6 +222,50 @@ TEST_CASE("game library: a game for a newer launcher waits for it") {
     CHECK(s.Run("2.0.0").games == std::vector<std::string>{"Two"}); // the same revision, the launcher updated
     CHECK(NameOf(s.Start(), "one") == "One");
     CHECK(NameOf(s.Start(), "two") == "Two");
+}
+
+TEST_CASE("game library: a game coming soon comes quietly, and is told when it can be played") {
+    Shelf s("packs-soon");
+    s.web.Add("one", Game("one", "One", "beta"));
+    s.web.Add("two", Game("two", "Two", "soon"));
+    GamePackNews news = s.Run();
+    CHECK(news.games == std::vector<std::string>{"One"});
+    CHECK(news.playable.empty()); // one was there already
+    const PackSet next = s.Start();
+    CHECK(BuiltInCatalog(next.Files(), BuiltInCatalog::Pick::Playable).Find("two") == nullptr);
+    CHECK(BuiltInCatalog(next.Files(), BuiltInCatalog::Pick::ComingSoon).Find("two") != nullptr);
+
+    s.web.index.revision = 7;
+    s.web.Add("two", Game("two", "Two again", "soon")); // only its own words changed: nothing to tell
+    news = s.Run();
+    CHECK_FALSE(news.ready);
+    CHECK(BuiltInCatalog(s.Start().Files()).Find("two")->Name() == "Two again");
+
+    s.web.index.revision = 8;
+    s.web.Add("two", Game("two", "Two", "beta"));
+    news = s.Run();
+    CHECK(news.ready);
+    CHECK(news.games == std::vector<std::string>{"Two"});
+    CHECK(news.playable == std::vector<std::string>{"two"});
+}
+
+TEST_CASE("game library: a launcher left running asks again, and one newer still takes the waiting one's place") {
+    Shelf s("packs-hourly");
+    s.web.Add("one", Game("one", "One"));
+    const PackSet now = s.Start();
+    GamePackUpdater updater(s.web, "https://x/library.json", s.data, now.Revision(), "1.0.0", {"one"});
+    CHECK(updater.Check());
+    CHECK(updater.News().games == std::vector<std::string>{"One"});
+    updater.Told();
+    CHECK_FALSE(updater.Check()); // the one waiting: not again
+    CHECK_FALSE(updater.News().ready);
+    CHECK(s.web.zips == 1);
+    s.web.index.revision = 7;
+    s.web.Add("two", Game("two", "Two"));
+    CHECK(updater.Check());
+    CHECK(updater.News().games == std::vector<std::string>{"One", "Two"}); // against the one in use
+    CHECK(updater.News().playable == std::vector<std::string>{"two"});
+    CHECK(s.Start().Revision() == 7);
 }
 
 TEST_CASE("game library: a folder of the developer's says what is wrong with it") {

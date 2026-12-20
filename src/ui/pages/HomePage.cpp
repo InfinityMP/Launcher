@@ -246,9 +246,14 @@ void HomePage::Offer(kit::Ui &ui, const core::update::UpdateSnapshot &u) {
 }
 
 // A newer game library came while the launcher runs: it is used from the next start, now if the player likes. Asked
-// once, never over a game or a setup running.
+// once, never over a game or a setup running. One with a game players could not add before (new, or out of coming
+// soon) is put in place at once, as a launcher update is, the next time Home is idle: that start announces it.
 void HomePage::OfferRestart(kit::Ui &ui) {
     const auto news = shell_.game_packs.News();
+    if (news.ready && !news.playable.empty() && !ui.AnyModal() && !new_game_.IsOpen() && !show_friends_) {
+        app_.RequestRestart();
+        return;
+    }
     if (news.ready && !ui.AnyModal() && !new_game_.IsOpen()) {
         shell_.game_packs.Told();
         std::string names;

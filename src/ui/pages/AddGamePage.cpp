@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <utility>
 
+#include "core/games/SettingText.h"
 #include "core/platform/Paths.h"
 #include "ui/kit/widgets/kit.h"
 #include "ui/pages/Cards.h"
@@ -31,9 +32,11 @@ std::string Trimmed(const std::string &s) {
 
 } // namespace
 
-AddGamePage::AddGamePage(INavigator &navigator, IAppControl &app, core::games::IGameService &games, const core::games::INewGames &new_games, IGameArt &art,
-                         GameSelection &selection, const core::i18n::ITextCatalog &text)
-    : navigator_(navigator), app_(app), games_(games), new_games_(new_games), art_(art), selection_(selection), text_(text), uninstall_(games, text) {}
+AddGamePage::AddGamePage(INavigator &navigator, IAppControl &app, core::games::IGameService &games, const core::games::IGameCatalog &soon,
+                         const core::games::INewGames &new_games, IGameArt &art, const core::i18n::IGameTexts &game_texts, GameSelection &selection,
+                         const core::i18n::ITextCatalog &text)
+    : navigator_(navigator), app_(app), games_(games), soon_(soon), new_games_(new_games), art_(art), game_texts_(game_texts), selection_(selection),
+      text_(text), uninstall_(games, text) {}
 
 void AddGamePage::Frame(kit::Ui &ui) {
     const auto &m = ui.theme.m;
@@ -47,14 +50,17 @@ void AddGamePage::Frame(kit::Ui &ui) {
     if (const kit::KeyboardResult live = ui.PollKeyboard(kSearch); live.state == kit::KeyboardResult::Open) filter = live.text;
     std::vector<ShelfItem> items = core::games::ArrangeShelf(games_.Catalog(), games_.Games(), games_.Found(), filter);
     std::stable_partition(items.begin(), items.end(), [this](const ShelfItem &item) { return IsNew(item); });
+    std::vector<const core::games::GameDescriptor *> soon;
+    for (const core::games::GameDescriptor &game : soon_.All())
+        if (core::games::NameMatches(game.Name(), Trimmed(filter))) soon.push_back(&game);
     const float top = !items.empty() && IsNew(items.front()) ? 44 : 16; // the first row's light has its room
     if (!selection_.add_game.empty()) ui.SetFocus("addgame.card." + std::exchange(selection_.add_game, {}));
 
     const float off = ui.BeginScroll("addgame.grid", kit::Rect{x0 - 40, y, x1 + 40, bottom});
     const float gy = y + top - off;
     float h = 0;
-    if (items.empty()) h = ui.Note(Fill(text_, "add.none_found", {{"search", Trimmed(filter)}}), x0, gy, x1);
-    else h = Grid(ui, items, x0, gy, x1);
+    if (items.empty() && soon.empty()) h = ui.Note(Fill(text_, "add.none_found", {{"search", Trimmed(filter)}}), x0, gy, x1);
+    else h = Grid(ui, items, soon, x0, gy, x1);
     ui.EndScroll(h + top + 32);
 
     std::vector<kit::Hint> hints;
@@ -79,7 +85,8 @@ float AddGamePage::Search(kit::Ui &ui, float x0, float y, float x1) {
     return r.h;
 }
 
-float AddGamePage::Grid(kit::Ui &ui, const std::vector<ShelfItem> &items, float x0, float y, float x1) {
+float AddGamePage::Grid(kit::Ui &ui, const std::vector<ShelfItem> &items, const std::vector<const core::games::GameDescriptor *> &soon, float x0, float y,
+                        float x1) {
     const auto &pal = ui.theme.pal;
     // portrait cards about 230 across, three to six in a row
     const float gap = 32;
@@ -92,19 +99,25 @@ float AddGamePage::Grid(kit::Ui &ui, const std::vector<ShelfItem> &items, float 
         cards::NewGlow(ui, kit::Rect{at.x, at.y, at.x + cw, at.y + ch}, items[static_cast<size_t>(i)].game->infinity.accent);
     }
     int n = 0;
-    for (const ShelfItem &item : items) {
-        const core::games::GameDescriptor &game = *item.game;
-        const auto [cx, cy] = place(n);
+    // a card's name, art and marks
+    const auto card = [&](const core::games::GameDescriptor &game) {
         cards::Cover cover;
         cover.id = "addgame.card." + game.Id();
         cover.name = game.Name();
-        if (IsNew(item)) cover.fresh = Fill(text_, "add.new");
         cover.flags = n == 0 ? kit::kStopDefault : 0u;
         ++n;
         // the box art (the Home tile's square art cropped to it when there is none)
         Picture pic = art_.Get(game.Id(), ArtKind::Cover);
         if (!pic) pic = art_.Get(game.Id(), ArtKind::Square);
         if (pic) cover.image = pic.id, cover.image_w = pic.w, cover.image_h = pic.h;
+        if (game.infinity.stage == core::games::GameStage::Beta) cover.badge = Fill(text_, "game.stage.beta");
+        return cover;
+    };
+    for (const ShelfItem &item : items) {
+        const core::games::GameDescriptor &game = *item.game;
+        const auto [cx, cy] = place(n);
+        cards::Cover cover = card(game);
+        if (IsNew(item)) cover.fresh = Fill(text_, "add.new");
         switch (item.state) {
         case ShelfState::FromRecompLauncher: cover.state = Fill(text_, "add.state.found"), cover.dot = pal.accent; break;
         case ShelfState::NotInstalled: cover.state = Fill(text_, "add.state.not_installed"); break;
@@ -115,8 +128,29 @@ float AddGamePage::Grid(kit::Ui &ui, const std::vector<ShelfItem> &items, float 
         }
         if (cards::DrawCover(ui, cover, cx, cy, cw).activated && !uninstall_.IsOpen()) Pick(ui, item);
     }
+    for (const core::games::GameDescriptor *game : soon) {
+        const auto [cx, cy] = place(n);
+        cards::Cover cover = card(*game);
+        cover.faded = true;
+        cover.badge = Fill(text_, "game.stage.soon");
+        cover.state = Fill(text_, "add.state.soon");
+        if (cards::DrawCover(ui, cover, cx, cy, cw).activated && !uninstall_.IsOpen()) TellSoon(ui, *game);
+    }
     const int rows = (n + cols - 1) / cols;
     return static_cast<float>(rows) * (ch + gap) - gap;
+}
+
+// A game coming soon: what it is, and that it cannot be added yet.
+void AddGamePage::TellSoon(kit::Ui &ui, const core::games::GameDescriptor &game) {
+    std::string about = game.infinity.about;
+    if (const auto own = game_texts_.For(game.Id()))
+        if (const auto translated = own->Find(core::games::setting_keys::kAbout)) about = std::string(*translated);
+    kit::ModalSpec modal;
+    modal.id = "addgame.soon";
+    modal.title = Fill(text_, "add.soon.title", {{"game", game.Name()}});
+    modal.body = (about.empty() ? "" : about + "\n\n") + Fill(text_, "add.soon.body");
+    modal.bottom = Fill(text_, "hint.close");
+    ui.OpenModal(modal);
 }
 
 void AddGamePage::Pick(kit::Ui &ui, const ShelfItem &item) {

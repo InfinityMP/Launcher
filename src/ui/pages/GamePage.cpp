@@ -220,17 +220,27 @@ void GamePage::Hero(kit::Ui &ui, const core::games::LibraryGame &g, const core::
     } else {
         ui.Text(kit::Weight::ExtraBold, 80, x, logo_bottom - 80 * kit::kLine, 0xFFFFFFFF, g.facts.game->Name());
     }
+    const auto hero_chip = [&](const std::string &text, uint32_t dot) {
+        cards::Chip chip;
+        chip.text = text;
+        chip.fill = 0x99000000u;
+        chip.fg = 0xFFFFFFFF;
+        chip.dot = dot;
+        chip.height = 50;
+        chip.em = 24;
+        chip.weight = kit::Weight::Bold;
+        return chip;
+    };
+    float x1 = ui.W() - x;
     if (c.lobbies && c.lobbies->online > 0) {
-        cards::Chip live;
-        live.text = Fill(text_, "game.hero.playing", {{"count", std::to_string(c.lobbies->online)}});
-        live.fill = 0x99000000u;
-        live.fg = 0xFFFFFFFF;
-        live.dot = pal.good;
-        live.height = 50;
-        live.em = 24;
-        live.weight = kit::Weight::Bold;
-        const float x1 = ui.W() - x;
-        cards::DrawChip(ui, live, x1 - cards::ChipWidth(ui, live), logo_bottom - 50);
+        const cards::Chip live = hero_chip(Fill(text_, "game.hero.playing", {{"count", std::to_string(c.lobbies->online)}}), pal.good);
+        x1 -= cards::ChipWidth(ui, live);
+        cards::DrawChip(ui, live, x1, logo_bottom - 50);
+        x1 -= 16;
+    }
+    if (g.facts.game->infinity.stage == core::games::GameStage::Beta) { // its online is still being made: said where it is played
+        const cards::Chip beta = hero_chip(Fill(text_, "game.stage.beta.hero"), pal.warn);
+        cards::DrawChip(ui, beta, x1 - cards::ChipWidth(ui, beta), logo_bottom - 50);
     }
     (void)accent;
 }

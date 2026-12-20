@@ -92,7 +92,7 @@ struct MkwInstall {
 } // namespace
 
 TEST_CASE("add a game: Recomp Launcher's installs to set up first, then the games not installed, then the installed ones") {
-    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames(), BuiltInCatalog::Pick::Playable); // Add a game's
     const fs::path root = Fresh("shelf");
     std::vector<LibraryGame> games;
     games.push_back(Listed(catalog, "mtf", root / "mtf", LibraryEntry::Origin::Infinity));             // installed

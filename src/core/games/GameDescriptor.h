@@ -175,9 +175,14 @@ struct SoonTab {
     std::string id, icon;
 };
 
+// How far its online play is ("stage"): coming soon (shown on Add a game, not installable, never announced), beta (playable,
+// marked so: its online is still being made) or released. A word this launcher does not know is coming soon to it.
+enum class GameStage { Soon, Beta, Released };
+
 struct InfinityProfile {
     std::string id;                          // "mkw"
     bool held = false;                       // not out yet (no public package of it): the launcher does not offer it
+    GameStage stage = GameStage::Released;
     std::string name;                        // "Mario Kart World"
     std::string short_name;                  // "MKW"
     std::string about;                       // what it is, in a sentence or two, for its announcement (its texts' "game.about"); "" none

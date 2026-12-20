@@ -1,5 +1,6 @@
 #include "core/games/GamePackUpdates.h"
 
+#include <algorithm>
 #include <chrono>
 #include <fstream>
 #include <sstream>
@@ -16,7 +17,7 @@ namespace fs = std::filesystem;
 
 namespace {
 
-constexpr auto kEvery = std::chrono::hours(6);
+constexpr auto kEvery = std::chrono::hours(1);
 
 std::optional<PackIndex> ReadIndexFile(const fs::path &file, std::string *error) {
     std::ifstream in(file, std::ios::binary);
@@ -27,8 +28,10 @@ std::optional<PackIndex> ReadIndexFile(const fs::path &file, std::string *error)
 
 } // namespace
 
-GamePackUpdater::GamePackUpdater(system::IDownloader &downloader, std::string url, fs::path data_dir, int64_t in_use, std::string launcher_version)
-    : downloader_(downloader), url_(std::move(url)), data_dir_(std::move(data_dir)), in_use_(in_use), version_(std::move(launcher_version)) {}
+GamePackUpdater::GamePackUpdater(system::IDownloader &downloader, std::string url, fs::path data_dir, int64_t in_use, std::string launcher_version,
+                                 std::vector<std::string> offered)
+    : downloader_(downloader), url_(std::move(url)), data_dir_(std::move(data_dir)), in_use_(in_use), version_(std::move(launcher_version)),
+      offered_(std::move(offered)) {}
 
 GamePackUpdater::~GamePackUpdater() {
     {
@@ -42,7 +45,8 @@ GamePackUpdater::~GamePackUpdater() {
 
 void GamePackUpdater::Start() {
     worker_ = std::thread([this] {
-        while (!Check()) { // once one waits for the restart, there is nothing more to ask
+        for (;;) {
+            Check();
             std::unique_lock lock(mutex_);
             if (wake_.wait_for(lock, kEvery, [this] { return stop_; })) return;
         }
@@ -82,7 +86,7 @@ bool GamePackUpdater::Check() {
         log::Warning("game library: the published {}", error);
         return false;
     }
-    if (published->revision < in_use_) return false; // this launcher came with a newer one
+    if (published->revision < in_use_ || published->revision <= waiting_) return false; // this launcher came with a newer one, or it waits
     const auto have = fs::exists(now / "library.json", ec) ? ReadIndexFile(now / "library.json", nullptr) : std::nullopt;
     // the same one: only a game an older launcher could not take may be left to get
     const bool same = published->revision == in_use_;
@@ -90,7 +94,7 @@ bool GamePackUpdater::Check() {
 
     fs::remove_all(next, ec);
     fs::create_directories(next, ec);
-    std::vector<std::string> changed;
+    std::vector<std::string> changed, playable;
     for (PackIndex::Entry &e : published->games) {
         const PackIndex::Entry *old = have ? have->Find(e.id) : nullptr;
         auto keep_old = [&] {
@@ -121,7 +125,10 @@ bool GamePackUpdater::Check() {
             if (!keep_old()) return false;
             continue;
         }
-        if (const BuiltInCatalog game(read.Files(), BuiltInCatalog::Held::Without); !game.All().empty()) changed.push_back(game.All().front().Name());
+        if (const BuiltInCatalog game(read.Files(), BuiltInCatalog::Pick::Playable); !game.All().empty()) { // not one coming soon
+            changed.push_back(game.All().front().Name());
+            if (std::find(offered_.begin(), offered_.end(), e.id) == offered_.end()) playable.push_back(e.id);
+        }
     }
     if (same && changed.empty()) {
         fs::remove_all(next, ec);
@@ -134,8 +141,10 @@ bool GamePackUpdater::Check() {
     }
     log::Info("game library: revision {} is here for the next start ({} changed)", published->revision, changed.size());
     const std::lock_guard lock(mutex_);
+    waiting_ = published->revision;
     news_.ready = !changed.empty(); // nothing of it to see: it waits for the next start, unannounced
     news_.games = std::move(changed);
+    news_.playable = std::move(playable);
     return true;
 }
 

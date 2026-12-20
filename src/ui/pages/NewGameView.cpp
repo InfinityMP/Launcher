@@ -207,7 +207,16 @@ void NewGameView::Words(kit::Ui &ui, const core::games::GameDescriptor &game, co
     float y = r.y0;
 
     int mark = ui.Mark();
-    cards::NewPill(ui, Fill(text_, "add.new"), r.x0, y, 22);
+    const float pill = cards::NewPill(ui, Fill(text_, "add.new"), r.x0, y, 22);
+    if (game.infinity.stage == core::games::GameStage::Beta) { // its online is still being made
+        cards::Chip beta;
+        beta.text = Fill(text_, "game.stage.beta");
+        beta.dot = pal.warn;
+        beta.height = 44;
+        beta.em = 22;
+        beta.weight = kit::Weight::Bold;
+        cards::DrawChip(ui, beta, r.x0 + pill + 14, y);
+    }
     if (queue_.size() > 1) {
         const std::string count = std::to_string(at_ + 1) + " / " + std::to_string(queue_.size());
         ui.Text(kit::Weight::SemiBold, 25, r.x1 - ui.TextWidth(kit::Weight::SemiBold, 25, count), y + (44 - 25 * kit::kLine) / 2, pal.text_muted, count);

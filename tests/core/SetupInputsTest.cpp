@@ -62,14 +62,14 @@ class NoProcesses final : public system::IProcessLauncher {
 
 } // namespace
 
-TEST_CASE("inputs: only the player's copy can be a folder; every other file is asked for as a file") {
+TEST_CASE("inputs: only the player's copy, and Diablo III's DLC (a folder of NSPs), can be folders; every other file is asked for as a file") {
     const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
     for (const GameDescriptor &game : catalog.All())
         for (const ManifestInput &in : game.manifest.inputs) {
             CAPTURE(game.Id());
             CAPTURE(in.id);
             CHECK((in.file || in.folder));
-            if (in.id != "game") CHECK((in.file && !in.folder));
+            if (in.id != "game" && !(game.Id() == "diablo3" && in.id == "dlc")) CHECK((in.file && !in.folder));
         }
     const ManifestInput *keys = catalog.Find("mk8")->manifest.Input("prod_keys");
     REQUIRE(keys);
