@@ -1,6 +1,9 @@
 #include "core/games/GameService.h"
 
+#include <algorithm>
+#include <fstream>
 #include <optional>
+#include <sstream>
 #include <system_error>
 
 #include "core/games/NspExtractor.h"
@@ -75,6 +78,50 @@ uint64_t FolderBytes(const fs::path &folder) {
     return total;
 }
 
+// A copy's size: a file's, or all a folder holds.
+uint64_t CopyBytes(const fs::path &copy) {
+    std::error_code ec;
+    if (!fs::is_regular_file(copy, ec)) return FolderBytes(copy);
+    const uint64_t size = fs::file_size(copy, ec);
+    return ec ? 0 : size;
+}
+
+// The copies from a share an earlier run left: what a setup that never finished was given stays for its next try (it
+// may be tens of GB over the network), the rest goes.
+void ClearShareCopies(const fs::path &shares, const std::vector<LibraryGame> &games) {
+    std::error_code ec;
+    std::vector<fs::path> left;
+    for (auto it = fs::directory_iterator(shares, ec); !ec && it != fs::directory_iterator(); it.increment(ec)) left.push_back(it->path());
+    for (const fs::path &copy : left) {
+        const bool wanted = std::any_of(games.begin(), games.end(), [&](const LibraryGame &g) {
+            if (g.facts.set_up) return false;
+            return (!g.entry.copy.empty() && system::PathWithin(g.entry.copy, copy)) ||
+                   std::any_of(g.entry.inputs.begin(), g.entry.inputs.end(), [&](const auto &in) { return system::PathWithin(in.second, copy); });
+        });
+        if (!wanted) fs::remove_all(copy, ec), ec.clear();
+    }
+}
+
+// A game's folder moved, its copy of the game in it: the files its setup wrote that copy's place in follow it.
+void RepointCopy(const InstallFacts &facts, const fs::path &from, const fs::path &to) {
+    for (const std::string &name : facts.game->infinity.copy_named_in) {
+        const fs::path file = facts.Places().Path(name);
+        std::ifstream in(file, std::ios::binary);
+        if (!in) continue;
+        std::ostringstream read;
+        read << in.rdbuf();
+        in.close();
+        std::string text = read.str();
+        const std::string old = platform::ToUtf8(from / "game-files"), now = platform::ToUtf8(to / "game-files");
+        size_t found = 0;
+        for (size_t at = text.find(old); at != std::string::npos; at = text.find(old, at + now.size())) text.replace(at, old.size(), now), ++found;
+        if (!found) continue;
+        std::ofstream out(file, std::ios::binary | std::ios::trunc);
+        out << text;
+        if (!out) log::Error("library: {} could not be written; {} has its copy elsewhere now", platform::ToUtf8(file), facts.game->Id());
+    }
+}
+
 } // namespace
 GameService::GameService(GameLibrary &library, system::ISystemProbe &probe, system::IDownloader &downloader,
                          system::IProcessLauncher &processes, fs::path data_dir)
@@ -91,6 +138,8 @@ GameService::GameService(GameLibrary &library, system::ISystemProbe &probe, syst
         AddFound(f, nullptr);
     }
 }
+
+void GameService::ClearShareCopies() { games::ClearShareCopies(data_dir_ / "cache" / "shares", library_.Games()); }
 
 SetupPlan GameService::Plan(std::string_view game_id) const {
     const LibraryGame *g = library_.Find(game_id);
@@ -284,14 +333,34 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
         if (error) *error = "disk-space";
         return false;
     }
+    std::error_code ec;
     SetupRequest req;
     req.game = g->facts.game;
     req.install = g->facts.install;
     req.paths = g->facts.Paths();
     req.copy = copy;
     req.others = others;
-    // copied from a share only the launcher reads, into its cache: a game that reads its copy each time needs it kept
-    if (g->facts.game->infinity.reads_copy && system::PathWithin(copy, data_dir_ / "cache" / "shares")) req.keep_copy = g->facts.install / "game-files";
+    // Copied from a share only the launcher reads, into its cache. A game that reads its copy each time (always, or set
+    // up in place) gets that very copy, moved into its folder; any other one's setup has taken what it needs of it, so
+    // it goes once the setup is done (one that fails keeps it for the next try).
+    const fs::path shares = data_dir_ / "cache" / "shares", kept = g->facts.install / "game-files";
+    const bool reads_copy = g->facts.game->infinity.reads_copy || in_place;
+    auto spend = [&](const fs::path &file) {
+        if (system::PathWithin(file, shares)) req.spent.push_back(shares / *file.lexically_relative(shares).begin());
+    };
+    if (reads_copy && system::PathWithin(copy, shares)) {
+        if (const auto here = SpaceOf(copy), there = SpaceOf(req.install); here && there && here->capacity != there->capacity &&
+            there->available < CopyBytes(copy) + (plan.package ? DiskNeed(*g->facts.game, true) : 0)) {
+            if (error) *error = "disk-space"; // another disk: it is copied there
+            return false;
+        }
+        // a file keeps its name (a package is known by it), a folder is game-files itself
+        req.keep_copy = fs::is_regular_file(copy, ec) ? kept / copy.filename() : kept;
+    }
+    spend(copy);
+    for (const auto &[id, file] : others) spend(file);
+    // the one an earlier setup kept, which nothing reads once the game is set up from another
+    if (plan.build && !copy.empty() && req.keep_copy.empty() && !system::PathWithin(copy, kept) && fs::exists(kept, ec)) req.spent.push_back(kept);
     req.in_place = in_place;
     if (plan.update) { // the chosen release: kept here while the job unpacks it
         installing_ = *plan.package;
@@ -474,6 +543,7 @@ LibraryMoveSnapshot GameService::LibraryMove() {
         e.paths.mods = Rebased(e.paths.mods, item.from, item.to);
         e.paths.data = Rebased(e.paths.data, item.from, item.to);
         library_.Update(e);
+        if (const LibraryGame *moved = library_.Find(item.game_id); moved && moved->facts.game) RepointCopy(moved->facts, item.from, item.to);
     }
     LibraryMoveSnapshot s = library_move_.Snapshot();
     if (s.phase == LibraryMoveSnapshot::Phase::Done && !library_move_applied_) {

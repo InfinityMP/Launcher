@@ -197,6 +197,7 @@ struct InfinityProfile {
         std::string records;                     // the game's own records server: the month's points ("" none)
     };
     std::optional<Rooms> rooms;
+    std::vector<std::string> copy_named_in;  // the files its setup writes the copy's place in: they follow a copy kept with the game when it moves
     bool reads_copy = false;                 // it reads the player's copy each time it runs: the copy must stay where its setup was told
     uint32_t accent = 0;                     // its colour, 0xFFRRGGBB, as the portal shows it (0: none)
     std::string repo;                        // the repo Infinity installs from (ours, or upstream when it loads mods)

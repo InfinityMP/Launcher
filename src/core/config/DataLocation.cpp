@@ -1,6 +1,7 @@
 #include "core/config/DataLocation.h"
 
 #include <cstdio>
+#include <fstream>
 #include <string_view>
 #include <system_error>
 #include <vector>
@@ -45,6 +46,29 @@ struct Mover {
         if (report) report(progress);
     }
 
+    // from's bytes to to: a large file (a game's package) in pieces, told as they go
+    void Copy(const fs::path &from, const fs::path &to, uint64_t size, std::error_code &ec) {
+        if (size < (64ull << 20)) {
+            fs::copy_file(from, to, fs::copy_options::none, ec);
+            return;
+        }
+        std::ifstream in(from, std::ios::binary);
+        std::ofstream out(to, std::ios::binary | std::ios::trunc);
+        std::vector<char> piece(8u << 20);
+        const uint64_t before = progress.done;
+        while (in && out) {
+            in.read(piece.data(), static_cast<std::streamsize>(piece.size()));
+            if (in.gcount() <= 0) break;
+            out.write(piece.data(), in.gcount());
+            progress.done += static_cast<uint64_t>(in.gcount());
+            if (report) report(progress);
+        }
+        progress.done = before; // File counts it
+        out.close();
+        if (!out || in.bad()) ec = std::make_error_code(std::errc::io_error);
+        else fs::permissions(to, fs::status(from, ec).permissions(), ec);
+    }
+
     // one file: a rename on the same disk; else a copy (its size checked), then the original removed
     bool File(const fs::path &from, const fs::path &to) {
         std::error_code ec;
@@ -58,7 +82,7 @@ struct Mover {
         if (!copy_only) fs::rename(from, to, ec);
         if (copy_only || ec) {
             ec.clear();
-            fs::copy_file(from, to, fs::copy_options::none, ec);
+            Copy(from, to, size, ec);
             if (ec || fs::file_size(to, ec) != size) {
                 error = platform::ToUtf8(to) + " could not be written" + (ec ? ": " + ec.message() : std::string());
                 fs::remove(to, ec);
@@ -238,6 +262,18 @@ bool MoveFolder(const fs::path &from, const fs::path &to, const std::function<vo
 
 bool MoveWhole(const fs::path &from, const fs::path &to, const std::function<void(const DataMoveProgress &)> &progress, std::string *error) {
     std::error_code ec;
+    if (fs::is_regular_file(from, ec)) {
+        if (fs::exists(to, ec)) {
+            if (error) *error = platform::ToUtf8(to) + " is there already";
+            return false;
+        }
+        fs::create_directories(to.parent_path(), ec);
+        Mover one{progress, {}, {}};
+        one.progress.total = fs::file_size(from, ec);
+        if (one.File(from, to)) return true;
+        if (error) *error = one.error;
+        return false;
+    }
     if (!fs::is_directory(from, ec)) {
         if (error) *error = platform::ToUtf8(from) + " is not there";
         return false;

@@ -25,6 +25,7 @@ struct SetupRequest {
     RecompPaths paths;                    // the parts the player keeps elsewhere (empty: the recomp's own places)
     std::filesystem::path copy;         // the player's copy ("" when not needed)
     std::filesystem::path keep_copy;    // the copy is the launcher's own, soon cleared: it is moved here first ("": it stays where it is)
+    std::vector<std::filesystem::path> spent; // the launcher's own copies nothing reads after the setup: removed once it is done
     InputPaths others;                    // the other files the setup asks for (the game's update, keys; the copy's NSPs)
     bool in_place = false;                // the copy is read where it is (the game's InPlaceSetup)
     const ReleaseAsset *package = nullptr; // unpack this package into install first (null: keep what is there)

@@ -201,7 +201,14 @@ InstallFacts InspectInstall(const GameDescriptor &game, const fs::path &folder, 
         // game's folder) gets ours, which that start counts on
         const auto &accepted = game.infinity.accepted_repos;
         if (std::any_of(accepted.begin(), accepted.end(), [&](const std::string &r) { return SameRepo(r, facts.manifest->repo); })) {
-            if (!game.manifest.start.program.empty()) facts.manifest->start = game.manifest.start;
+            if (!game.manifest.start.program.empty()) {
+                // its own program still counts after ours: the build for this system may name another (an AppImage's AppRun)
+                std::vector<std::string> own = std::move(facts.manifest->start.program);
+                facts.manifest->start = game.manifest.start;
+                auto &programs = facts.manifest->start.program;
+                for (std::string &p : own)
+                    if (std::find(programs.begin(), programs.end(), p) == programs.end()) programs.push_back(std::move(p));
+            }
             if (!facts.manifest->prepare) facts.manifest->prepare = game.manifest.prepare;
         }
     }

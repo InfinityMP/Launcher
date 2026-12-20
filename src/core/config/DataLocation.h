@@ -65,7 +65,7 @@ bool FinishDataMove(const std::filesystem::path &program_dir, const std::functio
 bool MoveFolder(const std::filesystem::path &from, const std::filesystem::path &to,
                 const std::function<void(const DataMoveProgress &)> &progress, std::string *error);
 
-// A whole folder (a game) to a place that has none of it: one rename on the same disk; else all of it copied (each
+// A whole folder (a game), or one file, to a place that has none of it: one rename on the same disk; else all of it copied (each
 // file's size checked) and only then the original removed. A failure leaves the original whole and nothing at to.
 bool MoveWhole(const std::filesystem::path &from, const std::filesystem::path &to,
                const std::function<void(const DataMoveProgress &)> &progress, std::string *error);

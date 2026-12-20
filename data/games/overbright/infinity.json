@@ -6,6 +6,7 @@
   "server_game": "overbright",
   "rooms": { "join": { "OVERBRIGHT_INFINITY_JOIN": "{room}" }, "records": "https://overbright.infinitymp.dev" },
   "reads_copy": true,
+  "copy_named_in": ["{data}/game-root.txt"],
   "tile_seed": "#7",
   "accent": "#b7e34c",
   "repo": "InfinityMP/overbright",

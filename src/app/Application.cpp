@@ -317,10 +317,7 @@ int Application::Run() {
     media_devices_ = std::make_unique<ui::media::SdlMediaDevices>();
     microphone_test_ = std::make_unique<ui::media::SdlMicrophoneTest>();
     camera_preview_ = std::make_unique<ui::media::SdlCameraPreview>(host_.Renderer());
-    {   // a share's copies left by the last run go: what they were picked for has copied them, or was given up
-        std::error_code ec;
-        fs::remove_all(data_dir_ / "cache" / "shares", ec);
-    }
+    games_->ClearShareCopies();
     files_ = std::make_unique<ui::MachineFiles>(games_->System().steam_roots, data_dir_ / "shares.txt", data_dir_ / "secrets",
                                                 data_dir_ / "cache" / "shares");
     explorer_text_ = ui::MakeExplorerText(Text());

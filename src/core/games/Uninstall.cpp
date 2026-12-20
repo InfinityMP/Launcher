@@ -100,6 +100,7 @@ UninstallPreview PreviewUninstall(const LibraryGame &game, bool recomplauncher, 
         p.copy_on_network = PathOnNetwork(p.copy);
         // a share is not asked whether it is there (an absent computer takes long to answer): the removal will say
         if (!p.copy_on_network && !fs::exists(p.copy, ec)) p.copy_blocker = "missing";
+        else if (PathWithin(p.copy, p.install / "game-files")) p.copy_blocker = "kept"; // the launcher's own, in the game's folder
         else if (PathGuarded(p.copy, guarded) || PathWithin(p.install, p.copy)) p.copy_blocker = "unsafe";
     }
 

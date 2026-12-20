@@ -80,6 +80,8 @@ class IGameService {
     virtual void OfferPreReleases(std::string_view game_id, bool offered) = 0;
     // The recomp's setup again for the next setup, from the files the player gives anew (forgotten as ForgetRelease's).
     virtual void RequestRebuild(std::string_view game_id) = 0;
+    // The copies made from network shares that no unfinished setup still needs go (as the launcher starts).
+    virtual void ClearShareCopies() = 0;
     virtual SetupSnapshot Setup() const = 0;
     virtual std::string SetupGame() const = 0; // the game the setup is (or was last) for
     virtual void CancelSetup() = 0;
@@ -132,6 +134,7 @@ class GameService final : public IGameService {
     void ChooseModRelease(std::string_view game_id, const ReleaseAsset &asset, ChosenBy by) override;
     void OfferPreReleases(std::string_view game_id, bool offered) override;
     void RequestRebuild(std::string_view game_id) override;
+    void ClearShareCopies() override;
     SetupSnapshot Setup() const override { return setup_.Snapshot(); }
     std::string SetupGame() const override { return setup_game_; }
     void CancelSetup() override { setup_.Cancel(); }

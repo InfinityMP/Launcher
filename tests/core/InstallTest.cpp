@@ -139,6 +139,33 @@ TEST_CASE("inspect: a supported build starts as our manifest says now, whatever 
     CHECK(std::find(args.begin(), args.end(), "--data-dir") != args.end());
 }
 
+// The Steam Deck's: its AppImage unpacked has AppRun and no mkw.exe, and it was set up again and again.
+TEST_CASE("inspect: a Mario Kart World AppImage, unpacked and set up, is installed and starts by its AppRun") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const fs::path dir = Fresh("inspect-mkw-appimage");
+    const std::string own = R"({"format":1,"repo":"adriadam10/mkw-recomp","start":{"program":["AppRun"],"env":{"MKW_START_SCREEN":"skip"}},
+          "prepare":{"program":["AppRun"],"done":["{data}/mkwgame.so"]}})";
+    Touch(dir / "recomplauncher.json", own);
+    Touch(dir / "AppRun");
+    Touch(dir / "recompdata" / "mkwgame.so");
+    InstallFacts facts = InspectInstall(catalog, dir);
+    REQUIRE(facts.game);
+    CHECK(facts.installed);
+    CHECK(facts.set_up);
+    CHECK(facts.Program().filename() == "AppRun");
+    const auto play = BuildStartCommand(facts, {}, nullptr);
+    REQUIRE(play);
+    CHECK(fs::path(play->program).filename() == "AppRun");
+    // a program only the build itself names counts too
+    fs::rename(dir / "AppRun", dir / "mkw-next");
+    std::string other = own;
+    other.replace(other.find("AppRun"), 6, "mkw-next");
+    Touch(dir / "recomplauncher.json", other);
+    facts = InspectInstall(catalog, dir);
+    CHECK(facts.installed);
+    CHECK(facts.Program().filename() == "mkw-next");
+}
+
 TEST_CASE("the library file, written and read back") {
     LibraryEntry e;
     e.game_id = "mkw";

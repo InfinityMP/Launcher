@@ -133,6 +133,7 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
     p.server_file = Str(root, "server_file");
     if (yyjson_val *rooms = Get(root, "rooms"); yyjson_is_obj(rooms)) p.rooms = InfinityProfile::Rooms{Map(rooms, "join"), Str(rooms, "records")};
     p.reads_copy = Bool(root, "reads_copy");
+    p.copy_named_in = Strings(root, "copy_named_in");
     if (const std::string accent = Str(root, "accent"); accent.size() == 7 && accent[0] == '#') {
         char *end = nullptr;
         const unsigned long rgb = std::strtoul(accent.c_str() + 1, &end, 16);

@@ -203,6 +203,7 @@ add.uninstall.copy = Also remove the game file I gave
 add.uninstall.copy.network = It's in a shared folder on another computer, and it goes from there too.
 add.uninstall.copy.unknown = Infinity doesn't know which file this game was set up from.
 add.uninstall.copy.missing = The file it was set up from isn't there any more.
+add.uninstall.copy.kept = It's in the game's folder, and goes with it.
 add.uninstall.copy.unsafe = That file can't be removed from here.
 add.uninstall.saves = Also remove saves
 add.uninstall.saves.kept = Left off, your saves stay where they are, even inside its folder.
@@ -468,7 +469,6 @@ game.copy.mode.link = Use it where it is
 game.copy.mode.link.hint = Nothing is copied: it can be on another disk or a network share. Keep it there, or set the game up again.
 game.copy.mode.copy = Copy it into the game's folder
 game.copy.mode.copy.hint = Needs {size} free. The copy can be moved or deleted afterwards.
-game.copy.mode.shared = Your copy is on a network share that has no folder on this computer, so it can't be used where it is: it is copied into the game's folder.
 game.check.copy = Your copy
 
 game.data.title = Which saves do you play with?

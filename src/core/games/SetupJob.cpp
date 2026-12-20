@@ -63,9 +63,10 @@ bool SetupJob::Start(SetupRequest request) {
         state_ = SetupSnapshot{};
         state_.phase = Phase::Running;
         stages_.clear();
+        if (!request.keep_copy.empty()) stages_.push_back(Stage::Copy);
         if (request.package) stages_.push_back(Stage::Download), stages_.push_back(Stage::Unpack);
         if (request.install_mod && request.game->infinity.mod) stages_.push_back(Stage::Mod);
-        if (!request.keep_copy.empty()) stages_.push_back(Stage::Copy);
+
         if (FromNsp(request)) stages_.push_back(Stage::Extract);
         if (request.build) stages_.push_back(Stage::Build);
     }
@@ -124,6 +125,7 @@ void SetupJob::Run(SetupRequest request) {
         Update([&](SetupSnapshot &s) { s.phase = cancel_ ? Phase::Cancelled : Phase::Failed; });
         return;
     }
+    for (const fs::path &p : request.spent) fs::remove_all(p, ec);
     Update([](SetupSnapshot &s) {
         s.phase = Phase::Done;
         s.overall = 1;
@@ -164,7 +166,8 @@ bool SetupJob::KeepCopy(SetupRequest &request) {
     Update([](SetupSnapshot &s) { s.stage = Stage::Copy; });
     Progress(0);
     system::TreeFailures failed;
-    system::RemoveTree(request.keep_copy, {}, failed); // the one an earlier setup kept there
+    const fs::path kept = request.install / "game-files";
+    system::RemoveTree(kept, {}, failed); // the one an earlier setup kept there
     std::string error = failed.empty() ? "" : platform::ToUtf8(failed.front().first) + ": " + failed.front().second.message();
     if (!failed.empty() || !config::MoveWhole(request.copy, request.keep_copy, [this](const config::DataMoveProgress &p) {
             if (p.total) Progress(static_cast<double>(p.done) / static_cast<double>(p.total));
@@ -180,6 +183,8 @@ bool SetupJob::KeepCopy(SetupRequest &request) {
 bool SetupJob::Steps(SetupRequest &request, const fs::path &extracted) {
     std::error_code ec;
     fs::create_directories(request.install, ec);
+    // first: a download that fails then leaves the copy where the library says it is
+    if (!request.keep_copy.empty() && !KeepCopy(request)) return false;
     if (request.package) {
         fs::path file;
         if (!Fetch(*request.package, request.downloads, &file)) return false;
@@ -188,7 +193,7 @@ bool SetupJob::Steps(SetupRequest &request, const fs::path &extracted) {
         PointManifestAtOurs(request);
     }
     if (request.install_mod && request.game->infinity.mod && !InstallMod(request)) return false;
-    if (!request.keep_copy.empty() && !KeepCopy(request)) return false;
+
     if (FromNsp(request) && !ExtractCopy(request, extracted)) return false;
     return !request.build || Build(request);
 }

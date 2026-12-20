@@ -1280,21 +1280,13 @@ void GamePage::ChooseCopyMode(kit::Ui &ui, const core::games::LibraryGame &g, co
         StartSetup(copy, false);
         return;
     }
+    if (app_.IsShareCopy(copy)) { // copied here from a share already: the game uses that copy, not one more
+        StartSetup(copy, true);
+        return;
+    }
     picked_copy_ = copy;
     kit::ModalSpec modal;
     modal.title = Fill(text_, "game.copy.mode", {{"game", g.facts.game->Name()}});
-    if (app_.IsShareCopy(copy)) { // from a share the launcher reads itself: there is no folder to read it in place
-        modal.id = "game.copy.shared";
-        modal.body = Fill(text_, "game.copy.mode.shared");
-        kit::ModalAction go;
-        go.label = Fill(text_, "game.copy.mode.copy");
-        go.kind = kit::ButtonKind::Primary;
-        go.caption = Fill(text_, "game.copy.mode.copy.hint", {{"size", BytesText(profile.disk_bytes)}});
-        modal.actions = {go};
-        modal.bottom = Fill(text_, "common.cancel");
-        ui.OpenModal(modal);
-        return;
-    }
     modal.id = "game.copy.mode";
     modal.body = copy;
     modal.choices.push_back({Fill(text_, "game.copy.mode.link"), Fill(text_, "game.copy.mode.link.hint"), false});
@@ -1321,7 +1313,7 @@ void GamePage::Modals(kit::Ui &ui, const core::games::LibraryGame &g) {
         else skipped_inputs_.push_back(asking_input_), AskNextInput(ui, g);
     }
     if (const auto r = ui.PollModal("game.copy.mode"); r.state == kit::ModalResult::Choice) StartSetup(picked_copy_, r.index == 0);
-    if (const auto r = ui.PollModal("game.copy.shared"); r.state == kit::ModalResult::Action && r.index == 0) StartSetup(picked_copy_, false);
+
     if (const auto r = ui.PollModal("game.copy.kind"); r.state == kit::ModalResult::Choice && r.index >= 0 && static_cast<size_t>(r.index) < copy_kinds_.size()) {
         const CopyKind kind = copy_kinds_[static_cast<size_t>(r.index)];
         if (kind == CopyKind::Nsp) UseNsp(), AskNextInput(ui, g);

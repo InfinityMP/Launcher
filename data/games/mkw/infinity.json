@@ -20,6 +20,7 @@
   "data_places": ["{install}", "{ini:mkw.ini:game_dir}"],
   "data_env": "MKW_GAME_DIR",
   "disk_bytes": 32212254720,
+  "copy_named_in": ["{data}/mkw.ini", "{data}/setup-state.json"],
   "in_place": {
     "protocol": "steps",
     "steps": 8,
