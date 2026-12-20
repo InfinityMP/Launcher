@@ -1,6 +1,7 @@
 #include "app/Application.h"
 
 #include "core/games/adapters/Mk8Online.h"
+#include "core/games/adapters/OpenSmash.h"
 
 #include "core/system/HttpDownloader.h"
 
@@ -118,6 +119,7 @@ Application::Application(Options options, const core::games::PackSet &packs) : o
                                       *online_choice_, *seats_,
                                       [this] { return friends_->Snapshot().phase != core::identity::FriendsSnapshot::Phase::Off ? signin_->Snapshot().name : std::string(); },
                                       [this] { return localization_->Current(); }));
+    adapters_->Add("opensmash", std::make_unique<core::games::OpenSmashStart>());
     composition_->UseAdapters(*adapters_);
     // a screenshot run asks GameBanana nothing either (unless INFINITY_SHOT_ONLINE)
     if (options_.screenshot.empty() || SDL_getenv("INFINITY_SHOT_ONLINE")) mod_source_ = std::make_unique<core::mods::GameBananaSource>();

@@ -20,6 +20,7 @@ struct Options {
     std::filesystem::path copy;         // --copy <file or folder>: the player's copy for --setup
     core::games::InputPaths inputs;     // --input <id>=<file>, repeated: the other files --setup needs (nsp.keys, nsp.game, nsp.update)
     std::filesystem::path install;      // --install <folder>: where --setup installs a new game
+    std::vector<std::string> accept;    // --accept <option>, repeated: the licenses of --setup's build the player accepts
     bool in_place = false;              // --in-place: --setup reads the copy where it is (no copy into the install)
     bool play = false;                  // --play: start the game once --setup made it ready
     std::filesystem::path library;      // --library <folder>: the game library read from there (its own checkout), never updated

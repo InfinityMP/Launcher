@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -19,6 +20,7 @@ struct LibraryEntry {
     Origin origin = Origin::Infinity;
     std::filesystem::path copy;           // the player's copy the setup used ("" not known)
     InputPaths inputs;                    // the other files that setup was given, by input id (its NSPs, the keys' file)
+    std::map<std::string, std::string> accepted; // the setup's licenses the player accepted: the option's id, the license's address
     std::string package;                  // the asset Infinity installed ("" not ours)
     std::string package_sha256;           // its SHA-256 ("" not ours, or installed before it was kept)
     std::string package_version;          // its release's version ("0.1.26"; "" not ours, or installed before it was kept)

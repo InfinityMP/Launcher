@@ -43,7 +43,22 @@ struct ManifestCommand {
     Values env;
 };
 
+// A tick before the setup runs ("options"): it adds its arguments when it is on. One with a license is the player's to
+// accept, so it starts off and the launcher asks.
+struct ManifestOption {
+    std::string id, label, note;
+    std::vector<std::string> args;
+    std::vector<std::string> os;      // "windows", "linux": only there (none: everywhere)
+    std::string license, license_url; // what accepting it accepts, and where it is read ("": no license)
+    bool on = true;                   // how it starts
+    bool required = false;            // no setup without it
+
+    bool Asked() const { return !license.empty() || (required && !on); } // the player says; else it is as it starts
+    bool For(std::string_view system) const;
+};
+
 struct ManifestPrepare : ManifestCommand {
+    std::vector<ManifestOption> options;
     std::string label;
     std::vector<std::string> done;    // files that exist once it finished
     bool keeps_copy = false;          // a rebuild needs no copy (args with {input:game} are left out then)
@@ -143,7 +158,7 @@ RecompManifest ReadManifestOptions(yyjson_val *object);
 // infinity.json's "key_bindings" as a manifest's category of settings. They are not in recomplauncher.json: Recomp Launcher
 // reads that file too, and its schema has no such setting.
 RecompManifest ReadKeyBindings(yyjson_val *object);
-// Adds options of Infinity's to a game's manifest: their category, and their settings.
+// Adds options of Infinity's to a game's manifest: their category, their settings and the files these are in.
 void AddOptions(RecompManifest &manifest, const RecompManifest &options);
 
 // An install's own manifest (upstream's, or one a package shipped) with Infinity's settings: Infinity's copy lists every

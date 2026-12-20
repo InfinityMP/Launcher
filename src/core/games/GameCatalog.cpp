@@ -44,6 +44,7 @@ BuiltInCatalog::BuiltInCatalog(const std::vector<GameFiles> &files, Held held) {
             continue;
         }
         if (profile->key_bindings) AddOptions(*manifest, *profile->key_bindings);
+        if (profile->options) AddOptions(*manifest, *profile->options);
         GiveGroupIcons(*manifest, profile->group_icons);
         games_.push_back({std::move(*profile), std::move(*manifest), std::string(f.recomplauncher_json)});
     }

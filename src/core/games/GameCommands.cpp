@@ -31,7 +31,7 @@ std::optional<fs::path> FindProgram(const Placeholders &places, const std::vecto
 void RunnableHere(const fs::path &program) {
     std::string ext = platform::ToUtf8(program.extension());
     std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    if (ext != ".exe" && ext != ".bat") platform::MakeExecutable(program);
+    if (ext != ".exe" && ext != ".bat" && ext != ".cmd") platform::MakeExecutable(program);
 }
 
 void RecompLauncherEnvironment(ProcessSpec &spec, const InstallFacts &facts, const Placeholders &places, const LaunchContext &context) {
@@ -51,7 +51,7 @@ void RecompLauncherEnvironment(ProcessSpec &spec, const InstallFacts &facts, con
 } // namespace
 
 std::optional<ProcessSpec> BuildPrepareCommand(const InstallFacts &facts, const fs::path &copy, const InputPaths &others, int jobs,
-                                               bool in_place, std::string *error) {
+                                               bool in_place, std::string *error, const SetupChoices &choices) {
     const InPlaceSetup *variant = in_place && facts.game->infinity.in_place ? &*facts.game->infinity.in_place : nullptr;
     const RecompManifest &manifest = facts.Manifest();
     if (!manifest.prepare) {
@@ -60,6 +60,7 @@ std::optional<ProcessSpec> BuildPrepareCommand(const InstallFacts &facts, const 
     }
     Placeholders places = facts.Places();
     places.Set("jobs", std::to_string(jobs));
+    places.Set("version", choices.version);
     if (!copy.empty()) places.Input("game", copy);
     for (const auto &[id, path] : others)
         if (!path.empty()) places.Input(id, path);
@@ -99,10 +100,13 @@ std::optional<ProcessSpec> BuildPrepareCommand(const InstallFacts &facts, const 
         }
         if (!skip) spec.args.push_back(places.Expand(arg));
     }
+    for (const std::string &arg : choices.option_args) spec.args.push_back(places.Expand(arg));
     for (const std::string &arg : facts.game->infinity.prepare_args) spec.args.push_back(places.Expand(arg));
     if (variant)
         for (const std::string &arg : variant->prepare_args) spec.args.push_back(places.Expand(arg));
     for (const auto &[k, v] : manifest.prepare->env) spec.env[k] = places.Expand(v);
+    for (const auto &[k, v] : facts.game->infinity.prepare_env) // a version not known: what the install's own manifest says stays
+        if (!choices.version.empty() || v.find("{version}") == std::string::npos) spec.env[k] = places.Expand(v);
     if (own)
         for (const auto &[k, v] : variant->env) spec.env[k] = places.Expand(v);
     RecompLauncherEnvironment(spec, facts, places, {});
@@ -133,6 +137,7 @@ std::optional<ProcessSpec> BuildStartCommand(const InstallFacts &facts, const La
     const auto &direct = facts.game->infinity.play;
     if (!front_end.empty()) { // another program, the recomp's own launcher: it starts the game itself
         spec.args = places.Expand(facts.game->infinity.front_end.args);
+        for (const auto &[k, v] : facts.game->infinity.front_end.env) spec.env[k] = places.Expand(v);
         RecompLauncherEnvironment(spec, facts, places, context);
         spec.cwd = platform::ToUtf8(program.parent_path());
         return spec;
@@ -157,7 +162,8 @@ std::optional<ProcessSpec> BuildStartCommand(const InstallFacts &facts, const La
         for (const auto &[k, v] : rooms->join) spec.env[k] = room.Expand(v);
     }
     RecompLauncherEnvironment(spec, facts, places, context);
-    spec.cwd = platform::ToUtf8(program.parent_path()); // a recomp reads its files beside its program
+    const std::string &start_in = facts.game->infinity.start_in; // a recomp reads its files beside its program, or says where
+    spec.cwd = platform::ToUtf8(start_in.empty() ? program.parent_path() : places.Path(start_in));
     return spec;
 }
 

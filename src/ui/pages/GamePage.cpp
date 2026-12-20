@@ -1034,7 +1034,7 @@ void GamePage::BeginSetup(kit::Ui &ui, const core::games::LibraryGame &g, const 
     other_inputs_.clear();
     from_nsp_ = false;
     if (!plan.needs_copy) {
-        StartSetup({}, g.entry.in_place);
+        StartSetup(ui, {}, g.entry.in_place);
         return;
     }
     // the copy used last time, when it is still there: taken as is for a game set up from it (a rebuild), asked about
@@ -1164,8 +1164,44 @@ void GamePage::PickCopy(const core::games::LibraryGame &g, bool file) {
     app_.PickFile("game.copy", title, exts);
 }
 
-void GamePage::StartSetup(const std::string &copy, bool in_place) {
+// Once each: what the build downloads is under someone else's license, which only the player can accept.
+bool GamePage::AskTerms(kit::Ui &ui, const std::string &copy, bool in_place) {
+    const core::games::LibraryGame *g = games_.Find(selection_.game_id);
+    if (!g) return false;
+    for (const core::games::ManifestOption &o : games_.TermsToAccept(selection_.game_id)) {
+        if (std::find(declined_terms_.begin(), declined_terms_.end(), o.id) != declined_terms_.end()) continue;
+        asking_terms_ = o, terms_copy_ = copy, terms_in_place_ = in_place;
+        kit::ModalSpec modal;
+        modal.id = "game.terms";
+        modal.title = Fill(text_, "game.terms.title", {{"game", g->facts.game->Name()}});
+        modal.body = o.label;
+        if (!o.note.empty()) modal.paras.push_back({o.note, kit::ModalPara::Plain});
+        if (!o.license.empty()) modal.paras.push_back({Fill(text_, "mods.license", {{"license", o.license}}), kit::ModalPara::Plain});
+        kit::ModalAction accept;
+        accept.label = Fill(text_, "game.terms.accept");
+        accept.kind = kit::ButtonKind::Primary;
+        modal.actions.push_back(accept);
+        if (!o.license_url.empty()) {
+            kit::ModalAction read;
+            read.label = Fill(text_, "game.terms.read");
+            modal.actions.push_back(read);
+        }
+        if (!o.required) {
+            kit::ModalAction skip;
+            skip.label = Fill(text_, "game.input.skip");
+            modal.actions.push_back(skip);
+        }
+        modal.bottom = Fill(text_, "common.cancel");
+        ui.OpenModal(modal);
+        return true;
+    }
+    declined_terms_.clear();
+    return false;
+}
+
+void GamePage::StartSetup(kit::Ui &ui, const std::string &copy, bool in_place) {
     error_code_.clear(), error_detail_.clear();
+    if (AskTerms(ui, copy, in_place)) return;
     std::string error;
     if (!games_.StartSetup(selection_.game_id, core::platform::FromUtf8(copy), other_inputs_, in_place, &error)) Refused(error);
 }
@@ -1256,7 +1292,7 @@ void GamePage::AskNextInput(kit::Ui &ui, const core::games::LibraryGame &g) {
         ui.OpenModal(modal);
         return;
     }
-    if (picked_in_place_) StartSetup(picked_copy_, *picked_in_place_);
+    if (picked_in_place_) StartSetup(ui, picked_copy_, *picked_in_place_);
     else ChooseCopyMode(ui, g, picked_copy_);
 }
 
@@ -1277,11 +1313,11 @@ void GamePage::PickInput(const core::games::LibraryGame &g) {
 void GamePage::ChooseCopyMode(kit::Ui &ui, const core::games::LibraryGame &g, const std::string &copy) {
     const auto &profile = g.facts.game->infinity;
     if (!profile.in_place) {
-        StartSetup(copy, false);
+        StartSetup(ui, copy, false);
         return;
     }
     if (app_.IsShareCopy(copy)) { // copied here from a share already: the game uses that copy, not one more
-        StartSetup(copy, true);
+        StartSetup(ui, copy, true);
         return;
     }
     picked_copy_ = copy;
@@ -1312,7 +1348,16 @@ void GamePage::Modals(kit::Ui &ui, const core::games::LibraryGame &g) {
         else if (r.index == choose) PickInput(g);
         else skipped_inputs_.push_back(asking_input_), AskNextInput(ui, g);
     }
-    if (const auto r = ui.PollModal("game.copy.mode"); r.state == kit::ModalResult::Choice) StartSetup(picked_copy_, r.index == 0);
+    if (const auto r = ui.PollModal("game.terms"); r.state == kit::ModalResult::Action) {
+        if (r.index == 0) games_.AcceptTerms(g.entry.game_id, asking_terms_.id);
+        else if (r.index == 1 && !asking_terms_.license_url.empty()) app_.OpenUrl(asking_terms_.license_url); // then it is asked again
+        else declined_terms_.push_back(asking_terms_.id);
+        StartSetup(ui, terms_copy_, terms_in_place_);
+        return;
+    } else if (r.state == kit::ModalResult::Dismissed) {
+        declined_terms_.clear();
+    }
+    if (const auto r = ui.PollModal("game.copy.mode"); r.state == kit::ModalResult::Choice) StartSetup(ui, picked_copy_, r.index == 0);
 
     if (const auto r = ui.PollModal("game.copy.kind"); r.state == kit::ModalResult::Choice && r.index >= 0 && static_cast<size_t>(r.index) < copy_kinds_.size()) {
         const CopyKind kind = copy_kinds_[static_cast<size_t>(r.index)];

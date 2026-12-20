@@ -34,6 +34,9 @@ struct AdapterStart {
 class ILaunchAdapter {
   public:
     virtual ~ILaunchAdapter() = default;
+    // Blocking, right before each start of the game itself (not of the recomp's own front end), through the adapter or not:
+    // what the recomp's own launcher does to the install then. A failure is logged; the game starts all the same.
+    virtual void BeforeStart(const InstallFacts & /*facts*/) {}
     // Whether this start goes through the adapter (online, signed in, the install able to); false: the manifest's
     // start, with why set for the log.
     virtual bool Applies(const InstallFacts &facts, const LaunchContext &context, std::string *why) const = 0;

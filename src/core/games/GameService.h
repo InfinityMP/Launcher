@@ -65,6 +65,10 @@ class IGameService {
     // others: the other files the recomp's setup asks for, by input id (the update, the keys)
     virtual bool StartSetup(std::string_view game_id, const std::filesystem::path &copy, const InputPaths &others, bool in_place,
                             std::string *error) = 0;
+    // The licenses the game's setup needs the player to accept, or may have, that they have not accepted yet. StartSetup
+    // refuses ("terms") while a required one is among them, and leaves out what another would add.
+    virtual std::vector<ManifestOption> TermsToAccept(std::string_view game_id) const = 0;
+    virtual void AcceptTerms(std::string_view game_id, std::string_view option_id) = 0; // remembered for its later builds
     // Whether the player's copy may be the game's NSP files, extracted by the launcher (others: NspExtractor.h's ids, with
     // no copy).
     virtual bool TakesNsp(std::string_view game_id) const = 0;
@@ -127,6 +131,8 @@ class GameService final : public IGameService {
 
     bool StartSetup(std::string_view game_id, const std::filesystem::path &copy, const InputPaths &others, bool in_place,
                     std::string *error) override;
+    std::vector<ManifestOption> TermsToAccept(std::string_view game_id) const override;
+    void AcceptTerms(std::string_view game_id, std::string_view option_id) override;
     bool TakesNsp(std::string_view game_id) const override;
     std::filesystem::path SharedInput(std::string_view shared) const override;
     void ChooseRelease(std::string_view game_id, const ReleaseAsset &asset, ChosenBy by) override;

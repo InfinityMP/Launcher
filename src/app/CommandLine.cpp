@@ -55,6 +55,9 @@ ParseResult ParseCommandLine(const std::vector<std::string> &args) {
                 return result;
             }
             o.inputs[v.substr(0, eq)] = infinity::core::platform::FromUtf8(v.substr(eq + 1));
+        } else if (arg == "--accept") {
+            if (!value(&v)) return result;
+            o.accept.push_back(v);
         } else if (arg == "--install") {
             if (!value(&v)) return result;
             o.install = v;
@@ -102,6 +105,7 @@ std::string Usage() {
            "  --setup <game>        set up a game (its id in the game library: mkw) without a window, then quit\n"
            "  --copy <path>         your copy of the game, for --setup\n"
            "  --input <id>=<file>   another file --setup needs, repeated (nsp.keys, nsp.game and nsp.update: the copy as NSP files)\n"
+           "  --accept <option>     accept a license the game's build needs, for --setup (it says which, and where to read it)\n"
            "  --in-place            read the copy where it is (a .nup on a share) instead of copying it\n"
            "  --install <folder>    where --setup installs a new game\n"
            "  --play                start the game once --setup made it ready\n"

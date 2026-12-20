@@ -17,9 +17,11 @@ namespace infinity::core::config {
 // Toml: a flat TOML file the same way ("key = value", [tables] that only group): values are read without their quotes
 // and a trailing comment, and written as TOML (a string quoted, true, false and numbers bare); a value that was a
 // string stays one, and a line's trailing comment is kept.
+//
+// Word: a file that holds one value and nothing else ("off"): it is the value of any key.
 class IniFile {
   public:
-    enum class Syntax { Ini, Toml };
+    enum class Syntax { Ini, Toml, Word };
 
     static IniFile Parse(std::string_view text, std::string key_prefix = {}, Syntax syntax = Syntax::Ini);
     // nullopt when the file cannot be read; an absent file is an empty IniFile.

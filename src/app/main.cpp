@@ -77,7 +77,7 @@ int main(int argc, char *argv[]) {
     if (!parsed.options.setup.empty()) {
         infinity::app::GameComposition composition(packs);
         const auto &o = parsed.options;
-        const int code = infinity::app::RunHeadlessSetup(composition.Games(), o.setup, o.install, o.copy, o.inputs, o.in_place, o.play);
+        const int code = infinity::app::RunHeadlessSetup(composition.Games(), o.setup, o.install, o.copy, o.inputs, o.accept, o.in_place, o.play);
         log::Info("Infinity Launcher ends ({})", code);
         return code;
     }

@@ -54,6 +54,7 @@ std::string IniKey(const std::string &key) { return SplitKey(key).second; }
 std::optional<IniFile::Syntax> SyntaxOf(const ManifestConfig &c) {
     if (c.format == "ini") return IniFile::Syntax::Ini;
     if (c.format == "toml") return IniFile::Syntax::Toml;
+    if (c.format == "word") return IniFile::Syntax::Word;
     return std::nullopt;
 }
 

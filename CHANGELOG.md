@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- **Licenses are yours to accept.** When a game's setup downloads something under another company's license, such as Microsoft's compiler files, the launcher shows which one it is and where to read it, and waits for your answer. It asks once for each game, and again only if the license changes.
+
 ## 0.1.6 (2026-12-20)
 
 - **Mario Kart World plays on Linux and the Steam Deck.** A finished setup went back to Configure and never let you play, because the launcher looked for the Windows program. If that happened to you, your game is already built: with this version it is ready to play.

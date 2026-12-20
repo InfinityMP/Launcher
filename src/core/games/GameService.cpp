@@ -51,6 +51,21 @@ uint64_t FreeBytes(fs::path folder) {
     return space ? space->available : UINT64_MAX;
 }
 
+// The options of the game's setup for a build of that platform, as Infinity's manifest lists them.
+std::vector<ManifestOption> SetupOptions(const GameDescriptor &game, Platform platform) {
+    std::vector<ManifestOption> out;
+    if (!game.manifest.prepare) return out;
+    for (const ManifestOption &o : game.manifest.prepare->options)
+        if (o.For(platform == Platform::WindowsX64 ? "windows" : "linux")) out.push_back(o);
+    return out;
+}
+
+// Accepted, and the license is still the one that was.
+bool Accepted(const LibraryEntry &entry, const ManifestOption &o) {
+    const auto it = entry.accepted.find(o.id);
+    return it != entry.accepted.end() && it->second == o.license_url;
+}
+
 fs::path Normal(const fs::path &p) {
     std::error_code ec;
     const fs::path abs = fs::absolute(p, ec);
@@ -328,6 +343,16 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
         if (error) *error = "missing";
         return false;
     }
+    std::vector<std::string> option_args;
+    if (plan.build)
+        for (const ManifestOption &o : SetupOptions(*g->facts.game, plan.platform)) {
+            const bool on = o.Asked() ? Accepted(g->entry, o) : o.on;
+            if (on) option_args.insert(option_args.end(), o.args.begin(), o.args.end());
+            else if (o.required) {
+                if (error) *error = "terms";
+                return false;
+            }
+        }
     in_place = in_place && g->facts.game->infinity.in_place;
     if (plan.package && FreeBytes(g->facts.install) < DiskNeed(*g->facts.game, in_place)) {
         if (error) *error = "disk-space";
@@ -340,6 +365,7 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
     req.paths = g->facts.Paths();
     req.copy = copy;
     req.others = others;
+    req.choices.option_args = std::move(option_args);
     // Copied from a share only the launcher reads, into its cache. A game that reads its copy each time (always, or set
     // up in place) gets that very copy, moved into its folder; any other one's setup has taken what it needs of it, so
     // it goes once the setup is done (one that fails keeps it for the next try).
@@ -371,6 +397,7 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
         plan.mod = &*installing_mod_;
     }
     req.package = plan.package;
+    req.choices.version = plan.package ? update::TagVersion(plan.package->tag) : g->facts.version.empty() ? RecordedVersion(g->entry, g->facts.game->infinity) : g->facts.version;
     req.install_mod = plan.install_mod;
     req.mod = plan.mod;
     req.build = plan.build;
@@ -405,6 +432,28 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
     library_.Update(entry);
     if (plan.update || plan.mod || rebuilds_.contains(game_id)) ForgetRelease(game_id); // a chosen release, or the supported one an unfinished setup takes
     return true;
+}
+
+std::vector<ManifestOption> GameService::TermsToAccept(std::string_view game_id) const {
+    std::vector<ManifestOption> out;
+    const LibraryGame *g = library_.Find(game_id);
+    if (!g || !g->facts.game) return out;
+    const SetupPlan plan = Plan(game_id);
+    if (!plan.build) return out;
+    for (ManifestOption &o : SetupOptions(*g->facts.game, plan.platform))
+        if (o.Asked() && !Accepted(g->entry, o)) out.push_back(std::move(o));
+    return out;
+}
+
+void GameService::AcceptTerms(std::string_view game_id, std::string_view option_id) {
+    for (const ManifestOption &o : TermsToAccept(game_id)) {
+        if (o.id != option_id) continue;
+        LibraryEntry entry = library_.Find(game_id)->entry;
+        entry.accepted[o.id] = o.license_url;
+        library_.Update(entry);
+        log::Info("setup: {}: the player accepted {} ({})", entry.game_id, o.license.empty() ? o.id : o.license, o.license_url);
+        return;
+    }
 }
 
 bool GameService::TakesNsp(std::string_view game_id) const {

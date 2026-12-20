@@ -207,6 +207,8 @@ struct InfinityProfile {
     std::vector<Package> packages;
     SetupProtocol protocol = SetupProtocol::RecompLauncher;
     std::vector<std::string> prepare_args;   // added to prepare.args when Infinity runs it
+    std::map<std::string, std::string> prepare_env; // and to its environment, {version} the recomp's being set up
+    std::string start_in;                    // the folder the game starts in, placeholders ("{install}"; "" its program's own)
     std::vector<std::string> before_start_args; // start.program runs with these first, each time, and must end with 0
     // What takes Play straight into the game, past the recomp's own front end: arguments put before start.args ("--play")
     // and environment (MKW_START_SCREEN=skip). The Play button's caret, "Open <recomp>", starts without them (its
@@ -234,6 +236,9 @@ struct InfinityProfile {
     // The online mod's own options ("online_options": its settings file, categories and settings, written as a
     // recomplauncher.json writes them; a device setting is Infinity's). Null: none to show.
     std::optional<RecompManifest> online_options;
+    // Options of the recomp's that its recomplauncher.json has no way to say ("options", written as that file writes them):
+    // those in a "word" file. They are with the recomp's own. Null: none.
+    std::optional<RecompManifest> options;
     // The keys and controller buttons the player can choose ("key_bindings"): a category of the recomp's options. Null: none.
     std::optional<RecompManifest> key_bindings;
     std::optional<ModLoading> mods;          // the player's own mods (null: the recomp loads none)

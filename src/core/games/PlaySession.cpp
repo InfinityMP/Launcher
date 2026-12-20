@@ -130,6 +130,8 @@ void PlaySession::Run(InstallFacts facts, LaunchContext context, const system::I
             return;
         }
     }
+    if (ILaunchAdapter *adapter = adapters_ ? adapters_->Find(facts.game->infinity.launch_adapter) : nullptr; adapter && !context.front_end)
+        adapter->BeforeStart(facts);
     bool adapter_failed = false;
     std::optional<AdapterStart> adapted = AdapterStartFor(facts, context, &adapter_failed);
     if (adapter_failed) return;

@@ -45,6 +45,16 @@ ManifestInput ReadInput(yyjson_val *v) {
     return in;
 }
 
+ManifestOption ReadOption(yyjson_val *v) {
+    ManifestOption o;
+    o.id = Str(v, "id"), o.label = Str(v, "label"), o.note = Str(v, "note");
+    o.args = Strings(v, "args"), o.os = Strings(v, "os");
+    if (yyjson_val *license = Get(v, "license"); yyjson_is_obj(license)) o.license = Str(license, "name"), o.license_url = Str(license, "url");
+    o.on = o.license.empty() && Bool(v, "default", true);
+    o.required = Bool(v, "required");
+    return o;
+}
+
 ManifestSetting ReadSetting(yyjson_val *v) {
     ManifestSetting s;
     s.id = Str(v, "id");
@@ -147,8 +157,11 @@ void AddOptions(RecompManifest &manifest, const RecompManifest &options) {
     const auto controls = std::find_if(manifest.groups.begin(), manifest.groups.end(), [](const ManifestGroup &g) { return g.name == "Controls"; });
     manifest.groups.insert(controls == manifest.groups.end() ? controls : controls + 1, options.groups.begin(), options.groups.end());
     manifest.settings.insert(manifest.settings.end(), options.settings.begin(), options.settings.end());
+    manifest.config.insert(manifest.config.end(), options.config.begin(), options.config.end());
     if (!options.pad_layout_key.empty()) manifest.pad_layout_key = options.pad_layout_key;
 }
+
+bool ManifestOption::For(std::string_view system) const { return os.empty() || std::find(os.begin(), os.end(), system) != os.end(); }
 
 bool Fits(const ManifestInput &input, const std::filesystem::path &path) {
     std::error_code ec;
@@ -203,6 +216,9 @@ std::optional<RecompManifest> ParseRecompManifest(std::string_view text, std::st
         prepare.label = Str(p, "label");
         prepare.done = Strings(p, "done");
         prepare.keeps_copy = Bool(p, "keeps_copy");
+        if (yyjson_val *options = Get(p, "options"); yyjson_is_arr(options)) {
+            yyjson_arr_foreach(options, i, n, item) prepare.options.push_back(ReadOption(item));
+        }
         m.prepare = prepare;
     }
     ReadOptions(root, m);

@@ -67,6 +67,7 @@ add_library(infinity_core STATIC
     core/games/PlayerFiles.cpp
     core/games/PlaySession.cpp
     core/games/adapters/Mk8Online.cpp
+    core/games/adapters/OpenSmash.cpp
     core/games/RecompLauncherLibrary.cpp
     core/games/RecompManifest.cpp
     core/games/NspExtractor.cpp

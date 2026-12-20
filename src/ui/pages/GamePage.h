@@ -97,7 +97,9 @@ class GamePage final : public IPage {
     void AskNextInput(kit::Ui &ui, const core::games::LibraryGame &g);
     void PickInput(const core::games::LibraryGame &g);
     void ChooseCopyMode(kit::Ui &ui, const core::games::LibraryGame &g, const std::string &copy);
-    void StartSetup(const std::string &copy, bool in_place);
+    // Starts the setup, once the player has answered for each license its build needs.
+    void StartSetup(kit::Ui &ui, const std::string &copy, bool in_place);
+    bool AskTerms(kit::Ui &ui, const std::string &copy, bool in_place); // true when one was asked
     void Modals(kit::Ui &ui, const core::games::LibraryGame &g);
     std::string PlanText(const core::games::LibraryGame &g, const core::games::SetupPlan &plan) const;
 
@@ -140,6 +142,10 @@ class GamePage final : public IPage {
     std::vector<std::string> skipped_inputs_; // the optional ones the player went without
     std::string asking_input_;              // the input being asked for
     std::filesystem::path offered_input_;   // the file offered for it; "" none
+    core::games::ManifestOption asking_terms_;  // the license being asked about, and the setup that waits for the answer
+    std::string terms_copy_;
+    bool terms_in_place_ = false;
+    std::vector<std::string> declined_terms_;   // the optional ones the player went without
     bool same_inputs_ = false;              // the last setup's files are taken as they are (an update), not offered
     std::string joining_, room_;            // the room asked for in the lobbies, and the one the start under way goes to
     std::optional<bool> play_after_privacy_; // Play waits for the privacy policy (true: the recomp's own front end asked for)

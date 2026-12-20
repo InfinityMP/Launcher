@@ -20,6 +20,12 @@
 
 Files taken from elsewhere say so in their header. Changes to vendored code stay small and are marked.
 
+## Code ported from other projects
+
+| What | Where | From | License |
+|---|---|---|---|
+| OpenSmash's complete save: where things are in Super Smash Bros. Ultimate 13.0.5's save, the masks, when a save is left alone | `src/core/games/adapters/OpenSmash.{h,cpp}` | [OpenSmash-Ultimate](https://github.com/OpenSmash-Ultimate/OpenSmash-Ultimate) v0.6.3 `OpenSmash.Core/CompleteSave.cs` (itself a port of SSBU Arena's), rewritten in C++ | GPL-3.0-or-later |
+
 ## Behaviour replicated from other projects
 
 A recomp whose own launcher does something only from its window gets an additional setup in this launcher that does

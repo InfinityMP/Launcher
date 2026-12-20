@@ -22,12 +22,19 @@ struct LaunchContext {
     std::string room;                   // straight into this player's room, by its code (InfinityProfile::rooms); "" none
 };
 
+// What a setup is told besides the files.
+struct SetupChoices {
+    std::vector<std::string> option_args; // what its options that are on add to its arguments (ManifestOption)
+    std::string version;                  // {version}: the recomp's version it sets up ("" not known)
+};
+
 // The setup (prepare) of an install. copy: the player's copy ("" when the manifest keeps one: arguments naming it
 // are left out); others: the other files the setup asks for (an argument naming an optional one not given is left
 // out). nullopt with error set when the manifest has no prepare, its program is missing or a needed file was not given.
 // in_place: the game's InPlaceSetup (the copy read where it is) in place of the copy into the install.
 std::optional<system::ProcessSpec> BuildPrepareCommand(const InstallFacts &facts, const std::filesystem::path &copy,
-                                                       const InputPaths &others, int jobs, bool in_place, std::string *error);
+                                                       const InputPaths &others, int jobs, bool in_place, std::string *error,
+                                                       const SetupChoices &choices = {});
 
 // The game itself.
 std::optional<system::ProcessSpec> BuildStartCommand(const InstallFacts &facts, const LaunchContext &context, std::string *error);

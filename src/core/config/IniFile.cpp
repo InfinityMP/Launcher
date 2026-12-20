@@ -150,6 +150,11 @@ std::optional<IniFile> IniFile::Load(const std::filesystem::path &file, std::str
 }
 
 std::optional<std::string> IniFile::Get(std::string_view key) const {
+    if (syntax_ == Syntax::Word) {
+        for (const Line &line : lines_)
+            if (const auto word = Trim(line.text); !word.empty()) return std::string(word);
+        return std::nullopt;
+    }
     const std::string k = NormalizeKey(key);
     for (auto it = lines_.rbegin(); it != lines_.rend(); ++it)
         if (it->key == k) return ValueOf(*it);
@@ -169,6 +174,11 @@ std::map<std::string, std::string> IniFile::All() const {
 }
 
 void IniFile::Set(std::string_view key, std::string_view value, std::string_view section, bool text) {
+    if (syntax_ == Syntax::Word) {
+        lines_.assign(1, {});
+        lines_.front().text = std::string(value);
+        return;
+    }
     const std::string k = NormalizeKey(key);
     // the last line with the key is the one the recomp reads: change it, drop the earlier ones
     int last = -1;
@@ -226,6 +236,7 @@ void IniFile::Set(std::string_view key, std::string_view value, std::string_view
 }
 
 void IniFile::Remove(std::string_view key) {
+    if (syntax_ == Syntax::Word) lines_.clear();
     const std::string k = NormalizeKey(key);
     std::erase_if(lines_, [&](const Line &l) { return l.key == k; });
 }
