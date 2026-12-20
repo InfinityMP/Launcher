@@ -57,6 +57,7 @@ TEST_CASE("track records: every track in the game's order, one with no record em
     const auto board = ParseTrackBoard(kTracks);
     REQUIRE(board);
     REQUIRE(board->tracks.size() == 2);
+    CHECK(board->at == 1797688000);
     CHECK(board->tracks[0].course == 2242582622u); // past a signed 32-bit number
     CHECK(board->tracks[0].msec == 87998);
     CHECK(board->tracks[0].holder == "Ana");
@@ -67,6 +68,19 @@ TEST_CASE("track records: every track in the game's order, one with no record em
     // a portal without them answers the VR board to the same address: none yet, not an empty board
     CHECK_FALSE(ParseTrackBoard(R"({"game":"mkwmp","kind":"vr","rows":[{"rank":1,"name":"Ana","vr":9000}]})"));
     CHECK_FALSE(ParseTrackBoard("oops"));
+}
+
+TEST_CASE("track records: fetched once as the page opens, not again while it stays open (they change hourly)") {
+    FakePortal portal;
+    portal.Answer({200, "", ParseTrackBoard(kTracks)});
+    PortalCommunity community(portal);
+    REQUIRE(Settled(community) == TracksSnapshot::State::Ready);
+    for (int i = 0; i < 25; ++i) { // the page, open for a while
+        community.Tracks("mkwmp");
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+    CHECK(portal.calls == 1);
+    CHECK(community.Tracks("mkwmp").board.at == 1797688000);
 }
 
 TEST_CASE("track records: a time reads as the game shows it") {

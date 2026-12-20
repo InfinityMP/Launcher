@@ -36,6 +36,7 @@ struct Leaderboard {
     std::vector<BoardRow> rows;
     std::optional<BoardRow> me;
     std::vector<BoardMode> modes;     // a ranked game's boards ("" none)
+    int64_t at = 0;                   // when the newest stats behind it were taken, Unix seconds (0: not told); hourly
 };
 
 struct LobbyPlayer {
@@ -71,6 +72,7 @@ struct TrackRecord {
 struct TrackBoard {
     std::string game;
     std::vector<TrackRecord> tracks;
+    int64_t at = 0;                   // as Leaderboard::at
 };
 
 // A player's place on a VR game's leaderboard, and their times on its tracks.
@@ -79,6 +81,7 @@ struct GameStats {
     int rank = 0, of = 0, vr = 0, races = -1; // rank 0: no place yet; races -1: not counted
     std::optional<std::vector<TrackRecord>> tracks; // nullopt: not known (the game has none, or they did not come)
     int page = 0;                             // the leaderboard's page with the player (50 a page)
+    int64_t at = 0;                           // as Leaderboard::at
 };
 
 // A month of a ranked mode, as the player stands in it (this month) or ended it.

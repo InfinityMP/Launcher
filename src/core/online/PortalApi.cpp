@@ -58,6 +58,12 @@ std::vector<TrackRecord> TrackList(yyjson_val *arr) {
     return out;
 }
 
+// "at": Unix seconds (0: none)
+int64_t At(yyjson_val *v) {
+    yyjson_val *at = json::Get(v, "at");
+    return yyjson_is_num(at) ? static_cast<int64_t>(yyjson_get_num(at)) : 0;
+}
+
 GameStats Stats(yyjson_val *v) {
     GameStats s;
     s.game = json::Str(v, "game");
@@ -67,6 +73,7 @@ GameStats Stats(yyjson_val *v) {
     s.vr = Int(v, "vr");
     s.races = Int(v, "races", -1);
     s.page = Int(v, "page");
+    s.at = At(v);
     return s;
 }
 
@@ -197,6 +204,7 @@ std::optional<Leaderboard> ParseLeaderboard(std::string_view text) {
     b.page = Int(root, "page", 1);
     b.pages = Int(root, "pages", 1);
     b.total = Int(root, "total");
+    b.at = At(root);
     size_t i, n;
     yyjson_val *v;
     yyjson_arr_foreach(json::Get(root, "rows"), i, n, v) b.rows.push_back(Row(v));
@@ -222,7 +230,7 @@ std::optional<TrackBoard> ParseTrackBoard(std::string_view text) {
     yyjson_val *root = doc.Root();
     yyjson_val *tracks = yyjson_is_obj(root) ? json::Get(root, "tracks") : nullptr;
     if (!yyjson_is_arr(tracks)) return std::nullopt;
-    return TrackBoard{json::Str(root, "game"), TrackList(tracks)};
+    return TrackBoard{json::Str(root, "game"), TrackList(tracks), At(root)};
 }
 
 std::optional<GameStats> ParsePlayerGame(std::string_view text) {
@@ -234,6 +242,7 @@ std::optional<GameStats> ParsePlayerGame(std::string_view text) {
     GameStats s = yyjson_is_obj(place) ? Stats(place) : GameStats{};
     s.game = json::Str(root, "game");
     s.tracks = TrackList(tracks);
+    if (const int64_t at = At(root)) s.at = at;
     return s;
 }
 

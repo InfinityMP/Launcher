@@ -69,12 +69,13 @@ TEST_CASE("online: a service's address made an origin; official only on Infinity
     CHECK_FALSE(IsOfficialBeholder("https://id.anarqz.dev"));
 }
 TEST_CASE("portal: the launcher API's answers read") {
-    const auto board = ParseLeaderboard(R"({"game":"mkwmp","title":"Mario Kart World","kind":"vr","page":1,"pages":9,"total":431,
+    const auto board = ParseLeaderboard(R"({"game":"mkwmp","title":"Mario Kart World","kind":"vr","at":1796083200,"page":1,"pages":9,"total":431,
         "rows":[{"rank":1,"name":"Zed","vr":12000,"races":340,"avatar":"https://cdn.discordapp.com/a.png"},{"rank":1,"name":"Yo","vr":12000,"races":null,"avatar":null}],
         "me":{"rank":12,"name":"Ana","vr":8450,"races":210,"avatar":null}})");
     REQUIRE(board);
     CHECK(board->rows.size() == 2);
     CHECK(board->rows[1].races == -1);
+    CHECK(board->at == 1796083200);
     REQUIRE(board->me);
     CHECK(board->me->rank == 12);
     CHECK_FALSE(ParseLeaderboard(R"({"error":"No such game."})"));

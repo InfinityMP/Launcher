@@ -7,8 +7,10 @@ namespace infinity::core::online {
 namespace {
 
 constexpr auto kLobbiesEvery = std::chrono::seconds(20);
-constexpr auto kBoardEvery = std::chrono::minutes(5);
-constexpr auto kAskedLately = std::chrono::seconds(30); // a page that stopped asking: left to rest
+constexpr auto kRetry = std::chrono::seconds(15);       // a board that did not come
+constexpr auto kAskedLately = std::chrono::seconds(30); // a page that stopped asking: left to rest; asking again opens it anew
+// The boards change at most once an hour (every game server's stats are exported hourly): each is fetched when the page
+// that shows it opens, and not again while it stays open.
 
 } // namespace
 
@@ -26,8 +28,9 @@ PortalCommunity::~PortalCommunity() {
 CommunitySnapshot PortalCommunity::Snapshot(const std::string &game, const std::string &scope) {
     std::lock_guard lock(mutex_);
     Entry &e = games_[game];
-    bool now = e.asked == Clock::time_point{};
-    if (scope != e.scope) e.scope = scope, e.board_done = false, now = true;
+    bool now = e.asked == Clock::time_point{} || Clock::now() - e.asked > kAskedLately; // the page opens
+    if (now) e.board_done = false, e.board_at = {};
+    if (scope != e.scope) e.scope = scope, e.board_done = false, e.board_at = {}, now = true;
     e.asked = Clock::now();
     if (now) wake_.notify_all();
     return e.snap;
@@ -36,8 +39,10 @@ CommunitySnapshot PortalCommunity::Snapshot(const std::string &game, const std::
 TracksSnapshot PortalCommunity::Tracks(const std::string &game) {
     std::lock_guard lock(mutex_);
     const auto [it, added] = tracks_.try_emplace(game);
+    const bool opens = added || Clock::now() - it->second.asked > kAskedLately;
+    if (opens) it->second.due = {};
     it->second.asked = Clock::now();
-    if (added) wake_.notify_all();
+    if (opens) wake_.notify_all();
     return it->second.snap;
 }
 
@@ -47,7 +52,7 @@ void PortalCommunity::FetchTracks(const std::string &game) {
     TracksEntry &e = tracks_[game];
     using State = TracksSnapshot::State;
     const bool failed = !r.value && r.status != 200 && r.status != 404;
-    e.due = Clock::now() + (failed ? std::chrono::duration_cast<Clock::duration>(std::chrono::seconds(15)) : kBoardEvery);
+    e.due = failed ? Clock::now() + kRetry : Clock::time_point::max(); // until the page opens again
     if (r.value) e.snap = {State::Ready, std::move(*r.value)};
     else if (!failed) e.snap = {State::Soon, {}};
     else if (e.snap.state != State::Ready) e.snap.state = State::Offline; // the last ones stay
@@ -65,7 +70,7 @@ void PortalCommunity::Work() {
             const auto now = Clock::now();
             for (auto &[game, e] : games_) {
                 if (now - e.asked > kAskedLately) continue;
-                const bool board = !e.board_done || now - e.board_at > kBoardEvery;
+                const bool board = !e.board_done && now >= e.board_at;
                 const bool lobbies = !e.lobbies_done || now - e.lobbies_at > kLobbiesEvery;
                 if (board || lobbies) due.emplace_back(game, board), lobbies_due.push_back(lobbies ? game : ""), scopes.push_back(e.scope);
             }
@@ -89,7 +94,7 @@ void PortalCommunity::Work() {
                 if (board->value) e.snap.board = std::move(board->value);
                 else if (board->status != 404) {
                     error = board->error.empty() ? "offline" : board->error;
-                    e.board_at = now - kBoardEvery + std::chrono::seconds(15); // again soon
+                    e.board_done = false, e.board_at = now + kRetry; // again soon
                 }
             }
             if (lobbies) {

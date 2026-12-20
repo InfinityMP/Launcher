@@ -1,6 +1,7 @@
 #include "ui/pages/ProfileGamesView.h"
 
 #include <algorithm>
+#include <ctime>
 #include <cctype>
 #include <cstdlib>
 #include <vector>
@@ -92,6 +93,12 @@ float ProfileGamesView::Draw(kit::Ui &ui, const core::online::Profile &p, float 
         y += h + kGap;
     }
     ui.EndGroup();
+    if (!p.stats.empty()) { // their places and times: as of the game servers' last hourly export
+        int64_t at = 0;
+        for (const core::online::GameStats &s : p.stats) at = std::max(at, s.at);
+        ui.Text(kit::Weight::Regular, 20, x0 + 4, y, ui.theme.pal.text_faint, UpdatedHourly(text_, at, static_cast<int64_t>(std::time(nullptr))));
+        y += 20 * kit::kLine + kGap;
+    }
     return y - top;
 }
 

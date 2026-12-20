@@ -1,6 +1,7 @@
 #include "ui/pages/LeaderboardView.h"
 
 #include <algorithm>
+#include <ctime>
 
 #include "ui/kit/widgets/kit.h"
 #include "ui/pages/Cards.h"
@@ -109,7 +110,10 @@ float LeaderboardView::Tracks(kit::Ui &ui, const core::games::InfinityProfile &g
         y += Track(ui, t, i, !t.holder.empty() && t.holder == me, accent, x0, y, x1) + kTrackGap;
     }
     ui.EndGroup();
-    return y - kTrackGap - top;
+    const auto &pal = ui.theme.pal;
+    const std::string updated = UpdatedHourly(text_, s.board.at, static_cast<int64_t>(std::time(nullptr)));
+    ui.Text(kit::Weight::Regular, 22, (x0 + x1 - ui.TextWidth(kit::Weight::Regular, 22, updated)) / 2, y + 10, pal.text_faint, updated);
+    return y + 10 + 22 * kit::kLine + 10 - top;
 }
 
 // A track: its name, who holds the record and their time, or that nobody has set one.

@@ -30,12 +30,12 @@ struct TracksSnapshot {
 class IGameCommunity {
   public:
     virtual ~IGameCommunity() = default;
-    // The game's last data by its network id ("mkwmp"); asking keeps it fresh (lobbies every 20 s, the board every
-    // 5 minutes) while it is asked for, and lets it rest after.
+    // The game's last data by its network id ("mkwmp"); asking keeps it fresh while it is asked for (lobbies every 20 s;
+    // the board, which changes at most hourly, once as the page opens), and lets it rest after.
     // scope: the board asked for (a ranked game's mode; "" the game's first). Another one is fetched at once; until it
     // comes the board is the one before (its scope says which).
     virtual CommunitySnapshot Snapshot(const std::string &game, const std::string &scope = "") = 0;
-    // The game's track records, kept fresh (every 5 minutes) while asked for.
+    // The game's track records, fetched as the page that asks opens (they change at most hourly).
     virtual TracksSnapshot Tracks(const std::string &game) = 0;
 };
 
@@ -54,7 +54,7 @@ class PortalCommunity final : public IGameCommunity {
     struct Entry {
         CommunitySnapshot snap;
         std::string scope; // the board asked for
-        Clock::time_point asked{}, board_at{}, lobbies_at{};
+        Clock::time_point asked{}, board_at{}, lobbies_at{}; // board_at: not fetched again before it (after a failure)
         bool board_done = false, lobbies_done = false;
     };
     struct TracksEntry {

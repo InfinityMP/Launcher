@@ -1,6 +1,7 @@
 #include "ui/pages/GameCommunityView.h"
 
 #include <algorithm>
+#include <ctime>
 #include <cstdlib>
 
 #include "ui/kit/widgets/kit.h"
@@ -366,6 +367,9 @@ float GameCommunityView::Board(kit::Ui &ui, const core::online::CommunitySnapsho
     y += 10;
     const std::string total = Fill(text_, "game.board.total", {{"count", cards::Thousands(b.total)}});
     ui.Text(kit::Weight::Regular, 24, (px0 + px1 - ui.TextWidth(kit::Weight::Regular, 24, total)) / 2, y, pal.text_faint, total);
+    y += 38;
+    const std::string updated = UpdatedHourly(text_, b.at, static_cast<int64_t>(std::time(nullptr)));
+    ui.Text(kit::Weight::Regular, 22, (px0 + px1 - ui.TextWidth(kit::Weight::Regular, 22, updated)) / 2, y, pal.text_faint, updated);
     return y + 50 - top;
 }
 

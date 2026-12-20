@@ -1,6 +1,7 @@
 #include "ui/pages/PlayerGamePage.h"
 
 #include <algorithm>
+#include <ctime>
 #include <utility>
 #include <vector>
 
@@ -43,7 +44,10 @@ void PlayerGamePage::Frame(kit::Ui &ui) {
     float y = 48 - off;
     y += Band(ui, p, s, accent, y, x0, x1) + 36;
     y += ui.Section(Fill(text_, "game.board.tracks"), x0, y, x1, 0) + 14;
-    y += Tracks(ui, p, s, x0, y, x1);
+    y += Tracks(ui, p, s, x0, y, x1) + 24;
+    const std::string updated = UpdatedHourly(text_, s.at, static_cast<int64_t>(std::time(nullptr)));
+    ui.Text(kit::Weight::Regular, 22, (x0 + x1 - ui.TextWidth(kit::Weight::Regular, 22, updated)) / 2, y, ui.theme.pal.text_faint, updated);
+    y += 22 * kit::kLine;
     ui.EndScroll(y + off + 60);
     ui.HintBar({{kit::Pad::Back, Fill(text_, "hint.back")}, {kit::Pad::Accept, Fill(text_, "hint.select")}});
 }
