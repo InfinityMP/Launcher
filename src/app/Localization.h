@@ -29,6 +29,8 @@ class Localization final : public ui::ILanguages {
     core::i18n::LiveCatalog &Text() { return text_; }
     // Each game's own words (its settings) in the language in use; follows a switch.
     const core::i18n::IGameTexts &GameTexts() const { return game_texts_; }
+    // Another game library's texts (reloaded in place).
+    void UseGameTexts(std::vector<core::i18n::GameTextFile> games) { game_texts_.Replace(std::move(games)); }
     // The code in use ("pt-BR").
     const std::string &Current() const { return current_; }
     // The fonts the scripts need, for the window's font atlas; the data stays alive as long as this object.

@@ -25,6 +25,14 @@ void PageStack::Pop() { pending_.push_back({Request::Kind::Pop, {}}); }
 
 void PageStack::Reset(std::string_view page_id) { pending_.push_back({Request::Kind::Reset, std::string(page_id)}); }
 
+void PageStack::Clear() {
+    pending_.clear();
+    while (!entries_.empty()) {
+        entries_.back().page->OnLeave();
+        entries_.pop_back();
+    }
+}
+
 std::string_view PageStack::TopId() const { return entries_.empty() ? std::string_view{} : entries_.back().page->Id(); }
 
 void PageStack::Frame(kit::Ui &ui) {

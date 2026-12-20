@@ -95,6 +95,7 @@ bool GamePackUpdater::Check() {
     fs::remove_all(next, ec);
     fs::create_directories(next, ec);
     std::vector<std::string> changed, playable;
+    bool took = false; // a game of it came (one coming soon too)
     for (PackIndex::Entry &e : published->games) {
         const PackIndex::Entry *old = have ? have->Find(e.id) : nullptr;
         auto keep_old = [&] {
@@ -125,6 +126,7 @@ bool GamePackUpdater::Check() {
             if (!keep_old()) return false;
             continue;
         }
+        took = true;
         if (const BuiltInCatalog game(read.Files(), BuiltInCatalog::Pick::Playable); !game.All().empty()) { // not one coming soon
             changed.push_back(game.All().front().Name());
             if (std::find(offered_.begin(), offered_.end(), e.id) == offered_.end()) playable.push_back(e.id);
@@ -142,7 +144,7 @@ bool GamePackUpdater::Check() {
     log::Info("game library: revision {} is here for the next start ({} changed)", published->revision, changed.size());
     const std::lock_guard lock(mutex_);
     waiting_ = published->revision;
-    news_.ready = !changed.empty(); // nothing of it to see: it waits for the next start, unannounced
+    news_.ready = took; // only games that stayed as they were (broken, for a newer launcher): it waits for the next start
     news_.games = std::move(changed);
     news_.playable = std::move(playable);
     return true;

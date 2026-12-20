@@ -198,7 +198,7 @@ float HomePage::Update(kit::Ui &ui, float x1, float cy) {
     kit::Ui::BadgeSpec b;
     b.id = "home.update";
     Offer(ui, u);
-    if (!busy) OfferRestart(ui);
+    if (!busy) TakeLibrary(ui);
     switch (u.phase) { // a newer version out: the offer and the bell's dot say it
     case Phase::Downloading:
         b.busy = true, b.progress = static_cast<float>(u.progress);
@@ -245,33 +245,11 @@ void HomePage::Offer(kit::Ui &ui, const core::update::UpdateSnapshot &u) {
     else if (m.state == kit::ModalResult::Dismissed) shell_.updates.Dismiss();
 }
 
-// A newer game library came while the launcher runs: it is used from the next start, now if the player likes. Asked
-// once, never over a game or a setup running. One with a game players could not add before (new, or out of coming
-// soon) is put in place at once, as a launcher update is, the next time Home is idle: that start announces it.
-void HomePage::OfferRestart(kit::Ui &ui) {
-    const auto news = shell_.game_packs.News();
-    if (news.ready && !news.playable.empty() && !ui.AnyModal() && !new_game_.IsOpen() && !show_friends_) {
-        app_.RequestRestart();
-        return;
-    }
-    if (news.ready && !ui.AnyModal() && !new_game_.IsOpen()) {
-        shell_.game_packs.Told();
-        std::string names;
-        for (const std::string &n : news.games) names += (names.empty() ? "" : ", ") + n;
-        kit::ModalSpec modal;
-        modal.id = "home.library.offer";
-        modal.title = Fill(text_, "home.library.title");
-        modal.body = Fill(text_, "home.library.body", {{"games", names}});
-        kit::ModalAction restart;
-        restart.label = Fill(text_, "whatsnew.update.restart");
-        restart.kind = kit::ButtonKind::Primary;
-        modal.actions = {restart};
-        modal.bottom = Fill(text_, "whatsnew.update.later");
-        ui.OpenModal(modal);
-    }
-    if (const auto m = ui.PollModal("home.library.offer"); m.state == kit::ModalResult::Action && m.index == 0) app_.RequestRestart();
+// A newer game library came while the launcher runs: put in place at once, without a restart, the next time Home is idle
+// (no game, setup or download running, nothing open over it). Home opens again with it, and announces what is new.
+void HomePage::TakeLibrary(kit::Ui &ui) {
+    if (shell_.game_packs.News().ready && !ui.AnyModal() && !new_game_.IsOpen() && !show_friends_) app_.RequestReload();
 }
-
 void HomePage::Account(kit::Ui &ui, float x1, float cy) {
     const auto &pal = ui.theme.pal;
     const auto me = signin_.Snapshot();

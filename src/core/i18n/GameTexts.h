@@ -37,6 +37,11 @@ class GameTextShelf final : public IGameTexts {
 
     // The language now in use, and how its texts are drawn (null: as written).
     void Use(std::string code, Rewrite rewrite);
+    // Another game library's files, in the same language.
+    void Replace(std::vector<GameTextFile> files) {
+        files_ = std::move(files);
+        loaded_.clear();
+    }
     std::shared_ptr<const ITextCatalog> For(std::string_view game_id) const override;
     // Calls fn(text) for every text of the language in use, as drawn (the glyphs its font needs).
     void ForEachText(const std::function<void(const std::string &)> &fn) const;

@@ -30,6 +30,9 @@ class PageStack final : public INavigator {
     // Applies the queued requests. `ui` may be null (tests): then no focus is remembered or given back.
     void Commit(kit::Ui *ui, uint64_t now_ms);
 
+    // Closes every page now, and drops what was asked: between two frames, before what the pages hold goes (the game
+    // library reloaded).
+    void Clear();
     bool Empty() const { return entries_.empty(); }
     std::size_t Depth() const { return entries_.size(); }
     std::string_view TopId() const;

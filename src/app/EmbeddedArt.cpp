@@ -66,6 +66,18 @@ EmbeddedGameArt::~EmbeddedGameArt() {
         if (picture.id) SDL_DestroyTexture(reinterpret_cast<SDL_Texture *>(static_cast<intptr_t>(picture.id)));
 }
 
+void EmbeddedGameArt::Use(const core::games::PackSet &packs) {
+    for (auto it = cache_.begin(); it != cache_.end();) { // the launcher's own stays
+        if (it->first.starts_with("infinity/")) {
+            ++it;
+            continue;
+        }
+        if (it->second.id) SDL_DestroyTexture(reinterpret_cast<SDL_Texture *>(static_cast<intptr_t>(it->second.id)));
+        it = cache_.erase(it);
+    }
+    packs_ = &packs;
+}
+
 ui::Picture EmbeddedGameArt::Get(std::string_view game_id, ui::ArtKind kind) {
     const char *name = "logo";
     switch (kind) {
@@ -76,8 +88,8 @@ ui::Picture EmbeddedGameArt::Get(std::string_view game_id, ui::ArtKind kind) {
     case ui::ArtKind::Blurred: name = "cover"; break;
     }
     const bool blurred = kind == ui::ArtKind::Blurred;
-    std::string_view png = packs_.Art(game_id, name);
-    if (blurred && png.empty()) png = packs_.Art(game_id, "square");
+    std::string_view png = packs_->Art(game_id, name);
+    if (blurred && png.empty()) png = packs_->Art(game_id, "square");
     return Load(std::string(game_id) + "/" + name + (blurred ? "/blurred" : ""), {reinterpret_cast<const unsigned char *>(png.data()), png.size()}, blurred);
 }
 ui::Picture EmbeddedGameArt::Logo() { return Load("infinity/logo", EmbeddedBrandLogo()); }

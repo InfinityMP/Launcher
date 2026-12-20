@@ -61,6 +61,7 @@ class Application final : public ui::IAppControl, public ui::IDataFolder {
     // ui::IAppControl
     void RequestQuit() override { quit_ = true; }
     void RequestRestart() override { quit_ = restart_ = true; }
+    void RequestReload() override { reload_ = true; }
 
     // ui::IDataFolder
     core::config::DataFolder Data() const override { return options_.data; }
@@ -85,11 +86,15 @@ class Application final : public ui::IAppControl, public ui::IDataFolder {
 
   private:
     void RegisterPages();
+    void BuildGames();
+    void ReloadGames();
+    void StartPackUpdates();
     void HandleEvents();
     std::string_view FirstPage() const;
 
     Options options_;
-    const core::games::PackSet &packs_;
+    const core::games::PackSet *packs_;                     // main's, or reloaded_
+    std::unique_ptr<core::games::PackSet> reloaded_;        // the library put in place while running (first: the last to go)
     std::filesystem::path data_dir_; // the launcher's own files: settings.json, shares.txt
     std::unique_ptr<core::settings::ISettings> settings_; // settings.json
     std::unique_ptr<core::online::IEndpoints> endpoints_; // the Identity Provider and the Beholder
@@ -143,7 +148,7 @@ class Application final : public ui::IAppControl, public ui::IDataFolder {
     kit::Ui ui_;
     ui::PageRegistry pages_;
     ui::PageStack stack_{pages_};
-    bool quit_ = false, restart_ = false;
+    bool quit_ = false, restart_ = false, reload_ = false;
     bool text_input_ = false;           // the system's text input is on (a field edited in place)
     ui::SdlClipboard clipboard_;
 

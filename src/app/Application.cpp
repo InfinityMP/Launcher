@@ -73,11 +73,11 @@ class ShotReleases final : public core::update::IReleaseSource {
 
 } // namespace
 
-Application::Application(Options options, const core::games::PackSet &packs) : options_(std::move(options)), packs_(packs) {
+Application::Application(Options options, const core::games::PackSet &packs) : options_(std::move(options)), packs_(&packs) {
     // the language: the player's choice (settings.json beside the library), else the computer's
     data_dir_ = core::platform::LauncherDataDir(); // main chose it (--data-folder, infinity.ini, INFINITY_DATA_DIR)
     settings_ = std::make_unique<core::settings::JsonSettingsFile>(data_dir_ / "settings.json");
-    localization_ = std::make_unique<Localization>(*settings_, packs_.Texts());
+    localization_ = std::make_unique<Localization>(*settings_, packs_->Texts());
     localization_->on_change = [this] { LanguageChanged(); };
     first_run_ = std::make_unique<FirstRun>(*settings_);
     // INFINITY_IDENTITY points the launcher at another Identity Provider (a test server)
@@ -89,34 +89,15 @@ Application::Application(Options options, const core::games::PackSet &packs) : o
     signin_ = std::make_unique<core::identity::SignInService>(*identity_, *accounts_, "Infinity Launcher");
     friends_ = std::make_unique<core::identity::FriendsService>(identity_, *accounts_, *signin_);
 
-    composition_ = std::make_unique<GameComposition>(packs_);
-    games_ = &composition_->Games();
-    std::vector<std::string> offered;
-    for (const auto &g : games_->Catalog().All()) offered.push_back(g.Id());
-    new_games_ = std::make_unique<core::games::NewGames>(*settings_, std::move(offered), static_cast<int64_t>(std::time(nullptr)));
     servers_ = std::make_unique<core::online::BeholderDirectory>(*endpoints_);
     server_choice_ = std::make_unique<core::online::SettingsServerChoice>(*settings_);
     online_choice_ = std::make_unique<core::online::PlayerOnlineChoice>(*server_choice_, *servers_, *endpoints_);
     preparation_ = std::make_unique<core::games::ModSettingsPreparation>(*online_choice_, *accounts_);
     portal_ = std::make_unique<core::online::PortalApi>(*friends_);
     portal_community_ = std::make_unique<core::online::PortalCommunity>(*portal_);
-    core::online::RoomCommunity::Sources rooms{[this] { return endpoints_->Beholder(); }, [this] { return signin_->Snapshot().name; }, {}};
-    for (const auto &g : games_->Catalog().All())
-        if (g.infinity.rooms) rooms.records[g.infinity.server_game] = g.infinity.rooms->records;
-    const auto own_rooms = rooms.records;
-    room_community_ = std::make_unique<core::online::RoomCommunity>(std::move(rooms), core::online::HttpAnswer);
-    community_ = std::make_unique<core::online::CommunityByGame>(*portal_community_);
-    for (const auto &[game, records] : own_rooms) community_->Use(game, *room_community_);
     // profiles from the Identity Provider in use, behind the player's sign-in (the social part of the network)
-    // (its game numbers from the portal's leaderboards)
     social_profiles_ = std::make_unique<core::online::IdentityProfileSource>(*friends_);
-    std::vector<std::string> track_games;
-    for (const auto &g : games_->Catalog().All())
-        if (g.infinity.track_records) track_games.push_back(g.infinity.server_game);
-    profile_source_ = std::make_unique<core::online::ProfileWithNumbers>(*social_profiles_, *portal_, std::move(track_games));
-    profiles_ = std::make_unique<core::online::ProfileCache>(*profile_source_);
     reports_ = std::make_unique<core::online::PortalReports>(*portal_);
-    composition_->UsePreparation(*preparation_);
     seat_api_ = std::make_unique<core::online::NplnSeatApi>();
     seats_ = std::make_unique<core::online::SeatTaker>(*seat_api_, *friends_);
     adapters_ = std::make_unique<core::games::LaunchAdapters>();
@@ -125,18 +106,86 @@ Application::Application(Options options, const core::games::PackSet &packs) : o
                                       [this] { return friends_->Snapshot().phase != core::identity::FriendsSnapshot::Phase::Off ? signin_->Snapshot().name : std::string(); },
                                       [this] { return localization_->Current(); }));
     adapters_->Add("opensmash", std::make_unique<core::games::OpenSmashStart>());
-    composition_->UseAdapters(*adapters_);
+    BuildGames();
     // a screenshot run asks GameBanana nothing either (unless INFINITY_SHOT_ONLINE)
     if (options_.screenshot.empty() || SDL_getenv("INFINITY_SHOT_ONLINE")) mod_source_ = std::make_unique<core::mods::GameBananaSource>();
     else mod_source_ = std::make_unique<core::mods::GameBananaSource>([](const std::string &) { return std::optional<std::string>(); });
-    for (const auto &g : games_->Catalog().All()) // each game's servers asked for now, ready when it starts
-        if (!g.infinity.server_game.empty()) servers_->Servers(g.infinity.server_game);
     RegisterPages();
     // --page game:<id>: that game's page first
     if (options_.page.starts_with("game:")) {
         selection_.game_id = options_.page.substr(5);
         options_.page = std::string(ui::GamePage::kId);
     }
+}
+
+// What the game library makes: the games' services, the ones the player has not heard of, each game's community (its
+// own rooms' or the portal's), the profiles' game numbers. Built at the start and again when a newer library is put in
+// place (ReloadGames).
+void Application::BuildGames() {
+    composition_ = std::make_unique<GameComposition>(*packs_);
+    games_ = &composition_->Games();
+    std::vector<std::string> offered;
+    for (const auto &g : games_->Catalog().All()) offered.push_back(g.Id());
+    new_games_ = std::make_unique<core::games::NewGames>(*settings_, std::move(offered), static_cast<int64_t>(std::time(nullptr)));
+    core::online::RoomCommunity::Sources rooms{[this] { return endpoints_->Beholder(); }, [this] { return signin_->Snapshot().name; }, {}};
+    for (const auto &g : games_->Catalog().All())
+        if (g.infinity.rooms) rooms.records[g.infinity.server_game] = g.infinity.rooms->records;
+    const auto own_rooms = rooms.records;
+    room_community_ = std::make_unique<core::online::RoomCommunity>(std::move(rooms), core::online::HttpAnswer);
+    community_ = std::make_unique<core::online::CommunityByGame>(*portal_community_);
+    for (const auto &[game, records] : own_rooms) community_->Use(game, *room_community_);
+    std::vector<std::string> track_games; // (the profiles' game numbers from the portal's leaderboards)
+    for (const auto &g : games_->Catalog().All())
+        if (g.infinity.track_records) track_games.push_back(g.infinity.server_game);
+    profile_source_ = std::make_unique<core::online::ProfileWithNumbers>(*social_profiles_, *portal_, std::move(track_games));
+    profiles_ = std::make_unique<core::online::ProfileCache>(*profile_source_);
+    composition_->UsePreparation(*preparation_);
+    composition_->UseAdapters(*adapters_);
+    for (const auto &g : games_->Catalog().All()) // each game's servers asked for now, ready when it starts
+        if (!g.infinity.server_game.empty()) servers_->Servers(g.infinity.server_game);
+}
+
+// A newer game library downloaded (a game came, one became playable, a recomp moved on): put in place while the launcher
+// runs, the window as it is. Every page closes first (they hold what goes), then what the library made goes, the updater
+// first (it writes the next library), and comes again from the new one. Home opens anew, and announces what is new.
+void Application::ReloadGames() {
+    using Phase = core::games::SetupSnapshot::Phase;
+    using Play = core::games::PlaySnapshot::Phase;
+    if (stack_.TopId() != ui::HomePage::kId) return; // when the player is back on Home
+    const auto play = games_->Playing().phase;
+    if (games_->Setup().phase == Phase::Running || play == Play::Preparing || play == Play::Running || composition_->Mods().Job().Busy()) return;
+    reload_ = false;
+    stack_.Clear();
+    pack_updates_.reset();
+    profiles_.reset();
+    profile_source_.reset();
+    community_.reset();
+    room_community_.reset();
+    new_games_.reset();
+    games_ = nullptr;
+    composition_.reset();
+    auto now = std::make_unique<core::games::PackSet>(core::games::ChoosePacks(data_dir_, EmbeddedPacks()));
+    reloaded_.swap(now); // the one before goes at the end, once nothing reads it
+    packs_ = reloaded_.get();
+    log::Info("game library: revision {} put in place", packs_->Revision());
+    localization_->UseGameTexts(packs_->Texts());
+    if (art_) art_->Use(*packs_);
+    BuildGames();
+    StartPackUpdates();
+    LanguageChanged(); // the new games' names in the fonts
+    stack_.Reset(ui::HomePage::kId);
+    stack_.Commit(&ui_, SDL_GetTicks());
+}
+
+// Asks for a newer game library every hour; not over one given with --library, nor in a screenshot run.
+void Application::StartPackUpdates() {
+    const bool shooting = !options_.screenshot.empty() && !SDL_getenv("INFINITY_SHOT_ONLINE");
+    const char *published = SDL_getenv("INFINITY_GAME_LIBRARY"); // another address, for tests
+    std::vector<std::string> offered;
+    for (const auto &g : games_->Catalog().All()) offered.push_back(g.Id());
+    pack_updates_ = std::make_unique<core::games::GamePackUpdater>(*update_downloader_, published && *published ? published : core::games::GamePackUpdater::kPublished,
+                                                                   data_dir_, packs_->Revision(), INFINITY_VERSION, std::move(offered));
+    if (!shooting && options_.library.empty()) pack_updates_->Start();
 }
 
 void Application::RegisterPages() {
@@ -306,7 +355,7 @@ int Application::Run() {
         return 1;
     }
     input_ = std::make_unique<ui::SdlInput>();
-    art_ = std::make_unique<EmbeddedGameArt>(host_.Renderer(), packs_);
+    art_ = std::make_unique<EmbeddedGameArt>(host_.Renderer(), *packs_);
     device_ = std::make_unique<DeviceStatusPoller>();
     online_ = std::make_unique<core::online::PortalStatusPoller>([this] { return portal_->Status(); });
     // a screenshot run asks GitHub nothing (INFINITY_SHOT_RELEASE: a made-up latest release of every repository), unless
@@ -320,14 +369,7 @@ int Application::Run() {
         shooting ? fs::path() : data_dir_ / "cache" / "releases");
     update_downloader_ = std::make_unique<core::system::HttpDownloader>();
     updates_ = std::make_unique<core::update::SelfUpdater>(*releases_, *update_downloader_, INFINITY_VERSION, shooting ? fs::path() : data_dir_);
-    {   // a newer game library; not over one given with --library, nor in a screenshot run
-        const char *published = SDL_getenv("INFINITY_GAME_LIBRARY"); // another address, for tests
-        std::vector<std::string> offered;
-        for (const auto &g : games_->Catalog().All()) offered.push_back(g.Id());
-        pack_updates_ = std::make_unique<core::games::GamePackUpdater>(*update_downloader_, published && *published ? published : core::games::GamePackUpdater::kPublished,
-                                                                       data_dir_, packs_.Revision(), INFINITY_VERSION, std::move(offered));
-        if (!shooting && options_.library.empty()) pack_updates_->Start();
-    }
+    StartPackUpdates();
     pictures_ = std::make_unique<RemotePictures>(host_.Renderer(), data_dir_ / "cache" / "avatars", data_dir_ / "cache" / "mods");
     media_devices_ = std::make_unique<ui::media::SdlMediaDevices>();
     microphone_test_ = std::make_unique<ui::media::SdlMicrophoneTest>();
@@ -353,6 +395,7 @@ int Application::Run() {
 
     int exit_code = 0;
     for (int frame = 1; !quit_; ++frame) {
+        if (reload_) ReloadGames();
         HandleEvents();
         // a field edited in place gets the system's text input (its layout, its IME) while it is open
         if (const bool in_place = ui_.KeyboardInPlace(); in_place != text_input_) {

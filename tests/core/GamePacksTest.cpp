@@ -236,9 +236,11 @@ TEST_CASE("game library: a game coming soon comes quietly, and is told when it c
     CHECK(BuiltInCatalog(next.Files(), BuiltInCatalog::Pick::ComingSoon).Find("two") != nullptr);
 
     s.web.index.revision = 7;
-    s.web.Add("two", Game("two", "Two again", "soon")); // only its own words changed: nothing to tell
+    s.web.Add("two", Game("two", "Two again", "soon")); // only its own words changed: taken, nothing to tell
     news = s.Run();
-    CHECK_FALSE(news.ready);
+    CHECK(news.ready);
+    CHECK(news.games.empty());
+    CHECK(news.playable.empty());
     CHECK(BuiltInCatalog(s.Start().Files()).Find("two")->Name() == "Two again");
 
     s.web.index.revision = 8;

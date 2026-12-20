@@ -6,7 +6,7 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 - **Games coming soon.** Add a game now shows the games on their way to Infinity, dimmed: Forza Horizon 2, Forza Motorsport 5, Forza Horizon 3, Diablo III: Eternal Collection and Super Smash Bros. Ultimate. Pick one to read what it is. They can't be added yet, and you'll be told when they can.
 - **Beta games are marked.** A game whose online play is still being made says Beta on Add a game, on its page and when it's announced. Mario Kart 8 Deluxe is the first one out of beta.
-- **New games arrive while the launcher is open.** It looks for new games every hour, not only when it starts. When one becomes playable, the launcher restarts by itself the next time you're on Home with nothing running, and tells you about it.
+- **New games arrive while the launcher is open.** It looks for changes to the game library every hour, not only when it starts, and takes them in without a restart the next time you're on Home with nothing running. A game that just became playable is announced then.
 - **Leaderboards say when they were updated.** Leaderboards, track records and the places and times on profiles are updated once an hour, and each now says when it last was: "Updated 12 min ago · every hour".
 
 ## 0.1.8 (2026-12-20)

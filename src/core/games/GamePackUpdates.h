@@ -14,9 +14,9 @@
 
 namespace infinity::core::games {
 
-// A newer game library downloaded: the next start uses it.
+// A newer game library downloaded: the launcher puts it in place when Home is idle (else the next start does).
 struct GamePackNews {
-    bool ready = false;
+    bool ready = false;                // a game of it is new or changed (one coming soon too)
     std::vector<std::string> games;    // the names of those players can add that are new or changed, in its order
     std::vector<std::string> playable; // the ids of those players can add in it and not in this run (out of coming soon, or new)
 };
@@ -31,7 +31,7 @@ class IGamePackUpdates {
 
 // Asks for the published library as the launcher starts, then every hour, on a thread of its own. A newer one is
 // downloaded beside the one in use (only the archives whose SHA-256 changed), each game's files read as the launcher
-// reads them at a start, and left for the next one (ChoosePacks); one newer still takes its place. A game for a newer
+// reads them at a start, and left to be put in place (ChoosePacks); one newer still takes its place. A game for a newer
 // launcher, or whose files are broken, stays as this launcher has it; a download that fails leaves everything for the
 // next time.
 class GamePackUpdater final : public IGamePackUpdates {
