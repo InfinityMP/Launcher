@@ -4,7 +4,6 @@
 #include <cstdio>
 #include <thread>
 
-#include "app/EmbeddedData.h"
 #include "core/games/GameCatalog.h"
 #include "core/games/RecompLauncherLibrary.h"
 #include "core/log/Log.h"
@@ -20,11 +19,11 @@ namespace log = core::log;
 using core::games::PlaySnapshot;
 using core::games::SetupSnapshot;
 
-GameComposition::GameComposition() {
+GameComposition::GameComposition(const core::games::PackSet &packs) {
     const fs::path data_dir = core::platform::LauncherDataDir(); // main chose it
     fs::path rl_dir = core::platform::EnvPath("INFINITY_RECOMPLAUNCHER_DIR");
     if (rl_dir.empty()) rl_dir = core::games::RecompLauncherDataDir();
-    auto catalog = std::make_unique<core::games::BuiltInCatalog>(EmbeddedGames(), core::games::BuiltInCatalog::Held::Without);
+    auto catalog = std::make_unique<core::games::BuiltInCatalog>(packs.Files(), core::games::BuiltInCatalog::Held::Without);
     for (const std::string &e : catalog->Errors()) log::Error("games: {}", e);
     catalog_ = std::move(catalog);
     store_ = std::make_unique<core::games::JsonLibraryStore>(data_dir / "library.json");

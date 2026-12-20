@@ -8,7 +8,7 @@ namespace infinity::core::games {
 
 namespace {
 
-// Words a choice keeps in every language (mirrors KEPT_WORDS in tools/i18n/game_texts.py).
+// Words a choice keeps in every language (mirrors KEPT_WORDS in data/games/tools/game_texts.py).
 constexpr std::array<std::string_view, 14> kKeptWords = {"fps",  "nits",     "Mbps",  "Vulkan", "OpenGL", "Direct", "Xbox",
                                                          "PlayStation", "Nintendo", "Intel", "XInput", "Recomp", "VSync", "PsychoV"};
 

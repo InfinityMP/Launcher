@@ -58,6 +58,12 @@ ParseResult ParseCommandLine(const std::vector<std::string> &args) {
         } else if (arg == "--install") {
             if (!value(&v)) return result;
             o.install = v;
+        } else if (arg == "--library") {
+            if (!value(&v)) return result;
+            o.library = infinity::core::platform::FromUtf8(v);
+        } else if (arg == "--check-library") {
+            if (!value(&v)) return result;
+            o.check_library = infinity::core::platform::FromUtf8(v);
         } else if (arg == "--data-folder") {
             if (!value(&v)) return result;
             o.data_folder = infinity::core::platform::FromUtf8(v);
@@ -93,13 +99,15 @@ ParseResult ParseCommandLine(const std::vector<std::string> &args) {
 std::string Usage() {
     return "Usage: infinity-launcher [options]\n"
            "  --fullscreen          start full screen\n"
-           "  --setup <game>        set up a game (mkw, starfox, mtf, mk8, dread, goldeneye, overbright) without a window, then quit\n"
+           "  --setup <game>        set up a game (its id in the game library: mkw) without a window, then quit\n"
            "  --copy <path>         your copy of the game, for --setup\n"
            "  --input <id>=<file>   another file --setup needs, repeated (nsp.keys, nsp.game and nsp.update: the copy as NSP files)\n"
            "  --in-place            read the copy where it is (a .nup on a share) instead of copying it\n"
            "  --install <folder>    where --setup installs a new game\n"
            "  --play                start the game once --setup made it ready\n"
            "  --data-folder <dir>   keep the launcher's data there (settings, library, logs; infinity.ini aside)\n"
+           "  --library <folder>    use the game library in this folder (a checkout of it) instead of the published one\n"
+           "  --check-library <dir> say what is wrong with a game library, then quit (0: nothing)\n"
            "  --page <id>           open this page first (game:<id>: that game's page)\n"
            "  --shot <file.png>     save a frame as a picture and quit\n"
            "  --shot-frame <n>      the frame to save (default 30)\n"

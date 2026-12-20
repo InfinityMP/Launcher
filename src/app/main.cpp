@@ -7,6 +7,7 @@
 
 #include "app/Application.h"
 #include "app/CommandLine.h"
+#include "app/EmbeddedData.h"
 #include "app/GameComposition.h"
 #include "core/config/DataLocation.h"
 #include "core/log/Log.h"
@@ -44,6 +45,13 @@ int main(int argc, char *argv[]) {
         std::printf("Infinity Launcher %s\n", INFINITY_VERSION);
         return 0;
     }
+    if (!parsed.options.check_library.empty()) {
+        std::vector<std::string> errors;
+        const auto packs = infinity::core::games::ReadPackFolder(parsed.options.check_library, &errors);
+        for (const std::string &e : errors) std::fprintf(stderr, "%s\n", e.c_str());
+        std::printf("revision %lld: %zu games read, %zu with errors\n", static_cast<long long>(packs.Revision()), packs.Games().size(), errors.size());
+        return errors.empty() ? 0 : 1;
+    }
     // where the data is: --data-folder, INFINITY_DATA_DIR, infinity.ini beside the launcher, else the user's folder; a
     // move Settings asked for happens now, before anything is opened there
     namespace config = infinity::core::config;
@@ -60,8 +68,14 @@ int main(int argc, char *argv[]) {
     log::Info("Infinity Launcher {} starting", INFINITY_VERSION);
     log::Info("data: {}{}", infinity::core::platform::ToUtf8(options.data.folder), options.data.from.empty() ? "" : " (" + options.data.from + ")");
     if (!moved) log::Error("data: the move to its new place failed ({}); it stays where it was", move_error);
+    // the game library: the folder --library names, else the newest of the one downloaded and the one built in
+    namespace games = infinity::core::games;
+    std::vector<std::string> library_errors;
+    const games::PackSet packs = options.library.empty() ? games::ChoosePacks(options.data.folder, infinity::app::EmbeddedPacks())
+                                                         : games::ReadPackFolder(options.library, &library_errors);
+    for (const std::string &e : library_errors) log::Error("game library: {}", e);
     if (!parsed.options.setup.empty()) {
-        infinity::app::GameComposition composition;
+        infinity::app::GameComposition composition(packs);
         const auto &o = parsed.options;
         const int code = infinity::app::RunHeadlessSetup(composition.Games(), o.setup, o.install, o.copy, o.inputs, o.in_place, o.play);
         log::Info("Infinity Launcher ends ({})", code);
@@ -70,7 +84,7 @@ int main(int argc, char *argv[]) {
     int code = 0;
     bool restart = false;
     {
-        infinity::app::Application app(options);
+        infinity::app::Application app(options, packs);
         code = app.Run();
         restart = app.WantsRestart();
         // an update downloaded: infinity-updater installs it once this process ends (and starts the launcher again)

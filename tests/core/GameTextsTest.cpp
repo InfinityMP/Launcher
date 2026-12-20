@@ -66,7 +66,7 @@ TEST_CASE("game texts: every game's en.lang is its manifest's settings words, by
     const auto files = infinity::app::EmbeddedGameTexts();
     REQUIRE(catalog.All().size() == 7);
     for (const GameDescriptor &g : catalog.All()) {
-        INFO("game ", g.Id(), ": run tools/i18n/game_texts.py");
+        INFO("game ", g.Id(), ": run data/games/tools/game_texts.py");
         const GameTextFile *en = FileOf(files, g.Id(), "en");
         REQUIRE(en);
         const LangCatalog english = LangCatalog::Parse(en->text);

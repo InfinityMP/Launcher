@@ -1,0 +1,4 @@
+[submodule "data/games"]
+	path = data/games
+	url = https://github.com/InfinityMP/GameLibrary.git
+	branch = main

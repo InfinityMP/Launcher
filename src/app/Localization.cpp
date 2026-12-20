@@ -102,9 +102,9 @@ struct Localization::SystemFont {
     std::string data; // the file, alive while the atlas uses it
 };
 
-Localization::Localization(core::settings::ISettings &settings)
+Localization::Localization(core::settings::ISettings &settings, std::vector<core::i18n::GameTextFile> games)
     : settings_(settings), text_(std::make_shared<LangCatalog>(LangCatalog::Parse(EmbeddedEnglishText()))),
-      game_texts_(EmbeddedGameTexts()) {
+      game_texts_(std::move(games)) {
     english_ = std::make_shared<LangCatalog>(LangCatalog::Parse(EmbeddedEnglishText()));
     for (const EmbeddedLanguage &l : EmbeddedLanguages()) codes_.emplace_back(l.code);
     system_ = core::i18n::MatchLocale(PreferredLocales(), codes_);

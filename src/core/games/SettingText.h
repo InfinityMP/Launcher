@@ -10,7 +10,7 @@
 namespace infinity::core::games {
 
 // The keys of a manifest's words in a game's own texts (data/games/<id>/i18n/<language>.lang): by the ids of what they
-// name, never by their English, so an English edit leaves every translation found. tools/i18n/game_texts.py writes the
+// name, never by their English, so an English edit leaves every translation found. data/games/tools/game_texts.py writes the
 // English file from the manifest with these keys.
 namespace setting_keys {
 std::string Label(const ManifestSetting &s);                    // "<setting id>"
@@ -22,7 +22,7 @@ std::string Group(std::string_view group_id);                   // "group.<group
 // A choice's label has words to translate: a run of ASCII letters (2 or more, a lowercase one) that is not a name or a
 // unit kept in every language ("Vulkan", "fps"). Not "Off" and "On" (the launcher's own settings.off and settings.on),
 // nor a number, a size, an acronym ("60", "4x", "1080p", "SMAA"), nor a run touching anything not ASCII (an endonym:
-// "日本語", "Español"). The rule of tools/i18n/game_texts.py, which keys only these.
+// "日本語", "Español"). The rule of data/games/tools/game_texts.py, which keys only these.
 bool ChoiceNeedsWords(std::string_view label);
 
 // What a settings page shows of a manifest, in the player's language. Pages ask this, never the manifest's words.

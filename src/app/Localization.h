@@ -21,7 +21,8 @@ namespace infinity::app {
 class Localization final : public ui::ILanguages {
   public:
     // settings: where the choice is kept ("language"). INFINITY_LANG, when set, wins over both (screenshots, tests).
-    explicit Localization(core::settings::ISettings &settings);
+    // games: the games' own words (none where no game is shown).
+    explicit Localization(core::settings::ISettings &settings, std::vector<core::i18n::GameTextFile> games = {});
     ~Localization() override;
 
     // The catalog the pages read; its language changes under it.

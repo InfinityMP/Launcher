@@ -87,56 +87,12 @@ constexpr char kLang_zh_Hant[] = {
 #embed "../../data/i18n/zh-Hant.lang"
     , '\0'};
 
-// The supported games: each recomp's recomplauncher.json and Infinity's infinity.json beside it.
-constexpr char kMkwManifest[] = {
-#embed "../../data/games/mkw/recomplauncher.json"
-    , '\0'};
-constexpr char kMkwInfinity[] = {
-#embed "../../data/games/mkw/infinity.json"
-    , '\0'};
-constexpr char kStarFoxManifest[] = {
-#embed "../../data/games/starfox/recomplauncher.json"
-    , '\0'};
-constexpr char kStarFoxInfinity[] = {
-#embed "../../data/games/starfox/infinity.json"
-    , '\0'};
-constexpr char kMtfManifest[] = {
-#embed "../../data/games/mtf/recomplauncher.json"
-    , '\0'};
-constexpr char kMtfInfinity[] = {
-#embed "../../data/games/mtf/infinity.json"
-    , '\0'};
-constexpr char kMk8Manifest[] = {
-#embed "../../data/games/mk8/recomplauncher.json"
-    , '\0'};
-constexpr char kMk8Infinity[] = {
-#embed "../../data/games/mk8/infinity.json"
-    , '\0'};
-constexpr char kDreadManifest[] = {
-#embed "../../data/games/dread/recomplauncher.json"
-    , '\0'};
-constexpr char kDreadInfinity[] = {
-#embed "../../data/games/dread/infinity.json"
-    , '\0'};
-constexpr char kGoldenEyeManifest[] = {
-#embed "../../data/games/goldeneye/recomplauncher.json"
-    , '\0'};
-constexpr char kGoldenEyeInfinity[] = {
-#embed "../../data/games/goldeneye/infinity.json"
-    , '\0'};
-constexpr char kOverbrightManifest[] = {
-#embed "../../data/games/overbright/recomplauncher.json"
-    , '\0'};
-constexpr char kOverbrightInfinity[] = {
-#embed "../../data/games/overbright/infinity.json"
-    , '\0'};
-// Each game's own texts (data/games/<id>/i18n/<language>.lang), whichever there are: src/CMakeLists.txt lists them.
-struct GameTextBytes {
-    const char *game, *code, *text;
-    size_t size;
+// The games (data/games/library.json and each game's folder), whichever there are: src/CMakeLists.txt lists them.
+struct GameFileBytes {
+    const char *game, *name; // "mkw", its file: "infinity.json", "art/cover.png", "i18n/pt-BR.lang"
+    std::string_view bytes;
 };
-#include "EmbeddedGameTexts.inc"
-// The Infinity logo (the portal's), on a transparent ground.
+#include "EmbeddedGames.inc"// The Infinity logo (the portal's), on a transparent ground.
 constexpr unsigned char kBrandLogo[] = {
 #embed "../../data/brand/logo.png"
 };
@@ -150,92 +106,6 @@ constexpr unsigned char kUpdaterIcon[] = {
 // Infinity's backdrop: its neon network around the mark, cut to a wide strip.
 constexpr unsigned char kBrandBackdrop[] = {
 #embed "../../data/brand/backdrop.png"
-};
-
-// Each game's art (from the Infinity portal): the Home tile, the game page's banner, its logo, its box art.
-constexpr unsigned char kMkwSquare[] = {
-#embed "../../data/games/mkw/art/square.png"
-};
-constexpr unsigned char kMkwHero[] = {
-#embed "../../data/games/mkw/art/hero.png"
-};
-constexpr unsigned char kMkwLogo[] = {
-#embed "../../data/games/mkw/art/logo.png"
-};
-constexpr unsigned char kMkwCover[] = {
-#embed "../../data/games/mkw/art/cover.png"
-};
-constexpr unsigned char kStarFoxSquare[] = {
-#embed "../../data/games/starfox/art/square.png"
-};
-constexpr unsigned char kStarFoxHero[] = {
-#embed "../../data/games/starfox/art/hero.png"
-};
-constexpr unsigned char kStarFoxLogo[] = {
-#embed "../../data/games/starfox/art/logo.png"
-};
-constexpr unsigned char kStarFoxCover[] = {
-#embed "../../data/games/starfox/art/cover.png"
-};
-constexpr unsigned char kMtfSquare[] = {
-#embed "../../data/games/mtf/art/square.png"
-};
-constexpr unsigned char kMtfHero[] = {
-#embed "../../data/games/mtf/art/hero.png"
-};
-constexpr unsigned char kMtfLogo[] = {
-#embed "../../data/games/mtf/art/logo.png"
-};
-constexpr unsigned char kMtfCover[] = {
-#embed "../../data/games/mtf/art/cover.png"
-};
-constexpr unsigned char kMk8Square[] = {
-#embed "../../data/games/mk8/art/square.png"
-};
-constexpr unsigned char kMk8Hero[] = {
-#embed "../../data/games/mk8/art/hero.png"
-};
-constexpr unsigned char kMk8Logo[] = {
-#embed "../../data/games/mk8/art/logo.png"
-};
-constexpr unsigned char kMk8Cover[] = {
-#embed "../../data/games/mk8/art/cover.png"
-};
-constexpr unsigned char kDreadSquare[] = {
-#embed "../../data/games/dread/art/square.png"
-};
-constexpr unsigned char kDreadHero[] = {
-#embed "../../data/games/dread/art/hero.png"
-};
-constexpr unsigned char kDreadLogo[] = {
-#embed "../../data/games/dread/art/logo.png"
-};
-constexpr unsigned char kDreadCover[] = {
-#embed "../../data/games/dread/art/cover.png"
-};
-constexpr unsigned char kOverbrightSquare[] = {
-#embed "../../data/games/overbright/art/square.png"
-};
-constexpr unsigned char kOverbrightHero[] = {
-#embed "../../data/games/overbright/art/hero.png"
-};
-constexpr unsigned char kOverbrightLogo[] = {
-#embed "../../data/games/overbright/art/logo.png"
-};
-constexpr unsigned char kOverbrightCover[] = {
-#embed "../../data/games/overbright/art/cover.png"
-};
-constexpr unsigned char kGoldenEyeSquare[] = {
-#embed "../../data/games/goldeneye/art/square.png"
-};
-constexpr unsigned char kGoldenEyeHero[] = {
-#embed "../../data/games/goldeneye/art/hero.png"
-};
-constexpr unsigned char kGoldenEyeLogo[] = {
-#embed "../../data/games/goldeneye/art/logo.png"
-};
-constexpr unsigned char kGoldenEyeCover[] = {
-#embed "../../data/games/goldeneye/art/cover.png"
 };
 #pragma clang diagnostic pop
 
@@ -277,26 +147,26 @@ std::vector<EmbeddedLanguage> EmbeddedLanguages() {
     };
 }
 
-std::vector<core::games::GameFiles> EmbeddedGames() {
-    // the order Add a game lists them in
-    return {
-        {View(kMkwManifest), View(kMkwInfinity)},
-        {View(kStarFoxManifest), View(kStarFoxInfinity)},
-        {View(kMtfManifest), View(kMtfInfinity)},
-        {View(kMk8Manifest), View(kMk8Infinity)},
-        {View(kDreadManifest), View(kDreadInfinity)},
-        {View(kGoldenEyeManifest), View(kGoldenEyeInfinity)},
-        {View(kOverbrightManifest), View(kOverbrightInfinity)},
-    };
+const core::games::PackSet &EmbeddedPacks() {
+    static const core::games::PackSet packs = [] {
+        std::vector<core::games::GamePack> games;
+        for (const GameFileBytes &f : kGameFiles) { // a game's files follow each other, in library.json's order
+            if (games.empty() || games.back().id != f.game) games.emplace_back().id = f.game;
+            core::games::GamePack &g = games.back();
+            const std::string_view name = f.name, kind = name.substr(name.find('/') + 1), stem = kind.substr(0, kind.rfind('.'));
+            if (name == "recomplauncher.json") g.files.recomplauncher_json = f.bytes;
+            else if (name == "infinity.json") g.files.infinity_json = f.bytes;
+            else if (name.starts_with("art/")) g.art.emplace(stem, f.bytes);
+            else if (name.starts_with("i18n/")) g.texts.emplace(stem, f.bytes);
+        }
+        return core::games::PackSet(kGameLibraryRevision, std::move(games));
+    }();
+    return packs;
 }
 
-std::vector<core::i18n::GameTextFile> EmbeddedGameTexts() {
-    std::vector<core::i18n::GameTextFile> out;
-    for (const GameTextBytes &f : kGameTexts)
-        if (f.text) out.push_back({f.game, f.code, {f.text, f.size}});
-    return out;
-}
+std::vector<core::games::GameFiles> EmbeddedGames() { return EmbeddedPacks().Files(); }
 
+std::vector<core::i18n::GameTextFile> EmbeddedGameTexts() { return EmbeddedPacks().Texts(); }
 std::span<const unsigned char> EmbeddedBrandLogo() { return Bytes(kBrandLogo); }
 
 std::span<const unsigned char> EmbeddedLauncherIcon() { return Bytes(kLauncherIcon); }
@@ -304,31 +174,5 @@ std::span<const unsigned char> EmbeddedLauncherIcon() { return Bytes(kLauncherIc
 std::span<const unsigned char> EmbeddedUpdaterIcon() { return Bytes(kUpdaterIcon); }
 
 std::span<const unsigned char> EmbeddedBrandBackdrop() { return Bytes(kBrandBackdrop); }
-
-std::span<const unsigned char> EmbeddedArt(std::string_view game_id, GameArt kind) {
-    struct Set {
-        std::string_view id;
-        std::span<const unsigned char> square, hero, logo, cover;
-    };
-    static const Set kSets[] = {
-        {"mkw", Bytes(kMkwSquare), Bytes(kMkwHero), Bytes(kMkwLogo), Bytes(kMkwCover)},
-        {"starfox", Bytes(kStarFoxSquare), Bytes(kStarFoxHero), Bytes(kStarFoxLogo), Bytes(kStarFoxCover)},
-        {"mtf", Bytes(kMtfSquare), Bytes(kMtfHero), Bytes(kMtfLogo), Bytes(kMtfCover)},
-        {"mk8", Bytes(kMk8Square), Bytes(kMk8Hero), Bytes(kMk8Logo), Bytes(kMk8Cover)},
-        {"dread", Bytes(kDreadSquare), Bytes(kDreadHero), Bytes(kDreadLogo), Bytes(kDreadCover)},
-        {"goldeneye", Bytes(kGoldenEyeSquare), Bytes(kGoldenEyeHero), Bytes(kGoldenEyeLogo), Bytes(kGoldenEyeCover)},
-        {"overbright", Bytes(kOverbrightSquare), Bytes(kOverbrightHero), Bytes(kOverbrightLogo), Bytes(kOverbrightCover)},
-    };
-    for (const Set &s : kSets) {
-        if (s.id != game_id) continue;
-        switch (kind) {
-        case GameArt::Square: return s.square;
-        case GameArt::Hero: return s.hero;
-        case GameArt::Logo: return s.logo;
-        case GameArt::Cover: return s.cover;
-        }
-    }
-    return {};
-}
 
 } // namespace infinity::app

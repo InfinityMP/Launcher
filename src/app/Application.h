@@ -14,6 +14,7 @@
 #include "app/HomeLayout.h"
 #include "app/InterfaceSize.h"
 #include "app/Localization.h"
+#include "core/games/GamePackUpdates.h"
 #include "core/games/GameService.h"
 #include "core/games/LaunchAdapter.h"
 #include "core/i18n/TextCatalog.h"
@@ -51,7 +52,8 @@ namespace infinity::app {
 // The composition root: builds the services, registers the pages, opens the window and runs the frame loop.
 class Application final : public ui::IAppControl, public ui::IDataFolder {
   public:
-    explicit Application(Options options);
+    // packs: the game library it runs with; it outlives this.
+    Application(Options options, const core::games::PackSet &packs);
     // The process's exit code.
     int Run();
 
@@ -86,6 +88,7 @@ class Application final : public ui::IAppControl, public ui::IDataFolder {
     std::string_view FirstPage() const;
 
     Options options_;
+    const core::games::PackSet &packs_;
     std::filesystem::path data_dir_; // the launcher's own files: settings.json, shares.txt
     std::unique_ptr<core::settings::ISettings> settings_; // settings.json
     std::unique_ptr<core::online::IEndpoints> endpoints_; // the Identity Provider and the Beholder
@@ -133,6 +136,7 @@ class Application final : public ui::IAppControl, public ui::IDataFolder {
     std::unique_ptr<core::update::LatestReleases> recomp_releases_; // the recomps', asked when a game's page opens
     std::unique_ptr<core::system::IDownloader> update_downloader_;
     std::unique_ptr<core::update::IUpdates> updates_;
+    std::unique_ptr<core::games::GamePackUpdater> pack_updates_; // a newer game library, for the next start
     std::unique_ptr<ui::SdlInput> input_;
     kit::Ui ui_;
     ui::PageRegistry pages_;

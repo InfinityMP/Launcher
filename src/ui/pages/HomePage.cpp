@@ -182,6 +182,7 @@ float HomePage::Update(kit::Ui &ui, float x1, float cy) {
     kit::Ui::BadgeSpec b;
     b.id = "home.update";
     Offer(ui, u);
+    if (!busy) OfferRestart(ui);
     switch (u.phase) { // a newer version out: the offer and the bell's dot say it
     case Phase::Downloading:
         b.busy = true, b.progress = static_cast<float>(u.progress);
@@ -226,6 +227,28 @@ void HomePage::Offer(kit::Ui &ui, const core::update::UpdateSnapshot &u) {
     const auto m = ui.PollModal("home.update.offer");
     if (m.state == kit::ModalResult::Action && m.index == 0) shell_.updates.Install();
     else if (m.state == kit::ModalResult::Dismissed) shell_.updates.Dismiss();
+}
+
+// A newer game library came while the launcher runs: it is used from the next start, now if the player likes. Asked
+// once, never over a game or a setup running.
+void HomePage::OfferRestart(kit::Ui &ui) {
+    const auto news = shell_.game_packs.News();
+    if (news.ready && !ui.AnyModal()) {
+        shell_.game_packs.Told();
+        std::string names;
+        for (const std::string &n : news.games) names += (names.empty() ? "" : ", ") + n;
+        kit::ModalSpec modal;
+        modal.id = "home.library.offer";
+        modal.title = Fill(text_, "home.library.title");
+        modal.body = Fill(text_, "home.library.body", {{"games", names}});
+        kit::ModalAction restart;
+        restart.label = Fill(text_, "whatsnew.update.restart");
+        restart.kind = kit::ButtonKind::Primary;
+        modal.actions = {restart};
+        modal.bottom = Fill(text_, "whatsnew.update.later");
+        ui.OpenModal(modal);
+    }
+    if (const auto m = ui.PollModal("home.library.offer"); m.state == kit::ModalResult::Action && m.index == 0) app_.RequestRestart();
 }
 
 void HomePage::Account(kit::Ui &ui, float x1, float cy) {

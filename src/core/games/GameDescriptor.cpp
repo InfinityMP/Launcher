@@ -141,6 +141,12 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
     }
     p.repo = Str(root, "repo");
     p.accepted_repos = Strings(root, "accepted_repos");
+    const std::string channel = Str(root, "channel");
+    p.fork = channel == "fork";
+    if (!channel.empty() && !p.fork && channel != "official") {
+        if (error) *error = p.id + ": channel is neither official nor fork";
+        return std::nullopt;
+    }
     p.known_repos = Strings(root, "known_repos");
     p.prepare_args = Strings(root, "prepare_args");
     p.before_start_args = Strings(root, "before_start_args");

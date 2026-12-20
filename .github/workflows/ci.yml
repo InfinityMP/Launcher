@@ -24,6 +24,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true # data/games, the game library built in
 
       - name: llvm-mingw (pinned, checked)
         shell: pwsh
@@ -79,6 +81,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true # data/games, the game library built in
 
       - name: Clang and SDL's build dependencies
         run: |

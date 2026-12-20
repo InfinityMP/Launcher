@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <memory>
 
+#include "core/games/GamePacks.h"
 #include "core/games/GameService.h"
 #include "core/mods/ModJob.h"
 #include "core/system/Download.h"
@@ -11,13 +12,14 @@
 
 namespace infinity::app {
 
-// The game services as the launcher runs them: the built-in catalog, the player's library, this computer's scan, the
+// The game services as the launcher runs them: the game library's catalog, the player's library, this computer's scan, the
 // downloader and the process launcher, and the service the pages (and --setup) use. Built once; owns them all.
 class GameComposition {
   public:
     // The data folder is the one main chose (--data-folder, infinity.ini; INFINITY_DATA_DIR for tests and screenshots);
 // INFINITY_RECOMPLAUNCHER_DIR points Recomp Launcher's library elsewhere (tests, screenshots): never the player's own.
-    GameComposition();
+    // packs: the game library it runs with; it outlives this.
+    explicit GameComposition(const core::games::PackSet &packs);
     core::games::IGameService &Games() { return *games_; }
     // The player's own mods: each game's, and the one install at a time (downloads kept in <data>/downloads/mods).
     core::mods::IModManager &Mods() { return *mods_; }

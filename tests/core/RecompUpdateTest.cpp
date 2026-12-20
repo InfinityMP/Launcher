@@ -124,6 +124,11 @@ TEST_CASE("recomp policy: Infinity's own recomp is always supported and updates 
     CHECK_FALSE(OwnRepo("Vnnc1/MK8-online"));
     CHECK_FALSE(OwnRepo("InfinityMPx/y"));
 
+    // Infinity's builds wherever their repository is, and only those
+    CHECK(OwnRecomp(Installed(*catalog.Find("dread"), "1")));
+    CHECK_FALSE(OwnRecomp(Installed(*catalog.Find("mkw"), "1")));
+    CHECK_FALSE(OwnRecomp(Installed(*catalog.Find("mk8"), "1")));
+
     const GameDescriptor &mtf = *catalog.Find("mtf");
     LibraryEntry entry;
     CHECK(SupportOf(Installed(mtf, "9.9.9"), entry) == RecompSupport::Supported); // any release of our own

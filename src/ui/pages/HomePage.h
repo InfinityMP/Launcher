@@ -49,6 +49,7 @@ class HomePage final : public IPage {
     float Mode(kit::Ui &ui, float x1, float cy);   // the layout's switch, right to left from x1: its left
     float Update(kit::Ui &ui, float x1, float cy); // the launcher's update, when there is one: its left (x1 when none)
     void Offer(kit::Ui &ui, const core::update::UpdateSnapshot &u); // a newer version, asked about once
+    void OfferRestart(kit::Ui &ui);                                 // a newer game library, the same
     void ComingSoon(kit::Ui &ui, std::string_view what);
     void OpenProfile(const std::string &player); // "" the player's own
 

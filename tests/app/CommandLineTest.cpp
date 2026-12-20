@@ -36,3 +36,14 @@ TEST_CASE("mistakes are refused with a reason") {
     const auto unknown = ParseCommandLine({"--nope"});
     CHECK(unknown.error == "unknown option --nope");
 }
+
+TEST_CASE("a game library folder: to run with, or to check") {
+    const auto run = ParseCommandLine({"--library", "games"});
+    REQUIRE(run.Ok());
+    CHECK(run.options.library == "games");
+    const auto check = ParseCommandLine({"--check-library", "games"});
+    REQUIRE(check.Ok());
+    CHECK(check.options.check_library == "games");
+    CHECK_FALSE(ParseCommandLine({"--library"}).Ok());
+    CHECK_FALSE(ParseCommandLine({"--check-library"}).Ok());
+}

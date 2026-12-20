@@ -30,10 +30,18 @@ launcher makes that file beside itself, so copying a new version over an old one
 - Configure and build with the CMake presets: `cmake --build --preset windows` (llvm-mingw) or `--preset linux`.
 - Tests: `build/<preset>/tests/infinity_tests` (doctest). Every change keeps them passing on both systems.
 
+## The game library
+
+- The games are data, in their own repository, InfinityMP/GameLibrary: the submodule `data/games`, built into the launcher
+  and replaced by the published one when that is newer. Its `README.md` says how it is changed and published.
+- A new version of a recomp or mod, a new game, its options, art or texts: a commit there that raises `revision` in
+  `library.json`. No launcher release. Then move the submodule here to it, so a new install starts from the same games.
+- What an older launcher would misread goes out with `min_launcher` in that game's `infinity.json`.
+
 ## Texts and languages
 
 - The launcher's words are in `data/i18n/<language>.lang` and each game's in `data/games/<id>/i18n/`. Every language
-  has every key of `en.lang`, with its placeholders. `tools/i18n/game_texts.py` rewrites each game's `en.lang` from
+  has every key of `en.lang`, with its placeholders. `data/games/tools/game_texts.py` rewrites each game's `en.lang` from
   its manifests and reports what is left to translate.
 - No language whose script needs a font generated from its texts.
 

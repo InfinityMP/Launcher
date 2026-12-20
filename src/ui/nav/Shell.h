@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/games/GamePackUpdates.h"
 #include "core/identity/Session.h"
 #include "core/online/Endpoints.h"
 #include "core/online/OnlineStatus.h"
@@ -19,6 +20,7 @@ struct ShellServices {
     core::online::IOnlineStatus &online;
     core::online::IEndpoints &endpoints;
     core::update::IUpdates &updates; // the launcher's own
+    core::games::IGamePackUpdates &game_packs; // the game library's
     core::identity::IPrivacyConsent &consent;
 };
 

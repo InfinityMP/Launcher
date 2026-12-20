@@ -81,6 +81,8 @@ copied whole and only then removed.
 ## Building
 
 C++20 with Clang, CMake 3.25+ and Ninja. SDL3 is fetched and checked against its pinned SHA-256 when you configure.
+Clone with `--recurse-submodules` (or run `git submodule update --init` after): `data/games` is the
+[game library](https://github.com/InfinityMP/GameLibrary).
 
 **Windows:** [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) (20261020, UCRT). Set `LLVM_MINGW` to its folder.
 
@@ -102,6 +104,14 @@ ctest --preset linux
 
 The launcher is `build/<preset>/bin/infinity-launcher`. `--help` lists its options; `--page <id> --shot out.png`
 saves a picture of a page, which is how CI checks the UI.
+
+### The games
+
+The games are data, in a repository of their own: [InfinityMP/GameLibrary](https://github.com/InfinityMP/GameLibrary).
+The launcher carries a copy and asks for the published one as it starts. The games that changed are downloaded in the
+background and checked against their SHA-256, and used from the next start. Without a connection, or when something in
+the new library is wrong, the launcher keeps the games it has. `--library <folder>` runs it with a checkout of the
+library, and `--check-library <folder>` says what is wrong with one.
 
 ### Launcher updates
 

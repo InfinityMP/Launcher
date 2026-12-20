@@ -14,16 +14,15 @@ EmbeddedGameArt::~EmbeddedGameArt() {
 
 ui::Picture EmbeddedGameArt::Get(std::string_view game_id, ui::ArtKind kind) {
     const char *name = "logo";
-    GameArt art = GameArt::Logo;
     switch (kind) {
-    case ui::ArtKind::Square: name = "square", art = GameArt::Square; break;
-    case ui::ArtKind::Hero: name = "hero", art = GameArt::Hero; break;
+    case ui::ArtKind::Square: name = "square"; break;
+    case ui::ArtKind::Hero: name = "hero"; break;
     case ui::ArtKind::Logo: break;
-    case ui::ArtKind::Cover: name = "cover", art = GameArt::Cover; break;
+    case ui::ArtKind::Cover: name = "cover"; break;
     }
-    return Load(std::string(game_id) + "/" + name, EmbeddedArt(game_id, art));
+    const std::string_view png = packs_.Art(game_id, name);
+    return Load(std::string(game_id) + "/" + name, {reinterpret_cast<const unsigned char *>(png.data()), png.size()});
 }
-
 ui::Picture EmbeddedGameArt::Logo() { return Load("infinity/logo", EmbeddedBrandLogo()); }
 
 ui::Picture EmbeddedGameArt::Backdrop() { return Load("infinity/backdrop", EmbeddedBrandBackdrop()); }

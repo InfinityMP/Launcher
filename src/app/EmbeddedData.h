@@ -4,7 +4,7 @@
 #include <string_view>
 #include <vector>
 
-#include "core/games/GameCatalog.h"
+#include "core/games/GamePacks.h"
 #include "core/i18n/GameTexts.h"
 
 namespace infinity::app {
@@ -20,15 +20,10 @@ struct EmbeddedLanguage {
 };
 std::vector<EmbeddedLanguage> EmbeddedLanguages(); // English first
 
-// The games built into the launcher (data/games/<id>/).
+// The game library built into the launcher (data/games): what it runs with until a newer one is downloaded.
+const core::games::PackSet &EmbeddedPacks();
 std::vector<core::games::GameFiles> EmbeddedGames();
-// Their own texts: every data/games/<id>/i18n/<language>.lang (en.lang the translators' source).
 std::vector<core::i18n::GameTextFile> EmbeddedGameTexts();
-
-// A game's art as PNG bytes: the Home tile (square), the game page's banner (hero), its logo, its box art (cover, 2:3,
-// Add a game's card). Empty when it has none.
-enum class GameArt { Square, Hero, Logo, Cover };
-std::span<const unsigned char> EmbeddedArt(std::string_view game_id, GameArt kind);
 // The Infinity logo as PNG bytes (data/brand/logo.png).
 std::span<const unsigned char> EmbeddedBrandLogo();
 // The programs' icons as PNG bytes (data/brand/icons/*.png, 256 x 256).

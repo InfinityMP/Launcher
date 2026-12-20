@@ -32,7 +32,9 @@ bool OwnRepo(std::string_view repo) {
 
 bool OwnRecomp(const InstallFacts &facts) {
     if (!facts.game) return false;
-    return OwnRepo(!facts.repo.empty() ? facts.repo : RecompRepo(facts.game->infinity));
+    const InfinityProfile &profile = facts.game->infinity;
+    const std::string repo = facts.repo.empty() ? RecompRepo(profile) : facts.repo;
+    return OwnRepo(repo) || (profile.fork && SameRepo(repo, RecompRepo(profile)));
 }
 
 RecompSupport SupportOf(const InstallFacts &facts, const LibraryEntry &entry) {

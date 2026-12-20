@@ -70,11 +70,11 @@ class ShotReleases final : public core::update::IReleaseSource {
 
 } // namespace
 
-Application::Application(Options options) : options_(std::move(options)) {
+Application::Application(Options options, const core::games::PackSet &packs) : options_(std::move(options)), packs_(packs) {
     // the language: the player's choice (settings.json beside the library), else the computer's
     data_dir_ = core::platform::LauncherDataDir(); // main chose it (--data-folder, infinity.ini, INFINITY_DATA_DIR)
     settings_ = std::make_unique<core::settings::JsonSettingsFile>(data_dir_ / "settings.json");
-    localization_ = std::make_unique<Localization>(*settings_);
+    localization_ = std::make_unique<Localization>(*settings_, packs_.Texts());
     localization_->on_change = [this] { LanguageChanged(); };
     first_run_ = std::make_unique<FirstRun>(*settings_);
     // INFINITY_IDENTITY points the launcher at another Identity Provider (a test server)
@@ -86,7 +86,7 @@ Application::Application(Options options) : options_(std::move(options)) {
     signin_ = std::make_unique<core::identity::SignInService>(*identity_, *accounts_, "Infinity Launcher");
     friends_ = std::make_unique<core::identity::FriendsService>(identity_, *accounts_, *signin_);
 
-    composition_ = std::make_unique<GameComposition>();
+    composition_ = std::make_unique<GameComposition>(packs_);
     games_ = &composition_->Games();
     servers_ = std::make_unique<core::online::BeholderDirectory>(*endpoints_);
     server_choice_ = std::make_unique<core::online::SettingsServerChoice>(*settings_);
@@ -139,7 +139,7 @@ void Application::RegisterPages() {
                                                 ui::WelcomeChoices{*localization_, *appearance_, *size_, *first_run_}, Text());
     });
     pages_.Register(std::string(ui::HomePage::kId),
-                    [this] { return std::make_unique<ui::HomePage>(stack_, *this, *signin_, *games_, *art_, ui::ShellServices{*art_, *pictures_, *device_, *online_, *endpoints_, *updates_, *friends_}, selection_, *friends_, *home_layout_, Text()); });
+                    [this] { return std::make_unique<ui::HomePage>(stack_, *this, *signin_, *games_, *art_, ui::ShellServices{*art_, *pictures_, *device_, *online_, *endpoints_, *updates_, *pack_updates_, *friends_}, selection_, *friends_, *home_layout_, Text()); });
     pages_.Register(std::string(ui::AddGamePage::kId),
                     [this] { return std::make_unique<ui::AddGamePage>(stack_, *this, *games_, *art_, selection_, Text()); });
     pages_.Register(std::string(ui::GamePage::kId),
@@ -299,7 +299,7 @@ int Application::Run() {
         return 1;
     }
     input_ = std::make_unique<ui::SdlInput>();
-    art_ = std::make_unique<EmbeddedGameArt>(host_.Renderer());
+    art_ = std::make_unique<EmbeddedGameArt>(host_.Renderer(), packs_);
     device_ = std::make_unique<DeviceStatusPoller>();
     online_ = std::make_unique<core::online::PortalStatusPoller>([this] { return portal_->Status(); });
     // a screenshot run asks GitHub nothing (INFINITY_SHOT_RELEASE: a made-up latest release of every repository), unless
@@ -313,6 +313,12 @@ int Application::Run() {
         shooting ? fs::path() : data_dir_ / "cache" / "releases");
     update_downloader_ = std::make_unique<core::system::HttpDownloader>();
     updates_ = std::make_unique<core::update::SelfUpdater>(*releases_, *update_downloader_, INFINITY_VERSION, shooting ? fs::path() : data_dir_);
+    {   // a newer game library; not over one given with --library, nor in a screenshot run
+        const char *published = SDL_getenv("INFINITY_GAME_LIBRARY"); // another address, for tests
+        pack_updates_ = std::make_unique<core::games::GamePackUpdater>(*update_downloader_, published && *published ? published : core::games::GamePackUpdater::kPublished,
+                                                                       data_dir_, packs_.Revision(), INFINITY_VERSION);
+        if (!shooting && options_.library.empty()) pack_updates_->Start();
+    }
     pictures_ = std::make_unique<RemotePictures>(host_.Renderer(), data_dir_ / "cache" / "avatars", data_dir_ / "cache" / "mods");
     media_devices_ = std::make_unique<ui::media::SdlMediaDevices>();
     microphone_test_ = std::make_unique<ui::media::SdlMicrophoneTest>();
