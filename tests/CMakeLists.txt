@@ -21,6 +21,7 @@ add_executable(infinity_tests
     core/PlayerProfilesTest.cpp
     core/UpdateTest.cpp
     core/ReleasePagesTest.cpp
+    core/FileDriveTest.cpp
     core/UpdaterTest.cpp
     core/DataLocationTest.cpp
     core/PlayPreparationTest.cpp

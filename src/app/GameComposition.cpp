@@ -4,7 +4,9 @@
 #include <cstdio>
 #include <thread>
 
+#include "core/drive/FileDrive.h"
 #include "core/games/GameCatalog.h"
+#include "core/games/NspExtractor.h"
 #include "core/games/RecompLauncherLibrary.h"
 #include "core/log/Log.h"
 #include "core/platform/Paths.h"
@@ -53,8 +55,70 @@ const char *StageName(SetupSnapshot::Stage s) {
 
 } // namespace
 
-int RunHeadlessSetup(core::games::IGameService &games, const std::string &game_id, const fs::path &install, const fs::path &copy,
-                     const core::games::InputPaths &inputs, const std::vector<std::string> &accept, bool in_place, bool play_after) {
+std::string DriveTemplateFor(const core::games::IGameCatalog &catalog) {
+    std::vector<core::drive::DriveTemplateGame> list;
+    for (const core::games::GameDescriptor &d : catalog.All()) {
+        core::drive::DriveTemplateGame t{d.Id(), d.Name(), {}, d.infinity.nsp_copy.has_value()};
+        bool copy = false;
+        for (const core::games::ManifestInput &in : d.manifest.inputs) copy = copy || in.id == "game";
+        if (!copy) { // a recomp without inputs of its own still takes the copy
+            core::games::ManifestInput game;
+            game.id = "game", game.folder = true;
+            t.inputs.push_back(game);
+        }
+        for (const core::games::ManifestInput &in : d.manifest.inputs) t.inputs.push_back(in);
+        list.push_back(std::move(t));
+    }
+    return core::drive::DriveTemplate(list);
+}
+
+namespace {
+
+// The drive's files for the setup, its progress printed: false when it has no copy of the game or they did not come.
+bool FetchFromDrive(core::games::IGameService &games, const std::string &game_id, const std::string &drive, fs::path *copy,
+                    core::games::InputPaths *inputs) {
+    const auto *g = games.Find(game_id);
+    if (!g) return false;
+    core::system::HttpDownloader downloader;
+    core::drive::FileDriveFetch fetch(downloader);
+    core::drive::DriveRequest request;
+    request.game_id = game_id;
+    request.address = drive;
+    request.wanted = g->facts.Manifest().inputs;
+    if (games.TakesNsp(game_id)) request.nsp_inputs = core::games::NspInputs(*g->facts.game->infinity.nsp_copy);
+    request.folder = games.LibraryFolder() / "File drive" / core::platform::FromUtf8(game_id);
+    std::printf("checking file drive %s\n", drive.c_str());
+    fetch.Fetch(request);
+    using Phase = core::drive::DriveSnapshot::Phase;
+    core::drive::DriveSnapshot s;
+    int last = -1, last_file = 0;
+    for (;;) {
+        s = fetch.Snapshot();
+        const int percent = s.total ? static_cast<int>(s.received * 100 / s.total) : 0;
+        if (s.phase == Phase::Downloading && (percent != last || s.file != last_file)) {
+            std::printf("[%3d%%] drive    %s (%d of %d)%s\n", percent, s.name.c_str(), s.file, s.files, s.retry ? " (again)" : "");
+            std::fflush(stdout);
+            last = percent, last_file = s.file;
+        }
+        if (s.phase == Phase::Ready || s.phase == Phase::NotFound || s.phase == Phase::Failed) break;
+        std::this_thread::sleep_for(std::chrono::milliseconds(250));
+    }
+    if (s.phase != Phase::Ready) {
+        std::printf("file drive: %s\n", s.error.c_str());
+        return false;
+    }
+    if (s.nsp) (*inputs)[core::games::kNspGame] = s.copy;
+    else *copy = s.copy;
+    for (const auto &[id, path] : s.inputs) inputs->emplace(id, path); // what the command line gave wins
+    std::printf("file drive: %d file(s) in %s\n", s.files, core::platform::ToUtf8(request.folder).c_str());
+    return true;
+}
+
+} // namespace
+
+int RunHeadlessSetup(core::games::IGameService &games, const std::string &game_id, const fs::path &install, const fs::path &copy_given,
+                     const core::games::InputPaths &inputs_given, const std::vector<std::string> &accept, bool in_place, bool play_after,
+                     const std::string &drive) {
     std::string error;
     if (!games.Find(game_id) && !games.AddNew(game_id, install, &error)) {
         std::fprintf(stderr, "setup: %s\n", error.c_str());
@@ -63,6 +127,10 @@ int RunHeadlessSetup(core::games::IGameService &games, const std::string &game_i
     const auto plan = games.Plan(game_id);
     std::printf("setup %s: package %s, mod %s, build %s%s\n", game_id.c_str(), plan.package ? plan.package->name.c_str() : "-",
                 plan.install_mod ? "yes" : "no", plan.build ? "yes" : "no", plan.needs_copy ? " (needs the copy)" : "");
+    fs::path copy = copy_given;
+    core::games::InputPaths inputs = inputs_given;
+    if (plan.needs_copy && copy.empty() && !inputs.contains(core::games::kNspGame) && !drive.empty() && FetchFromDrive(games, game_id, drive, &copy, &inputs))
+        in_place = in_place || (!copy.empty() && games.Find(game_id)->facts.game->infinity.in_place.has_value()); // kept in the drive's folder
     if (!plan.Empty()) {
         for (const std::string &option : accept) games.AcceptTerms(game_id, option);
         if (!games.StartSetup(game_id, copy, inputs, in_place, &error)) {

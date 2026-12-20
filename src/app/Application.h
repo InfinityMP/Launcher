@@ -14,6 +14,7 @@
 #include "app/HomeLayout.h"
 #include "app/InterfaceSize.h"
 #include "app/Localization.h"
+#include "core/drive/FileDrive.h"
 #include "core/games/GamePackUpdates.h"
 #include "core/games/GameService.h"
 #include "core/games/NewGames.h"
@@ -141,6 +142,8 @@ class Application final : public ui::IAppControl, public ui::IDataFolder {
     std::unique_ptr<core::update::IReleaseSource> releases_; // the launcher's own, on GitHub
     std::unique_ptr<core::update::LatestReleases> recomp_releases_; // the recomps', asked when a game's page opens
     std::unique_ptr<core::system::IDownloader> update_downloader_;
+    std::unique_ptr<core::system::IDownloader> drive_downloader_;
+    std::unique_ptr<core::drive::FileDriveFetch> drive_; // the player's file drive: a game's files for its setup
     std::unique_ptr<core::update::IUpdates> updates_;
     std::unique_ptr<core::games::INewGames> new_games_; // the library's games the player has not heard of
     std::unique_ptr<core::games::GamePackUpdater> pack_updates_; // a newer game library, for the next start

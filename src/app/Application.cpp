@@ -200,7 +200,7 @@ void Application::RegisterPages() {
                     [this] { return std::make_unique<ui::AddGamePage>(stack_, *this, *games_, composition_->ComingSoon(), *new_games_, *art_, localization_->GameTexts(), selection_, Text()); });
     pages_.Register(std::string(ui::GamePage::kId),
                     [this] { return std::make_unique<ui::GamePage>(stack_, *this, *games_, *art_, selection_, *servers_, *server_choice_, *community_, *recomp_releases_, *pictures_,
-                                                composition_->Mods(), *mod_source_, *friends_, Text());
+                                                composition_->Mods(), *mod_source_, *friends_, *drive_, *endpoints_, Text());
     });
     pages_.Register(std::string(ui::GameSettingsPage::kId),
                     [this] { return std::make_unique<ui::GameSettingsPage>(*games_, selection_, Text(), localization_->GameTexts(), *input_); });
@@ -368,6 +368,8 @@ int Application::Run() {
                  : core::update::LatestReleases::SourceFor(),
         shooting ? fs::path() : data_dir_ / "cache" / "releases");
     update_downloader_ = std::make_unique<core::system::HttpDownloader>();
+    drive_downloader_ = std::make_unique<core::system::HttpDownloader>();
+    drive_ = std::make_unique<core::drive::FileDriveFetch>(*drive_downloader_);
     updates_ = std::make_unique<core::update::SelfUpdater>(*releases_, *update_downloader_, INFINITY_VERSION, shooting ? fs::path() : data_dir_);
     StartPackUpdates();
     pictures_ = std::make_unique<RemotePictures>(host_.Renderer(), data_dir_ / "cache" / "avatars", data_dir_ / "cache" / "mods");

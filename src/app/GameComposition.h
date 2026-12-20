@@ -23,6 +23,7 @@ class GameComposition {
     core::games::IGameService &Games() { return *games_; }
     // The games coming soon: shown on Add a game, never added.
     const core::games::IGameCatalog &ComingSoon() const { return *soon_; }
+    const core::games::IGameCatalog &Playable() const { return *catalog_; }
     // The player's own mods: each game's, and the one install at a time (downloads kept in <data>/downloads/mods).
     core::mods::IModManager &Mods() { return *mods_; }
     void UsePreparation(core::games::IPlayPreparation &preparation) { service_->SetPreparation(&preparation); }
@@ -41,7 +42,11 @@ class GameComposition {
 };
 
 // --setup <game>: sets the game up without a window, printing its progress; the process's exit code.
+// drive: a file drive's address (DriveAddress's; "" none): what the copy and the inputs not given are, first.
 int RunHeadlessSetup(core::games::IGameService &games, const std::string &game_id, const std::filesystem::path &install,
-                     const std::filesystem::path &copy, const core::games::InputPaths &inputs, const std::vector<std::string> &accept, bool in_place, bool play_after);
+                     const std::filesystem::path &copy, const core::games::InputPaths &inputs, const std::vector<std::string> &accept, bool in_place, bool play_after,
+                     const std::string &drive = {});
+// --drive-template: a drive.json to fill for every playable game of the catalog.
+std::string DriveTemplateFor(const core::games::IGameCatalog &catalog);
 
 } // namespace infinity::app

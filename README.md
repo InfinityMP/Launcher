@@ -50,10 +50,43 @@ Mario Kart World comes first; the others follow.
 - **Windows and Linux**, both native.
 - **Keeps itself up to date.** A new launcher version shows beside your name; it downloads and checks itself, and
   `infinity-updater` installs it once the launcher closes, in a window that shows each step, then starts it again.
+  When GitHub's limit for checking is spent, its release pages are read instead; any version can also be typed in
+  Settings > About (a recomp's or mod's on the game's page) and is downloaded straight from that release.
+- **Your own file drive.** Point Settings > Online > File drive at a `drive.json` on your own web server, and setting a
+  game up downloads its files from there first (see below).
 
-You always supply your own copy of each game. The launcher never downloads games or asks for keys.
+You always supply your own copy of each game. The launcher never downloads games from anywhere but a file drive you
+set up yourself, and never asks for keys.
 
 Every download is checked against a SHA-256: a pinned one, or the one GitHub records for each release file.
+
+## File drive
+
+A file drive is a `drive.json` on any web server you run (http is fine at home). It lists, for each game, where the
+files its setup asks for are; addresses are relative to the `drive.json` itself:
+
+```json
+{
+  "format": 1,
+  "shared": { "switch.prod-keys": "keys/prod.keys" },
+  "games": {
+    "ssbu": {
+      "game": { "url": "ssbu/Super Smash Bros.zip", "kind": "archive", "path": "Super Smash Bros" },
+      "titlekeys": "keys/title.keys"
+    },
+    "mkw": { "nsp.game": "mkw/base.nsp", "nsp.update": { "url": "mkw/update.nsp", "sha256": "…", "size": 123 } }
+  }
+}
+```
+
+A file is named by the input it is: `game` (the copy), the recipe's own (`prodkeys`, `titlekeys`...), or for a Switch
+game `nsp.game` and `nsp.update`. `shared` holds what several games use. `kind` is `file` (the default), `archive`
+(unpacked into a folder; `path` names the folder or file in it) or `nsp`; `size` and `sha256` are checked when given.
+`infinity-launcher --drive-template` prints one listing every game's inputs to fill in.
+
+Setting a game up then says *Checking file drive…*, downloads what the drive has (resuming a cut download, trying a
+dropped connection again) into `<library>/File drive/<game>`, and asks only for what is still missing. A game the drive
+does not have is set up as always. `--setup <game> --drive <address>` does the same without a window.
 
 ## Download
 

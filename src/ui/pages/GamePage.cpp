@@ -64,8 +64,10 @@ const TabDef kTabs[] = {
 GamePage::GamePage(INavigator &navigator, IAppControl &app, core::games::IGameService &games, IGameArt &art, GameSelection &selection,
                    core::online::IServerDirectory &servers, core::online::IServerChoice &server_choice, core::online::IGameCommunity &community,
                    core::update::ILatestReleases &releases, IRemotePictures &pictures, core::mods::IModManager &mods,
-                   core::mods::IModSource &mod_source, core::identity::IPrivacyConsent &consent, const core::i18n::ITextCatalog &text)
-    : navigator_(navigator), app_(app), games_(games), art_(art), selection_(selection), community_(community), releases_(releases), consent_(consent), text_(text),
+                   core::mods::IModSource &mod_source, core::identity::IPrivacyConsent &consent, core::drive::IFileDriveFetch &drive,
+                   const core::online::IEndpoints &endpoints, const core::i18n::ITextCatalog &text)
+    : navigator_(navigator), app_(app), games_(games), art_(art), selection_(selection), community_(community), releases_(releases), consent_(consent),
+      drive_(drive), endpoints_(endpoints), text_(text),
       view_(pictures, servers, server_choice, text), boards_(view_, community, pictures, text), mods_(app, games, mods, mod_source, pictures, text) {
     // a leaderboard's or a lobby's player: their profile
     view_.on_player = [this](const std::string &name) {
@@ -257,13 +259,17 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
     const bool setting_up = setup.phase == SetupSnapshot::Phase::Running;
     const bool playing = (play.phase == PlaySnapshot::Phase::Running || play.phase == PlaySnapshot::Phase::Preparing) && play.game_id == id;
     const bool ready = g.ReadyToPlay() && plan.Empty();
+    TakeDrive(ui, g);
+    const core::drive::DriveSnapshot drive = drive_.Snapshot();
+    const bool fetching = drive_wanted_ == id && (drive.phase == core::drive::DriveSnapshot::Phase::Checking || drive.phase == core::drive::DriveSnapshot::Phase::Downloading ||
+                                                  drive.phase == core::drive::DriveSnapshot::Phase::Unpacking);
     const float h = 140, cy = y + h / 2;
     const kit::Rect band{x0, y, x1, y + h};
     ui.RectFill(band.x0, band.y0, band.x1, band.y1, WithAlpha(pal.surface_alt, 0.9f), 26);
     ui.RectLine(band.x0, band.y0, band.x1, band.y1, WithAlpha(pal.rule, 0.9f), 26, 1.5f);
 
     // the main button
-    enum class Main { Play, Setup, Stop, Cancel } main = playing ? Main::Stop : setting_up && mine ? Main::Cancel : ready ? Main::Play : Main::Setup;
+    enum class Main { Play, Setup, Stop, Cancel } main = playing ? Main::Stop : (setting_up && mine) || fetching ? Main::Cancel : ready ? Main::Play : Main::Setup;
     const bool enabled = main != Main::Setup || (!setting_up && plan.blocker.empty());
     std::string icon = "fill.play", label = Fill(text_, "game.play");
     uint32_t fill = accent;
@@ -352,7 +358,8 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         } else if (main == Main::Stop) {
             games_.StopPlaying();
         } else if (main == Main::Cancel) {
-            games_.CancelSetup();
+            if (fetching) drive_.Cancel();
+            else games_.CancelSetup();
         } else {
             BeginSetup(ui, g, plan);
         }
@@ -420,7 +427,8 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
     // between them: the setup's progress, or what is known of the game
     const float sx0 = whole.x1 + 56, sx1 = icons_x0 - 48; // after the caret too
     if (main == Main::Cancel) {
-        Progress(ui, setup, sx0, cy, sx1, accent);
+        if (fetching) DriveProgress(ui, drive, sx0, cy, sx1, accent);
+        else Progress(ui, setup, sx0, cy, sx1, accent);
         return h;
     }
     const auto &facts = g.facts;
@@ -1088,12 +1096,25 @@ void GamePage::BeginSetup(kit::Ui &ui, const core::games::LibraryGame &g, const 
     // the copy used last time, when it is still there: taken as is for a game set up from it (a rebuild), asked about
     // for one whose setup never finished (that copy may be why)
     const fs::path before = LastCopy(g);
-    if (!before.empty()) {
-        const std::string last = core::platform::ToUtf8(before);
-        if (g.facts.set_up) {
-            UseLastCopy(ui, g);
+    if (!before.empty() && g.facts.set_up) {
+        UseLastCopy(ui, g);
+        return;
+    }
+    // the player's file drive first: what it has of the game is downloaded, and only the rest is asked for
+    if (const std::string drive = endpoints_.FileDrive(); !std::exchange(skip_drive_, false) && !drive.empty()) {
+        core::drive::DriveRequest request;
+        request.game_id = g.entry.game_id;
+        request.address = drive;
+        request.wanted = g.facts.Manifest().inputs;
+        if (games_.TakesNsp(g.entry.game_id)) request.nsp_inputs = core::games::NspInputs(*g.facts.game->infinity.nsp_copy);
+        request.folder = games_.LibraryFolder() / "File drive" / core::platform::FromUtf8(g.entry.game_id);
+        if (drive_.Fetch(std::move(request))) {
+            drive_wanted_ = g.entry.game_id;
             return;
         }
+    }
+    if (!before.empty()) {
+        const std::string last = core::platform::ToUtf8(before);
         kit::ModalSpec again;
         again.id = "game.copy.again";
         again.title = Fill(text_, "game.copy.again.title", {{"game", g.facts.game->Name()}});
@@ -1123,6 +1144,78 @@ void GamePage::BeginSetup(kit::Ui &ui, const core::games::LibraryGame &g, const 
     modal.actions = {choose};
     modal.bottom = Fill(text_, "common.cancel");
     ui.OpenModal(modal);
+}
+
+// The drive answered the setup that asked it. Its files: the copy (or the game's NSP files) and the others it had, the
+// rest asked for as always. Not there, or not downloaded: said, and on with the player's own files.
+void GamePage::TakeDrive(kit::Ui &ui, const core::games::LibraryGame &g) {
+    using Phase = core::drive::DriveSnapshot::Phase;
+    if (drive_wanted_ != g.entry.game_id) return;
+    const core::drive::DriveSnapshot s = drive_.Snapshot();
+    if (s.phase != Phase::Ready && s.phase != Phase::NotFound && s.phase != Phase::Failed) return;
+    drive_wanted_.clear();
+    drive_.Clear();
+    if (s.phase == Phase::Ready) {
+        if (s.nsp) {
+            UseNsp();
+            other_inputs_[core::games::kNspGame] = s.copy;
+        } else {
+            from_nsp_ = false;
+            other_inputs_.clear(), skipped_inputs_.clear();
+            picked_copy_ = core::platform::ToUtf8(s.copy);
+            picked_in_place_ = g.facts.game->infinity.in_place.has_value(); // kept in the drive's folder: used where it is when the game can
+        }
+        for (const auto &[id, path] : s.inputs) other_inputs_[id] = path;
+        same_inputs_ = true; // what is known already is taken too; only what is still missing is asked for
+        kit::ToastSpec toast;
+        toast.title = Fill(text_, "game.drive.ready", {{"count", std::to_string(s.files)}});
+        toast.icon = "download";
+        ui.Toast(toast);
+        AskNextInput(ui, g);
+        return;
+    }
+    if (s.error == "CANCELLED") return;
+    kit::ToastSpec toast;
+    toast.title = Fill(text_, s.phase == Phase::NotFound ? "game.drive.none" : "game.drive.failed", {{"error", s.error}});
+    toast.icon = "warning";
+    toast.kind = kit::ToastKind::Warning;
+    ui.Toast(toast);
+    skip_drive_ = true;
+    BeginSetup(ui, g, games_.Plan(g.entry.game_id));
+}
+
+// The drive at work, in the bar: asking it, then each file (its name, how many, bytes and speed), then unpacking.
+void GamePage::DriveProgress(kit::Ui &ui, const core::drive::DriveSnapshot &s, float x0, float cy, float x1, uint32_t accent) {
+    using Phase = core::drive::DriveSnapshot::Phase;
+    const auto &pal = ui.theme.pal;
+    const double share = s.total ? static_cast<double>(s.received) / static_cast<double>(s.total) : 0;
+    const std::string title = s.phase == Phase::Checking   ? Fill(text_, "game.drive.checking")
+                              : s.phase == Phase::Unpacking ? Fill(text_, "game.drive.unpacking", {{"name", s.name}})
+                                                            : Fill(text_, "game.drive.downloading", {{"file", std::to_string(s.file)}, {"files", std::to_string(s.files)}});
+    const std::string percent = s.total && s.phase == Phase::Downloading ? std::format("{}%", static_cast<int>(share * 100)) : std::string();
+    const float pw = percent.empty() ? 0 : ui.TextWidth(kit::Weight::ExtraBold, 28, percent);
+    ui.TextFit(kit::Weight::Bold, 26, x0, cy - 46, pal.text, title, x1 - x0 - pw - 20);
+    if (!percent.empty()) ui.Text(kit::Weight::ExtraBold, 28, x1 - pw, cy - 48, Mix(accent, pal.text, 0.2f), percent);
+    ui.RectFill(x0, cy - 6, x1, cy + 6, Mix(pal.surface_alt, pal.text, 0.12f), 6);
+    if (s.phase == Phase::Downloading && s.total) {
+        const float fill = (x1 - x0) * static_cast<float>(std::clamp(share, 0.0, 1.0));
+        if (fill > 0) ui.RectFill(x0, cy - 6, std::max(x0 + 12, x0 + fill), cy + 6, accent, 6);
+    } else {
+        ui.Spinner(x1 - 12, cy + 30, 16);
+    }
+    std::string detail = s.name;
+    if (s.phase == Phase::Downloading) {
+        detail += s.total ? std::format(" · {} / {}", BytesText(s.received), BytesText(s.total)) : std::format(" · {}", BytesText(s.received));
+        if (s.bytes_per_second > 0) {
+            detail += std::format(" · {}/s", BytesText(static_cast<uint64_t>(s.bytes_per_second)));
+            if (s.total > s.received) {
+                const auto left = static_cast<uint64_t>(static_cast<double>(s.total - s.received) / s.bytes_per_second);
+                detail += " · " + Fill(text_, "game.drive.left", {{"time", left >= 3600 ? std::format("{}h {:02}m", left / 3600, left / 60 % 60) : std::format("{}m {:02}s", left / 60, left % 60)}});
+            }
+        }
+        if (s.retry) detail += " · " + Fill(text_, "game.drive.retry", {{"count", std::to_string(s.retry)}});
+    }
+    if (!detail.empty()) ui.TextFit(kit::Weight::Regular, 22, x0, cy + 18, pal.text_muted, detail, x1 - x0 - 40);
 }
 
 // The copy the last setup was given, while it is still there: a file or a folder, or the game's NSP (with the others).

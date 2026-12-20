@@ -23,6 +23,8 @@ struct Options {
     std::vector<std::string> accept;    // --accept <option>, repeated: the licenses of --setup's build the player accepts
     bool in_place = false;              // --in-place: --setup reads the copy where it is (no copy into the install)
     bool play = false;                  // --play: start the game once --setup made it ready
+    std::string drive;                  // --drive <address>: the file drive --setup takes the files from first
+    bool drive_template = false;        // --drive-template: print a drive.json to fill, then quit
     std::filesystem::path library;      // --library <folder>: the game library read from there (its own checkout), never updated
     std::filesystem::path check_library; // --check-library <folder>: say what is wrong with one, then quit
     std::filesystem::path data_folder;  // --data-folder <folder>: the launcher's data there (infinity.ini aside)

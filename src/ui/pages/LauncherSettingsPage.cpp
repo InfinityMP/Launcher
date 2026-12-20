@@ -16,7 +16,7 @@ LauncherSettingsPage::LauncherSettingsPage(ILanguages &languages, IInterfaceSize
                                            const core::i18n::ITextCatalog &text)
     : languages_(languages), size_(size), appearance_(appearance), endpoints_(endpoints), updates_(updates), app_(app), data_(data),
       games_(games), text_(text),
-      identity_(endpoints.Identity()), beholder_(endpoints.Beholder()) {}
+      identity_(endpoints.Identity()), beholder_(endpoints.Beholder()), drive_(endpoints.FileDrive()) {}
 
 void LauncherSettingsPage::Frame(kit::Ui &ui) {
     const auto &m = ui.theme.m;
@@ -251,6 +251,19 @@ float LauncherSettingsPage::Services(kit::Ui &ui, float x0, float y, float x1) {
     if (service("settings.beholder", "launcher.settings.beholder", beholder_, community_beholder)) {
         if (!endpoints_.SetBeholder(beholder_)) Invalid(ui);
         beholder_ = endpoints_.Beholder();
+    }
+    // the player's file drive: where setting a game up looks for its files first
+    kit::TextSpec drive;
+    drive.id = "settings.drive";
+    drive.label = Fill(text_, "launcher.settings.drive");
+    drive.title = Fill(text_, "launcher.settings.drive");
+    drive.placeholder = "http://192.168.1.10:8080/drive.json";
+    drive.max_length = 300;
+    drive.field_width = 620;
+    drive.captions.push_back({Fill(text_, "launcher.settings.drive.caption"), 0});
+    if (const kit::Reply r = ui.TextRow(drive, &drive_, x0, y, x1); y += r.h, r.changed) {
+        if (!endpoints_.SetFileDrive(drive_)) Invalid(ui);
+        drive_ = endpoints_.FileDrive();
     }
     return y - top;
 }

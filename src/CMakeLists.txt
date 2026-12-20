@@ -38,6 +38,7 @@ add_library(infinity_core STATIC
     core/games/PlayPreparation.cpp
     core/platform/Restart.cpp
     core/update/Releases.cpp
+    core/drive/FileDrive.cpp
     core/update/SelfUpdate.cpp
     core/update/UpdatePackage.cpp
     core/update/UpdateInstall.cpp

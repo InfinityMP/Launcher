@@ -31,6 +31,9 @@ class IEndpoints {
     // Kept for the next start ("" or the official one: back to Infinity's). false when it is not an address.
     virtual bool SetIdentity(std::string_view url) = 0;
     virtual bool SetBeholder(std::string_view url) = 0;
+    // The player's file drive (drive/FileDrive.h): its drive.json's address, "" none. false when it is not an address.
+    virtual std::string FileDrive() const { return ""; }
+    virtual bool SetFileDrive(std::string_view /*url*/) { return false; }
 };
 
 // The player's choices in settings ("identity_url", "beholder_url"). The Identity Provider in use is read once, at
@@ -42,6 +45,8 @@ class SettingsEndpoints final : public IEndpoints {
     std::string Beholder() const override;
     bool SetIdentity(std::string_view url) override;
     bool SetBeholder(std::string_view url) override;
+    std::string FileDrive() const override; // "file_drive"; INFINITY_FILE_DRIVE wins (tests)
+    bool SetFileDrive(std::string_view url) override;
 
   private:
     settings::ISettings &settings_;

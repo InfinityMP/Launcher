@@ -92,7 +92,7 @@ size_t OnBody(char *data, size_t size, size_t n, void *user) {
 
 HttpStreamResult HttpGetStream(const std::string &url, uint64_t offset, const HttpStreamHandlers &handlers) {
     HttpStreamResult result;
-    if (strncasecmp(url.c_str(), "https://", 8) != 0) {
+    if (strncasecmp(url.c_str(), "https://", 8) != 0 && !(handlers.allow_http && strncasecmp(url.c_str(), "http://", 7) == 0)) {
         result.error = "not an https address";
         return result;
     }
@@ -111,10 +111,11 @@ HttpStreamResult HttpGetStream(const std::string &url, uint64_t offset, const Ht
     c.easy_setopt(h, OPT_URL, url.c_str());
     c.easy_setopt(h, OPT_USERAGENT, "InfinityLauncher");
     c.easy_setopt(h, OPT_NOSIGNAL, 1L);
-    c.easy_setopt(h, OPT_PROTOCOLS, static_cast<long>(PROTO_HTTPS));
+    const long protocols = handlers.allow_http ? (PROTO_HTTPS | 1L) : PROTO_HTTPS; // 1: CURLPROTO_HTTP
+    c.easy_setopt(h, OPT_PROTOCOLS, protocols);
     c.easy_setopt(h, OPT_FOLLOWLOCATION, 1L);
     c.easy_setopt(h, OPT_MAXREDIRS, 10L);
-    c.easy_setopt(h, OPT_REDIR_PROTOCOLS, static_cast<long>(PROTO_HTTPS));
+    c.easy_setopt(h, OPT_REDIR_PROTOCOLS, protocols);
     c.easy_setopt(h, OPT_CONNECTTIMEOUT_MS, 30000L);
     c.easy_setopt(h, OPT_LOW_SPEED_LIMIT, 1L); // under a byte a second for a minute: stalled
     c.easy_setopt(h, OPT_LOW_SPEED_TIME, 60L);

@@ -74,10 +74,21 @@ int main(int argc, char *argv[]) {
     const games::PackSet packs = options.library.empty() ? games::ChoosePacks(options.data.folder, infinity::app::EmbeddedPacks())
                                                          : games::ReadPackFolder(options.library, &library_errors);
     for (const std::string &e : library_errors) log::Error("game library: {}", e);
+    if (parsed.options.drive_template) {
+        infinity::app::GameComposition composition(packs);
+        std::fputs(infinity::app::DriveTemplateFor(composition.Playable()).c_str(), stdout);
+        return 0;
+    }
     if (!parsed.options.setup.empty()) {
         infinity::app::GameComposition composition(packs);
         const auto &o = parsed.options;
-        const int code = infinity::app::RunHeadlessSetup(composition.Games(), o.setup, o.install, o.copy, o.inputs, o.accept, o.in_place, o.play);
+        // the file drive: the one named, else the one in the launcher's settings
+        std::string drive = infinity::core::drive::DriveAddress(o.drive);
+        if (drive.empty() && o.drive.empty()) {
+            infinity::core::settings::JsonSettingsFile settings(options.data.folder / "settings.json");
+            drive = infinity::core::online::SettingsEndpoints(settings).FileDrive();
+        }
+        const int code = infinity::app::RunHeadlessSetup(composition.Games(), o.setup, o.install, o.copy, o.inputs, o.accept, o.in_place, o.play, drive);
         log::Info("Infinity Launcher ends ({})", code);
         return code;
     }

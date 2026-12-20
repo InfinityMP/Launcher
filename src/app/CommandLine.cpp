@@ -74,6 +74,10 @@ ParseResult ParseCommandLine(const std::vector<std::string> &args) {
             o.in_place = true;
         } else if (arg == "--play") {
             o.play = true;
+        } else if (arg == "--drive") {
+            if (!value(&o.drive)) return result;
+        } else if (arg == "--drive-template") {
+            o.drive_template = true;
         } else if (arg == "--page") {
             if (!value(&o.page)) return result;
         } else if (arg == "--shot") {
@@ -109,6 +113,8 @@ std::string Usage() {
            "  --in-place            read the copy where it is (a .nup on a share) instead of copying it\n"
            "  --install <folder>    where --setup installs a new game\n"
            "  --play                start the game once --setup made it ready\n"
+           "  --drive <address>     a file drive (its drive.json) --setup downloads the game's files from first\n"
+           "  --drive-template      print a drive.json listing every game's files to fill in, then quit\n"
            "  --data-folder <dir>   keep the launcher's data there (settings, library, logs; infinity.ini aside)\n"
            "  --library <folder>    use the game library in this folder (a checkout of it) instead of the published one\n"
            "  --check-library <dir> say what is wrong with a game library, then quit (0: nothing)\n"

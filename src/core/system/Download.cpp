@@ -107,6 +107,7 @@ DownloadResult HttpDownloader::Download(const DownloadRequest &request, const Pr
     bool disk_error = false;
 
     HttpStreamHandlers handlers;
+    handlers.allow_http = request.allow_http;
     handlers.on_response = [&](int status, uint64_t length) {
         if (status == 206) {
             out.reset(Open(part, true));

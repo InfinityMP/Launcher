@@ -44,6 +44,7 @@ class LauncherSettingsPage final : public IPage {
     int category_ = 0;
     std::string identity_, beholder_; // the fields: what is in use, or what was typed
     std::string typed_version_;       // About's version to install, while it is typed
+    std::string drive_;               // the file drive's address field
     std::string pending_identity_;    // the one the restart's question is about
     core::config::DataPlace pending_place_ = core::config::DataPlace::User; // the data move the question is about
     std::string pending_library_;     // the library folder the move's question is about

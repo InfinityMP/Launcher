@@ -13,6 +13,7 @@ struct DownloadRequest {
     std::filesystem::path destination;  // the final file; "<destination>.part" while it comes
     uint64_t expected_size = 0;         // 0: unknown (then no size check)
     std::string expected_sha256;        // lower-case hex; "" none (refused for anything the launcher runs)
+    bool allow_http = false;            // an http:// url too: the player's own file drive, on their network
 };
 
 struct DownloadResult {

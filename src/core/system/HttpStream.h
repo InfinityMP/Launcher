@@ -22,6 +22,8 @@ struct HttpStreamHandlers {
     std::function<bool(const char *data, size_t size)> on_data;
     // Sent with the request, each "Name: value" (an Authorization); never logged.
     std::vector<std::string> headers;
+    // An http:// address is asked too (the player's own file drive, on their network); else https only.
+    bool allow_http = false;
 };
 
 // offset > 0: asks for the body from that byte on (Range), for a download that resumes; a 206 answer says it was.

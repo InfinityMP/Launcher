@@ -4,6 +4,8 @@
 #include <cctype>
 #include <cstdlib>
 
+#include "core/drive/FileDrive.h"
+
 namespace infinity::core::online {
 
 namespace {
@@ -64,6 +66,18 @@ bool SettingsEndpoints::SetBeholder(std::string_view url) {
     const std::string normal = url.empty() ? std::string(kOfficialBeholder) : NormalizeServiceUrl(url);
     if (normal.empty()) return false;
     settings_.Set("beholder_url", IsOfficialBeholder(normal) ? "" : normal);
+    return true;
+}
+
+std::string SettingsEndpoints::FileDrive() const {
+    if (const char *forced = std::getenv("INFINITY_FILE_DRIVE"); forced && *forced) return drive::DriveAddress(forced);
+    return drive::DriveAddress(settings_.Get("file_drive"));
+}
+
+bool SettingsEndpoints::SetFileDrive(std::string_view url) {
+    const std::string normal = drive::DriveAddress(url);
+    if (normal.empty() && !url.empty()) return false;
+    settings_.Set("file_drive", normal);
     return true;
 }
 

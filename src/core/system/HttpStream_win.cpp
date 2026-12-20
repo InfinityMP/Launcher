@@ -43,7 +43,7 @@ HttpStreamResult HttpGetStream(const std::string &url, uint64_t offset, const Ht
     parts.lpszUrlPath = path, parts.dwUrlPathLength = 4096;
     wchar_t extra[4096];
     parts.lpszExtraInfo = extra, parts.dwExtraInfoLength = 4096;
-    if (!WinHttpCrackUrl(wurl.c_str(), 0, 0, &parts) || parts.nScheme != INTERNET_SCHEME_HTTPS) {
+    if (!WinHttpCrackUrl(wurl.c_str(), 0, 0, &parts) || (parts.nScheme != INTERNET_SCHEME_HTTPS && !(handlers.allow_http && parts.nScheme == INTERNET_SCHEME_HTTP))) {
         result.error = "not an https address";
         return result;
     }
@@ -65,7 +65,7 @@ HttpStreamResult HttpGetStream(const std::string &url, uint64_t offset, const Ht
         return result;
     }
     Handle request(WinHttpOpenRequest(connect.h, L"GET", object.c_str(), nullptr, WINHTTP_NO_REFERER,
-                                      WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE));
+                                      WINHTTP_DEFAULT_ACCEPT_TYPES, parts.nScheme == INTERNET_SCHEME_HTTPS ? WINHTTP_FLAG_SECURE : 0));
     if (!request) {
         result.error = LastError("WinHttpOpenRequest");
         return result;

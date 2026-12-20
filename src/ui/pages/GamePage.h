@@ -5,9 +5,11 @@
 #include <string>
 #include <vector>
 
+#include "core/drive/FileDrive.h"
 #include "core/games/GameService.h"
 #include "core/i18n/TextCatalog.h"
 #include "core/identity/Session.h"
+#include "core/online/Endpoints.h"
 #include "core/online/GameCommunity.h"
 #include "core/online/ServerChoice.h"
 #include "core/update/LatestReleases.h"
@@ -38,7 +40,8 @@ class GamePage final : public IPage {
     GamePage(INavigator &navigator, IAppControl &app, core::games::IGameService &games, IGameArt &art, GameSelection &selection,
              core::online::IServerDirectory &servers, core::online::IServerChoice &server_choice, core::online::IGameCommunity &community,
              core::update::ILatestReleases &releases, IRemotePictures &pictures, core::mods::IModManager &mods, core::mods::IModSource &mod_source,
-             core::identity::IPrivacyConsent &consent, const core::i18n::ITextCatalog &text);
+             core::identity::IPrivacyConsent &consent, core::drive::IFileDriveFetch &drive, const core::online::IEndpoints &endpoints,
+             const core::i18n::ITextCatalog &text);
 
     std::string_view Id() const override { return kId; }
     void OnEnter() override;
@@ -78,6 +81,9 @@ class GamePage final : public IPage {
     void AskInstall(kit::Ui &ui, kit::ModalSpec modal, bool installable);
     float Checklist(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1);
     float Failure(kit::Ui &ui, const core::games::SetupSnapshot &s, float x0, float y, float x1);
+    // the drive's answer for the setup that asked it: its files used, or on without them
+    void TakeDrive(kit::Ui &ui, const core::games::LibraryGame &g);
+    void DriveProgress(kit::Ui &ui, const core::drive::DriveSnapshot &s, float x0, float cy, float x1, uint32_t accent);
     void BeginSetup(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan);
     enum class After { Play, FrontEnd, Setup };
     // Asks which saves are the player's when several folders hold some; true when asked (after goes on once they said).
@@ -113,6 +119,10 @@ class GamePage final : public IPage {
     core::online::IGameCommunity &community_;
     core::update::ILatestReleases &releases_;
     core::identity::IPrivacyConsent &consent_;
+    core::drive::IFileDriveFetch &drive_;
+    const core::online::IEndpoints &endpoints_;
+    std::string drive_wanted_;  // the game whose files the drive is fetching for its setup
+    bool skip_drive_ = false;   // BeginSetup again after the drive: on with the player's own files
     const core::i18n::ITextCatalog &text_;
     std::optional<core::games::ReleaseAsset> offered_; // the release the update's question is about (none: no file for this computer)
     std::string offered_page_;                         // its page on GitHub
