@@ -59,6 +59,24 @@ void LatestReleases::AskList(const std::string &repo, bool again) {
     if (queued) wake_.notify_all();
 }
 
+void LatestReleases::AskTagged(const std::string &repo, const std::string &version) {
+    if (repo.empty() || version.empty()) return;
+    bool queued;
+    {
+        std::lock_guard lock(mutex_);
+        Job job{repo, true, false};
+        job.version = version;
+        queued = Queue(tagged_[repo], job);
+    }
+    if (queued) wake_.notify_all();
+}
+
+LatestSnapshot LatestReleases::TaggedSnapshot(const std::string &repo) const {
+    std::lock_guard lock(mutex_);
+    const auto it = tagged_.find(repo);
+    return it == tagged_.end() ? LatestSnapshot{} : it->second;
+}
+
 LatestSnapshot LatestReleases::Snapshot(const std::string &repo) const {
     std::lock_guard lock(mutex_);
     const auto it = known_.find(repo);
@@ -85,7 +103,8 @@ void LatestReleases::Work() {
         queue_.pop_front();
         busy_ = true;
         lock.unlock();
-        if (job.list) AskAll(job);
+        if (!job.version.empty()) AskVersion(job);
+        else if (job.list) AskAll(job);
         else AskLatest(job);
         lock.lock();
         busy_ = false;
@@ -142,6 +161,19 @@ void LatestReleases::AskAll(const Job &job) {
     s.phase = all ? AskPhase::Known : AskPhase::Failed;
     s.releases = all ? std::move(*all) : std::vector<Release>{};
     s.kept = kept;
+    s.revision = ++revision_;
+}
+
+// A typed version: GitHub's pages answer whether it is released (Known, its release or none); Failed: not asked.
+void LatestReleases::AskVersion(const Job &job) {
+    std::unique_ptr<IReleaseSource> source = source_for_(job.repo);
+    std::optional<Release> found = source ? source->Tagged(job.version) : std::nullopt;
+    log::Info("recomp versions: {} {} {}", job.repo, job.version, found ? "found" : "not found");
+    std::lock_guard lock(mutex_);
+    LatestSnapshot &s = tagged_[job.repo];
+    s.phase = AskPhase::Known;
+    s.release = std::move(found);
+    s.kept = false;
     s.revision = ++revision_;
 }
 

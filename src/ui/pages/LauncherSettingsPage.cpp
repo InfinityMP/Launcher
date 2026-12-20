@@ -126,7 +126,7 @@ float LauncherSettingsPage::About(kit::Ui &ui, float x0, float y, float x1) {
     case Phase::Available: state = Fill(text_, "home.update.available", {{"version", u.version}}); break;
     case Phase::Downloading: state = Fill(text_, "home.update.downloading", {{"percent", std::to_string(static_cast<int>(u.progress * 100))}}); break;
     case Phase::Ready: state = Fill(text_, "home.update.ready"); break;
-    case Phase::Failed: state = Fill(text_, "home.update.failed"); break;
+    case Phase::Failed: state = Fill(text_, u.error == "NOT_FOUND" ? "launcher.settings.about.typed.none" : "home.update.failed", {{"version", u.version}}); break;
     case Phase::Unsupported:
     case Phase::Idle: break;
     }
@@ -140,6 +140,23 @@ float LauncherSettingsPage::About(kit::Ui &ui, float x0, float y, float x1) {
         install.label = Fill(text_, "home.update.install");
         if (ui.ActionRow(install, x0, y, x1).activated) updates_.Install();
         y += ui.theme.m.row;
+    }
+    // a version typed: downloaded from its release straight away, without GitHub's API (whose limit may be spent)
+    if (u.phase != Phase::Downloading && u.phase != Phase::Ready && u.phase != Phase::Unsupported) {
+        kit::TextSpec field;
+        field.id = "settings.update.typed";
+        field.label = Fill(text_, "launcher.settings.about.typed");
+        field.title = Fill(text_, "launcher.settings.about.typed");
+        field.placeholder = updates_.Current();
+        field.max_length = 40;
+        field.field_width = 240;
+        field.captions.push_back({Fill(text_, "launcher.settings.about.typed.caption"), 0});
+        const kit::Reply r = ui.TextRow(field, &typed_version_, x0, y, x1);
+        y += r.h;
+        if (r.changed && !typed_version_.empty()) {
+            updates_.InstallVersion(typed_version_);
+            typed_version_.clear();
+        }
     }
     auto link = [&](const char *id, const char *icon, const char *key, std::string_view url) {
         kit::RowSpec row;

@@ -225,11 +225,21 @@ std::optional<std::string> GitHubReleases::Get(const std::string &url, int *answ
     return body;
 }
 
+namespace {
+
+// GitHub's API said no to an anonymous client: its rate limit is spent (403 or 429)
+bool Refused(int status) { return status == 403 || status == 429; }
+
+} // namespace
+
 std::optional<Release> GitHubReleases::Latest() {
     int status = 0;
     if (const auto body = Get("https://api.github.com/repos/" + repo_ + "/releases/latest", &status)) {
         if (auto latest = ParseGitHubRelease(*body); latest && !latest->prerelease) return latest;
-    } else if (status != 404) { // refused or offline: the list would be too
+    } else if (Refused(status)) {
+        log::Info("update: GitHub's API refused ({}); {} asked on its pages", status, repo_);
+        return GitHubPages(repo_).Latest();
+    } else if (status != 404) { // offline: the list would be too
         return std::nullopt;
     }
     const auto all = All();
@@ -238,8 +248,255 @@ std::optional<Release> GitHubReleases::Latest() {
 }
 
 std::optional<std::vector<Release>> GitHubReleases::All() {
-    const auto body = Get("https://api.github.com/repos/" + repo_ + "/releases?per_page=30");
+    int status = 0;
+    const auto body = Get("https://api.github.com/repos/" + repo_ + "/releases?per_page=30", &status);
+    if (!body && Refused(status)) return GitHubPages(repo_).All();
     return body ? ParseGitHubReleases(*body) : std::nullopt;
+}
+
+std::vector<std::string> TagsFor(std::string_view typed) {
+    while (!typed.empty() && std::isspace(static_cast<unsigned char>(typed.front()))) typed.remove_prefix(1);
+    while (!typed.empty() && std::isspace(static_cast<unsigned char>(typed.back()))) typed.remove_suffix(1);
+    if (typed.empty() || typed.size() > 64) return {};
+    for (const char c : typed)
+        if (!std::isalnum(static_cast<unsigned char>(c)) && c != '.' && c != '-' && c != '_' && c != '+') return {};
+    const std::string text(typed);
+    if (text[0] == 'v' || text[0] == 'V') return {text, text.substr(1)};
+    return {"v" + text, text};
+}
+
+namespace {
+
+// A tag or file name as a URL carries it: %XX decoded.
+std::string UrlDecoded(std::string_view s) {
+    std::string out;
+    for (size_t i = 0; i < s.size(); ++i) {
+        if (s[i] == '%' && i + 2 < s.size() && std::isxdigit(static_cast<unsigned char>(s[i + 1])) && std::isxdigit(static_cast<unsigned char>(s[i + 2]))) {
+            out += static_cast<char>(std::strtol(std::string(s.substr(i + 1, 2)).c_str(), nullptr, 16));
+            i += 2;
+        } else {
+            out += s[i];
+        }
+    }
+    return out;
+}
+
+// The character entities a feed escapes, as text (&lt; &gt; &amp; &quot; &#39; &#NN;).
+std::string Unescaped(std::string_view s) {
+    std::string out;
+    for (size_t i = 0; i < s.size(); ++i) {
+        if (s[i] != '&') {
+            out += s[i];
+            continue;
+        }
+        const size_t end = s.find(';', i);
+        if (end == std::string_view::npos || end - i > 8) {
+            out += s[i];
+            continue;
+        }
+        const std::string_view name = s.substr(i + 1, end - i - 1);
+        if (name == "lt") out += '<';
+        else if (name == "gt") out += '>';
+        else if (name == "amp") out += '&';
+        else if (name == "quot") out += '"';
+        else if (name == "apos") out += '\'';
+        else if (name.size() > 1 && name[0] == '#') {
+            const long code = name[1] == 'x' ? std::strtol(std::string(name.substr(2)).c_str(), nullptr, 16) : std::strtol(std::string(name.substr(1)).c_str(), nullptr, 10);
+            if (code > 0 && code < 0x80) out += static_cast<char>(code);
+            else if (code >= 0x80 && code < 0x800) out += static_cast<char>(0xC0 | (code >> 6)), out += static_cast<char>(0x80 | (code & 0x3F));
+            else if (code >= 0x800 && code < 0x10000)
+                out += static_cast<char>(0xE0 | (code >> 12)), out += static_cast<char>(0x80 | ((code >> 6) & 0x3F)), out += static_cast<char>(0x80 | (code & 0x3F));
+        } else {
+            out += std::string(s.substr(i, end - i + 1));
+        }
+        i = end;
+    }
+    return out;
+}
+
+// A release's notes as GitHub renders them (HTML) put back to plain lines: a list item "- ", the tags gone.
+std::string HtmlText(std::string_view html) {
+    std::string out;
+    for (size_t i = 0; i < html.size(); ++i) {
+        if (html[i] != '<') {
+            out += html[i];
+            continue;
+        }
+        const size_t end = html.find('>', i);
+        if (end == std::string_view::npos) break;
+        std::string tag;
+        for (size_t k = i + 1; k < end && (IsLetter(html[k]) || IsDigit(html[k]) || html[k] == '/'); ++k) tag += Lower(html[k]);
+        if (tag == "li") out += "- ";
+        else if (tag == "br" || tag == "/p" || tag == "/li" || tag == "/h1" || tag == "/h2" || tag == "/h3" || tag == "/h4" || tag == "/ul" || tag == "/ol") out += '\n';
+        i = end;
+    }
+    std::string text = Unescaped(out);
+    // no more than one empty line in a row, none at the ends
+    std::string tidy;
+    int newlines = 0;
+    for (const char c : text) {
+        if (c == '\n') {
+            if (++newlines <= 2 && !tidy.empty()) tidy += c;
+        } else {
+            newlines = 0;
+            tidy += c;
+        }
+    }
+    while (!tidy.empty() && (tidy.back() == '\n' || tidy.back() == ' ')) tidy.pop_back();
+    return tidy;
+}
+
+// The text between <name ...> and </name> from `from` on; `at` set past it.
+std::optional<std::string_view> Element(std::string_view xml, std::string_view name, size_t from, size_t *at) {
+    const std::string open = "<" + std::string(name);
+    size_t start = xml.find(open, from);
+    while (start != std::string_view::npos && start + open.size() < xml.size() && xml[start + open.size()] != '>' && xml[start + open.size()] != ' ')
+        start = xml.find(open, start + 1);
+    if (start == std::string_view::npos) return std::nullopt;
+    const size_t body = xml.find('>', start);
+    if (body == std::string_view::npos) return std::nullopt;
+    if (xml[body - 1] == '/') { // <link ... />: its attributes are what it says
+        if (at) *at = body + 1;
+        return xml.substr(start, body + 1 - start);
+    }
+    const std::string close = "</" + std::string(name) + ">";
+    const size_t end = xml.find(close, body);
+    if (end == std::string_view::npos) return std::nullopt;
+    if (at) *at = end + close.size();
+    return xml.substr(body + 1, end - body - 1);
+}
+
+} // namespace
+
+std::optional<std::vector<Release>> ParseReleasesAtom(std::string_view xml) {
+    if (xml.find("<feed") == std::string_view::npos) return std::nullopt;
+    std::vector<Release> out;
+    size_t at = 0;
+    while (const auto entry = Element(xml, "entry", at, &at)) {
+        Release r;
+        size_t inner = 0;
+        while (const auto link = Element(*entry, "link", inner, &inner)) {
+            const size_t tag_at = link->find("/releases/tag/");
+            if (tag_at == std::string_view::npos) continue;
+            const size_t start = tag_at + 14, end = link->find('"', start);
+            if (end == std::string_view::npos) continue;
+            r.tag = UrlDecoded(link->substr(start, end - start));
+            break;
+        }
+        if (r.tag.empty()) continue;
+        r.version = TagVersion(r.tag);
+        r.prerelease = StageOf(r.tag) != Stage::Final;
+        if (const auto content = Element(*entry, "content", 0, nullptr)) r.notes = HtmlText(Unescaped(*content));
+        out.push_back(std::move(r));
+    }
+    return out;
+}
+
+std::vector<ReleaseAsset> ParseExpandedAssets(std::string_view html, std::string_view tag) {
+    std::vector<ReleaseAsset> out;
+    const std::string marker = "/releases/download/";
+    size_t at = 0;
+    while ((at = html.find(marker, at)) != std::string_view::npos) {
+        // the link's path: from its opening quote to its closing one
+        const size_t open = html.rfind('"', at), close = html.find('"', at);
+        if (open == std::string_view::npos || close == std::string_view::npos) break;
+        const std::string_view path = html.substr(open + 1, close - open - 1);
+        at = close;
+        const size_t rest = path.find(marker) + marker.size();
+        const size_t slash = path.find('/', rest);
+        if (slash == std::string_view::npos || UrlDecoded(path.substr(rest, slash - rest)) != tag) continue;
+        ReleaseAsset a;
+        a.name = UrlDecoded(path.substr(slash + 1));
+        if (a.name.empty() || a.name.find('/') != std::string::npos) continue;
+        if (std::any_of(out.begin(), out.end(), [&](const ReleaseAsset &o) { return o.name == a.name; })) continue;
+        a.url = path.rfind("https://", 0) == 0 ? std::string(path) : "https://github.com" + std::string(path);
+        // its digest: the first "sha256:" before the next file's link
+        const size_t next = html.find(marker, close);
+        const std::string_view block = html.substr(close, next == std::string_view::npos ? std::string_view::npos : next - close);
+        if (const size_t d = block.find("sha256:"); d != std::string_view::npos && d + 7 + 64 <= block.size()) {
+            const std::string_view hex = block.substr(d + 7, 64);
+            if (std::all_of(hex.begin(), hex.end(), [](char c) { return std::isxdigit(static_cast<unsigned char>(c)) != 0; }))
+                for (const char c : hex) a.sha256 += Lower(c);
+        }
+        out.push_back(std::move(a));
+    }
+    return out;
+}
+
+namespace {
+
+std::optional<std::string> PageGet(const std::string &url, int *answered) {
+    std::string body;
+    int status = 0;
+    system::HttpStreamHandlers handlers;
+    handlers.headers = {"Accept: text/html, application/atom+xml"};
+    handlers.on_response = [&](int s, uint64_t length) {
+        status = s;
+        return s == 200 && length <= kMaxBytes;
+    };
+    handlers.on_data = [&](const char *data, size_t size) {
+        if (body.size() + size > kMaxBytes) return false;
+        body.append(data, size);
+        return true;
+    };
+    const auto result = system::HttpGetStream(url, 0, handlers);
+    if (answered) *answered = status;
+    if (status != 200 || result.aborted) {
+        if (status != 404) log::Info("update: {} answered {} {}", url, status, result.error);
+        return std::nullopt;
+    }
+    return body;
+}
+
+} // namespace
+
+std::optional<std::vector<Release>> GitHubPages::Feed() const {
+    const auto body = PageGet("https://github.com/" + repo_ + "/releases.atom", nullptr);
+    return body ? ParseReleasesAtom(*body) : std::nullopt;
+}
+
+std::optional<std::vector<ReleaseAsset>> GitHubPages::Assets(const std::string &tag) const {
+    const auto body = PageGet("https://github.com/" + repo_ + "/releases/expanded_assets/" + tag, nullptr);
+    if (!body) return std::nullopt;
+    return ParseExpandedAssets(*body, tag);
+}
+
+std::optional<Release> GitHubPages::Latest() {
+    const auto feed = Feed();
+    const Release *newest = feed ? NewestRelease(*feed) : nullptr;
+    if (!newest) return std::nullopt;
+    Release latest = *newest;
+    const auto assets = Assets(latest.tag);
+    if (!assets) return std::nullopt;
+    latest.assets = *assets;
+    return latest;
+}
+
+std::optional<std::vector<Release>> GitHubPages::All() {
+    auto feed = Feed();
+    if (!feed) return std::nullopt;
+    for (Release &r : *feed)
+        if (const auto assets = Assets(r.tag)) r.assets = *assets;
+    return feed;
+}
+
+std::optional<Release> GitHubPages::Tagged(const std::string &version) {
+    for (const std::string &tag : TagsFor(version)) {
+        const auto assets = Assets(tag);
+        if (!assets) continue;
+        Release r;
+        r.tag = tag;
+        r.version = TagVersion(tag);
+        r.prerelease = StageOf(tag) != Stage::Final;
+        r.assets = *assets;
+        // its notes, when the feed still lists it
+        if (const auto feed = Feed())
+            for (const Release &f : *feed)
+                if (f.tag == tag) r.notes = f.notes;
+        log::Info("update: {} {} found on GitHub's pages ({} files)", repo_, tag, r.assets.size());
+        return r;
+    }
+    return std::nullopt;
 }
 
 std::string GitHubReleaseJson(const Release &release) {

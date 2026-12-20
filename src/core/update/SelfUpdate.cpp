@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <system_error>
+#include <utility>
 
 #include "core/log/Log.h"
 #include "core/platform/Paths.h"
@@ -158,6 +159,23 @@ void SelfUpdater::Install() {
     wake_.notify_all();
 }
 
+void SelfUpdater::InstallVersion(const std::string &version) {
+    if (TagsFor(version).empty()) {
+        Set([](UpdateSnapshot &s) { s.phase = Phase::Failed, s.error = "NOT_FOUND"; });
+        return;
+    }
+    {
+        std::lock_guard lock(mutex_);
+        if (snapshot_.phase == Phase::Downloading || snapshot_.phase == Phase::Ready) return;
+        typed_ = version;
+        install_ = true;
+        snapshot_.phase = Phase::Downloading, snapshot_.progress = 0, snapshot_.error.clear();
+        snapshot_.version = version;
+        ++snapshot_.revision;
+    }
+    wake_.notify_all();
+}
+
 template <typename F> void SelfUpdater::Set(F &&change) {
     std::lock_guard lock(mutex_);
     change(snapshot_);
@@ -165,9 +183,13 @@ template <typename F> void SelfUpdater::Set(F &&change) {
 }
 
 void SelfUpdater::Work() {
+    bool asked = true; // false right after a typed version was not found: its Failed stays on show until the next check
     for (;;) {
-        Check();
-        RestoreUpdater();
+        if (asked) {
+            Check();
+            RestoreUpdater();
+        }
+        asked = true;
         std::unique_lock lock(mutex_);
         const auto until = std::chrono::steady_clock::now() + kEvery;
         while (!stop_ && !install_ && wake_.wait_until(lock, until) != std::cv_status::timeout) {
@@ -175,7 +197,23 @@ void SelfUpdater::Work() {
         if (stop_) return;
         if (install_) {
             install_ = false;
+            const std::string typed = std::exchange(typed_, std::string());
             lock.unlock();
+            if (!typed.empty()) {
+                // the version typed, from GitHub's pages: what is downloaded from now on
+                auto found = releases_.Tagged(typed);
+                const ReleaseAsset *asset = found ? LauncherAsset(*found, self_.windows, self_.appimage, CanHandOff(*found)) : nullptr;
+                if (!found || !self_.why_not.empty() || !asset || asset->sha256.empty()) {
+                    const std::string error = !found ? "NOT_FOUND" : !self_.why_not.empty() ? self_.why_not : !asset ? "the release has no file for this computer" : "the release's file has no checksum";
+                    log::Info("update: version {} typed: {}", typed, error);
+                    Set([&](UpdateSnapshot &s) { s.phase = Phase::Failed, s.error = error; });
+                    asked = false;
+                    continue;
+                }
+                log::Info("update: version {} typed; it is downloaded", found->version);
+                Set([&](UpdateSnapshot &s) { s.version = found->version, s.notes = found->notes; });
+                release_ = std::move(found);
+            }
             Download();
             lock.lock();
             // once it is Ready, nothing more to ask until the restart

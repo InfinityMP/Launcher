@@ -38,16 +38,47 @@ class IReleaseSource {
     virtual std::optional<Release> Latest() = 0;
     // Every published release, newest first (pre-releases too, marked); nothing when it cannot be asked.
     virtual std::optional<std::vector<Release>> All() { return std::nullopt; }
+    // The release of a version the player typed ("0.1.9" or "v0.1.9"), with its files; nothing when there is none
+    // or it cannot be asked.
+    virtual std::optional<Release> Tagged(const std::string & /*version*/) { return std::nullopt; }
 };
 
+// The tags a typed version may be released under, the likeliest first: "0.1.9" -> v0.1.9, 0.1.9; "v0.1.9" -> v0.1.9,
+// 0.1.9. Nothing for an empty one or one with characters no tag has.
+std::vector<std::string> TagsFor(std::string_view typed);
+
+// GitHub's web pages of a repository's releases, which its API's rate limit (60 requests an hour without a token) does
+// not count: releases.atom for the list (newest first, no drafts; a pre-release known by its tag) and
+// releases/expanded_assets/<tag> for a release's files with their SHA-256 (GitHub shows its digest there).
+class GitHubPages final : public IReleaseSource {
+  public:
+    explicit GitHubPages(std::string repo) : repo_(std::move(repo)) {}
+    std::optional<Release> Latest() override;
+    std::optional<std::vector<Release>> All() override;
+    std::optional<Release> Tagged(const std::string &version) override;
+
+  private:
+    // the release's files; nothing when GitHub has no release of that tag or did not answer
+    std::optional<std::vector<ReleaseAsset>> Assets(const std::string &tag) const;
+    std::optional<std::vector<Release>> Feed() const;
+    std::string repo_;
+};
+// releases.atom read: each entry's tag (from its link), title and notes (its HTML as text). Nothing when it is not one.
+std::optional<std::vector<Release>> ParseReleasesAtom(std::string_view xml);
+// The files of releases/expanded_assets/<tag>: each link to releases/download/<tag>/<name>, with the "sha256:" that
+// follows it (the source code archives are not files of the release).
+std::vector<ReleaseAsset> ParseExpandedAssets(std::string_view html, std::string_view tag);
+
 // GET https://api.github.com/repos/<repo>/releases/latest, which leaves out drafts and what is marked a pre-release. One
-// whose tag alone says it is a pre-release, or none, and the list is asked for the newest finished one.
+// whose tag alone says it is a pre-release, or none, and the list is asked for the newest finished one. When the API
+// refuses (its rate limit spent), GitHub's pages are asked instead; a typed version always goes to the pages.
 class GitHubReleases final : public IReleaseSource {
   public:
     explicit GitHubReleases(std::string repo) : repo_(std::move(repo)) {}
     std::optional<Release> Latest() override;
     // GET .../releases?per_page=30: the newest 30, drafts left out
     std::optional<std::vector<Release>> All() override;
+    std::optional<Release> Tagged(const std::string &version) override { return GitHubPages(repo_).Tagged(version); }
 
   private:
     std::optional<std::string> Get(const std::string &url, int *status = nullptr) const; // status: what GitHub answered

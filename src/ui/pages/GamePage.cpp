@@ -869,6 +869,44 @@ float GamePage::VersionsRow(kit::Ui &ui, const core::games::LibraryGame &g, Part
         versions_wanted_ = g.entry.game_id, versions_part_ = part;
         releases_.AskList(repo, list.phase == Phase::Failed); // refused before: GitHub again
     }
+    return r.h + TypedRow(ui, g, part, busy, x0, y + r.h, x1);
+}
+
+// A version the player types: found on GitHub's pages (its API, whose limit may be spent, is not asked) and offered as
+// one picked from the list is; one that is not released is said.
+float GamePage::TypedRow(kit::Ui &ui, const core::games::LibraryGame &g, Part part, bool busy, float x0, float y, float x1) {
+    using Phase = core::update::AskPhase;
+    const std::string repo = RepoOf(g, part);
+    const core::update::LatestSnapshot found = releases_.TaggedSnapshot(repo);
+    if (typed_wanted_ == g.entry.game_id && typed_part_ == part && found.phase != Phase::Checking) {
+        typed_wanted_.clear();
+        if (found.release && part == Part::Mod) OfferMod(ui, g, *found.release);
+        else if (found.release) Offer(ui, g, *found.release, core::games::UpdateAsset(g.facts.game->infinity, core::games::CurrentHost(games_.System()), *found.release));
+        else {
+            kit::ToastSpec toast;
+            toast.title = Fill(text_, "game.versions.typed.none", {{"version", typed_asked_}});
+            toast.icon = "warning";
+            toast.kind = kit::ToastKind::Warning;
+            ui.Toast(toast);
+        }
+    }
+    kit::TextSpec field;
+    field.id = part == Part::Recomp ? "game.recomp.typed" : "game.mod.typed";
+    field.label = Fill(text_, "game.versions.typed");
+    field.title = Fill(text_, "game.versions.typed");
+    field.placeholder = part == Part::Recomp ? g.facts.version : g.facts.mod_version;
+    field.max_length = 40;
+    field.field_width = 240;
+    field.enabled = !busy;
+    if (found.phase == Phase::Checking && typed_part_ == part) field.captions.push_back({Fill(text_, "game.update.checking"), ui.theme.pal.text_muted});
+    else field.captions.push_back({Fill(text_, "game.versions.typed.caption"), 0});
+    std::string &text = part == Part::Recomp ? typed_recomp_ : typed_mod_;
+    const kit::Reply r = ui.TextRow(field, &text, x0, y, x1);
+    if (r.changed && !busy && !text.empty() && found.phase != Phase::Checking) {
+        typed_wanted_ = g.entry.game_id, typed_part_ = part, typed_asked_ = text;
+        releases_.AskTagged(repo, text);
+        text.clear();
+    }
     return r.h;
 }
 

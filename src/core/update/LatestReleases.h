@@ -53,6 +53,10 @@ class ILatestReleases {
     // The same for the whole list (a version the player picks).
     virtual void AskList(const std::string &repo, bool again = false) = 0;
     virtual ReleaseListSnapshot ListSnapshot(const std::string &repo) const = 0;
+    // The release of a version the player typed, from GitHub's pages (not its API, whose limit may be spent); asked
+    // every time. Known with no release: there is no such version.
+    virtual void AskTagged(const std::string &repo, const std::string &version) = 0;
+    virtual LatestSnapshot TaggedSnapshot(const std::string &repo) const = 0;
 };
 
 // One thread asks, a question at a time.
@@ -70,6 +74,8 @@ class LatestReleases final : public ILatestReleases {
     LatestSnapshot Snapshot(const std::string &repo) const override;
     void AskList(const std::string &repo, bool again = false) override;
     ReleaseListSnapshot ListSnapshot(const std::string &repo) const override;
+    void AskTagged(const std::string &repo, const std::string &version) override;
+    LatestSnapshot TaggedSnapshot(const std::string &repo) const override;
     // Blocks until nothing is waiting or being asked (tests).
     void Wait() const;
 
@@ -77,12 +83,14 @@ class LatestReleases final : public ILatestReleases {
     struct Job {
         std::string repo;
         bool again = false, list = false;
+        std::string version; // a typed one: AskTagged
     };
     // Whether to ask: not while asking, and once unless again. Marks the question as being asked.
     template <typename Snapshot> bool Queue(Snapshot &s, const Job &job);
     void Work();
     void AskLatest(const Job &job);
     void AskAll(const Job &job);
+    void AskVersion(const Job &job);
     std::filesystem::path KeptFile(const std::string &repo, bool list) const;
     // The kept answer's text; fresh_only: only one younger than fresh_
     std::optional<std::string> Kept(const std::string &repo, bool list, bool fresh_only) const;
@@ -95,6 +103,7 @@ class LatestReleases final : public ILatestReleases {
     mutable std::condition_variable wake_, idle_;
     std::map<std::string, LatestSnapshot> known_;
     std::map<std::string, ReleaseListSnapshot> lists_;
+    std::map<std::string, LatestSnapshot> tagged_;
     std::deque<Job> queue_;
     bool busy_ = false, stop_ = false;
     uint64_t revision_ = 0;

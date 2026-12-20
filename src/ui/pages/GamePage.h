@@ -67,6 +67,8 @@ class GamePage final : public IPage {
     // "Other versions": every release of the part, listed once GitHub answered.
     float VersionsRow(kit::Ui &ui, const core::games::LibraryGame &g, Part part, bool busy, float x0, float y, float x1);
     void Versions(kit::Ui &ui, const core::games::LibraryGame &g, Part part, const std::vector<core::update::Release> &releases);
+    // "Install a version": one typed, found without GitHub's API
+    float TypedRow(kit::Ui &ui, const core::games::LibraryGame &g, Part part, bool busy, float x0, float y, float x1);
     // The player's choice of a version: an older one than the latest is held.
     core::games::ChosenBy ByPlayer(const std::string &version, const std::string &repo) const;
     std::string StageText(const core::update::Release &release) const; // "Alpha", "Beta", "Pre-release"; "" a finished one
@@ -120,6 +122,9 @@ class GamePage final : public IPage {
     std::string versions_wanted_;                      // the game whose releases the player asked to see (shown once known)
     Part versions_part_ = Part::Recomp;                // and which of its two
     std::vector<core::update::Release> versions_;      // the releases the versions' list shows
+    std::string typed_recomp_, typed_mod_;             // the versions being typed
+    std::string typed_wanted_, typed_asked_;           // the game a typed version was asked for, and that version
+    Part typed_part_ = Part::Recomp;
     GameCommunityView view_;
     LeaderboardView boards_; // the leaderboard tab; draws its global board with view_
     ModsView mods_;

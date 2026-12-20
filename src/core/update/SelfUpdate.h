@@ -37,6 +37,9 @@ class IUpdates {
     virtual void Install() = 0;
     // "Not now" to the version offered: not offered again by itself in this run (a newer one is).
     virtual void Dismiss() = 0;
+    // The version the player typed ("0.1.9"), older ones too, found on GitHub's pages (its API not asked) and
+    // downloaded as an update is (Ready); Failed with the error "NOT_FOUND" when there is no such release.
+    virtual void InstallVersion(const std::string & /*version*/) {}
     // As the launcher ends: a Ready update handed to infinity-updater, which waits for this process to end, installs it
     // and, with relaunch, starts the launcher again with args. true when it was started (the launcher must not restart
     // itself then).
@@ -78,6 +81,7 @@ class SelfUpdater final : public IUpdates {
     const std::string &Current() const override { return current_; }
     void Install() override;
     void Dismiss() override;
+    void InstallVersion(const std::string &version) override;
     bool HandOff(bool relaunch, const std::vector<std::string> &args) override;
 
   private:
@@ -100,6 +104,7 @@ class SelfUpdater final : public IUpdates {
     std::filesystem::path package_;   // Ready with the updater: the download it installs
     std::optional<Release> release_;
     std::string dismissed_;           // the version the player said "Not now" to
+    std::string typed_;               // InstallVersion's, until the worker takes it
     mutable std::mutex mutex_;
     std::condition_variable wake_;
     UpdateSnapshot snapshot_;
