@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+## 0.1.15 (2026-12-21)
+
 - Super Smash Bros. Ultimate on players' profiles: their place, points and wins, and their mastery on each fighter.
 
 ## 0.1.14 (2026-12-21)
