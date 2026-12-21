@@ -16,6 +16,7 @@ namespace infinity::core::online {
 struct CommunitySnapshot {
     std::optional<Leaderboard> board;
     std::optional<Lobbies> lobbies;
+    bool no_lobbies = false; // the portal lists no lobbies for this game (404): not an outage
     bool loading = true;   // nothing came yet
     std::string error;     // the last failure's words ("" none)
     uint64_t revision = 0;

@@ -83,6 +83,17 @@ TEST_CASE("track records: fetched once as the page opens, not again while it sta
     CHECK(community.Tracks("mkwmp").board.at == 1797688000);
 }
 
+TEST_CASE("game community: a portal that lists no lobbies for the game is not an outage") {
+    FakePortal portal; // its board and lobbies answer 404
+    PortalCommunity community(portal);
+    CommunitySnapshot s;
+    for (int i = 0; i < 400 && (s = community.Snapshot("opensmashmp")).loading; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    REQUIRE_FALSE(s.loading);
+    CHECK_FALSE(s.lobbies);
+    CHECK(s.no_lobbies);
+    CHECK(s.error.empty());
+}
+
 TEST_CASE("track records: a time reads as the game shows it") {
     CHECK(RaceTime(87998) == "1:27.998");
     CHECK(RaceTime(60000) == "1:00.000");

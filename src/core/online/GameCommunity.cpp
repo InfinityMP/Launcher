@@ -99,8 +99,9 @@ void PortalCommunity::Work() {
             }
             if (lobbies) {
                 e.lobbies_done = true, e.lobbies_at = now;
+                e.snap.no_lobbies = !lobbies->value && lobbies->status == 404;
                 if (lobbies->value) e.snap.lobbies = std::move(lobbies->value);
-                else if (lobbies->status != 404) error = lobbies->error.empty() ? "offline" : lobbies->error;
+                else if (!e.snap.no_lobbies) error = lobbies->error.empty() ? "offline" : lobbies->error;
             }
             e.snap.loading = false;
             e.snap.error = error;

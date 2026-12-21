@@ -170,7 +170,8 @@ float GameCommunityView::Lobbies(kit::Ui &ui, const core::online::CommunitySnaps
     if (const auto picked = ui.PollModal("game.lobby.players");
         picked.state == kit::ModalResult::Choice && on_player && picked.index >= 0 && static_cast<size_t>(picked.index) < lobby_players_.size())
         on_player(lobby_players_[static_cast<size_t>(picked.index)]);
-    if (!c.lobbies) return Empty(ui, Fill(text_, c.loading ? "game.community.loading" : "game.community.offline"), x0, y, x1);
+    if (!c.lobbies)
+        return Empty(ui, Fill(text_, c.loading ? "game.community.loading" : c.no_lobbies ? "game.lobbies.unsupported" : "game.community.offline"), x0, y, x1);
     const core::online::Lobbies &l = *c.lobbies;
     // who is on: online, in lobbies, searching
     float cx = x0;

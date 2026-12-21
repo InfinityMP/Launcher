@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- A game whose lobbies the portal doesn't list says so on its Lobbies tab, instead of saying the portal can't be reached.
+
 ## 0.1.13 (2026-12-21)
 
 - When a game says its built files no longer fit it (after an update, for instance), the launcher sets it up again by itself, with its own progress bar and the game files you used before, instead of the game rebuilding in a window of its own.
