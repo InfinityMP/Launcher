@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- Super Smash Bros. Ultimate plays online on SmashMP: signed in to your Infinity account, Play starts the game online with your Infinity name, and your wins count. Not signed in, or with the server out of reach, it starts offline as before.
+
 ## 0.1.10 (2026-12-21)
 
 - Game files picked on a shared drive (a NAS or another computer, also on Linux and the Steam Deck) are copied to the game's folder before its setup, with their progress and speed shown, instead of being read over the network, which could make a setup take many hours. A setup tried again does not copy them twice.

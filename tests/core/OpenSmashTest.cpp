@@ -312,3 +312,109 @@ TEST_CASE("smash: the install's save is unlocked with a copy kept, and left alon
     CHECK(UnlockSmashInstall(install).empty()); // it has it all
     CHECK_FALSE(fs::exists(fs::path(file) += ".complete.tmp"));
 }
+
+namespace {
+class SmashTokens final : public identity::IIdentityTokens {
+  public:
+    identity::ApiResult<std::string> IdentityToken(const std::string &aud) override {
+        asked = aud;
+        ++calls;
+        identity::ApiResult<std::string> r;
+        r.status.status = signed_in ? 200 : 0;
+        r.status.code = signed_in ? "" : "NOT_SIGNED_IN";
+        r.value = "token" + std::to_string(calls);
+        return r;
+    }
+    bool signed_in = true;
+    int calls = 0;
+    std::string asked;
+};
+const char *kTicketBody = R"({"ticket":"a1b2|Rafa Q|1766300000.00ff","expires":1766300000,"name":"Rafa Q"})";
+} // namespace
+
+TEST_CASE("smashmp: the server's ticket, as the game takes it") {
+    CHECK(SmashTicketFrom(kTicketBody) == "a1b2|Rafa Q|1766300000.00ff");
+    CHECK(SmashTicketFrom(R"({"ticket":"a1b2|Rafa|1766300000|1766299400.00ff"})") == "a1b2|Rafa|1766300000|1766299400.00ff");
+    CHECK_FALSE(SmashTicketFrom(R"({"error":"no identity token"})"));
+    CHECK_FALSE(SmashTicketFrom("not json"));
+    CHECK_FALSE(SmashTicketFrom(R"({"ticket":"a1b2||1766300000.00ff"})"));         // no name
+    CHECK_FALSE(SmashTicketFrom(R"({"ticket":"a1b2|Rafa|1766300000"})"));          // no signature
+    CHECK_FALSE(SmashTicketFrom(R"({"ticket":"a1b2|Rafa\n|1766300000.00ff"})"));   // a control character
+    CHECK_FALSE(SmashTicketFrom(R"({"ticket":"a1b2|Raf\u00e9|1766300000.00ff"})")); // not ASCII
+    CHECK_FALSE(SmashTicketFrom(std::string(R"({"ticket":"a|b|)") + std::string(320, '1') + R"(.f"})"));
+}
+
+TEST_CASE("smashmp: the ticket file and the online start") {
+    const fs::path install = Fresh("smash-ticket");
+    const fs::path file = SmashTicketFile(install);
+    CHECK(file == install / "config" / "infinity.ticket");
+    REQUIRE(WriteSmashTicket(file, "a|b|1.f"));
+    REQUIRE(WriteSmashTicket(file, "a|b|2.f"));
+    CHECK(Text(file) == "a|b|2.f");
+    CHECK_FALSE(fs::exists(fs::path(file) += ".tmp"));
+    system::ProcessSpec spec;
+    AddSmashOnline(spec, file);
+    CHECK(spec.env["SSBU_ONLINE_TICKET_FILE"] == platform::ToUtf8(file));
+    CHECK(spec.env["SSBU_OFFICIAL_LOBBY"] == "opensmashmp.infinitymp.dev:39421");
+    CHECK(spec.env["SSBU_NET_RELAY"] == "opensmashmp.infinitymp.dev:39421");
+}
+
+TEST_CASE("smashmp: a ticket for the signed-in player, offline otherwise") {
+    SmashTokens tokens;
+    std::string player = "Rafa";
+    std::vector<std::string> sent;
+    int status = 200;
+    OpenSmashStart start(tokens, [&] { return player; }, [&](const std::string &token) {
+        sent.push_back(token);
+        return SmashAnswer{status, status == 200 ? kTicketBody : R"({"error":"slow down"})"};
+    });
+    CHECK(start.Ticket() == "a1b2|Rafa Q|1766300000.00ff");
+    CHECK(tokens.asked == "https://opensmashmp.infinitymp.dev"); // the identity token is for SmashMP alone
+    CHECK(sent == std::vector<std::string>{"token1"});
+
+    status = 401; // the token ended early: a new one, once
+    CHECK_FALSE(start.Ticket());
+    CHECK(sent == std::vector<std::string>{"token1", "token2", "token3"});
+    status = 429;
+    CHECK_FALSE(start.Ticket());
+    status = 0; // out of reach
+    CHECK_FALSE(start.Ticket());
+    tokens.signed_in = false;
+    const size_t before = sent.size();
+    CHECK_FALSE(start.Ticket());
+    CHECK(sent.size() == before);
+
+    std::string why;
+    LaunchContext online;
+    CHECK(start.Applies(InstallFacts{}, online, &why));
+    player.clear();
+    CHECK_FALSE(start.Applies(InstallFacts{}, online, &why));
+    CHECK(why == "not signed in");
+    player = "Rafa";
+    LaunchContext offline;
+    offline.with_mod = false;
+    CHECK_FALSE(start.Applies(InstallFacts{}, offline, &why));
+    LaunchContext own;
+    own.front_end = true;
+    CHECK_FALSE(start.Applies(InstallFacts{}, own, &why));
+}
+
+TEST_CASE("smashmp: the ticket is renewed while the game runs, sooner after a failure") {
+    SmashTokens tokens;
+    std::vector<int> answers = {0, 200, 200};
+    size_t asked = 0;
+    OpenSmashStart start(
+        tokens, [] { return std::string("Rafa"); },
+        [&](const std::string &) {
+            const int s = asked < answers.size() ? answers[asked] : 200;
+            ++asked;
+            return SmashAnswer{s, kTicketBody};
+        },
+        std::chrono::milliseconds(20), std::chrono::milliseconds(1));
+    const fs::path file = SmashTicketFile(Fresh("smash-renew"));
+    int checks = 0;
+    start.KeepFresh(file, [&] { return ++checks <= 3; });
+    CHECK(asked == 3);
+    CHECK(checks == 4);
+    CHECK(Text(file) == "a1b2|Rafa Q|1766300000.00ff");
+}

@@ -101,11 +101,10 @@ Application::Application(Options options, const core::games::PackSet &packs) : o
     seat_api_ = std::make_unique<core::online::NplnSeatApi>();
     seats_ = std::make_unique<core::online::SeatTaker>(*seat_api_, *friends_);
     adapters_ = std::make_unique<core::games::LaunchAdapters>();
-    adapters_->Add("mk8-online", std::make_unique<core::games::Mk8OnlineStart>(
-                                      *online_choice_, *seats_,
-                                      [this] { return friends_->Snapshot().phase != core::identity::FriendsSnapshot::Phase::Off ? signin_->Snapshot().name : std::string(); },
-                                      [this] { return localization_->Current(); }));
-    adapters_->Add("opensmash", std::make_unique<core::games::OpenSmashStart>());
+    auto player = [this] { return friends_->Snapshot().phase != core::identity::FriendsSnapshot::Phase::Off ? signin_->Snapshot().name : std::string(); };
+    adapters_->Add("mk8-online", std::make_unique<core::games::Mk8OnlineStart>(*online_choice_, *seats_, player,
+                                                                                [this] { return localization_->Current(); }));
+    adapters_->Add("opensmash", std::make_unique<core::games::OpenSmashStart>(*friends_, player));
     BuildGames();
     // a screenshot run asks GameBanana nothing either (unless INFINITY_SHOT_ONLINE)
     if (options_.screenshot.empty() || SDL_getenv("INFINITY_SHOT_ONLINE")) mod_source_ = std::make_unique<core::mods::GameBananaSource>();

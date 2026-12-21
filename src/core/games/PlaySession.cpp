@@ -144,7 +144,7 @@ void PlaySession::Run(InstallFacts facts, LaunchContext context, const system::I
         return;
     }
     // an adapter's program says when the start went through; until then what it was handed goes back if it ends
-    auto handed = std::make_shared<std::atomic<bool>>(!adapted);
+    auto handed = std::make_shared<std::atomic<bool>>(!adapted || !adapted->started);
     auto last_line = std::make_shared<std::string>();
     auto last_mutex = std::make_shared<std::mutex>();
     system::IProcessLauncher::LineHandler on_line;

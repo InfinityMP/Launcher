@@ -22,7 +22,8 @@ struct AdapterProgress {
 // What a launch adapter starts, and what it holds until the start is through.
 struct AdapterStart {
     system::ProcessSpec spec;
-    // Each line the program prints: true once it says the start went through (what was held is its own then).
+    // Each line the program prints: true once it says the start went through (what was held is its own then). Empty: the
+    // start is through once the program runs (then nothing need be captured).
     std::function<bool(const std::string &line)> started;
     // The program ended before that: what was taken for it goes back.
     std::function<void()> abandon;
