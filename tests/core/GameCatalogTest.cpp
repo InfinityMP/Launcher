@@ -127,7 +127,7 @@ TEST_CASE("catalog: a game not out yet is built in, never offered; one coming so
         CHECK((soon.Find(g.Id()) != nullptr) == (!g.infinity.held && coming));
     }
     CHECK(all.Find("mk8")->infinity.stage == GameStage::Released);
-    CHECK(all.Find("mkw")->infinity.stage == GameStage::Beta);
+    CHECK(all.Find("mkw")->infinity.stage == GameStage::Released);
     for (const char *id : {"fh2", "fm5", "fh3"}) CHECK(soon.Find(id) != nullptr);
     for (const char *id : {"diablo3", "ssbu"}) CHECK(offered.Find(id)->infinity.stage == GameStage::Beta);
 }
