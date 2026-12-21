@@ -48,5 +48,8 @@ std::optional<system::ProcessSpec> BuildBeforeStartCommand(const InstallFacts &f
 // The message an exit code of the game has in its manifest; "" when it is a normal end or not listed.
 std::string ExitMessage(const InstallFacts &facts, int code);
 bool IsNormalExit(const InstallFacts &facts, int code);
+// The game ended asking to be set up again (its manifest's exit_codes names the code "setup": its built files no longer
+// fit its program), which the launcher does with its own progress, from the files it was set up from.
+bool WantsSetup(const InstallFacts &facts, int code);
 
 } // namespace infinity::core::games

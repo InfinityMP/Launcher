@@ -201,6 +201,8 @@ void PlaySession::Run(InstallFacts facts, LaunchContext context, const system::I
     state_.phase = Phase::Ended;
     state_.exit_code = code;
     state_.crashed = !normal;
+    state_.wants_setup = WantsSetup(facts, code);
+    if (state_.wants_setup) log::Info("play: {} asks to be set up again", facts.game->Id());
     state_.message = ExitMessage(facts, code);
     state_.fatal_line = fatal;
     ++state_.revision;

@@ -60,6 +60,17 @@ Placeholders::Placeholders(const fs::path &install, const RecompPaths &own)
     values_["config"] = platform::ToUtf8(config);
     values_["documents"] = platform::ToUtf8(home / "Documents");
 #endif
+#if defined(_WIN32)
+    BuildFor(true);
+#else
+    BuildFor(false);
+#endif
+}
+
+Placeholders &Placeholders::BuildFor(bool windows) {
+    values_["exe"] = windows ? ".exe" : "";
+    values_["lib"] = windows ? ".dll" : ".so";
+    return *this;
 }
 
 Placeholders &Placeholders::Input(const std::string &id, const fs::path &path) {

@@ -4,6 +4,11 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+## 0.1.13 (2026-12-21)
+
+- When a game says its built files no longer fit it (after an update, for instance), the launcher sets it up again by itself, with its own progress bar and the game files you used before, instead of the game rebuilding in a window of its own.
+- Ready for games with a native Linux build whose online mod comes as one download for every system: the launcher starts the program made for the build you have, on Windows, Linux and the Steam Deck.
+
 ## 0.1.12 (2026-12-21)
 
 - Super Smash Bros. Ultimate keeps you signed in to SmashMP when you close the launcher while you play: your wins still count and you can join the online lobby again until the game ends.

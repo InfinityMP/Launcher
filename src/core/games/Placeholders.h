@@ -21,6 +21,8 @@ struct RecompPaths {
 // Recomp Launcher's placeholders, for one install: {install}, {data} = {install}/recompdata (or the player's own),
 // {input:<id>}, the read-only {documents} {local} {config} {appdata} {home}, and {json:<file>:<key>}: the text <key> holds in
 // the JSON file <file> of {install} (a recomp's own installer may record a folder there), {ini:<file>:<key>} an ini file's.
+// Infinity's own: {exe} (".exe" for a Windows build, "" for another) and {lib} (".dll" or ".so"), so one file a mod
+// brings for every system names the program of the build installed ("mods/diablo3mp/diablo3mp{exe}").
 class Placeholders {
   public:
     explicit Placeholders(const std::filesystem::path &install, const RecompPaths &own = {});
@@ -32,6 +34,8 @@ class Placeholders {
     // The system folders ({appdata}, {config}, {local}, {documents}, {home}) of a Windows user whose %APPDATA% is this
     // one: a Windows build through Proton or Wine has its own.
     Placeholders &WindowsUser(const std::filesystem::path &appdata);
+    // {exe} and {lib} for a build of Windows (true) or of this other system; by default this computer's own.
+    Placeholders &BuildFor(bool windows);
 
     // text with every placeholder it knows replaced; one it does not know stays as written.
     std::string Expand(const std::string &text) const;

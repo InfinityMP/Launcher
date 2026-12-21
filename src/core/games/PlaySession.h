@@ -22,6 +22,7 @@ struct PlaySnapshot {
     std::string game_id;
     int exit_code = 0;
     bool crashed = false;          // an exit the manifest does not call normal
+    bool wants_setup = false;      // it ended asking to be set up again (WantsSetup)
     std::string message;           // the manifest's words for the exit code, or why it did not start
     std::string fatal_line;        // the last log line starting with the fatal prefix, when one is found
     int in_line = -1;              // waiting for a seat on the server: the place in line (0: being seated); -1 not

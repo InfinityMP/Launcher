@@ -102,6 +102,7 @@ void GamePage::Frame(kit::Ui &ui) {
     const PlaySnapshot play = games_.Playing();
     if ((setup.revision != seen_setup_ && setup.phase != SetupSnapshot::Phase::Running) ||
         (play.revision != seen_play_ && play.phase == PlaySnapshot::Phase::Ended)) {
+        if (play.revision != seen_play_ && play.phase == PlaySnapshot::Phase::Ended && play.wants_setup) setup_again_ = play.game_id;
         seen_setup_ = setup.revision, seen_play_ = play.revision;
         games_.Refresh();
         drawn_tab_.reset();
@@ -116,6 +117,14 @@ void GamePage::Frame(kit::Ui &ui) {
     const core::games::LibraryGame game = *found;
     const core::games::LibraryGame &g = game;
     AutoQueue(g);
+    // its built files no longer fit its program: set up again here, with this page's progress, from the files it was set
+    // up from (asked for only when they are gone)
+    if (setup_again_ == g.entry.game_id && setup.phase != SetupSnapshot::Phase::Running) {
+        setup_again_.clear();
+        games_.RequestRebuild(g.entry.game_id);
+        error_code_.clear(), error_detail_.clear();
+        BeginSetup(ui, g, games_.Plan(g.entry.game_id));
+    }
     const core::games::SetupPlan plan = games_.Plan(g.entry.game_id);
     const auto &m = ui.theme.m;
     const auto &profile = g.facts.game->infinity;

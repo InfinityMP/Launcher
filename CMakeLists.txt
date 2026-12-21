@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(InfinityLauncher
-    VERSION 0.1.12
+    VERSION 0.1.13
     DESCRIPTION "One launcher for every game in the Infinity network"
     LANGUAGES C CXX)
 

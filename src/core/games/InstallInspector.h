@@ -18,6 +18,9 @@ struct SavesPlace {
 };
 
 // What a folder holds, against what Infinity needs to play a game online there. Files only: nothing is run.
+// The file of an install that names the system of the package unpacked there ("windows-x64", "linux-x64").
+inline constexpr const char *kBuildMarker = ".infinity-build";
+
 struct InstallFacts {
     const GameDescriptor *game = nullptr;  // null: not a supported game
     std::filesystem::path install;         // {install}
@@ -40,6 +43,14 @@ struct InstallFacts {
     std::vector<SavesPlace> saves_places;
 
     std::filesystem::path windows_appdata; // %APPDATA% of the Wine prefix it runs in (Proton, Wine); empty: this computer's
+    // The recomp installed is a Windows build ({exe} = ".exe", {lib} = ".dll"): always on Windows; elsewhere as the
+    // package unpacked here said (kBuildMarker), else when the program its start names with ".exe" is the one there.
+    bool windows_build =
+#if defined(_WIN32)
+        true;
+#else
+        false;
+#endif
 
     // The manifest to use: the install's own, else the built-in one.
     const RecompManifest &Manifest() const { return manifest ? *manifest : game->manifest; }

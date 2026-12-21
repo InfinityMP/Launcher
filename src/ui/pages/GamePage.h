@@ -148,6 +148,7 @@ class GamePage final : public IPage {
     std::string scope_;                     // the leaderboard shown (a ranked game's mode; "" its first)
     std::string shown_game_;                // the game the tab and the board are for
     uint64_t seen_setup_ = 0, seen_play_ = 0;
+    std::string setup_again_; // the game that ended asking to be set up again: its setup starts on this page's next frame
     bool swap_agreed_ = false;
     std::vector<CopyKind> copy_kinds_;      // the choices "what is your copy" offered
     bool from_nsp_ = false;                 // the copy comes as NSP files: no copy picked, they are among the other files

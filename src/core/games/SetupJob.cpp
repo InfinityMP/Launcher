@@ -284,6 +284,12 @@ bool SetupJob::Steps(SetupRequest &request, const fs::path &extracted) {
         if (!UnpackPackage(request, file)) return false;
         fs::remove(file, ec); // unpacked: no need to keep hundreds of MB
         PointManifestAtOurs(request);
+        // the system this build is for, which {exe} and {lib} follow (a mod may bring every system's program)
+        for (const Package &p : request.game->infinity.packages)
+            if (std::any_of(p.assets.begin(), p.assets.end(), [&](const ReleaseAsset &a) { return a.name == request.package->name; })) {
+                std::ofstream(request.install / kBuildMarker, std::ios::binary | std::ios::trunc) << PlatformName(p.platform) << '\n';
+                break;
+            }
     }
     if (request.install_mod && request.game->infinity.mod && !InstallMod(request)) return false;
     if (!request.from_share.empty() && !CopyFromShare(request)) return false;

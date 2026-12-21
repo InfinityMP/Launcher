@@ -186,7 +186,7 @@ std::optional<ProcessSpec> BuildBeforeStartCommand(const InstallFacts &facts, co
 std::string ExitMessage(const InstallFacts &facts, int code) {
     const auto &codes = facts.Manifest().exit_codes;
     const auto it = codes.find(std::to_string(code));
-    if (it == codes.end() || it->second == "ok") return {};
+    if (it == codes.end() || it->second == "ok" || it->second == "setup") return {};
     return it->second;
 }
 
@@ -194,7 +194,13 @@ bool IsNormalExit(const InstallFacts &facts, int code) {
     if (code == 0) return true;
     const auto &codes = facts.Manifest().exit_codes;
     const auto it = codes.find(std::to_string(code));
-    return it != codes.end() && it->second == "ok";
+    return it != codes.end() && (it->second == "ok" || it->second == "setup");
+}
+
+bool WantsSetup(const InstallFacts &facts, int code) {
+    const auto &codes = facts.Manifest().exit_codes;
+    const auto it = codes.find(std::to_string(code));
+    return code != 0 && it != codes.end() && it->second == "setup";
 }
 
 } // namespace infinity::core::games

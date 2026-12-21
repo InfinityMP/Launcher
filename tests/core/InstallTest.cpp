@@ -361,3 +361,48 @@ TEST_CASE("prepare: the setup's other files go where their inputs are named; an 
     REQUIRE(rebuild);
     CHECK(rebuild->args.empty());
 }
+
+TEST_CASE("placeholders: {exe} and {lib} follow the build installed") {
+    Placeholders p(fs::temp_directory_path() / "games" / "diablo3");
+#if defined(_WIN32)
+    CHECK(p.Expand("bin/x{exe} lasgame{lib}") == "bin/x.exe lasgame.dll");
+#else
+    CHECK(p.Expand("bin/x{exe} lasgame{lib}") == "bin/x lasgame.so");
+#endif
+    CHECK(p.BuildFor(true).Expand("x{exe} y{lib}") == "x.exe y.dll");
+    CHECK(p.BuildFor(false).Expand("x{exe} y{lib}") == "x y.so");
+}
+
+TEST_CASE("inspect: a mod bringing every system's program starts the one of the build installed") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const fs::path dir = Fresh("inspect-exe-placeholder");
+    Touch(dir / "recomplauncher.json", R"({"format":1,"repo":"adriadam10/mkw-recomp","start":{"program":["mods/mp/starter{exe}"]}})");
+    Touch(dir / "mods" / "mp" / "starter.exe");
+    Touch(dir / "mods" / "mp" / "starter");
+    auto program = [&] { return InspectInstall(catalog, dir).Program().filename().string(); };
+#if defined(_WIN32)
+    CHECK(program() == "starter.exe"); // Windows runs Windows builds only
+#else
+    CHECK(program() == "starter.exe"); // no word from the package, both there: a build from before Linux ones, through Proton
+    Touch(dir / kBuildMarker, "linux-x64\n");
+    CHECK(program() == "starter");
+    Touch(dir / kBuildMarker, "windows-x64\n");
+    CHECK(program() == "starter.exe");
+    fs::remove(dir / kBuildMarker);
+    fs::remove(dir / "mods" / "mp" / "starter.exe");
+    CHECK(program() == "starter"); // only this system's
+#endif
+}
+
+TEST_CASE("exit codes: \"setup\" asks for the game to be set up again, and is no crash") {
+    InstallFacts facts;
+    facts.manifest = RecompManifest{};
+    facts.manifest->exit_codes = {{"75", "setup"}, {"3", "ok"}, {"9", "The game files are damaged."}};
+    CHECK(WantsSetup(facts, 75));
+    CHECK(IsNormalExit(facts, 75));
+    CHECK(ExitMessage(facts, 75).empty());
+    CHECK_FALSE(WantsSetup(facts, 3));
+    CHECK_FALSE(WantsSetup(facts, 9));
+    CHECK_FALSE(IsNormalExit(facts, 9));
+    CHECK_FALSE(WantsSetup(facts, 0));
+}

@@ -158,6 +158,7 @@ fs::path PlayerFolderOf(const PlayerFolder &folder, const Placeholders &places) 
 
 Placeholders InstallFacts::Places() const {
     Placeholders places(install, Paths());
+    places.BuildFor(windows_build);
     if (!windows_appdata.empty()) places.WindowsUser(windows_appdata);
     if (game && game->infinity.player_folder)
         places.SetLazy("player_folder", [folder = *game->infinity.player_folder](const Placeholders &p) {
@@ -216,6 +217,22 @@ InstallFacts InspectInstall(const GameDescriptor &game, const fs::path &folder, 
         }
     }
     else facts.repo = repo;
+#if !defined(_WIN32)
+    // which system's build: as the package unpacked here said; an install without that word (Recomp Launcher's, or one
+    // from before it) is a Windows build when the program its start names with ".exe" is there (it runs through Proton)
+    std::string marker = ReadText(facts.install / kBuildMarker);
+    while (!marker.empty() && std::isspace(static_cast<unsigned char>(marker.back()))) marker.pop_back();
+    if (!marker.empty()) {
+        facts.windows_build = marker.starts_with("windows");
+    } else {
+        std::error_code ec;
+        // (with both, as a mod bringing every system's program leaves them, a Windows build: no other was made before)
+        const fs::path program = Placeholders(facts.install, facts.Paths()).BuildFor(true).Program(facts.Manifest().start.program);
+        std::string ext = platform::ToUtf8(program.extension());
+        std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+        facts.windows_build = ext == ".exe" && fs::is_regular_file(program, ec);
+    }
+#endif
     Fill(facts);
     return facts;
 }
