@@ -128,7 +128,8 @@ TEST_CASE("catalog: a game not out yet is built in, never offered; one coming so
     }
     CHECK(all.Find("mk8")->infinity.stage == GameStage::Released);
     CHECK(all.Find("mkw")->infinity.stage == GameStage::Beta);
-    for (const char *id : {"fh2", "fm5", "fh3", "diablo3", "ssbu"}) CHECK(soon.Find(id) != nullptr);
+    for (const char *id : {"fh2", "fm5", "fh3"}) CHECK(soon.Find(id) != nullptr);
+    for (const char *id : {"diablo3", "ssbu"}) CHECK(offered.Find(id)->infinity.stage == GameStage::Beta);
 }
 
 TEST_CASE("catalog: a game's stage, released when it says none, coming soon when this launcher does not know the word") {
