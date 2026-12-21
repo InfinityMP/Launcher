@@ -427,31 +427,46 @@ std::optional<std::string> OpenSmashStart::Ticket(const std::atomic<bool> *cance
 }
 
 void OpenSmashStart::KeepFresh(fs::path file, std::function<bool()> running) {
+    using Clock = std::chrono::steady_clock;
     std::unique_lock lock(mutex_);
     const uint64_t mine = generation_;
-    auto wait = renew_;
+    auto due = Clock::now() + renew_; // the next ticket
     for (;;) {
-        if (wake_.wait_for(lock, wait, [&] { return stop_ || generation_ != mine; })) return;
+        // closing (no window left): the game is looked at every few seconds, so the launcher ends soon after it
+        const auto look = closing_ ? std::min<Clock::time_point>(due, Clock::now() + look_) : due;
+        const bool was_closing = closing_;
+        wake_.wait_until(lock, look, [&] { return generation_ != mine || closing_ != was_closing; });
+        if (generation_ != mine) return;
         lock.unlock();
         if (!running()) {
             log::Info("opensmash: the game ended: its ticket is no longer renewed");
             return;
         }
-        const auto ticket = Ticket();
-        const bool written = ticket && WriteSmashTicket(file, *ticket);
-        if (!written) log::Info("opensmash: the ticket was not renewed: again in {} s", retry_.count() / 1000);
+        if (Clock::now() >= due) {
+            const auto ticket = Ticket();
+            const bool written = ticket && WriteSmashTicket(file, *ticket);
+            if (!written) log::Info("opensmash: the ticket was not renewed: again in {} s", retry_.count() / 1000);
+            due = Clock::now() + (written ? renew_ : retry_);
+        }
         lock.lock();
-        wait = written ? renew_ : retry_;
     }
 }
 
-OpenSmashStart::~OpenSmashStart() {
+void OpenSmashStart::Close() {
     {
         const std::lock_guard lock(mutex_);
-        stop_ = true;
+        closing_ = true;
     }
     wake_.notify_all();
-    if (renewer_.joinable()) renewer_.join();
+    if (renewer_.joinable()) {
+        log::Info("opensmash: the launcher closes: the game's ticket is renewed until the game ends");
+        renewer_.join();
+    }
+}
+OpenSmashStart::~OpenSmashStart() {
+    // (the window is gone by now) a game that plays on keeps its ticket: the launcher's process ends once the game does,
+    // so its wins still count and it can join the lobby again
+    Close();
 }
 
 bool OpenSmashStart::Applies(const InstallFacts &, const LaunchContext &context, std::string *why) const {

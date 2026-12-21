@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- Super Smash Bros. Ultimate keeps you signed in to SmashMP when you close the launcher while you play: your wins still count and you can join the online lobby again until the game ends.
+
 ## 0.1.11 (2026-12-21)
 
 - Super Smash Bros. Ultimate plays online on SmashMP: signed in to your Infinity account, Play starts the game online with your Infinity name, and your wins count. Not signed in, or with the server out of reach, it starts offline as before.

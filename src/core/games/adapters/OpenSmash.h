@@ -70,8 +70,10 @@ SmashAnswer PostSmashTicket(const std::string &token);
 class OpenSmashStart final : public ILaunchAdapter {
   public:
     OpenSmashStart(identity::IIdentityTokens &tokens, std::function<std::string()> player, SmashTicketPost post = PostSmashTicket,
-                   std::chrono::milliseconds renew = std::chrono::minutes(5), std::chrono::milliseconds retry = std::chrono::seconds(30))
-        : tokens_(tokens), player_(std::move(player)), post_(std::move(post)), renew_(renew), retry_(retry) {}
+                   std::chrono::milliseconds renew = std::chrono::minutes(5), std::chrono::milliseconds retry = std::chrono::seconds(30),
+                   std::chrono::milliseconds look = std::chrono::seconds(5))
+        : tokens_(tokens), player_(std::move(player)), post_(std::move(post)), renew_(renew), retry_(retry), look_(look) {}
+    // While a game it started still runs, waits for it to end, renewing its ticket (the launcher's process ends then).
     ~OpenSmashStart() override;
     OpenSmashStart(const OpenSmashStart &) = delete;
     OpenSmashStart &operator=(const OpenSmashStart &) = delete;
@@ -84,17 +86,20 @@ class OpenSmashStart final : public ILaunchAdapter {
     // A fresh ticket from the server; nullopt none (not signed in, out of reach, refused). With cancelled: a player signed
     // in whose session token has not come yet (the launcher just started) is waited for, up to 10 s.
     std::optional<std::string> Ticket(const std::atomic<bool> *cancelled = nullptr);
-    // Writes a new ticket to file every renew while running() says the game runs (retry after a failure).
+    // Writes a new ticket to file every renew while running() says the game runs (retry after a failure). Once the
+    // launcher is closing, running() is asked every look, so it ends soon after the game does.
     void KeepFresh(std::filesystem::path file, std::function<bool()> running);
+    // The launcher closes: returns once the renewer of a game still playing has seen it end.
+    void Close();
 
   private:
     identity::IIdentityTokens &tokens_;
     std::function<std::string()> player_; // the player signed in ("" nobody)
     SmashTicketPost post_;
-    std::chrono::milliseconds renew_, retry_;
+    std::chrono::milliseconds renew_, retry_, look_;
     std::mutex mutex_;
     std::condition_variable wake_;
-    bool stop_ = false;
+    bool closing_ = false;    // the launcher is closing: the renewer goes on while the game runs, then ends
     uint64_t generation_ = 0; // a new start's renewer replaces the one before
     std::thread renewer_;
 };

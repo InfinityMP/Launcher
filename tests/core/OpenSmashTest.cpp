@@ -2,8 +2,11 @@
 // file that holds one word, a .cmd for a setup) and OpenSmash's complete save.
 #include <doctest/doctest.h>
 
+#include <atomic>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <thread>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -435,4 +438,26 @@ TEST_CASE("smashmp: Play right after the launcher starts waits for the session's
     player.clear(); // signed out: no wait
     CHECK_FALSE(start.Ticket(&cancelled));
     CHECK(tokens.calls == 1);
+}
+
+TEST_CASE("smashmp: the launcher closing keeps the game's ticket until the game ends, then lets go at once") {
+    SmashTokens tokens;
+    std::atomic<int> asked{0}, checks{0};
+    OpenSmashStart start(
+        tokens, [] { return std::string("Rafa"); },
+        [&](const std::string &) {
+            ++asked;
+            return SmashAnswer{200, kTicketBody};
+        },
+        std::chrono::hours(1), std::chrono::seconds(30), std::chrono::milliseconds(1));
+    const fs::path file = SmashTicketFile(Fresh("smash-close"));
+    std::thread renewer([&] { start.KeepFresh(file, [&] { return ++checks <= 3; }); });
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    CHECK(checks == 0); // a renewal an hour away: nothing to look at yet
+    const auto closed = std::chrono::steady_clock::now();
+    start.Close();
+    renewer.join();
+    CHECK(checks == 4); // looked at every millisecond once closing, until the game ended
+    CHECK(asked == 0);  // no ticket was due
+    CHECK(std::chrono::steady_clock::now() - closed < std::chrono::seconds(5));
 }
