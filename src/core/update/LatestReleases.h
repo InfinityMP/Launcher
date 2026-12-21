@@ -48,7 +48,9 @@ class ILatestReleases {
   public:
     virtual ~ILatestReleases() = default;
     // Asks GitHub in the background; again only when `again` (a check the player asked for), else once.
-    virtual void Ask(const std::string &repo, bool again = false) = 0;
+    // at_least: a version known to be out (the game library names it). A kept answer older than it is not used: GitHub
+    // is asked, also when that answer is already shown.
+    virtual void Ask(const std::string &repo, bool again = false, const std::string &at_least = "") = 0;
     virtual LatestSnapshot Snapshot(const std::string &repo) const = 0;
     // The same for the whole list (a version the player picks).
     virtual void AskList(const std::string &repo, bool again = false) = 0;
@@ -70,7 +72,7 @@ class LatestReleases final : public ILatestReleases {
     LatestReleases(const LatestReleases &) = delete;
     LatestReleases &operator=(const LatestReleases &) = delete;
 
-    void Ask(const std::string &repo, bool again = false) override;
+    void Ask(const std::string &repo, bool again = false, const std::string &at_least = "") override;
     LatestSnapshot Snapshot(const std::string &repo) const override;
     void AskList(const std::string &repo, bool again = false) override;
     ReleaseListSnapshot ListSnapshot(const std::string &repo) const override;
@@ -83,7 +85,8 @@ class LatestReleases final : public ILatestReleases {
     struct Job {
         std::string repo;
         bool again = false, list = false;
-        std::string version; // a typed one: AskTagged
+        std::string version;  // a typed one: AskTagged
+        std::string at_least; // a version known to be out: a kept answer older than it is not used
     };
     // Whether to ask: not while asking, and once unless again. Marks the question as being asked.
     template <typename Snapshot> bool Queue(Snapshot &s, const Job &job);

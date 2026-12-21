@@ -88,9 +88,10 @@ void GamePage::OnEnter() {
     // a release chosen and left (the copy's picker closed): forgotten; the recomp's latest, once per launch
     if (games_.Setup().phase != SetupSnapshot::Phase::Running) games_.ForgetRelease(selection_.game_id);
     if (const core::games::GameDescriptor *game = games_.Catalog().Find(selection_.game_id)) {
-        releases_.Ask(core::games::RecompRepo(game->infinity));
+        // never older than the versions the game library names (a remembered answer may be hours old)
+        releases_.Ask(core::games::RecompRepo(game->infinity), false, game->infinity.version);
         if (game->infinity.mod && !game->infinity.mod->asset.repo.empty()) { // its online mod's too
-            releases_.Ask(game->infinity.mod->asset.repo);
+            releases_.Ask(game->infinity.mod->asset.repo, false, game->infinity.mod->version);
             if (const auto *g = games_.Find(selection_.game_id); g && g->entry.pre_releases) releases_.AskList(game->infinity.mod->asset.repo);
         }
     }

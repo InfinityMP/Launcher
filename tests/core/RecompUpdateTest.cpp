@@ -333,6 +333,46 @@ TEST_CASE("latest releases: an answer is kept on disk, used while fresh and when
     CHECK(asked == 2);
 }
 
+TEST_CASE("latest releases: a kept answer older than the version the game library names is asked again") {
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "infinity-tests" / "releases-at-least";
+    std::filesystem::remove_all(dir);
+    std::atomic<int> asked{0};
+    {
+        update::LatestReleases releases([&](const std::string &) { return std::make_unique<CountingSource>(asked, true); }, dir);
+        releases.Ask("a/game"); // 2.0.0, kept on disk
+        releases.Wait();
+    }
+    CHECK(asked == 1);
+    { // a new start, the library naming 2.0.0: the kept answer is good enough
+        update::LatestReleases releases([&](const std::string &) { return std::make_unique<CountingSource>(asked, true); }, dir);
+        releases.Ask("a/game", false, "2.0.0");
+        releases.Wait();
+        CHECK(releases.Snapshot("a/game").kept);
+    }
+    CHECK(asked == 1);
+    { // the library names 2.0.1: the kept 2.0.0 is out of date, GitHub is asked at once
+        update::LatestReleases releases([&](const std::string &) { return std::make_unique<CountingSource>(asked, true); }, dir);
+        releases.Ask("a/game", false, "2.0.1");
+        releases.Wait();
+        CHECK(asked == 2);
+        CHECK_FALSE(releases.Snapshot("a/game").kept);
+    }
+    { // already shown from the disk when the library learns a newer one: asked again then
+        update::LatestReleases releases([&](const std::string &) { return std::make_unique<CountingSource>(asked, true); }, dir);
+        releases.Ask("a/game");
+        releases.Wait();
+        CHECK(asked == 2);
+        REQUIRE(releases.Snapshot("a/game").kept);
+        releases.Ask("a/game", false, "2.0.1");
+        releases.Wait();
+        CHECK(asked == 3);
+        releases.Ask("a/game", false, "2.0.1"); // answered by GitHub now: not again
+        releases.Wait();
+        CHECK(asked == 3);
+    }
+    std::filesystem::remove_all(dir);
+}
+
 TEST_CASE("releases: a kept release reads back as it was, its files' SHA-256 included") {
     update::Release r = ReleaseOf("1.2.0", {{"a.zip", "https://x/a.zip", 5, std::string(64, 'a')}});
     r.notes = "notes";

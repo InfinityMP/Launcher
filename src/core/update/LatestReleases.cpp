@@ -39,12 +39,17 @@ template <typename Snapshot> bool LatestReleases::Queue(Snapshot &s, const Job &
     return true;
 }
 
-void LatestReleases::Ask(const std::string &repo, bool again) {
+void LatestReleases::Ask(const std::string &repo, bool again, const std::string &at_least) {
     if (repo.empty()) return;
     bool queued;
     {
         std::lock_guard lock(mutex_);
-        queued = Queue(known_[repo], Job{repo, again, false});
+        LatestSnapshot &s = known_[repo];
+        // shown from the disk, older than a version known to be out: GitHub again
+        if (!at_least.empty() && s.phase == AskPhase::Known && s.kept && (!s.release || CompareVersions(s.release->version, at_least) < 0))
+            again = true;
+        const Job job{repo, again, false, {}, at_least};
+        queued = Queue(s, job);
     }
     if (queued) wake_.notify_all();
 }
@@ -54,7 +59,7 @@ void LatestReleases::AskList(const std::string &repo, bool again) {
     bool queued;
     {
         std::lock_guard lock(mutex_);
-        queued = Queue(lists_[repo], Job{repo, again, true});
+        queued = Queue(lists_[repo], Job{repo, again, true, {}, {}});
     }
     if (queued) wake_.notify_all();
 }
@@ -64,8 +69,7 @@ void LatestReleases::AskTagged(const std::string &repo, const std::string &versi
     bool queued;
     {
         std::lock_guard lock(mutex_);
-        Job job{repo, true, false};
-        job.version = version;
+        const Job job{repo, true, false, version, {}};
         queued = Queue(tagged_[repo], job);
     }
     if (queued) wake_.notify_all();
@@ -117,7 +121,11 @@ void LatestReleases::AskLatest(const Job &job) {
     bool kept = false;
     std::optional<Release> latest;
     if (!job.again)
-        if (const auto text = Kept(job.repo, false, true)) latest = ParseGitHubRelease(*text), kept = latest.has_value();
+        if (const auto text = Kept(job.repo, false, true)) {
+            latest = ParseGitHubRelease(*text);
+            if (latest && !job.at_least.empty() && CompareVersions(latest->version, job.at_least) < 0) latest.reset(); // out of date
+            kept = latest.has_value();
+        }
     if (!latest) {
         std::unique_ptr<IReleaseSource> source = source_for_(job.repo);
         if (source) latest = source->Latest();

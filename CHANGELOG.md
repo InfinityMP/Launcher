@@ -5,6 +5,7 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 ## Unreleased
 
 - A game whose lobbies the portal doesn't list says so on its Lobbies tab, instead of saying the portal can't be reached.
+- A new version of a game or its online mod is offered as soon as the game library has it, instead of up to 6 hours later.
 
 ## 0.1.13 (2026-12-21)
 
