@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+## 0.1.12 (2026-12-21)
+
 - Super Smash Bros. Ultimate keeps you signed in to SmashMP when you close the launcher while you play: your wins still count and you can join the online lobby again until the game ends.
 
 ## 0.1.11 (2026-12-21)
