@@ -14,6 +14,7 @@
 // POST /signin/v1/ticket with the player's identity token (OpenSmashMP rust/server: a ticket lasts 10 minutes) and
 // writes a new one every 5 minutes while the game runs.
 
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
@@ -80,8 +81,9 @@ class OpenSmashStart final : public ILaunchAdapter {
     std::optional<AdapterStart> Prepare(const InstallFacts &facts, const LaunchContext &context, const AdapterProgress &progress,
                                         std::string *error) override;
 
-    // A fresh ticket from the server; nullopt none (not signed in, out of reach, refused).
-    std::optional<std::string> Ticket();
+    // A fresh ticket from the server; nullopt none (not signed in, out of reach, refused). With cancelled: a player signed
+    // in whose session token has not come yet (the launcher just started) is waited for, up to 10 s.
+    std::optional<std::string> Ticket(const std::atomic<bool> *cancelled = nullptr);
     // Writes a new ticket to file every renew while running() says the game runs (retry after a failure).
     void KeepFresh(std::filesystem::path file, std::function<bool()> running);
 

@@ -10,6 +10,8 @@
 #include "app/EmbeddedData.h"
 #include "app/GameComposition.h"
 #include "core/config/DataLocation.h"
+#include "core/games/adapters/OpenSmash.h"
+#include "core/identity/NplnIdentity.h"
 #include "core/log/Log.h"
 #include "core/platform/Paths.h"
 #include "core/platform/Restart.h"
@@ -87,6 +89,28 @@ int main(int argc, char *argv[]) {
         if (drive.empty() && o.drive.empty()) {
             infinity::core::settings::JsonSettingsFile settings(options.data.folder / "settings.json");
             drive = infinity::core::online::SettingsEndpoints(settings).FileDrive();
+        }
+        // --play starts online as the window's Play does, signed in as the player is on this computer (the adapters
+        // that need nothing but the sign-in)
+        namespace identity = infinity::core::identity;
+        std::unique_ptr<infinity::core::settings::JsonSettingsFile> play_settings;
+        std::unique_ptr<infinity::core::online::SettingsEndpoints> endpoints;
+        std::shared_ptr<identity::NplnIdentityApi> identity_api;
+        std::unique_ptr<identity::SharedAccountStore> accounts;
+        std::unique_ptr<identity::SignInService> signin;
+        std::unique_ptr<identity::FriendsService> friends;
+        infinity::core::games::LaunchAdapters adapters;
+        if (o.play) {
+            play_settings = std::make_unique<infinity::core::settings::JsonSettingsFile>(options.data.folder / "settings.json");
+            endpoints = std::make_unique<infinity::core::online::SettingsEndpoints>(*play_settings);
+            identity_api = std::make_shared<identity::NplnIdentityApi>(endpoints->Identity());
+            accounts = std::make_unique<identity::SharedAccountStore>(infinity::core::platform::EnvPath("INFINITY_ACCOUNTS_DIR").string());
+            signin = std::make_unique<identity::SignInService>(*identity_api, *accounts, "Infinity Launcher");
+            friends = std::make_unique<identity::FriendsService>(identity_api, *accounts, *signin);
+            signin->Start();
+            friends->Start();
+            adapters.Add("opensmash", std::make_unique<infinity::core::games::OpenSmashStart>(*friends, [s = signin.get()] { return s->Snapshot().name; }));
+            composition.UseAdapters(adapters);
         }
         const int code = infinity::app::RunHeadlessSetup(composition.Games(), o.setup, o.install, o.copy, o.inputs, o.accept, o.in_place, o.play, drive);
         log::Info("Infinity Launcher ends ({})", code);

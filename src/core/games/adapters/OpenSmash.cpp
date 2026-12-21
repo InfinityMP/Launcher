@@ -399,9 +399,15 @@ SmashAnswer PostSmashTicket(const std::string &token) {
     return {r.status, std::move(body)};
 }
 
-std::optional<std::string> OpenSmashStart::Ticket() {
+std::optional<std::string> OpenSmashStart::Ticket(const std::atomic<bool> *cancelled) {
     for (int attempt = 0; attempt < 2; ++attempt) {
-        const auto token = tokens_.IdentityToken(kSmashOrigin);
+        auto token = tokens_.IdentityToken(kSmashOrigin);
+        // signed in, the session's token still on its way (the launcher just started): wait for it a little
+        for (int wait = 0; cancelled && !token.status.Ok() && token.status.code == "NOT_SIGNED_IN" && wait < 40 && !*cancelled; ++wait) {
+            if (player_().empty()) break;
+            std::this_thread::sleep_for(std::chrono::milliseconds(250));
+            token = tokens_.IdentityToken(kSmashOrigin);
+        }
         if (!token.status.Ok()) {
             if (token.status.code != "NOT_SIGNED_IN") log::Info("opensmash: no identity token ({} {})", token.status.status, token.status.code);
             return std::nullopt;
@@ -468,7 +474,7 @@ std::optional<AdapterStart> OpenSmashStart::Prepare(const InstallFacts &facts, c
         return std::nullopt;
     }
     const fs::path file = SmashTicketFile(facts.install);
-    const auto ticket = Ticket();
+    const auto ticket = Ticket(&progress.cancelled);
     if (progress.cancelled) {
         if (error) *error = "CANCELLED";
         return std::nullopt;

@@ -320,12 +320,14 @@ class SmashTokens final : public identity::IIdentityTokens {
         asked = aud;
         ++calls;
         identity::ApiResult<std::string> r;
-        r.status.status = signed_in ? 200 : 0;
-        r.status.code = signed_in ? "" : "NOT_SIGNED_IN";
+        const bool ready = signed_in && calls > ready_after;
+        r.status.status = ready ? 200 : 0;
+        r.status.code = ready ? "" : "NOT_SIGNED_IN";
         r.value = "token" + std::to_string(calls);
         return r;
     }
     bool signed_in = true;
+    int ready_after = 0; // the session token comes on this call (the launcher just started)
     int calls = 0;
     std::string asked;
 };
@@ -417,4 +419,20 @@ TEST_CASE("smashmp: the ticket is renewed while the game runs, sooner after a fa
     CHECK(asked == 3);
     CHECK(checks == 4);
     CHECK(Text(file) == "a1b2|Rafa Q|1766300000.00ff");
+}
+
+TEST_CASE("smashmp: Play right after the launcher starts waits for the session's token") {
+    SmashTokens tokens;
+    tokens.ready_after = 3;
+    std::string player = "Rafa";
+    OpenSmashStart start(tokens, [&] { return player; }, [](const std::string &) { return SmashAnswer{200, kTicketBody}; });
+    std::atomic<bool> cancelled{false};
+    CHECK(start.Ticket(&cancelled) == "a1b2|Rafa Q|1766300000.00ff");
+    CHECK(tokens.calls == 4);
+    tokens.calls = 0;
+    CHECK_FALSE(start.Ticket()); // without a wait: offline at once
+    tokens.calls = 0;
+    player.clear(); // signed out: no wait
+    CHECK_FALSE(start.Ticket(&cancelled));
+    CHECK(tokens.calls == 1);
 }
