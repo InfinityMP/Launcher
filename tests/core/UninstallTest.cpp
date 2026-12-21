@@ -409,3 +409,16 @@ TEST_CASE("setup again: a set-up game builds once more, from files asked for ane
     service.ForgetRelease("mkw");
     CHECK(service.Plan("mkw").build == built_before);
 }
+
+TEST_CASE("NetworkMountType: a folder on a network mount, by the mount table") {
+    const std::string mounts = "/dev/nvme0n1p8 / btrfs rw 0 0\n"
+                               "/dev/nvme0n1p8 /home ext4 rw 0 0\n"
+                               "kio-fuse /run/user/1000/kio-fuse-oCUSDK fuse.kio-fuse rw,nosuid 0 0\n"
+                               "//nas/games /mnt/My\\040Games cifs rw 0 0\n"
+                               "/dev/sda1 /mnt/My\\040Games/local ext4 rw 0 0\n";
+    CHECK(NetworkMountType("/run/user/1000/kio-fuse-oCUSDK/smb/guest@192.168.68.91/games/Diablo.nsp", mounts) == "fuse.kio-fuse");
+    CHECK(NetworkMountType("/mnt/My Games/Bean", mounts) == "cifs");
+    CHECK(NetworkMountType("/mnt/My Games/local/x", mounts).empty()); // a disk mounted inside the share: the longest decides
+    CHECK(NetworkMountType("/home/deck/Games/Diablo.nsp", mounts).empty());
+    CHECK(NetworkMountType("/run/user/1000/kio-fuse-oCUSDKx/a", mounts).empty()); // not the same folder
+}

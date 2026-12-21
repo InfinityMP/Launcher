@@ -4,6 +4,10 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+## 0.1.10 (2026-12-21)
+
+- Game files picked on a shared drive (a NAS or another computer, also on Linux and the Steam Deck) are copied to the game's folder before its setup, with their progress and speed shown, instead of being read over the network, which could make a setup take many hours. A setup tried again does not copy them twice.
+
 ## 0.1.9 (2026-12-20)
 
 - **Two new games, in beta: Diablo III: Eternal Collection and Super Smash Bros. Ultimate.** Both are on Add a game now, and the launcher tells you about them when you open it.

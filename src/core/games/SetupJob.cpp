@@ -1,7 +1,9 @@
 #include "core/games/SetupJob.h"
 
 #include <algorithm>
+#include <chrono>
 #include <fstream>
+#include <vector>
 #include <functional>
 #include <sstream>
 #include <system_error>
@@ -66,6 +68,7 @@ bool SetupJob::Start(SetupRequest request) {
         if (!request.keep_copy.empty()) stages_.push_back(Stage::Copy);
         if (request.package) stages_.push_back(Stage::Download), stages_.push_back(Stage::Unpack);
         if (request.install_mod && request.game->infinity.mod) stages_.push_back(Stage::Mod);
+        if (!request.from_share.empty() && request.keep_copy.empty()) stages_.push_back(Stage::Copy);
 
         if (FromNsp(request)) stages_.push_back(Stage::Extract);
         if (request.build) stages_.push_back(Stage::Build);
@@ -180,6 +183,96 @@ bool SetupJob::KeepCopy(SetupRequest &request) {
     return true;
 }
 
+// What the player picked on a share, copied whole to this disk in big sequential reads: a setup reads its files many
+// times, in small pieces, which over the network takes hours. A file already there with the same size (a setup tried
+// before) is not copied again; one cut short is left as .part and copied anew.
+bool SetupJob::CopyFromShare(const SetupRequest &request) {
+    Update([](SetupSnapshot &s) {
+        s.stage = Stage::Copy;
+        s.received = s.total = 0;
+    });
+    Progress(0);
+    std::error_code ec;
+    std::vector<std::pair<fs::path, fs::path>> files; // every file, from the share to here
+    uint64_t total = 0;
+    for (const auto &[from, to] : request.from_share) {
+        if (fs::is_directory(from, ec)) {
+            for (fs::recursive_directory_iterator it(from, ec), end; !ec && it != end; it.increment(ec)) {
+                if (cancel_) return false;
+                if (!it->is_regular_file(ec)) continue;
+                const auto rel = it->path().lexically_relative(from);
+                files.emplace_back(it->path(), to / rel);
+                total += it->file_size(ec);
+            }
+        } else {
+            files.emplace_back(from, to);
+            total += fs::file_size(from, ec);
+        }
+        if (ec) {
+            Fail("missing", platform::ToUtf8(from) + ": " + ec.message());
+            return false;
+        }
+    }
+    log::Info("setup: copying {} files ({} MB) from the share", files.size(), total >> 20);
+    Update([&](SetupSnapshot &s) { s.total = total; });
+    uint64_t done = 0;
+    const auto started = std::chrono::steady_clock::now();
+    uint64_t copied = 0; // this time, for the speed
+    auto told = [&] {
+        const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
+        Update([&](SetupSnapshot &s) {
+            s.received = done;
+            s.bytes_per_second = seconds > 0.5 ? static_cast<double>(copied) / seconds : 0;
+        });
+        if (total) Progress(static_cast<double>(done) / static_cast<double>(total));
+    };
+    std::vector<char> buffer(8u << 20);
+    for (const auto &[from, to] : files) {
+        const uint64_t size = fs::file_size(from, ec);
+        if (std::error_code e2; fs::exists(to, e2) && fs::file_size(to, e2) == size && !e2) {
+            done += size;
+            told();
+            continue;
+        }
+        Update([&](SetupSnapshot &s) { s.label = platform::ToUtf8(from.filename()); });
+        fs::create_directories(to.parent_path(), ec);
+        fs::path part = to;
+        part += ".part";
+        {
+            std::ifstream in(from, std::ios::binary);
+            std::ofstream out(part, std::ios::binary | std::ios::trunc);
+            if (!in || !out) {
+                Fail(in ? "disk" : "missing", platform::ToUtf8(in ? part : from));
+                return false;
+            }
+            while (in) {
+                if (cancel_) return false;
+                in.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
+                const std::streamsize got = in.gcount();
+                if (got <= 0) break;
+                if (!out.write(buffer.data(), got)) {
+                    Fail("disk", platform::ToUtf8(part));
+                    return false;
+                }
+                done += static_cast<uint64_t>(got), copied += static_cast<uint64_t>(got);
+                told();
+            }
+            if (in.bad()) {
+                Fail("missing", platform::ToUtf8(from) + ": the share stopped answering");
+                return false;
+            }
+        }
+        fs::rename(part, to, ec);
+        if (ec) {
+            Fail("disk", platform::ToUtf8(to) + ": " + ec.message());
+            return false;
+        }
+    }
+    Update([](SetupSnapshot &s) { s.label.clear(); });
+    Progress(1);
+    return true;
+}
+
 bool SetupJob::Steps(SetupRequest &request, const fs::path &extracted) {
     std::error_code ec;
     fs::create_directories(request.install, ec);
@@ -193,7 +286,7 @@ bool SetupJob::Steps(SetupRequest &request, const fs::path &extracted) {
         PointManifestAtOurs(request);
     }
     if (request.install_mod && request.game->infinity.mod && !InstallMod(request)) return false;
-
+    if (!request.from_share.empty() && !CopyFromShare(request)) return false;
     if (FromNsp(request) && !ExtractCopy(request, extracted)) return false;
     return !request.build || Build(request);
 }

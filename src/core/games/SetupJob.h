@@ -27,6 +27,9 @@ struct SetupRequest {
     std::filesystem::path copy;         // the player's copy ("" when not needed)
     std::filesystem::path keep_copy;    // the copy is the launcher's own, soon cleared: it is moved here first ("": it stays where it is)
     std::vector<std::filesystem::path> spent; // the launcher's own copies nothing reads after the setup: removed once it is done
+    // what the player picked on another computer (a share, mounted or not): copied to its place in the install first, so
+    // the setup reads this disk, not the network (from, to). copy and others name the places already.
+    std::vector<std::pair<std::filesystem::path, std::filesystem::path>> from_share;
     InputPaths others;                    // the other files the setup asks for (the game's update, keys; the copy's NSPs)
     SetupChoices choices;                 // the setup's options that are on, the version it is for
     bool in_place = false;                // the copy is read where it is (the game's InPlaceSetup)
@@ -77,6 +80,7 @@ class SetupJob {
     // The copy given as NSP files (NspExtractor.h), extracted into a folder that then is the copy.
     bool ExtractCopy(SetupRequest &request, const std::filesystem::path &extracted);
     bool KeepCopy(SetupRequest &request);
+    bool CopyFromShare(const SetupRequest &request);
     bool Fetch(const ReleaseAsset &asset, const std::filesystem::path &dir, std::filesystem::path *file);
     void PointManifestAtOurs(const SetupRequest &request);
     bool UnpackPackage(const SetupRequest &request, const std::filesystem::path &file);

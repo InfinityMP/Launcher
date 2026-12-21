@@ -8,6 +8,7 @@
 
 #include "core/games/NspExtractor.h"
 #include "core/games/RecompSupport.h"
+#include "core/games/Uninstall.h"
 #include "core/log/Log.h"
 #include "core/platform/Paths.h"
 #include "core/system/FileTree.h"
@@ -385,8 +386,34 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
     }
     spend(copy);
     for (const auto &[id, file] : others) spend(file);
+    // Picked on another computer (a share open as a folder: \\server, a mapped drive, Linux's cifs, kio-fuse or GVfs):
+    // the setup reads its files many times, in small pieces, which over the network takes hours. They are copied to
+    // this disk first. A game that reads its copy each time keeps it in game-files; the rest goes once it is set up.
+    const fs::path fetched = g->facts.install / ".infinity-share";
+    if (plan.build) {
+        if (!copy.empty() && req.keep_copy.empty() && PathOnNetwork(copy)) {
+            req.copy = reads_copy ? (fs::is_regular_file(copy, ec) ? kept / copy.filename() : kept) : fetched / "copy" / copy.filename();
+            req.from_share.emplace_back(copy, req.copy);
+        }
+        for (auto &[id, file] : req.others)
+            if (PathOnNetwork(file)) {
+                const fs::path here = fetched / id / file.filename();
+                req.from_share.emplace_back(file, here);
+                file = here;
+            }
+        if (!req.from_share.empty()) {
+            uint64_t bytes = 0;
+            for (const auto &[from, to] : req.from_share) bytes += CopyBytes(from);
+            if (FreeBytes(req.install) < bytes + (plan.package ? DiskNeed(*g->facts.game, in_place) : 0)) {
+                if (error) *error = "disk-space";
+                return false;
+            }
+            req.spent.push_back(fetched);
+            log::Info("setup: {} files picked on a share are copied to {} first", req.from_share.size(), platform::ToUtf8(req.install));
+        }
+    }
     // the one an earlier setup kept, which nothing reads once the game is set up from another
-    if (plan.build && !copy.empty() && req.keep_copy.empty() && !system::PathWithin(copy, kept) && fs::exists(kept, ec)) req.spent.push_back(kept);
+    if (plan.build && !req.copy.empty() && req.keep_copy.empty() && !system::PathWithin(req.copy, kept) && fs::exists(kept, ec)) req.spent.push_back(kept);
     req.in_place = in_place;
     if (plan.update) { // the chosen release: kept here while the job unpacks it
         installing_ = *plan.package;
@@ -417,7 +444,9 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
     setup_game_ = std::string(game_id);
     // remember the copy and the package: a later rebuild uses the same copy
     LibraryEntry entry = g->entry;
-    if (!copy.empty() || !others.empty()) entry.copy = req.keep_copy.empty() ? copy : req.keep_copy, entry.inputs = others;
+    // a copy kept in game-files is the one remembered; one copied from a share only for the setup is not: the share is
+    if (!copy.empty() || !others.empty())
+        entry.copy = !req.keep_copy.empty() ? req.keep_copy : system::PathWithin(req.copy, kept) ? req.copy : copy, entry.inputs = others;
     if (plan.package) entry.package = plan.package->name, entry.package_sha256 = plan.package->sha256, entry.package_version = update::TagVersion(plan.package->tag);
     if (plan.update) { // a version the player chose is held; the latest, or one the launcher chose, lets updates come again
         const auto chosen = chosen_.find(game_id);

@@ -1,6 +1,9 @@
 #include "core/games/Uninstall.h"
 
 #include <algorithm>
+#include <cctype>
+#include <fstream>
+#include <sstream>
 #include <system_error>
 
 #include "core/log/Log.h"
@@ -57,13 +60,53 @@ bool PathGuarded(const fs::path &path, const std::vector<fs::path> &guarded) {
 #endif
 }
 
+std::string NetworkMountType(const std::string &path, std::string_view mounts) {
+    // the mount table escapes a space, a tab, a newline and a backslash in a point as \040 \011 \012 \134
+    auto unescape = [](std::string_view s) {
+        std::string out;
+        for (size_t i = 0; i < s.size(); ++i) {
+            auto digit = [&](size_t k) { return k < s.size() && s[k] >= '0' && s[k] <= '7'; };
+            if (s[i] == '\\' && digit(i + 1) && digit(i + 2) && digit(i + 3)) {
+                out += static_cast<char>((s[i + 1] - '0') * 64 + (s[i + 2] - '0') * 8 + (s[i + 3] - '0'));
+                i += 3;
+            } else {
+                out += s[i];
+            }
+        }
+        return out;
+    };
+    static const std::string_view network[] = {"cifs", "smb3", "smbfs", "nfs", "nfs4", "fuse.kio-fuse", "fuse.gvfsd-fuse", "fuse.sshfs", "fuse.rclone", "afs"};
+    std::string best_point, best_type;
+    size_t start = 0;
+    while (start < mounts.size()) {
+        size_t end = mounts.find('\n', start);
+        if (end == std::string_view::npos) end = mounts.size();
+        const std::string_view line = mounts.substr(start, end - start);
+        start = end + 1;
+        const size_t a = line.find(' ');
+        const size_t b = a == std::string_view::npos ? a : line.find(' ', a + 1);
+        const size_t c = b == std::string_view::npos ? b : line.find(' ', b + 1);
+        if (b == std::string_view::npos) continue;
+        const std::string point = unescape(line.substr(a + 1, b - a - 1));
+        const std::string type(line.substr(b + 1, c == std::string_view::npos ? std::string_view::npos : c - b - 1));
+        const bool holds = point == "/" || path == point || (path.size() > point.size() && path.compare(0, point.size(), point) == 0 && path[point.size()] == '/');
+        if (holds && point.size() >= best_point.size()) best_point = point, best_type = type;
+    }
+    return std::find(std::begin(network), std::end(network), best_type) != std::end(network) ? best_type : std::string();
+}
+
 bool PathOnNetwork(const fs::path &path) {
     if (IsUnc(path)) return true;
 #if defined(_WIN32)
     const std::wstring root = Normal(path).root_path().native();
     if (!root.empty() && GetDriveTypeW(root.c_str()) == DRIVE_REMOTE) return true;
-#endif
     return false;
+#else
+    std::ifstream in("/proc/self/mounts", std::ios::binary);
+    std::ostringstream text;
+    text << in.rdbuf();
+    return !NetworkMountType(platform::ToUtf8(Normal(path)), text.str()).empty();
+#endif
 }
 
 std::vector<fs::path> GuardedFolders(const fs::path &launcher_data, const fs::path &recomplauncher_data) {

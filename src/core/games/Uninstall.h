@@ -47,8 +47,12 @@ std::vector<std::filesystem::path> GuardedFolders(const std::filesystem::path &l
 
 // A path no uninstall may remove: a drive or a share's root, one of guarded, or a folder holding one of them.
 bool PathGuarded(const std::filesystem::path &path, const std::vector<std::filesystem::path> &guarded);
-// On another computer: a \\server\share path, or (Windows) a drive mapped to one.
+// On another computer: a \\server\share path, (Windows) a drive mapped to one, or (Linux) a folder on a network mount
+// (cifs, smb3, nfs, KDE's kio-fuse, GVfs, sshfs).
 bool PathOnNetwork(const std::filesystem::path &path);
+// The network file system a path is on, by the mount table's text (/proc/self/mounts: "device point type ..."): the
+// longest mount point holding the path decides. "" when it is a local one.
+std::string NetworkMountType(const std::string &path, std::string_view mounts);
 
 // What uninstalling game would do. recomplauncher: its install is Recomp Launcher's. guarded: GuardedFolders and the
 // other games' installs.
