@@ -135,7 +135,7 @@ void Application::BuildGames() {
     for (const auto &[game, records] : own_rooms) community_->Use(game, *room_community_);
     std::vector<std::string> track_games; // (the profiles' game numbers from the portal's leaderboards)
     for (const auto &g : games_->Catalog().All())
-        if (g.infinity.track_records) track_games.push_back(g.infinity.server_game);
+        if (g.infinity.track_records || g.infinity.mastery) track_games.push_back(g.infinity.server_game);
     profile_source_ = std::make_unique<core::online::ProfileWithNumbers>(*social_profiles_, *portal_, std::move(track_games));
     profiles_ = std::make_unique<core::online::ProfileCache>(*profile_source_);
     composition_->UsePreparation(*preparation_);

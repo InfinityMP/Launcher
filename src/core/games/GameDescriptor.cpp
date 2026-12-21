@@ -141,6 +141,7 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
         }
     }
     p.track_records = Bool(root, "track_records");
+    p.mastery = Bool(root, "mastery");
     p.server_file = Str(root, "server_file");
     if (yyjson_val *rooms = Get(root, "rooms"); yyjson_is_obj(rooms)) p.rooms = InfinityProfile::Rooms{Map(rooms, "join"), Str(rooms, "records")};
     p.reads_copy = Bool(root, "reads_copy");

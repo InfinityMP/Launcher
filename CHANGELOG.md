@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- Super Smash Bros. Ultimate on players' profiles: their place, points and wins, and their mastery on each fighter.
+
 ## 0.1.14 (2026-12-21)
 
 - A game whose lobbies the portal doesn't list says so on its Lobbies tab, instead of saying the portal can't be reached.

@@ -94,6 +94,66 @@ TEST_CASE("game community: a portal that lists no lobbies for the game is not an
     CHECK(s.error.empty());
 }
 
+TEST_CASE("player cards: a fighting game's mastery, overall and per fighter; a player its server never saw is an empty card") {
+    const auto card = ParsePlayerGame(R"({"game":"opensmashmp","name":"Ana","avatar":null,"at":1797871234567,
+        "mastery":{"points":120,"games":9,"wins":6,"place":3,"of":40,"fighters":[
+            {"fighter":"mario","fighterName":"Mario","points":100,"games":7,"wins":5,"place":1,"of":12},
+            {"fighter":"fox","points":20,"games":2,"wins":1,"place":4,"of":9}]}})");
+    REQUIRE(card);
+    REQUIRE(card->mastery);
+    CHECK_FALSE(card->tracks);
+    CHECK(card->game == "opensmashmp");
+    CHECK(card->rank == 3); // its place by mastery points
+    CHECK(card->of == 40);
+    CHECK(card->at == 1797871234); // milliseconds read as seconds
+    CHECK(card->mastery->points == 120);
+    CHECK(card->mastery->wins == 6);
+    REQUIRE(card->mastery->fighters.size() == 2);
+    CHECK(card->mastery->fighters[0].name == "Mario");
+    CHECK(card->mastery->fighters[0].place == 1);
+    CHECK(card->mastery->fighters[1].fighter == "fox");
+    CHECK(card->mastery->fighters[1].name.empty()); // not given: the id stands for it
+
+    const auto unseen = ParsePlayerGame(R"({"game":"opensmashmp","name":"Bo","avatar":null,"at":null,"mastery":null})");
+    REQUIRE(unseen);
+    REQUIRE(unseen->mastery);
+    CHECK(unseen->mastery->fighters.empty());
+    CHECK(unseen->rank == 0);
+}
+
+TEST_CASE("player cards: a profile gets a fighting game's card when the player has mastery points") {
+    class Social final : public IProfileSource {
+      public:
+        PortalResult<Profile> PlayerProfile(const std::string &) override {
+            Profile p;
+            p.name = "Ana";
+            return {200, "", p};
+        }
+    };
+    class Portal final : public IPortalApi {
+      public:
+        PortalResult<Leaderboard> Board(const std::string &, const std::string &, int) override { return {}; }
+        PortalResult<TrackBoard> Tracks(const std::string &) override { return {}; }
+        PortalResult<Lobbies> LiveLobbies(const std::string &) override { return {}; }
+        PortalResult<Profile> PlayerProfile(const std::string &) override { return {200, "", Profile{}}; }
+        PortalResult<GameStats> PlayerGame(const std::string &game, const std::string &) override {
+            if (game == "opensmashmp")
+                return {200, "", ParsePlayerGame(R"({"game":"opensmashmp","at":1,"mastery":{"points":5,"games":1,"wins":1,"place":2,"of":3,"fighters":[]}})")};
+            return {200, "", ParsePlayerGame(R"({"game":"quiet","at":1,"mastery":null})")};
+        }
+        PortalResult<bool> ReportPlayer(const std::string &, ReportReason) override { return {}; }
+    };
+    Social social;
+    Portal portal;
+    ProfileWithNumbers numbers(social, portal, {"opensmashmp", "quiet"});
+    const auto p = numbers.PlayerProfile("Ana");
+    REQUIRE(p.value);
+    REQUIRE(p.value->stats.size() == 1); // "quiet": no points, no card
+    CHECK(p.value->stats[0].game == "opensmashmp");
+    REQUIRE(p.value->stats[0].mastery);
+    CHECK(p.value->stats[0].rank == 2);
+}
+
 TEST_CASE("track records: a time reads as the game shows it") {
     CHECK(RaceTime(87998) == "1:27.998");
     CHECK(RaceTime(60000) == "1:00.000");
@@ -140,7 +200,7 @@ TEST_CASE("track records: a player's times go with their profile's numbers") {
         PortalResult<Profile> PlayerProfile(const std::string &) override {
             Profile p;
             p.name = "Ana";
-            if (placed) p.stats.push_back({"mkwmp", "Mario Kart World", 12, 431, 7421, 310, std::nullopt, 1});
+            if (placed) p.stats.push_back({"mkwmp", "Mario Kart World", 12, 431, 7421, 310, std::nullopt, 1, 0, std::nullopt});
             return {200, "", p};
         }
         PortalResult<GameStats> PlayerGame(const std::string &game, const std::string &name) override {

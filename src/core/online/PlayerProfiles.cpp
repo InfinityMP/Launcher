@@ -40,14 +40,21 @@ PortalResult<Profile> ProfileWithNumbers::PlayerProfile(const std::string &name)
     return r;
 }
 
-// The player's times, with their place in each game; a game they have times in and no place is one of theirs too.
+// The player's times, with their place in each game; a game they have times in and no place is one of theirs too. A
+// fighting game's mastery the same way: one with points is theirs.
 void ProfileWithNumbers::AddTracks(Profile &p, const std::string &name) {
     for (const std::string &game : track_games_) {
         PortalResult<GameStats> r = portal_.PlayerGame(game, name);
         if (!r.value) continue;
+        GameStats &got = *r.value;
         const auto it = std::find_if(p.stats.begin(), p.stats.end(), [&](const GameStats &s) { return s.game == game; });
-        if (it != p.stats.end()) it->tracks = std::move(r.value->tracks);
-        else if (r.value->rank > 0 || !r.value->tracks->empty()) r.value->game = game, p.stats.push_back(std::move(*r.value));
+        if (it != p.stats.end()) {
+            if (got.tracks) it->tracks = std::move(got.tracks);
+            if (got.mastery) it->mastery = std::move(got.mastery), it->rank = got.rank, it->of = got.of, it->at = got.at;
+        } else if (got.rank > 0 || (got.tracks && !got.tracks->empty()) || (got.mastery && got.mastery->points > 0)) {
+            got.game = game;
+            p.stats.push_back(std::move(got));
+        }
     }
 }
 

@@ -13,7 +13,8 @@
 namespace infinity::ui {
 
 // One player's stats in one game, opened from the game's card on their profile: who they are over the game's picture,
-// their leaderboard place, and their time on each track they have one on, fastest first. The player and the game are
+// their leaderboard place, and their time on each track they have one on, fastest first (a fighting game: their
+// mastery on each fighter, the most points first). The player and the game are
 // GameSelection::player and stats_game when the page opens; the numbers come with the player's profile.
 class PlayerGamePage final : public IPage {
   public:
@@ -29,6 +30,7 @@ class PlayerGamePage final : public IPage {
   private:
     float Band(kit::Ui &ui, const core::online::Profile &p, const core::online::GameStats &s, uint32_t accent, float y, float x0, float x1);
     float Tracks(kit::Ui &ui, const core::online::Profile &p, const core::online::GameStats &s, float x0, float y, float x1);
+    float Fighters(kit::Ui &ui, const core::online::Profile &p, const core::online::GameStats &s, uint32_t accent, float x0, float y, float x1);
 
     INavigator &navigator_;
     core::online::IPlayerProfiles &profiles_;

@@ -77,6 +77,23 @@ GameStats Stats(yyjson_val *v) {
     return s;
 }
 
+// A fighting game's mastery: its numbers, overall and on each fighter (the most points first, as the server sends them).
+Mastery MasteryOf(yyjson_val *v) {
+    Mastery m;
+    m.points = Int(v, "points"), m.games = Int(v, "games"), m.wins = Int(v, "wins"), m.place = Int(v, "place"), m.of = Int(v, "of");
+    size_t i, n;
+    yyjson_val *f;
+    yyjson_arr_foreach(json::Get(v, "fighters"), i, n, f) {
+        if (!yyjson_is_obj(f)) continue;
+        FighterMastery fm;
+        fm.fighter = json::Str(f, "fighter");
+        fm.name = json::Str(f, "fighterName");
+        fm.points = Int(f, "points"), fm.games = Int(f, "games"), fm.wins = Int(f, "wins"), fm.place = Int(f, "place"), fm.of = Int(f, "of");
+        if (!fm.fighter.empty() || !fm.name.empty()) m.fighters.push_back(std::move(fm));
+    }
+    return m;
+}
+
 RankedMonth Month(yyjson_val *v) {
     RankedMonth m;
     m.month = json::Str(v, "month");
@@ -236,6 +253,15 @@ std::optional<TrackBoard> ParseTrackBoard(std::string_view text) {
 std::optional<GameStats> ParsePlayerGame(std::string_view text) {
     const json::Doc doc(text);
     yyjson_val *root = doc.Root();
+    // a fighting game's: its mastery (null: a player its server has never seen, an empty card); "at" in milliseconds
+    if (yyjson_val *mastery = json::Get(root, "mastery"); mastery && (yyjson_is_obj(mastery) || yyjson_is_null(mastery))) {
+        GameStats s;
+        s.game = json::Str(root, "game");
+        s.mastery = yyjson_is_obj(mastery) ? MasteryOf(mastery) : Mastery{};
+        s.rank = s.mastery->place, s.of = s.mastery->of;
+        s.at = At(root) / 1000;
+        return s;
+    }
     yyjson_val *tracks = yyjson_is_obj(root) ? json::Get(root, "tracks") : nullptr;
     if (!yyjson_is_arr(tracks)) return std::nullopt;
     yyjson_val *place = json::Get(root, "stats"); // null without one

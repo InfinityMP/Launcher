@@ -195,6 +195,7 @@ struct InfinityProfile {
     std::vector<std::string> text_keys;
     std::vector<SoonTab> soon_tabs;          // in order, after the community's tabs
     bool track_records = false;              // the network keeps the best time on each of its tracks: a board of them
+    bool mastery = false;                    // a fighting game's server keeps each player's mastery (points, games, wins) per fighter
     // A recomp whose online is its own (no mod): the file where it keeps the server chosen, its endpoint as a JSON
     // string ("{data}/infinity-server.json", MK8-online's), written before each start with the launcher's choice.
     std::string server_file;

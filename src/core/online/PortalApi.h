@@ -76,12 +76,24 @@ struct TrackBoard {
 };
 
 // A player's place on a VR game's leaderboard, and their times on its tracks.
+// A fighting game's mastery (SmashMP): points, games and wins, and the place among the players with points (0: none
+// yet), overall and on each fighter, the most points first.
+struct FighterMastery {
+    std::string fighter, name; // the server's id ("mario") and its name ("Mario"; "" not given: the id stands for it)
+    int points = 0, games = 0, wins = 0, place = 0, of = 0;
+};
+struct Mastery {
+    int points = 0, games = 0, wins = 0, place = 0, of = 0;
+    std::vector<FighterMastery> fighters;
+};
+
 struct GameStats {
     std::string game, title;
     int rank = 0, of = 0, vr = 0, races = -1; // rank 0: no place yet; races -1: not counted
     std::optional<std::vector<TrackRecord>> tracks; // nullopt: not known (the game has none, or they did not come)
     int page = 0;                             // the leaderboard's page with the player (50 a page)
     int64_t at = 0;                           // as Leaderboard::at
+    std::optional<Mastery> mastery;           // a fighting game's (rank and of are its place); nullopt: another game
 };
 
 // A month of a ranked mode, as the player stands in it (this month) or ended it.

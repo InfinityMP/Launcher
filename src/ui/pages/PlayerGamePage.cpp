@@ -43,8 +43,13 @@ void PlayerGamePage::Frame(kit::Ui &ui) {
     const float inset = std::max(m.margin + 8, (ui.W() - 1500) / 2), x0 = inset, x1 = ui.W() - inset;
     float y = 48 - off;
     y += Band(ui, p, s, accent, y, x0, x1) + 36;
-    y += ui.Section(Fill(text_, "game.board.tracks"), x0, y, x1, 0) + 14;
-    y += Tracks(ui, p, s, x0, y, x1) + 24;
+    if (s.mastery || (game && game->infinity.mastery)) { // a fighting game: the player's fighters
+        y += ui.Section(Fill(text_, "game.mastery.fighters"), x0, y, x1, 0) + 14;
+        y += Fighters(ui, p, s, accent, x0, y, x1) + 24;
+    } else {
+        y += ui.Section(Fill(text_, "game.board.tracks"), x0, y, x1, 0) + 14;
+        y += Tracks(ui, p, s, x0, y, x1) + 24;
+    }
     const std::string updated = UpdatedHourly(text_, s.at, static_cast<int64_t>(std::time(nullptr)));
     ui.Text(kit::Weight::Regular, 22, (x0 + x1 - ui.TextWidth(kit::Weight::Regular, 22, updated)) / 2, y, ui.theme.pal.text_faint, updated);
     y += 22 * kit::kLine;
@@ -114,6 +119,40 @@ float PlayerGamePage::Tracks(kit::Ui &ui, const Profile &p, const GameStats &s, 
             edge -= 24;
         }
         ui.TextFit(kit::Weight::Bold, 28, x0 + 28, middle(28), pal.text, t.name, edge - x0 - 28);
+        y += h + 10;
+    }
+    ui.EndGroup();
+    return y - top;
+}
+
+// Their mastery on each fighter they have points with, the most first: the fighter, their wins of its matches, its
+// points and their place on it.
+float PlayerGamePage::Fighters(kit::Ui &ui, const Profile &p, const GameStats &s, uint32_t accent, float x0, float y, float x1) {
+    const auto &pal = ui.theme.pal;
+    std::vector<core::online::FighterMastery> fighters;
+    if (s.mastery)
+        for (const auto &f : s.mastery->fighters)
+            if (f.points > 0 || f.games > 0) fighters.push_back(f);
+    if (fighters.empty()) return ui.Note(Fill(text_, "profile.mastery.none", {{"name", p.name}}), x0, y + 6, x1) + 30;
+    const float top = y, h = 96;
+    ui.BeginGroup("playergame.fighters");
+    for (size_t i = 0; i < fighters.size(); ++i) {
+        const core::online::FighterMastery &f = fighters[i];
+        cards::Card(ui, "playergame.fighter." + std::to_string(i), {x0, y, x1, y + h}, pal.surface_alt, 0, 18, kit::kStopInert);
+        const float right = x1 - 28;
+        const std::string points = Fill(text_, "game.mastery.points", {{"points", cards::Thousands(f.points)}});
+        const float pw = ui.TextWidth(kit::Weight::ExtraBold, 30, points);
+        ui.Text(kit::Weight::ExtraBold, 30, right - pw, y + (h - 30 * kit::kLine) / 2, pal.text, points);
+        float edge = right - pw - 32;
+        if (f.place > 0) {
+            const std::string place = "#" + std::to_string(f.place);
+            edge -= ui.TextWidth(kit::Weight::Bold, 26, place);
+            ui.Text(kit::Weight::Bold, 26, edge, y + (h - 26 * kit::kLine) / 2, Mix(accent, pal.text, 0.35f), place);
+            edge -= 24;
+        }
+        ui.TextFit(kit::Weight::Bold, 28, x0 + 28, y + 16, pal.text, f.name.empty() ? f.fighter : f.name, edge - x0 - 28);
+        const std::string record = Fill(text_, "game.mastery.record", {{"wins", cards::Thousands(f.wins)}, {"games", cards::Thousands(f.games)}});
+        ui.TextFit(kit::Weight::Regular, 22, x0 + 28, y + 16 + 28 * kit::kLine + 4, pal.text_muted, record, edge - x0 - 28);
         y += h + 10;
     }
     ui.EndGroup();

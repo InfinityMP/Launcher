@@ -56,7 +56,13 @@ void DrawPlace(kit::Ui &ui, const core::i18n::ITextCatalog &text, const core::on
         uint32_t colour;
     };
     std::vector<Block> blocks;
-    if (s.rank > 0) // else no place yet: only times on its tracks
+    if (s.mastery) { // a fighting game's: its place by mastery points, the points, the wins of the matches
+        if (s.rank > 0)
+            blocks = {{Fill(text, "profile.place"), "#" + std::to_string(s.rank), Fill(text, "profile.place.of", {{"count", Thousands(s.of)}}),
+                       Mix(accent, pal.text, 0.35f)},
+                      {Fill(text, "profile.points"), Thousands(s.mastery->points), "", pal.text},
+                      {Fill(text, "profile.wins"), Thousands(s.mastery->wins), Fill(text, "profile.place.of", {{"count", Thousands(s.mastery->games)}}), pal.text}};
+    } else if (s.rank > 0) // else no place yet: only times on its tracks
         blocks = {{Fill(text, "profile.place"), "#" + std::to_string(s.rank), Fill(text, "profile.place.of", {{"count", Thousands(s.of)}}),
                    Mix(accent, pal.text, 0.35f)},
                   {Fill(text, "profile.vr"), Thousands(s.vr), "", pal.text}};
@@ -117,7 +123,7 @@ void ProfileGamesView::Card(kit::Ui &ui, const GameNumbers &g, float x0, float y
     const kit::Rect r{x0, y, x1, y + height};
     const uint32_t fill = Mix(pal.surface, accent, 0.06f);
     const std::string id = "profile.game." + g.game;
-    const bool stats = g.board && game && game->infinity.track_records;
+    const bool stats = g.board && game && (game->infinity.track_records || game->infinity.mastery);
     const kit::Reply reply = cards::Card(ui, id, r, fill, WithAlpha(pal.rule, 1), kRadius, stats || on_home ? 0u : kit::kStopInert, false);
     if (reply.activated && stats) {
         selection_.player = player_, selection_.stats_game = g.game;
