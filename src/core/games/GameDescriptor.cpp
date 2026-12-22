@@ -193,6 +193,7 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
     p.disk_bytes = U64(root, "disk_bytes");
     p.memory_bytes = U64(root, "memory_bytes");
     p.setup_minutes = static_cast<int>(Num(root, "setup_minutes"));
+    p.update_minutes = static_cast<int>(Num(root, "update_minutes"));
     p.update_rebuilds = Bool(root, "update_rebuilds", true);
     if (p.id.empty() || p.name.empty() || p.repo.empty()) {
         if (error) *error = "id, name and repo are required";

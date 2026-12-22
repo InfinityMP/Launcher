@@ -438,7 +438,7 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
     const float sx0 = whole.x1 + 56, sx1 = icons_x0 - 48; // after the caret too
     if (main == Main::Cancel) {
         if (fetching) DriveProgress(ui, drive, sx0, cy, sx1, accent);
-        else Progress(ui, setup, sx0, cy, sx1, accent);
+        else Progress(ui, setup, sx0, cy, sx1, accent, g.facts.set_up && g.facts.game->infinity.update_minutes > 0);
         return h;
     }
     const auto &facts = g.facts;
@@ -501,11 +501,12 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
 }
 
 // The setup at work, in the bar: what it does, how far, and its detail (bytes and speed while it downloads).
-void GamePage::Progress(kit::Ui &ui, const SetupSnapshot &s, float x0, float cy, float x1, uint32_t accent) {
+void GamePage::Progress(kit::Ui &ui, const SetupSnapshot &s, float x0, float cy, float x1, uint32_t accent, bool quick) {
     const auto &pal = ui.theme.pal;
     const std::string percent = std::format("{}%", static_cast<int>(s.overall * 100));
     const float pw = ui.TextWidth(kit::Weight::ExtraBold, 28, percent);
-    ui.TextFit(kit::Weight::Bold, 26, x0, cy - 46, pal.text, Fill(text_, StageKey(s.stage)), x1 - x0 - pw - 20);
+    const char *stage = quick && (s.stage == SetupSnapshot::Stage::Build || s.stage == SetupSnapshot::Stage::None) ? "setup.stage.update" : StageKey(s.stage);
+    ui.TextFit(kit::Weight::Bold, 26, x0, cy - 46, pal.text, Fill(text_, stage), x1 - x0 - pw - 20);
     ui.Text(kit::Weight::ExtraBold, 28, x1 - pw, cy - 48, Mix(accent, pal.text, 0.2f), percent);
     ui.RectFill(x0, cy - 6, x1, cy + 6, Mix(pal.surface_alt, pal.text, 0.12f), 6);
     const float fill = (x1 - x0) * static_cast<float>(std::clamp(s.overall, 0.0, 1.0));
@@ -1052,6 +1053,8 @@ std::string GamePage::PlanText(const core::games::LibraryGame &g, const core::ga
     const auto &profile = g.facts.game->infinity;
     // an update that builds nothing, or a game that reads the player's copy as it is (Underground 2)
     if (plan.package && (!plan.build || profile.reads_copy)) return Fill(text_, "game.plan.download_only", {{"size", BytesText(plan.package->size)}});
+    if (plan.package && plan.update && g.facts.set_up && profile.update_minutes > 0) // an update that builds only the recomp's part
+        return Fill(text_, "game.plan.update", {{"size", BytesText(plan.package->size)}, {"minutes", std::to_string(profile.update_minutes)}});
     if (plan.package)
         return Fill(text_, "game.plan.download",
                     {{"size", BytesText(plan.package->size)}, {"minutes", std::to_string(std::max(profile.setup_minutes, 1))}});

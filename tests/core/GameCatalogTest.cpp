@@ -143,3 +143,15 @@ TEST_CASE("catalog: a game's stage, released when it says none, coming soon when
     CHECK(stage("soon") == GameStage::Soon);
     CHECK(stage("alpha") == GameStage::Soon);
 }
+
+TEST_CASE("catalog: how long a setup takes, and an update that builds only the recomp's own part; a fighting game's mastery") {
+    const auto quick = ParseInfinityProfile(R"({"id":"x","name":"X","repo":"a/b","setup_minutes":45,"update_minutes":1,"mastery":true})", nullptr);
+    REQUIRE(quick);
+    CHECK(quick->setup_minutes == 45);
+    CHECK(quick->update_minutes == 1);
+    CHECK(quick->mastery);
+    const auto plain = ParseInfinityProfile(R"({"id":"x","name":"X","repo":"a/b","setup_minutes":20})", nullptr);
+    REQUIRE(plain);
+    CHECK(plain->update_minutes == 0); // an update builds as the first setup did
+    CHECK_FALSE(plain->mastery);
+}

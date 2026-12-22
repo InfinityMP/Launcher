@@ -265,6 +265,7 @@ struct InfinityProfile {
     uint64_t disk_bytes = 0;                 // free space the setup needs
     uint64_t memory_bytes = 0;               // RAM the game needs to run well
     int setup_minutes = 0;                   // about how long the first build takes (0 unknown)
+    int update_minutes = 0;                  // about how long an update's setup takes when it builds only the recomp's own part (0: a build as the first)
     bool update_rebuilds = true;             // another release of the recomp needs its setup run again (its code is built from the copy)
 
     const Package *PackageFor(Platform p) const;

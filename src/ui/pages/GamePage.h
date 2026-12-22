@@ -52,7 +52,8 @@ class GamePage final : public IPage {
     void Hero(kit::Ui &ui, const core::games::LibraryGame &g, const core::online::CommunitySnapshot &c, uint32_t accent, float top, float bottom);
     float ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, const core::online::CommunitySnapshot &c,
                     uint32_t accent, float x0, float y, float x1);
-    void Progress(kit::Ui &ui, const core::games::SetupSnapshot &s, float x0, float cy, float x1, uint32_t accent);
+    // quick: an update that builds only the recomp's own part (update_minutes), not the game from the copy
+    void Progress(kit::Ui &ui, const core::games::SetupSnapshot &s, float x0, float cy, float x1, uint32_t accent, bool quick = false);
     float Notes(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1);
     float Tabs(kit::Ui &ui, const std::vector<TabDef> &tabs, uint32_t accent, float x0, float y, float x1);
     float Install(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1);

@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- An update that only rebuilds the game's own program (Super Smash Bros. Ultimate's) says it updates the game in about a minute, instead of a rebuild from your copy of about 45 minutes.
+
 ## 0.1.15 (2026-12-21)
 
 - Super Smash Bros. Ultimate on players' profiles: their place, points and wins, and their mastery on each fighter.
