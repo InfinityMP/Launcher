@@ -122,7 +122,7 @@ struct Shelf {
 TEST_CASE("game library: the one built in is whole, in library.json's order") {
     const PackSet &packs = infinity::app::EmbeddedPacks();
     CHECK(packs.Revision() >= 1);
-    REQUIRE(packs.Games().size() == 12);
+    REQUIRE(packs.Games().size() == 13);
     CHECK(packs.Games().front().id == "mkw");
     for (const GamePack &g : packs.Games()) {
         CAPTURE(g.id);

@@ -66,7 +66,7 @@ ManifestSetting Setting(std::string id, std::string label, std::string help, std
 TEST_CASE("game texts: every game's en.lang is its manifest's settings words, by their keys") {
     const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
     const auto files = infinity::app::EmbeddedGameTexts();
-    REQUIRE(catalog.All().size() == 12);
+    REQUIRE(catalog.All().size() == 13);
     for (const GameDescriptor &g : catalog.All()) {
         INFO("game ", g.Id(), ": run data/games/tools/game_texts.py");
         const GameTextFile *en = FileOf(files, g.Id(), "en");

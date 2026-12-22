@@ -13,7 +13,7 @@ using namespace infinity::core::games;
 TEST_CASE("the built-in games all parse, and every package is pinned") {
     const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
     CHECK(catalog.Errors().empty());
-    REQUIRE(catalog.All().size() == 12);
+    REQUIRE(catalog.All().size() == 13);
     for (const GameDescriptor &g : catalog.All()) {
         CAPTURE(g.Id());
         CHECK_FALSE(g.Name().empty());
@@ -129,7 +129,7 @@ TEST_CASE("catalog: a game not out yet is built in, never offered; one coming so
     CHECK(all.Find("mk8")->infinity.stage == GameStage::Released);
     CHECK(all.Find("mkw")->infinity.stage == GameStage::Released);
     for (const char *id : {"fh2", "fm5", "fh3"}) CHECK(soon.Find(id) != nullptr);
-    for (const char *id : {"diablo3", "ssbu"}) CHECK(offered.Find(id)->infinity.stage == GameStage::Beta);
+    for (const char *id : {"diablo3", "ssbu", "friendsofduty"}) CHECK(offered.Find(id)->infinity.stage == GameStage::Beta);
 }
 
 TEST_CASE("catalog: a game's stage, released when it says none, coming soon when this launcher does not know the word") {
