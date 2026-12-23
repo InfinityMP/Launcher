@@ -20,7 +20,9 @@ namespace infinity::core::online {
 
 // GET <beholder>/v2/<game>/listings read into lobbies: {"items": [{name, players, capacity, version, meta: {code,
 // racing}}]}. Anybody may announce a room, so nothing in it is trusted: one without a sound code is left out, names
-// are cleaned and cut. Pure.
+// are cleaned and cut. A game on the Infinity SDK: its rooms say a key and whether they are hidden (meta: {key, r0..}; a
+// hidden one is left out, only its code opens it), and its servers ("kind": "server") an endpoint; code is then the place
+// (IsPlace) and state "", which says nothing. Pure.
 std::optional<Lobbies> ParseRooms(std::string_view json);
 // A room's code as it may be given to a game: letters, digits and dashes, 32 at most. Pure.
 bool RoomCode(std::string_view code);

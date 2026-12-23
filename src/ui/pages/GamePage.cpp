@@ -85,6 +85,7 @@ void GamePage::OnEnter() {
     for (const TabDef &t : kTabs)
         if (!selection_.tab.empty() && selection_.tab == t.key) Show(t), pick_tab_ = false;
     selection_.tab.clear();
+    if (!selection_.room.empty()) joining_ = std::exchange(selection_.room, "");
     // a release chosen and left (the copy's picker closed): forgotten; the recomp's latest, once per launch
     if (games_.Setup().phase != SetupSnapshot::Phase::Running) games_.ForgetRelease(selection_.game_id);
     if (const core::games::GameDescriptor *game = games_.Catalog().Find(selection_.game_id)) {
@@ -334,6 +335,12 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         std::string error;
         if (!games_.Play(id, context, &error)) Refused(error);
     };
+    // before what may ask for the policy in this same frame
+    if (play_after_privacy_) { // back from the policy: accepted, the game starts as asked
+        const bool front_end = *play_after_privacy_;
+        play_after_privacy_.reset();
+        if (main == Main::Play && consent_.Consent().phase == core::identity::ConsentSnapshot::Phase::NotNeeded) start(front_end);
+    }
     if (const std::string room = std::exchange(joining_, ""); !room.empty()) {
         room_ = room;
         if (main == Main::Play) start(false);
@@ -342,11 +349,6 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         if (after_saves_ == After::Setup) {
             if (main == Main::Setup && enabled) BeginSetup(ui, g, plan); // the folder chosen may be set up already
         } else if (main == Main::Play) start(after_saves_ == After::FrontEnd);
-    }
-    if (play_after_privacy_) { // back from the policy: accepted, the game starts as asked
-        const bool front_end = *play_after_privacy_;
-        play_after_privacy_.reset();
-        if (main == Main::Play && consent_.Consent().phase == core::identity::ConsentSnapshot::Phase::NotNeeded) start(front_end);
     }
     if (more.activated) {
         room_.clear();

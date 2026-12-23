@@ -36,6 +36,7 @@ class IBrandArt {
 struct GameSelection {
     std::string game_id;
     std::string tab; // the game page's tab to open with ("lobbies", "board", "servers"; "" its first), or its settings' category, taken once
+    std::string room; // the room or server (IsPlace) to start the game straight into as its page opens, taken once ("" none)
     std::string add_game; // Add a game's card to open on, taken once ("" its first)
     bool privacy_asked = false; // Play asked for the privacy policy already, this run
     std::string player; // the profile page's player, taken when it opens ("" the signed-in player); a player's stats page's too

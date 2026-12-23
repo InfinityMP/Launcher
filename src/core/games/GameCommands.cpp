@@ -46,6 +46,7 @@ void RecompLauncherEnvironment(ProcessSpec &spec, const InstallFacts &facts, con
     spec.env["RECOMPLAUNCHER_MODE"] = context.big_picture ? "bigpicture" : "desktop";
     if (!context.pad.empty()) spec.env["RECOMPLAUNCHER_PAD"] = context.pad;
     spec.env["INFINITY_LAUNCHER"] = "1";
+    for (const auto &[k, v] : context.env) spec.env[k] = v;
 }
 
 } // namespace
@@ -169,7 +170,8 @@ std::optional<ProcessSpec> BuildStartCommand(const InstallFacts &facts, const La
 
 std::string RoomProblem(const InstallFacts &facts, const std::string &version, bool full) {
     if (!facts.installed || !facts.set_up) return "setup";
-    if (version != facts.version) return "version"; // a room is for one release
+    const InfinityProfile &game = facts.game->infinity;
+    if (version != (game.sdk != Sdk::None && game.mod ? facts.mod_version : facts.version)) return "version"; // a room is for one release
     return full ? "full" : "";
 }
 

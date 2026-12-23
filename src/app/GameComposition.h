@@ -1,7 +1,11 @@
 #pragma once
 
 #include <filesystem>
+#include <functional>
+#include <map>
 #include <memory>
+#include <string>
+#include <utility>
 
 #include "core/games/GamePacks.h"
 #include "core/games/GameService.h"
@@ -27,6 +31,7 @@ class GameComposition {
     // The player's own mods: each game's, and the one install at a time (downloads kept in <data>/downloads/mods).
     core::mods::IModManager &Mods() { return *mods_; }
     void UsePreparation(core::games::IPlayPreparation &preparation) { service_->SetPreparation(&preparation); }
+    void UseNetwork(std::function<std::map<std::string, std::string>()> network) { service_->SetNetwork(std::move(network)); }
     void UseAdapters(const core::games::LaunchAdapters &adapters) { service_->SetAdapters(adapters); }
 
   private:
@@ -43,9 +48,10 @@ class GameComposition {
 
 // --setup <game>: sets the game up without a window, printing its progress; the process's exit code.
 // drive: a file drive's address (DriveAddress's; "" none): what the copy and the inputs not given are, first.
+// room: the room or server (IsPlace) to start the game straight into, with play_after ("" none).
 int RunHeadlessSetup(core::games::IGameService &games, const std::string &game_id, const std::filesystem::path &install,
                      const std::filesystem::path &copy, const core::games::InputPaths &inputs, const std::vector<std::string> &accept, bool in_place, bool play_after,
-                     const std::string &drive = {});
+                     const std::string &drive = {}, const std::string &room = {});
 // --drive-template: a drive.json to fill for every playable game of the catalog.
 std::string DriveTemplateFor(const core::games::IGameCatalog &catalog);
 

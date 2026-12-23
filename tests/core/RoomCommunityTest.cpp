@@ -4,6 +4,7 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <mutex>
 #include <thread>
 #include <vector>
@@ -13,6 +14,7 @@
 #include "core/games/GameCommands.h"
 #include "core/games/InstallInspector.h"
 #include "core/games/SetupJob.h"
+#include "core/online/Endpoints.h"
 #include "core/online/RoomCommunity.h"
 
 namespace fs = std::filesystem;
@@ -97,6 +99,30 @@ TEST_CASE("rooms: the Beholder's list read into lobbies, and nothing in it trust
     CHECK_FALSE(RoomCode(std::string(33, 'A')));
 }
 
+TEST_CASE("rooms: those of a game on the Infinity SDK, and its servers") {
+    // r0: {1, flags} and the game's own bytes, in base64
+    const auto rooms = ParseRooms(R"({"game":"testgame","kind":"room","items":[
+      {"id":"a_-9","name":"Ann's","players":1,"capacity":4,"version":"1.2","meta":{"key":"k","r0":"AQAB"}},
+      {"id":"bare","name":"Bare","players":2,"capacity":4,"version":"1.2","meta":{"key":"k","r0":"AQA"}},
+      {"id":"hid","name":"Hidden","players":1,"capacity":4,"meta":{"key":"k","r0":"AQEB"}},
+      {"id":"new","name":"Another form","players":1,"capacity":4,"meta":{"key":"k","r0":"AgAB"}},
+      {"id":"no","name":"No description","players":1,"capacity":4,"meta":{"key":"k"}},
+      {"id":"a b","name":"Odd id","players":1,"capacity":4,"meta":{"key":"k","r0":"AQAB"}}]})");
+    REQUIRE(rooms);
+    REQUIRE(rooms->lobbies.size() == 2);
+    CHECK(rooms->lobbies[0].code == "bare");
+    CHECK(rooms->lobbies[1].code == "a_-9");
+    CHECK(rooms->lobbies[1].state.empty());
+    CHECK(rooms->lobbies[1].version == "1.2");
+
+    const auto servers = ParseRooms(R"({"kind":"server","items":[
+      {"id":"s","name":"EU 1","players":7,"capacity":24,"version":"1.2","endpoint":"https://eu.example.net:7000","meta":{}},
+      {"id":"t","name":"Bad","players":7,"capacity":24,"endpoint":"file:///c:/x"}]})");
+    REQUIRE(servers);
+    REQUIRE(servers->lobbies.size() == 1);
+    CHECK(servers->lobbies[0].code == "https://eu.example.net:7000");
+}
+
 TEST_CASE("rooms: the month's points and the player's own place") {
     const auto board = ParseMonthBoard(R"({"lines":[{"place":1,"name":"Ann","value":120,"car":"SKYLINE","at":1},{"place":2,"name":"Bo","value":90}]})", "overbright", "2026-12");
     REQUIRE(board);
@@ -179,6 +205,54 @@ TEST_CASE("rooms: Join starts the game in the room, and only for that start") {
     InstallFacts bare = facts;
     bare.set_up = false;
     CHECK(RoomProblem(bare, "0.12.0-infinity.1", false) == "setup");
+}
+
+TEST_CASE("rooms: a game on the Infinity SDK is told where to go, and of a network of the player's own") {
+    std::string error;
+    const auto profile = [&](const char *sdk) {
+        return ParseInfinityProfile(R"({"id":"t","name":"T","repo":"a/b","server_game":"testgame","sdk":")" + std::string(sdk) + R"(","packages":{}})", &error);
+    };
+    REQUIRE_MESSAGE(profile("infinity"), error);
+    CHECK(profile("infinity")->sdk == Sdk::Infinity);
+    CHECK(profile("netplay")->sdk == Sdk::Netplay);
+    CHECK_FALSE(profile("")->rooms);
+
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    GameDescriptor game = *catalog.Find("overbright");
+    game.infinity.sdk = Sdk::Infinity;
+    game.infinity.rooms = profile("infinity")->rooms;
+    REQUIRE(game.infinity.rooms);
+    InstallFacts facts = InspectInstall(game, Underground("rooms-sdk", "1.2"));
+    LaunchContext context;
+    CHECK_FALSE(BuildStartCommand(facts, context, nullptr)->env.contains("INFINITY_PLAY"));
+    context.room = "https://eu.example.net:7000";
+    context.env = {{"INFINITY_BEHOLDER", "https://b.example"}};
+    const auto play = BuildStartCommand(facts, context, nullptr);
+    CHECK(play->env.at("INFINITY_PLAY") == "https://eu.example.net:7000");
+    CHECK(play->env.at("INFINITY_BEHOLDER") == "https://b.example");
+
+    // the room's version is that of what plays online
+    CHECK(RoomProblem(facts, "1.2", false).empty());
+    game.infinity.mod.emplace();
+    facts.mod_version = "0.3.0";
+    CHECK(RoomProblem(facts, "1.2", false) == "version");
+    CHECK(RoomProblem(facts, "0.3.0", false).empty());
+}
+
+TEST_CASE("rooms: a network of the player's own is told, Infinity's is not") {
+    class Two final : public IEndpoints {
+      public:
+        std::string identity = "https://id.infinitymp.dev", beholder = "https://beholder.infinitymp.dev";
+        std::string Identity() const override { return identity; }
+        std::string Beholder() const override { return beholder; }
+        bool SetIdentity(std::string_view) override { return false; }
+        bool SetBeholder(std::string_view) override { return false; }
+    } two;
+    CHECK(SdkEnvironment(two).empty());
+    two.beholder = "http://127.0.0.1:7462";
+    CHECK(SdkEnvironment(two) == std::map<std::string, std::string>{{"INFINITY_BEHOLDER", "http://127.0.0.1:7462"}});
+    two.identity = "http://127.0.0.1:7461";
+    CHECK(SdkEnvironment(two).size() == 2);
 }
 
 // The release's own recomplauncher.json names Infinity's repository, so it stays in the folder: it starts Overbright's

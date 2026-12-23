@@ -94,6 +94,7 @@ void BeholderDirectory::Work() {
             std::string body;
             int status = 0;
             system::HttpStreamHandlers h;
+            h.allow_http = beholder.starts_with("http://"); // the player's own, on their network: never https down to http
             h.on_response = [&](int s, uint64_t length) {
                 status = s;
                 return s == 200 && length <= kMaxBytes;

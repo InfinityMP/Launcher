@@ -529,6 +529,24 @@ void GameService::ForgetRelease(std::string_view game_id) {
     if (const auto it = chosen_mods_.find(game_id); it != chosen_mods_.end()) chosen_mods_.erase(it);
 }
 
+std::map<std::string, std::string> GameService::Network(const InfinityProfile &game, Platform program) const {
+    if (game.sdk == Sdk::None) return {};
+    std::map<std::string, std::string> env = network_ ? network_() : std::map<std::string, std::string>();
+    if (game.sdk != Sdk::Netplay) return env;
+    // the Infinity plugin (the SDK's), kept in <data>/netplay; the game goes without one when it is not there
+    const bool windows = program == Platform::WindowsX64;
+    const fs::path plugin = data_dir_ / "netplay" / (windows ? "infinity_netplay.dll" : "libinfinity_netplay.so");
+    std::error_code ec;
+    if (!fs::is_regular_file(plugin, ec)) return env;
+    std::string path = platform::ToUtf8(plugin);
+    if (windows && host_.platform != Platform::WindowsX64) { // as a Windows program through Proton or Wine sees it
+        std::replace(path.begin(), path.end(), '/', '\\');
+        path = "Z:" + path;
+    }
+    env["NETPLAY_PROVIDER"] = path;
+    return env;
+}
+
 bool GameService::Play(std::string_view game_id, const LaunchContext &context, std::string *error) {
     library_.Refresh();
     const LibraryGame *g = library_.Find(game_id);
@@ -560,7 +578,9 @@ bool GameService::Play(std::string_view game_id, const LaunchContext &context, s
     InstallFacts facts = g->facts;
     if (runner) facts.windows_appdata = platform::FromUtf8(runner->AppData(PrefixDir(game_id)));
     if (preparation_) preparation_->BeforePlay(facts, context);
-    if (!play_.Play(facts, context, runner, PrefixDir(game_id))) {
+    LaunchContext told = context;
+    told.env = Network(facts.game->infinity, platform);
+    if (!play_.Play(facts, told, runner, PrefixDir(game_id))) {
         if (error) *error = "busy";
         return false;
     }

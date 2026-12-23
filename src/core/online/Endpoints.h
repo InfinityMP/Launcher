@@ -1,5 +1,6 @@
 #pragma once
 
+#include <map>
 #include <string>
 #include <string_view>
 
@@ -36,8 +37,12 @@ class IEndpoints {
     virtual bool SetFileDrive(std::string_view /*url*/) { return false; }
 };
 
+// What a game on the Infinity SDK is told of them, as its environment: those that are not Infinity's own, which it knows.
+std::map<std::string, std::string> SdkEnvironment(const IEndpoints &endpoints);
+
 // The player's choices in settings ("identity_url", "beholder_url"). The Identity Provider in use is read once, at
-// the start: signing in against another one needs the launcher started again. INFINITY_IDENTITY wins (tests).
+// the start: signing in against another one needs the launcher started again. INFINITY_IDENTITY and INFINITY_BEHOLDER win
+// (tests, and the launcher run on the Infinity SDK's network of one computer).
 class SettingsEndpoints final : public IEndpoints {
   public:
     explicit SettingsEndpoints(settings::ISettings &settings);

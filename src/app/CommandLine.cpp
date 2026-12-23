@@ -2,6 +2,7 @@
 
 #include <charconv>
 
+#include "core/online/Untrusted.h"
 #include "core/platform/Paths.h"
 
 namespace infinity::app {
@@ -74,6 +75,12 @@ ParseResult ParseCommandLine(const std::vector<std::string> &args) {
             o.in_place = true;
         } else if (arg == "--play") {
             o.play = true;
+        } else if (arg == "--room") {
+            if (!value(&o.room)) return result;
+            if (!core::online::IsPlace(o.room)) {
+                result.error = "--room needs a room's code or a server's address, as K7Q2-M9XD or https://play.example.net:7000";
+                return result;
+            }
         } else if (arg == "--drive") {
             if (!value(&o.drive)) return result;
         } else if (arg == "--drive-template") {
@@ -113,6 +120,7 @@ std::string Usage() {
            "  --in-place            read the copy where it is (a .nup on a share) instead of copying it\n"
            "  --install <folder>    where --setup installs a new game\n"
            "  --play                start the game once --setup made it ready\n"
+           "  --room <place>        a room's code or a server's address --play starts the game straight into (or --page game:<id>)\n"
            "  --drive <address>     a file drive (its drive.json) --setup downloads the game's files from first\n"
            "  --drive-template      print a drive.json listing every game's files to fill in, then quit\n"
            "  --data-folder <dir>   keep the launcher's data there (settings, library, logs; infinity.ini aside)\n"

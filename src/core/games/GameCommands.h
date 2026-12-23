@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <map>
 #include <optional>
 #include <string>
 
@@ -19,7 +20,8 @@ struct LaunchContext {
     std::string pad;                    // "xbox" | "playstation" | "" unknown
     bool with_mod = true;               // online: the Infinity mod on
     bool front_end = false;             // the recomp's own launcher (the Play caret's "Open <recomp>"), not the game
-    std::string room;                   // straight into this player's room, by its code (InfinityProfile::rooms); "" none
+    std::string room;                   // straight into this player's room, by its code (InfinityProfile::rooms), or on the SDK a place (IsPlace); "" none
+    std::map<std::string, std::string> env = {}; // what a game on the SDK is told of the network (GameService sets it)
 };
 
 // What a setup is told besides the files.

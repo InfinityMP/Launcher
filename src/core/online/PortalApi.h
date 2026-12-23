@@ -47,7 +47,7 @@ struct LobbyPlayer {
 struct Lobby {
     std::string state;                // "racing", "playing", "waiting" ... ("" unknown)
     std::string kind_name, state_name, course;
-    std::string code, version;        // a player's own room: what joins it, and the game's version it is of ("" neither)
+    std::string code, version;        // a player's own room, or a server of a game on the SDK: what joins it, and the version it is of ("" neither)
     int capacity = 0, taken = 0, more_players = 0;
     std::vector<LobbyPlayer> players;
 };

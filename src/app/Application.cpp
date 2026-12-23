@@ -113,6 +113,7 @@ Application::Application(Options options, const core::games::PackSet &packs) : o
     // --page game:<id>: that game's page first
     if (options_.page.starts_with("game:")) {
         selection_.game_id = options_.page.substr(5);
+        selection_.room = options_.room; // --room: and straight into it
         options_.page = std::string(ui::GamePage::kId);
     }
 }
@@ -139,6 +140,7 @@ void Application::BuildGames() {
     profile_source_ = std::make_unique<core::online::ProfileWithNumbers>(*social_profiles_, *portal_, std::move(track_games));
     profiles_ = std::make_unique<core::online::ProfileCache>(*profile_source_);
     composition_->UsePreparation(*preparation_);
+    composition_->UseNetwork([this] { return core::online::SdkEnvironment(*endpoints_); });
     composition_->UseAdapters(*adapters_);
     for (const auto &g : games_->Catalog().All()) // each game's servers asked for now, ready when it starts
         if (!g.infinity.server_game.empty()) servers_->Servers(g.infinity.server_game);

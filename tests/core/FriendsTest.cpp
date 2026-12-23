@@ -6,6 +6,8 @@
 #include <thread>
 
 #include "core/identity/Friends.h"
+#include "core/identity/FriendsAnswer.h"
+#include "core/online/Untrusted.h"
 
 using namespace infinity::core::identity;
 
@@ -204,4 +206,50 @@ TEST_CASE("friends: a gamertag deleted elsewhere signs out, saying so; a route a
     REQUIRE(WaitFor([&] { return !signin.signed_in; }));
     CHECK(signin.lost == "ACCOUNT_GONE");
     CHECK(WaitFor([&] { return friends.Snapshot().phase == FriendsSnapshot::Phase::Off; }));
+}
+
+TEST_CASE("friends: the provider's answer read, and where a friend can be followed") {
+    const auto list = ParseFriends(R"({"cursor":17,"myAvatarUrl":"https://cdn.discordapp.com/avatars/1/a.png?size=64","friends":[
+      {"name":"Ann","state":"playing","game":"metroidcoop","gameName":"Metroid\u0007 Dread","server":"https://k7q2-m9xd.code.infinity.invalid","joinable":true,
+       "avatarUrl":"https://cdn.discordapp.com/avatars/2/b.png"},
+      {"name":"Bob","state":"playing","game":"testgame","server":"https://play.example.net:7000/","joinable":true,"avatarUrl":"https://evil.example/x.png"},
+      {"name":"Cid","state":"playing","game":"testgame","server":"https://nowhere.infinity.invalid","joinable":true},
+      {"name":"Dan","state":"playing","game":"testgame","server":"https://k7q2-m9xd.code.infinity.invalid","joinable":false},
+      {"name":"Eve","state":"playing","game":"Not A Game","server":"https://play.example.net","joinable":true},
+      {"name":"x","state":"online"},{"name":"a \"b\"","state":"online"},{"name":"Fay","state":"online"}],
+      "incoming":[{"name":"Gil","since":1}],"outgoing":[{"name":"Hal","since":2}]})");
+    REQUIRE(list);
+    CHECK(list->cursor == "17");
+    CHECK(list->my_avatar_url == "https://cdn.discordapp.com/avatars/1/a.png?size=64");
+    REQUIRE(list->friends.size() == 6);
+    const FriendEntry &ann = list->friends[0];
+    CHECK(ann.state == FriendEntry::State::Playing);
+    CHECK(ann.game_name == "Metroid Dread");
+    CHECK(ann.place == "K7Q2-M9XD");
+    CHECK(ann.avatar_url == "https://cdn.discordapp.com/avatars/2/b.png");
+    CHECK(list->friends[1].place == "https://play.example.net:7000");
+    CHECK(list->friends[1].avatar_url.empty());
+    for (size_t i : {2u, 3u, 4u, 5u}) CHECK_MESSAGE(list->friends[i].place.empty(), list->friends[i].name);
+    CHECK(list->friends[4].game.empty());
+    CHECK(list->friends[5].state == FriendEntry::State::Online);
+    CHECK(list->incoming.at(0).name == "Gil");
+    CHECK(list->outgoing.at(0).name == "Hal");
+
+    CHECK(ParseFriends(R"({"friends":[],"cursor":"a1.b-2"})")->cursor == "a1.b-2");
+    CHECK(ParseFriends(R"({"friends":[],"cursor":"1&x=2"})")->cursor.empty());
+    CHECK_FALSE(ParseFriends("<html>"));
+    CHECK_FALSE(ParseFriends(R"({"error":{"code":"X"}})"));
+}
+
+TEST_CASE("places: only what may be handed to a game") {
+    using infinity::core::online::IsPlace;
+    using infinity::core::online::PlaceAt;
+    for (const char *good : {"K7Q2-M9XD", "-aB_9", "https://play.example.net:7000", "http://127.0.0.1:7000/path", "https://[::1]:7000"}) CHECK_MESSAGE(IsPlace(good), good);
+    for (const char *bad : {"", "a b", "K7Q2;rm", "javascript://x", "https://", "https:///x", "https://a.b/\"x", "https://a.b/{data}", "https://x.code.infinity.invalid"})
+        CHECK_FALSE_MESSAGE(IsPlace(bad), bad);
+    CHECK_FALSE(IsPlace(std::string(65, 'A')));
+    CHECK_FALSE(IsPlace("https://" + std::string(200, 'a')));
+    CHECK(PlaceAt("https://k7q2-m9xd.code.infinity.invalid") == "K7Q2-M9XD");
+    CHECK(PlaceAt("https://k7q2.code.infinity.invalid").empty());
+    CHECK(PlaceAt("K7Q2-M9XD").empty()); // no address
 }

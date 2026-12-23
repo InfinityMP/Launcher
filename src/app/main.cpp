@@ -111,8 +111,9 @@ int main(int argc, char *argv[]) {
             friends->Start();
             adapters.Add("opensmash", std::make_unique<infinity::core::games::OpenSmashStart>(*friends, [s = signin.get()] { return s->Snapshot().name; }));
             composition.UseAdapters(adapters);
+            composition.UseNetwork([e = endpoints.get()] { return infinity::core::online::SdkEnvironment(*e); });
         }
-        const int code = infinity::app::RunHeadlessSetup(composition.Games(), o.setup, o.install, o.copy, o.inputs, o.accept, o.in_place, o.play, drive);
+        const int code = infinity::app::RunHeadlessSetup(composition.Games(), o.setup, o.install, o.copy, o.inputs, o.accept, o.in_place, o.play, drive, o.room);
         log::Info("Infinity Launcher ends ({})", code);
         return code;
     }

@@ -105,29 +105,28 @@ float FriendsPanel::Person(kit::Ui &ui, const FriendEntry &f, const std::string 
     const kit::Reply r = ui.ActionRow(row, x0 - 12, y, x1 + 12);
     if (r.activated) {
         chosen_ = f.name;
+        acts_.clear();
         kit::ModalSpec modal;
-        modal.id = "friends.modal." + kind;
+        modal.id = "friends.modal";
         modal.title = f.name;
-        kit::ModalAction first;
-        kit::ModalAction profile;
-        profile.label = Fill(text_, "profile.view");
+        modal.body = kind == "incoming" ? Fill(text_, "friends.wants.body", {{"name", f.name}}) : row.subtitle;
+        const auto offer = [&](Act act, const char *words, kit::ButtonKind look) {
+            kit::ModalAction action;
+            action.label = Fill(text_, words);
+            action.kind = look;
+            modal.actions.push_back(action);
+            acts_.push_back(act);
+        };
+        using Look = kit::ButtonKind;
+        const bool playing = kind == "friend" && can_join && join && can_join(f);
         if (kind == "incoming") {
-            modal.body = Fill(text_, "friends.wants.body", {{"name", f.name}});
-            first.label = Fill(text_, "friends.accept");
-            first.kind = kit::ButtonKind::Primary;
-            kit::ModalAction no;
-            no.label = Fill(text_, "friends.decline");
-            modal.actions = {first, no};
-            if (open_profile) modal.actions.push_back(profile); // last: Accept stays the first
+            offer(Act::Accept, "friends.accept", Look::Primary);
+            offer(Act::Remove, "friends.decline", Look::Outline);
+            if (open_profile) offer(Act::Profile, "profile.view", Look::Outline);
         } else {
-            modal.body = row.subtitle;
-            first.label = Fill(text_, kind == "outgoing" ? "friends.cancel_request" : "friends.remove");
-            first.kind = kit::ButtonKind::Danger;
-            modal.actions = {first};
-            if (open_profile) {
-                profile.kind = kit::ButtonKind::Primary;
-                modal.actions.insert(modal.actions.begin(), profile);
-            }
+            if (playing) offer(Act::Join, "game.room.join", Look::Primary);
+            if (open_profile) offer(Act::Profile, "profile.view", playing ? Look::Outline : Look::Primary);
+            offer(Act::Remove, kind == "outgoing" ? "friends.cancel_request" : "friends.remove", Look::Danger);
         }
         modal.bottom = Fill(text_, "hint.back");
         ui.OpenModal(modal);
@@ -136,19 +135,20 @@ float FriendsPanel::Person(kit::Ui &ui, const FriendEntry &f, const std::string 
 }
 
 void FriendsPanel::Modals(kit::Ui &ui) {
-    // with a profile to open: last in a request's modal, first in the others'
-    const bool profiles = static_cast<bool>(open_profile);
-    if (const auto r = ui.PollModal("friends.modal.incoming"); r.state == kit::ModalResult::Action) {
-        if (r.index == 0) friends_.Accept(chosen_);
-        else if (r.index == 1) friends_.Remove(chosen_);
-        else if (profiles) open_profile(chosen_);
+    const auto r = ui.PollModal("friends.modal");
+    if (r.state == kit::ModalResult::Action && r.index >= 0 && static_cast<size_t>(r.index) < acts_.size()) Do(acts_[static_cast<size_t>(r.index)]);
+}
+
+void FriendsPanel::Do(Act act) {
+    switch (act) {
+    case Act::Profile: return open_profile(chosen_);
+    case Act::Accept: return friends_.Accept(chosen_);
+    case Act::Remove: return friends_.Remove(chosen_);
+    case Act::Join: break;
     }
-    for (const char *id : {"friends.modal.friend", "friends.modal.outgoing"}) {
-        const auto r = ui.PollModal(id);
-        if (r.state != kit::ModalResult::Action) continue;
-        if (profiles && r.index == 0) open_profile(chosen_);
-        else friends_.Remove(chosen_);
-    }
+    const FriendsSnapshot now = friends_.Snapshot(); // where they are by now
+    const auto f = std::find_if(now.friends.begin(), now.friends.end(), [this](const FriendEntry &e) { return e.name == chosen_; });
+    if (f != now.friends.end() && can_join(*f)) join(*f);
 }
 
 } // namespace infinity::ui

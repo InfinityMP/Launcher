@@ -164,7 +164,7 @@ class GamePage final : public IPage {
     bool terms_in_place_ = false;
     std::vector<std::string> declined_terms_;   // the optional ones the player went without
     bool same_inputs_ = false;              // the last setup's files are taken as they are (an update), not offered
-    std::string joining_, room_;            // the room asked for in the lobbies, and the one the start under way goes to
+    std::string joining_, room_;            // the room asked for (in the lobbies, or a friend's), and the one the start under way goes to
     std::optional<bool> play_after_privacy_; // Play waits for the privacy policy (true: the recomp's own front end asked for)
     // Play or Set up waits for the player to say which saves are theirs (InstallFacts::saves_places)
     After after_saves_ = After::Play;

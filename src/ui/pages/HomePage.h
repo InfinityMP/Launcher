@@ -55,6 +55,9 @@ class HomePage final : public IPage {
     void TakeLibrary(kit::Ui &ui);                                  // a newer game library: put in place when Home is idle
     void ComingSoon(kit::Ui &ui, std::string_view what);
     void OpenProfile(const std::string &player); // "" the player's own
+    // The player's game a friend plays where it can be followed (on the SDK); null: none.
+    const core::games::LibraryGame *GameOf(const core::identity::FriendEntry &f) const;
+    void JoinFriend(const core::identity::FriendEntry &f);
 
     INavigator &navigator_;
     IAppControl &app_;

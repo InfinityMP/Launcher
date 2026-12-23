@@ -144,6 +144,11 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
     p.mastery = Bool(root, "mastery");
     p.server_file = Str(root, "server_file");
     if (yyjson_val *rooms = Get(root, "rooms"); yyjson_is_obj(rooms)) p.rooms = InfinityProfile::Rooms{Map(rooms, "join"), Str(rooms, "records")};
+    if (const std::string sdk = Str(root, "sdk"); !sdk.empty()) {
+        p.sdk = sdk == "netplay" ? Sdk::Netplay : Sdk::Infinity;
+        if (!p.rooms) p.rooms.emplace();
+        p.rooms->join = {{"INFINITY_PLAY", "{room}"}};
+    }
     p.reads_copy = Bool(root, "reads_copy");
     p.copy_named_in = Strings(root, "copy_named_in");
     if (const std::string accent = Str(root, "accent"); accent.size() == 7 && accent[0] == '#') {

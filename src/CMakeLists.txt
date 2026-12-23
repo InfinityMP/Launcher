@@ -27,6 +27,7 @@ add_library(infinity_core STATIC
     core/online/OnlineStatus.cpp
     core/online/Endpoints.cpp
     core/online/ServerDirectory.cpp
+    core/online/Untrusted.cpp
     core/online/ServerChoice.cpp
     core/online/Seats.cpp
     core/online/PortalApi.cpp
@@ -79,6 +80,7 @@ add_library(infinity_core STATIC
     core/games/SetupProtocols.cpp
     core/games/Uninstall.cpp
     core/identity/Friends.cpp
+    core/identity/FriendsAnswer.cpp
     core/identity/NplnIdentity.cpp
     core/identity/QrCode.cpp
     core/identity/SignInService.cpp

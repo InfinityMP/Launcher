@@ -7,6 +7,7 @@
 
 #include "core/games/JsonRead.h"
 #include "core/log/Log.h"
+#include "core/online/Untrusted.h"
 #include "core/system/HttpStream.h"
 
 namespace infinity::core::online {
@@ -23,16 +24,20 @@ constexpr size_t kMaxRooms = 64, kMaxName = 48;
 
 int Count(yyjson_val *obj, const char *key) { return static_cast<int>(std::clamp(json::Num(obj, key, 0), 0.0, 1e9)); }
 
-// A stranger's text: no control characters, cut at a whole UTF-8 character.
-std::string Clean(std::string s) {
-    s.erase(std::remove_if(s.begin(), s.end(), [](unsigned char c) { return c < 0x20 || c == 0x7F; }), s.end());
-    if (s.size() > kMaxName) {
-        size_t n = kMaxName;
-        while (n > 0 && (static_cast<unsigned char>(s[n]) & 0xC0) == 0x80) --n;
-        s.resize(n);
+// Whether a room of a game on the Infinity SDK is for all to see: r0 begins, in base64 (RFC 4648 5), with the form's number
+// (1) and the flags (1: hidden). False too for a form this launcher does not know.
+bool Shown(yyjson_val *meta) {
+    constexpr std::string_view kLetters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    const std::string text = json::Str(meta, "r0");
+    if (text.size() < 3) return false;
+    unsigned bits = 0;
+    for (size_t i = 0; i < 3; ++i) {
+        const size_t at = kLetters.find(text[i]);
+        if (at == std::string_view::npos) return false;
+        bits = bits << 6 | static_cast<unsigned>(at);
     }
-    const size_t from = s.find_first_not_of(' '), to = s.find_last_not_of(' ');
-    return from == std::string::npos ? "" : s.substr(from, to - from + 1);
+    const unsigned form = bits >> 10, flags = bits >> 2 & 0xFF;
+    return form == 1 && !(flags & 1);
 }
 
 std::string Escape(const std::string &s) {
@@ -71,16 +76,25 @@ std::optional<Lobbies> ParseRooms(std::string_view text) {
     if (!yyjson_is_arr(items)) return std::nullopt;
     Lobbies out;
     out.supported = out.known = out.rooms = true;
+    const bool servers = json::Str(doc.Root(), "kind") == "server";
     size_t i, n;
     yyjson_val *v;
     yyjson_arr_foreach(items, i, n, v) {
         yyjson_val *meta = json::Get(v, "meta");
         Lobby room;
-        room.code = json::Str(meta, "code");
-        if (!RoomCode(room.code)) continue;
-        room.kind_name = Clean(json::Str(v, "name"));
-        room.version = Clean(json::Str(v, "version"));
-        room.state = json::Bool(meta, "racing") ? "racing" : "waiting";
+        if (servers) {
+            room.code = PlaceAt(json::Str(v, "endpoint"));
+            if (room.code.find("://") == std::string::npos) continue;
+        } else if (json::Get(meta, "key")) {
+            room.code = json::Str(v, "id");
+            if (!Shown(meta) || !IsPlace(room.code) || room.code.find("://") != std::string::npos) continue;
+        } else {
+            room.code = json::Str(meta, "code");
+            if (!RoomCode(room.code)) continue;
+            room.state = json::Bool(meta, "racing") ? "racing" : "waiting";
+        }
+        room.kind_name = CleanText(json::Str(v, "name"), kMaxName);
+        room.version = CleanText(json::Str(v, "version"), kMaxName);
         room.capacity = Count(v, "capacity");
         room.taken = std::min(Count(v, "players"), room.capacity);
         out.in_lobbies += room.taken;
@@ -107,7 +121,7 @@ std::optional<Leaderboard> ParseMonthBoard(std::string_view text, const std::str
     yyjson_arr_foreach(lines, i, n, v) {
         BoardRow r;
         r.rank = Count(v, "place");
-        r.name = Clean(json::Str(v, "name"));
+        r.name = CleanText(json::Str(v, "name"), kMaxName);
         r.points = Count(v, "value");
         if (r.rank > 0 && !r.name.empty()) b.rows.push_back(std::move(r));
     }
@@ -118,7 +132,7 @@ std::optional<Leaderboard> ParseMonthBoard(std::string_view text, const std::str
 std::optional<BoardRow> ParseMonthPlace(std::string_view text) {
     const json::Doc doc(text);
     BoardRow r;
-    r.name = Clean(json::Str(doc.Root(), "name"));
+    r.name = CleanText(json::Str(doc.Root(), "name"), kMaxName);
     r.rank = Count(doc.Root(), "month_place");
     r.points = Count(doc.Root(), "month_points");
     if (r.name.empty() || r.rank == 0) return std::nullopt;
@@ -211,6 +225,7 @@ RoomCommunity::Answer HttpAnswer(const std::string &url) {
     constexpr size_t kMaxBytes = 1024 * 1024;
     RoomCommunity::Answer out;
     system::HttpStreamHandlers h;
+    h.allow_http = url.starts_with("http://"); // the player's own Beholder, on their network: never https down to http
     h.on_response = [&](int s, uint64_t length) {
         out.status = s;
         return s == 200 && length <= kMaxBytes;

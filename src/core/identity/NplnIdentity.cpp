@@ -1,10 +1,15 @@
 #include "core/identity/NplnIdentity.h"
 
+#include <algorithm>
 #include <cstring>
 #include <memory>
 
+#include "core/games/JsonRead.h"
+#include "core/identity/FriendsAnswer.h"
+
 extern "C" {
 #include "online/store.h"
+#include "plat_http.h"
 #include "seatapi.h"
 }
 
@@ -139,18 +144,28 @@ FriendEntry ToEntry(const SeatApiFriend &f) {
 
 } // namespace
 
+// Asked for here, not with seatapi_friends_wait: that one keeps nothing of where a friend plays.
 ApiResult<FriendList> NplnIdentityApi::Friends(const std::string &token, const std::string &since) {
-    // about 100 KB: on the heap, not this thread's stack
-    auto out = std::make_unique<SeatApiFriends>();
-    char cursor[64] = {};
+    constexpr size_t kMost = 128 * 1024;              // 100 friends who play (some 600 bytes each) and 100 requests
+    constexpr int kAtOnce = 10000, kWaiting = 35000;  // the provider holds a request with since for about 25 s
+    const std::string url = origin_ + "/identity/v1/friends" + (since.empty() ? "" : "?since=" + since);
+    std::string text(kMost, '\0');
+    const PlatHttpResult got = plat_http("GET", url.c_str(), token.c_str(), nullptr, text.data(), text.size(), since.empty() ? kAtOnce : kWaiting);
+    text.resize(std::min(got.length, text.size()));
     ApiResult<FriendList> result;
-    result.status = ToStatus(seatapi_friends_wait(accounts_.c_str(), token.c_str(), since.c_str(), cursor, sizeof cursor, out.get()));
-    if (!result.status.Ok()) return result;
-    for (int i = 0; i < out->nfriends; ++i) result.value.friends.push_back(ToEntry(out->friends[i]));
-    for (int i = 0; i < out->nincoming; ++i) result.value.incoming.push_back(ToEntry(out->incoming[i]));
-    for (int i = 0; i < out->noutgoing; ++i) result.value.outgoing.push_back(ToEntry(out->outgoing[i]));
-    result.value.cursor = cursor;
-    result.value.my_avatar_url = out->my_avatar_url;
+    result.status.status = got.status;
+    result.status.retry_after = got.retry_after;
+    if (got.status == 0) {
+        result.status.code = "OFFLINE", result.status.message = plat_http_error();
+    } else if (got.status != 200) {
+        const core::games::json::Doc doc(text);
+        yyjson_val *error = core::games::json::Get(doc.Root(), "error");
+        result.status.code = core::games::json::Str(error, "code"), result.status.message = core::games::json::Str(error, "message");
+    } else if (auto list = ParseFriends(text)) {
+        result.value = std::move(*list);
+    } else {
+        result.status = {0, 0, "BAD_ANSWER", "not a list of friends"}; // a page of the network's own, as a hotel's
+    }
     return result;
 }
 

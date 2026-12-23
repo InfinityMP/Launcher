@@ -43,6 +43,13 @@ bool IsOfficialBeholder(std::string_view url) {
     return u == kOfficialBeholder || u == kFormerBeholder;
 }
 
+std::map<std::string, std::string> SdkEnvironment(const IEndpoints &endpoints) {
+    std::map<std::string, std::string> env;
+    if (const std::string identity = endpoints.Identity(); !IsOfficialIdentity(identity)) env["INFINITY_IDENTITY"] = identity;
+    if (const std::string beholder = endpoints.Beholder(); !IsOfficialBeholder(beholder)) env["INFINITY_BEHOLDER"] = beholder;
+    return env;
+}
+
 SettingsEndpoints::SettingsEndpoints(settings::ISettings &settings) : settings_(settings) {
     identity_ = NormalizeServiceUrl(settings_.Get("identity_url"));
     if (identity_ == kFormerIdentity) identity_.clear(); // Infinity's own, at its former address
@@ -51,6 +58,7 @@ SettingsEndpoints::SettingsEndpoints(settings::ISettings &settings) : settings_(
 }
 
 std::string SettingsEndpoints::Beholder() const {
+    if (const char *forced = std::getenv("INFINITY_BEHOLDER"); forced && *forced) return forced;
     const std::string chosen = NormalizeServiceUrl(settings_.Get("beholder_url"));
     return chosen.empty() || chosen == kFormerBeholder ? std::string(kOfficialBeholder) : chosen;
 }

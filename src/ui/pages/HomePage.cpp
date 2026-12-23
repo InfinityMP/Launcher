@@ -40,6 +40,8 @@ HomePage::HomePage(INavigator &navigator, IAppControl &app, core::identity::ISig
       new_game_(navigator, games, shell.new_games, shell.game_texts, art, selection, text), friends_(friends, shell.pictures, text),
       account_(signin, text), layout_(layout), text_(text) {
     friends_.open_profile = [this](const std::string &player) { OpenProfile(player); };
+    friends_.can_join = [this](const core::identity::FriendEntry &f) { return GameOf(f) && !Busy(); };
+    friends_.join = [this](const core::identity::FriendEntry &f) { JoinFriend(f); };
 }
 
 void HomePage::Frame(kit::Ui &ui) {
@@ -273,6 +275,25 @@ void HomePage::Account(kit::Ui &ui, float x1, float cy) {
 void HomePage::OpenProfile(const std::string &player) {
     selection_.player = player;
     navigator_.Push("profile");
+}
+
+const core::games::LibraryGame *HomePage::GameOf(const core::identity::FriendEntry &f) const {
+    if (f.place.empty()) return nullptr;
+    const auto &mine = games_.Games();
+    const auto it = std::find_if(mine.begin(), mine.end(), [&](const core::games::LibraryGame &g) {
+        return g.facts.game && g.facts.game->infinity.sdk != core::games::Sdk::None && g.facts.game->infinity.server_game == f.game;
+    });
+    return it == mine.end() ? nullptr : &*it;
+}
+
+// The game's page, which starts it where the friend is, or shows what it needs first.
+void HomePage::JoinFriend(const core::identity::FriendEntry &f) {
+    const core::games::LibraryGame *game = GameOf(f);
+    if (!game) return;
+    show_friends_ = false;
+    selection_.game_id = game->entry.game_id;
+    selection_.room = f.place;
+    navigator_.Push("game");
 }
 
 // Each game on Home as either layout shows it, then "Add a game" while a game is left to add.

@@ -4,6 +4,10 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- Join a friend's game from the Friends list: choose a friend who is playing and press Join, and the game starts and goes straight to them. It works in games made with the Infinity SDK, for a friend whose game is open to join.
+- Games made with the Infinity SDK show their rooms and servers on their page, each with Join.
+- A Beholder of your own can be an http:// address, for one on your home network.
+
 ## 0.1.16 (2026-12-22)
 
 - An update that only rebuilds the game's own program (Super Smash Bros. Ultimate's) says it updates the game in about a minute, instead of a rebuild from your copy of about 45 minutes.

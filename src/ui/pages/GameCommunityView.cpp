@@ -77,7 +77,7 @@ float GameCommunityView::LobbyCard(kit::Ui &ui, const Lobby &lobby, int n, uint3
         chips.push_back(std::move(more));
     }
     // a room says what it does by its state alone, in the player's words
-    const std::string state_name = lobby.code.empty() ? lobby.state_name : Fill(text_, lobby.state == "racing" ? "game.room.racing" : "game.room.waiting");
+    const std::string state_name = lobby.code.empty() ? lobby.state_name : lobby.state.empty() ? "" : Fill(text_, lobby.state == "racing" ? "game.room.racing" : "game.room.waiting");
     float cy = y + pad + 40 + 26 + 8 + 22 + (state_name.empty() && lobby.course.empty() ? 0 : 44);
     float cx = x0 + pad;
     std::vector<std::pair<float, float>> at;

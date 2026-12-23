@@ -118,7 +118,7 @@ bool FetchFromDrive(core::games::IGameService &games, const std::string &game_id
 
 int RunHeadlessSetup(core::games::IGameService &games, const std::string &game_id, const fs::path &install, const fs::path &copy_given,
                      const core::games::InputPaths &inputs_given, const std::vector<std::string> &accept, bool in_place, bool play_after,
-                     const std::string &drive) {
+                     const std::string &drive, const std::string &room) {
     std::string error;
     if (!games.Find(game_id) && !games.AddNew(game_id, install, &error)) {
         std::fprintf(stderr, "setup: %s\n", error.c_str());
@@ -164,7 +164,9 @@ int RunHeadlessSetup(core::games::IGameService &games, const std::string &game_i
     const auto *g = games.Find(game_id);
     std::printf("ready to play: %s\n", g && g->ReadyToPlay() ? "yes" : "no");
     if (!play_after || !g || !g->ReadyToPlay()) return g && g->ReadyToPlay() ? 0 : 5;
-    if (!games.Play(game_id, {}, &error)) {
+    core::games::LaunchContext context;
+    context.room = room;
+    if (!games.Play(game_id, context, &error)) {
         std::fprintf(stderr, "play: %s\n", error.c_str());
         return 6;
     }

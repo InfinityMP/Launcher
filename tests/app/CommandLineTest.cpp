@@ -38,6 +38,13 @@ TEST_CASE("mistakes are refused with a reason") {
     CHECK(unknown.error == "unknown option --nope");
 }
 
+TEST_CASE("a room to start straight into: its code, or a server's address") {
+    CHECK(ParseCommandLine({"--setup", "mkw", "--play", "--room", "K7Q2-M9XD"}).options.room == "K7Q2-M9XD");
+    CHECK(ParseCommandLine({"--room", "https://play.example.net:7000"}).options.room == "https://play.example.net:7000");
+    CHECK_FALSE(ParseCommandLine({"--room", "a b"}).Ok());
+    CHECK_FALSE(ParseCommandLine({"--room"}).Ok());
+}
+
 TEST_CASE("a game library folder: to run with, or to check") {
     const auto run = ParseCommandLine({"--library", "games"});
     REQUIRE(run.Ok());

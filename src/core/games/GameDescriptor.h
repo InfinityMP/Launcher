@@ -179,6 +179,11 @@ struct SoonTab {
 // marked so: its online is still being made) or released. A word this launcher does not know is coming soon to it.
 enum class GameStage { Soon, Beta, Released };
 
+// How a game plays on the Infinity SDK ("sdk"): "infinity", by infinity.h in the game or its mod; "netplay", by netplay.h,
+// its network a plugin the launcher hands it. Its rooms and servers are then the Beholder's, its friends are followed there,
+// and the version it gives the SDK is that of what plays online: the online mod's, else the recomp's.
+enum class Sdk { None, Infinity, Netplay };
+
 struct InfinityProfile {
     std::string id;                          // "mkw"
     bool held = false;                       // not out yet (no public package of it): the launcher does not offer it
@@ -204,7 +209,8 @@ struct InfinityProfile {
         std::map<std::string, std::string> join; // set for one start to go straight into a room, {room} its code (empty: the game cannot)
         std::string records;                     // the game's own records server: the month's points ("" none)
     };
-    std::optional<Rooms> rooms;
+    std::optional<Rooms> rooms;              // a game on the SDK always has them
+    Sdk sdk = Sdk::None;
     std::vector<std::string> copy_named_in;  // the files its setup writes the copy's place in: they follow a copy kept with the game when it moves
     bool reads_copy = false;                 // it reads the player's copy each time it runs: the copy must stay where its setup was told
     uint32_t accent = 0;                     // its colour, 0xFFRRGGBB, as the portal shows it (0: none)

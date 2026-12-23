@@ -62,6 +62,7 @@ struct FriendEntry {
     State state = State::Offline;
     std::string game, game_name;  // Playing: the game's id and its name ("" when the server has none)
     std::string avatar_url;       // Discord's CDN only; "" none
+    std::string place = {};       // Playing on the Infinity SDK, where the player can follow: PlaceAt's ("" nowhere)
 };
 
 struct FriendList {

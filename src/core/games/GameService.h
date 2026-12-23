@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -156,6 +157,8 @@ class GameService final : public IGameService {
 
     // What runs right before each start (the mod's settings); none by default.
     void SetPreparation(IPlayPreparation *preparation) { preparation_ = preparation; }
+    // What a game on the Infinity SDK is told of the network at each start, as its environment; nothing by default.
+    void SetNetwork(std::function<std::map<std::string, std::string>()> network) { network_ = std::move(network); }
     // The recomps' additional setups for Play (launch adapters).
     void SetAdapters(const LaunchAdapters &adapters) { play_.UseAdapters(adapters); }
 
@@ -163,6 +166,8 @@ class GameService final : public IGameService {
     // The runner for a game's package (null: natively), made once per runner id.
     const system::IRunner *RunnerFor(const LibraryEntry &entry, Platform package_platform);
     std::string PrefixDir(std::string_view game_id) const;
+    // What this start of the game is told of the network ("" of a game not on the SDK). program: what runs is of this platform.
+    std::map<std::string, std::string> Network(const InfinityProfile &game, Platform program) const;
     // The folders no uninstall of game_id may remove: GuardedFolders and every other game's install.
     std::vector<std::filesystem::path> Guarded(std::string_view game_id) const;
 
@@ -174,6 +179,7 @@ class GameService final : public IGameService {
     SetupJob setup_;
     PlaySession play_;
     IPlayPreparation *preparation_ = nullptr;
+    std::function<std::map<std::string, std::string>()> network_;
     std::string setup_game_;
     struct Chosen {
         ReleaseAsset asset;

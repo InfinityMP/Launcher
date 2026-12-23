@@ -3,6 +3,7 @@
 #include <functional>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "core/i18n/TextCatalog.h"
 #include "core/identity/Friends.h"
@@ -27,8 +28,13 @@ class FriendsPanel {
 
     // Opens a person's profile (unset: a person's card offers none).
     std::function<void(const std::string &gamertag)> open_profile;
+    // Whether the player can go where a friend plays, and going there (unset: a friend's card offers it for none).
+    std::function<bool(const core::identity::FriendEntry &)> can_join;
+    std::function<void(const core::identity::FriendEntry &)> join;
 
   private:
+    enum class Act { Join, Profile, Accept, Remove }; // Remove: decline, cancel or end
+    void Do(Act act);
     std::pair<std::string, uint32_t> Status(kit::Ui &ui, const core::identity::FriendsSnapshot &s) const;
     float Person(kit::Ui &ui, const core::identity::FriendEntry &f, const std::string &kind, float x0, float y, float x1);
     void Modals(kit::Ui &ui);
@@ -38,6 +44,7 @@ class FriendsPanel {
     const core::i18n::ITextCatalog &text_;
     std::string add_name_;
     std::string chosen_;      // the person the open modal is about
+    std::vector<Act> acts_;   // what its buttons do, in order
 };
 
 } // namespace infinity::ui
