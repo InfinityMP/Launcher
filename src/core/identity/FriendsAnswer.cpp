@@ -12,7 +12,7 @@ namespace json = core::games::json;
 
 namespace {
 
-constexpr size_t kMaxFriends = 100, kMaxRequests = 50, kMaxGame = 24, kMaxGameName = 48, kMaxPicture = 143, kMaxCursor = 63;
+constexpr size_t kMaxFriends = 100, kMaxRequests = 50, kMaxGame = 24, kMaxGameName = 48, kMaxPicture = 143, kMaxCursor = 63, kMaxInvitations = 16;
 
 bool Every(const std::string &s, bool (*fits)(char)) { return std::all_of(s.begin(), s.end(), fits); }
 bool Alnum(char ch) {
@@ -69,10 +69,28 @@ std::optional<FriendList> ParseFriends(std::string_view text) {
     out.incoming = People(json::Get(root, "incoming"), kMaxRequests, false);
     out.outgoing = People(json::Get(root, "outgoing"), kMaxRequests, false);
     out.my_avatar_url = Picture(json::Str(root, "myAvatarUrl"));
+    out.invited = yyjson_is_uint(json::Get(root, "invited"));
     yyjson_val *cursor = json::Get(root, "cursor");
     out.cursor = yyjson_is_uint(cursor) ? std::to_string(yyjson_get_uint(cursor)) : json::Str(cursor);
     // it goes into an address: only what a cursor can hold
     if (out.cursor.size() > kMaxCursor || !Every(out.cursor, [](char c) { return Alnum(c) || c == '-' || c == '_' || c == '.'; })) out.cursor.clear();
+    return out;
+}
+
+std::vector<Invitation> ParseInvitations(std::string_view text) {
+    const json::Doc doc(text);
+    std::vector<Invitation> out;
+    size_t i, n;
+    yyjson_val *v;
+    yyjson_arr_foreach(json::Get(doc.Root(), "invites"), i, n, v) {
+        if (out.size() == kMaxInvitations) break;
+        Invitation one;
+        one.from = json::Str(v, "from"), one.game = Game(json::Str(v, "game"));
+        if (!NameOk(one.from) || one.game.empty()) continue;
+        one.game_name = online::CleanText(json::Str(v, "gameName"), kMaxGameName);
+        one.at = yyjson_get_uint(json::Get(v, "at"));
+        out.push_back(std::move(one));
+    }
     return out;
 }
 

@@ -635,6 +635,7 @@ friends.online = {count} متصل
 friends.offline = غير متصل
 friends.connecting = جار الاتصال…
 friends.none = لا يوجد أصدقاء بعد. أضف شخصا باسم لاعبه.
+friends.invites = يدعوك إلى {game}
 friends.wants = يريد أن يكون صديقك
 friends.wants.body = طلب {name} أن يكون صديقك.
 friends.asked = تم الطلب

@@ -8,6 +8,7 @@ namespace infinity::ui {
 
 using core::identity::FriendEntry;
 using core::identity::FriendsSnapshot;
+using core::identity::Invitation;
 
 bool FriendsPanel::Frame(kit::Ui &ui) {
     const auto &pal = ui.theme.pal;
@@ -56,10 +57,11 @@ bool FriendsPanel::Frame(kit::Ui &ui) {
     const float off = ui.BeginScroll("friends.list", kit::Rect{x0 - 16, y, x1 + 16, area.y1 - pad});
     const float top = y;
     y -= off;
+    for (const Invitation &inv : s.invitations) y += Invited(ui, s, inv, x0, y, x1);
     for (const FriendEntry &f : s.incoming) y += Person(ui, f, "incoming", x0, y, x1);
     for (const FriendEntry &f : s.friends) y += Person(ui, f, "friend", x0, y, x1);
     for (const FriendEntry &f : s.outgoing) y += Person(ui, f, "outgoing", x0, y, x1);
-    if (s.friends.empty() && s.incoming.empty() && s.outgoing.empty())
+    if (s.friends.empty() && s.incoming.empty() && s.outgoing.empty()) // nor an invitation: only friends send one
         y += ui.TextWrap(kit::Weight::Regular, ui.theme.type.caption, x0, y + 12, pal.text_muted, Fill(text_, "friends.none"), x1 - x0,
                          ui.theme.type.caption_line) + 24;
     ui.EndScroll(y + off - top);
@@ -93,7 +95,8 @@ float FriendsPanel::Person(kit::Ui &ui, const FriendEntry &f, const std::string 
     } else if (kind == "outgoing") {
         row.subtitle = Fill(text_, "friends.asked");
     } else if (f.state == FriendEntry::State::Playing) {
-        row.subtitle = f.game_name.empty() ? Fill(text_, "friends.playing.unknown") : Fill(text_, "friends.playing", {{"game", f.game_name}});
+        const std::string game = GameName(f.game, f.game_name);
+        row.subtitle = game.empty() ? Fill(text_, "friends.playing.unknown") : Fill(text_, "friends.playing", {{"game", game}});
         row.state = pal.good;
     } else if (f.state == FriendEntry::State::Online) {
         row.subtitle = Fill(text_, "friends.state.online");
@@ -134,6 +137,45 @@ float FriendsPanel::Person(kit::Ui &ui, const FriendEntry &f, const std::string 
     return r.h;
 }
 
+std::string FriendsPanel::Words(const Invitation &inv) const {
+    const std::string name = GameName(inv.game, inv.game_name);
+    return Fill(text_, "friends.invites", {{"game", name.empty() ? inv.game : name}});
+}
+
+float FriendsPanel::Invited(kit::Ui &ui, const FriendsSnapshot &s, const Invitation &inv, float x0, float y, float x1) {
+    kit::RowSpec row;
+    row.id = "friends.invited." + inv.from + "." + inv.game;
+    row.label = inv.from;
+    row.subtitle = Words(inv);
+    row.state = ui.theme.pal.accent;
+    row.art.avatar = true;
+    row.art.name = inv.from;
+    for (const FriendEntry &f : s.friends)
+        if (f.name == inv.from) row.art.image = pictures_.Avatar(f.avatar_url).id;
+    const kit::Reply r = ui.ActionRow(row, x0 - 12, y, x1 + 12);
+    if (r.activated) {
+        chosen_ = inv.from;
+        invitation_ = inv;
+        acts_.clear();
+        kit::ModalSpec modal;
+        modal.id = "friends.modal";
+        modal.title = inv.from;
+        modal.body = row.subtitle;
+        const auto offer = [&](Act act, const char *words) {
+            kit::ModalAction action;
+            action.label = Fill(text_, words);
+            action.kind = acts_.empty() ? kit::ButtonKind::Primary : kit::ButtonKind::Outline;
+            modal.actions.push_back(action);
+            acts_.push_back(act);
+        };
+        if (can_answer && answer && can_answer(inv)) offer(Act::Answer, "game.room.join");
+        if (open_profile) offer(Act::Profile, "profile.view");
+        modal.bottom = Fill(text_, "hint.back");
+        ui.OpenModal(modal);
+    }
+    return r.h;
+}
+
 void FriendsPanel::Modals(kit::Ui &ui) {
     const auto r = ui.PollModal("friends.modal");
     if (r.state == kit::ModalResult::Action && r.index >= 0 && static_cast<size_t>(r.index) < acts_.size()) Do(acts_[static_cast<size_t>(r.index)]);
@@ -144,6 +186,7 @@ void FriendsPanel::Do(Act act) {
     case Act::Profile: return open_profile(chosen_);
     case Act::Accept: return friends_.Accept(chosen_);
     case Act::Remove: return friends_.Remove(chosen_);
+    case Act::Answer: return answer(invitation_);
     case Act::Join: break;
     }
     const FriendsSnapshot now = friends_.Snapshot(); // where they are by now

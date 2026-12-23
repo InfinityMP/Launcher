@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -69,6 +70,13 @@ struct FriendList {
     std::vector<FriendEntry> friends, incoming, outgoing;
     std::string cursor;           // the next long poll's "since"
     std::string my_avatar_url;    // the signed-in player's own avatar (myAvatarUrl): Discord's CDN only; "" none
+    bool invited = false;         // invitations wait for the player (Invitations says which)
+};
+
+// A friend's invitation to a game, waiting for the player there: the game takes it, and knows where it leads.
+struct Invitation {
+    std::string from, game, game_name; // the game's id and the provider's name for it ("" when it has none)
+    uint64_t at = 0;                   // when it was sent, by the provider's clock
 };
 
 // A player's profile as the provider shows it to the signed-in player (its social part: no game numbers). Presence is
@@ -117,6 +125,8 @@ class IIdentityApi {
     // The friends and requests. since "": at once; a cursor: when they change, or after about 25 s (up to 35 s).
     virtual ApiResult<FriendList> Friends(const std::string &token, const std::string &since) = 0;
     enum class FriendAction { Request, Accept, Remove }; // Remove: reject, cancel or end
+    // The invitations waiting, the latest first. They stay there for their games.
+    virtual ApiResult<std::vector<Invitation>> Invitations(const std::string &token) = 0;
     virtual ApiStatus ActOnFriend(const std::string &token, FriendAction action, const std::string &name) = 0;
     // GET /players/{name} ("": the signed-in player's own). 404 PROFILE_NOT_FOUND, 401 PRESENCE_NOT_FOUND, 429.
     virtual ApiResult<PlayerCard> Player(const std::string &token, const std::string &name) = 0;

@@ -635,6 +635,7 @@ friends.online = {count} đang trực tuyến
 friends.offline = Ngoại tuyến
 friends.connecting = Đang kết nối…
 friends.none = Chưa có bạn bè. Thêm ai đó bằng tên game thủ của họ.
+friends.invites = Mời bạn chơi {game}
 friends.wants = Muốn kết bạn với bạn
 friends.wants.body = {name} đã xin kết bạn với bạn.
 friends.asked = Đã gửi yêu cầu

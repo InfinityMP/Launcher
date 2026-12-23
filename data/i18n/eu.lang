@@ -635,6 +635,7 @@ friends.online = {count} lineaz
 friends.offline = Lineaz kanpo
 friends.connecting = Konektatzen…
 friends.none = Oraindik ez duzu laguntasunik. Gehitu norbait haren gamertag-aren bidez.
+friends.invites = {game} jokora gonbidatzen zaitu
 friends.wants = Zure laguna izan nahi du
 friends.wants.body = {name}-k zure laguna izateko eskatu dizu.
 friends.asked = Eskatuta

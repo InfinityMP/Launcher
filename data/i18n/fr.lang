@@ -635,6 +635,7 @@ friends.online = {count} en ligne
 friends.offline = Hors ligne
 friends.connecting = Connexion…
 friends.none = Pas encore d'amis. Ajoutez quelqu'un avec son gamertag.
+friends.invites = Vous invite à jouer à {game}
 friends.wants = Veut devenir votre ami
 friends.wants.body = {name} vous a demandé en ami.
 friends.asked = Demandé

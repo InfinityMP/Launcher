@@ -210,6 +210,14 @@ ApiResult<FriendList> NplnIdentityApi::Friends(const std::string &token, const s
     return result;
 }
 
+ApiResult<std::vector<Invitation>> NplnIdentityApi::Invitations(const std::string &token) {
+    std::string text(16 * 1024, '\0'); // 16 of some 150 bytes
+    ApiResult<std::vector<Invitation>> result;
+    result.status = Ask("GET", origin_ + "/identity/v1/invites/waiting", token, nullptr, &text, kAtOnce);
+    if (result.status.Ok()) result.value = ParseInvitations(text);
+    return result;
+}
+
 ApiStatus NplnIdentityApi::ActOnFriend(const std::string &token, FriendAction action, const std::string &name) {
     switch (action) {
     case FriendAction::Request: return ToStatus(seatapi_friend_request(accounts_.c_str(), token.c_str(), name.c_str()));

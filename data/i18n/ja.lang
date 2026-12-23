@@ -635,6 +635,7 @@ friends.online = {count} 人オンライン
 friends.offline = オフライン
 friends.connecting = 接続中…
 friends.none = まだフレンドがいません。ゲーマータグで追加しましょう。
+friends.invites = {game} に招待しています
 friends.wants = フレンドになりたいようです
 friends.wants.body = {name} さんがフレンドになりたいと申請しました。
 friends.asked = 申請中

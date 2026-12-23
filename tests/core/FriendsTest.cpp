@@ -26,6 +26,9 @@ class FakeApi final : public IIdentityApi {
     int play_keys_status = 200;
     std::vector<std::string> play_keys, made;
     std::vector<std::string> signed_in_with;
+    std::vector<Invitation> invitations;
+    int asked_invitations = 0;
+    bool invitations_fail = false;
 
     const std::string &Origin() const override { return origin_; }
     ApiResult<DiscordSignIn> BeginDiscordSignIn(const std::string &) override { return {}; }
@@ -95,6 +98,15 @@ class FakeApi final : public IIdentityApi {
                            {"cal", S::Online, "", "", ""}};
         r.value.incoming = {{"dan", S::Offline, "", "", ""}};
         r.value.cursor = "1";
+        r.value.invited = !invitations.empty();
+        return r;
+    }
+    ApiResult<std::vector<Invitation>> Invitations(const std::string &) override {
+        const std::lock_guard lock(m);
+        ++asked_invitations;
+        ApiResult<std::vector<Invitation>> r;
+        r.status.status = invitations_fail ? 503 : 200;
+        if (!invitations_fail) r.value = invitations;
         return r;
     }
     ApiStatus ActOnFriend(const std::string &, FriendAction action, const std::string &name) override {
@@ -297,6 +309,45 @@ TEST_CASE("friends: signed in, the games get a key that only plays, and keep one
     }
     REQUIRE(run([&] { return shared.Secret() == own_key; }));
     CHECK(made().size() == 2);
+}
+
+TEST_CASE("friends: an invitation shows while it waits, and is asked about only then") {
+    auto api = std::make_shared<FakeApi>();
+    FakeStore store;
+    FakeSignIn signin;
+    const auto change = [&](auto what) {
+        const std::lock_guard lock(api->m);
+        what();
+        return api->asked_invitations;
+    };
+    FriendsService friends(api, store, signin);
+    friends.Start();
+    REQUIRE(WaitFor([&] { return friends.Snapshot().phase == FriendsSnapshot::Phase::Online; }));
+    CHECK(change([&] { api->invitations = {{"Bob", "mkw", "Mario Kart World", 5}}; }) == 0);
+    REQUIRE(WaitFor([&] { return friends.Snapshot().invitations.size() == 1; }));
+    CHECK(friends.Snapshot().invitations[0].from == "Bob");
+    // one unanswered question takes nothing away
+    const int before = change([&] { api->invitations_fail = true; });
+    REQUIRE(WaitFor([&] { return change([] {}) >= before + 3; }));
+    CHECK(friends.Snapshot().invitations.size() == 1);
+    change([&] { api->invitations.clear(); });
+    CHECK(WaitFor([&] { return friends.Snapshot().invitations.empty(); }));
+}
+
+TEST_CASE("friends: waiting invitations read, and nothing in them trusted") {
+    const auto list = ParseInvitations(R"({"invites":[
+        {"from":"Ana","game":"starfoxmp","gameName":"Star Fox","at":1766448000000},
+        {"from":"Ana","game":"unnamed-game","gameName":null,"at":2},
+        {"from":"<b>","game":"starfoxmp","at":3},{"from":"Bia","game":"../x","at":4},{"from":"Bia"},7]})");
+    REQUIRE(list.size() == 2);
+    CHECK(list[0].from == "Ana");
+    CHECK(list[0].game == "starfoxmp");
+    CHECK(list[0].game_name == "Star Fox");
+    CHECK(list[0].at == 1766448000000);
+    CHECK(list[1].game_name.empty());
+    CHECK(ParseInvitations("<html>").empty());
+    CHECK(ParseFriends(R"({"friends":[],"cursor":1,"invited":1766448000000})")->invited);
+    CHECK_FALSE(ParseFriends(R"({"friends":[],"cursor":1})")->invited);
 }
 
 TEST_CASE("friends: the provider's answer read, and where a friend can be followed") {

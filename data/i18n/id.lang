@@ -635,6 +635,7 @@ friends.online = {count} online
 friends.offline = Offline
 friends.connecting = Menghubungkan…
 friends.none = Belum ada teman. Tambahkan seseorang lewat gamertag-nya.
+friends.invites = Mengajakmu main {game}
 friends.wants = Ingin berteman denganmu
 friends.wants.body = {name} meminta menjadi temanmu.
 friends.asked = Diminta

@@ -27,6 +27,7 @@ class HomePage final : public IPage {
     std::string_view Id() const override { return kId; }
     void OnEnter() override { games_.Refresh(); }
     void Frame(kit::Ui &ui) override;
+    void OnLeave() override { PutCardsAway(); }
     bool OnBack() override { new_game_.Back(); return true; } // Home is the bottom of the stack: Back goes nowhere from here
 
   private:
@@ -58,6 +59,10 @@ class HomePage final : public IPage {
     // The player's game a friend plays where it can be followed (on the SDK); null: none.
     const core::games::LibraryGame *GameOf(const core::identity::FriendEntry &f) const;
     void JoinFriend(const core::identity::FriendEntry &f);
+    const core::games::LibraryGame *GameOf(const core::identity::Invitation &inv) const; // the player's game it is to; null: none
+    void Answer(const core::identity::Invitation &inv);
+    void Invitations(kit::Ui &ui); // a card for each that comes
+    void PutCardsAway();
 
     INavigator &navigator_;
     IAppControl &app_;
@@ -72,6 +77,9 @@ class HomePage final : public IPage {
     FriendsPanel friends_;
     AccountMenu account_;       // the account button's modal
     bool show_friends_ = false; // the sidebar, opened from its hint (Y)
+    uint64_t told_ = 0;         // when the latest invitation shown was sent
+    std::vector<std::string> shown_; // the invitations' cards, and where they are
+    kit::ToastStack *toasts_ = nullptr;
     std::string offered_;       // the version the start offer asked about
     uint64_t seen_setup_ = 0;
     int row_focus_ = 0; // the game the row last had the focus on: where it stays while the focus is elsewhere

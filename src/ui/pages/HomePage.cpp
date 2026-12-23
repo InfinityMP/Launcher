@@ -42,6 +42,13 @@ HomePage::HomePage(INavigator &navigator, IAppControl &app, core::identity::ISig
     friends_.open_profile = [this](const std::string &player) { OpenProfile(player); };
     friends_.can_join = [this](const core::identity::FriendEntry &f) { return GameOf(f) && !Busy(); };
     friends_.join = [this](const core::identity::FriendEntry &f) { JoinFriend(f); };
+    friends_.name_of = [this](const std::string &game) {
+        for (const auto &g : games_.Catalog().All())
+            if (g.infinity.server_game == game) return g.Name();
+        return std::string();
+    };
+    friends_.can_answer = [this](const core::identity::Invitation &inv) { return GameOf(inv) && !Busy(); };
+    friends_.answer = [this](const core::identity::Invitation &inv) { Answer(inv); };
 }
 
 void HomePage::Frame(kit::Ui &ui) {
@@ -66,6 +73,7 @@ void HomePage::Frame(kit::Ui &ui) {
         privacy_offered_ = true;
         navigator_.Push("privacy");
     }
+    Invitations(ui);
     TopBar(ui);
     const float dock = ui.H() - ui.theme.m.hint_bar - ui.DockHeight() - 24; // the focused button's label clear of the hint bar
     Library(ui, ui.theme.m.top_bar + 60, dock - 24);
@@ -81,7 +89,10 @@ void HomePage::Frame(kit::Ui &ui) {
         ui.HintBar({{kit::Pad::Back, Str(text_.Get("hint.close"))}, {kit::Pad::Y, Str(text_.Get("home.friends"))}});
     } else {
         ui.HintBar({{kit::Pad::Accept, Str(text_.Get("hint.select"))}, {kit::Pad::Y, Str(text_.Get("home.friends"))}});
-        if (ui.Pressed(kit::Pad::Y)) show_friends_ = true;
+        if (ui.Pressed(kit::Pad::Y)) {
+            show_friends_ = true;
+            PutCardsAway(); // the sidebar lists them, under where they are
+        }
     }
 }
 
@@ -294,6 +305,56 @@ void HomePage::JoinFriend(const core::identity::FriendEntry &f) {
     selection_.game_id = game->entry.game_id;
     selection_.room = f.place;
     navigator_.Push("game");
+}
+
+const core::games::LibraryGame *HomePage::GameOf(const core::identity::Invitation &inv) const {
+    const auto &mine = games_.Games();
+    const auto it = std::find_if(mine.begin(), mine.end(), [&](const core::games::LibraryGame &g) {
+        return g.facts.game && g.facts.game->infinity.server_game == inv.game;
+    });
+    return it == mine.end() ? nullptr : &*it;
+}
+
+// To the friend, where they can be followed; else to the game, which finds the invitation when it starts.
+void HomePage::Answer(const core::identity::Invitation &inv) {
+    for (const core::identity::FriendEntry &f : friends_.Now().friends)
+        if (f.name == inv.from && f.game == inv.game && GameOf(f)) return JoinFriend(f);
+    const core::games::LibraryGame *game = GameOf(inv);
+    if (!game) return;
+    show_friends_ = false;
+    selection_.game_id = game->entry.game_id;
+    selection_.room.clear();
+    navigator_.Push("game");
+}
+
+void HomePage::Invitations(kit::Ui &ui) {
+    const auto now = friends_.Now();
+    const std::string pressed = ui.TakeToastPress();
+    uint64_t latest = told_;
+    for (const core::identity::Invitation &inv : now.invitations) {
+        kit::ToastSpec card;
+        card.id = "home.invited." + inv.from + "." + inv.game;
+        const bool can = GameOf(inv) && !Busy();
+        if (pressed == card.id && can) Answer(inv);
+        latest = std::max(latest, inv.at);
+        if (inv.at <= told_ || show_friends_) continue; // the sidebar lists it
+        card.title = inv.from;
+        card.body = friends_.Words(inv);
+        card.avatar = true;
+        card.avatar_name = inv.from;
+        card.pressable = can;
+        card.stay_ms = 9000;
+        ui.Toast(card);
+        shown_.push_back(card.id);
+        toasts_ = &ui.toasts;
+    }
+    told_ = latest;
+}
+
+// The cards go with Home, where their button works; the Friends list still has the invitations.
+void HomePage::PutCardsAway() {
+    for (const std::string &id : shown_) toasts_->Dismiss(id);
+    shown_.clear();
 }
 
 // Each game on Home as either layout shows it, then "Add a game" while a game is left to add.

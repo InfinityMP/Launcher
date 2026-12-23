@@ -634,6 +634,7 @@ friends.online = В сети: {count}
 friends.offline = Не в сети
 friends.connecting = Подключение…
 friends.none = Друзей пока нет. Добавьте кого-нибудь по игровому нику.
+friends.invites = Приглашает вас в {game}
 friends.wants = Хочет добавить вас в друзья
 friends.wants.body = {name} хочет стать вашим другом.
 friends.asked = Запрос отправлен

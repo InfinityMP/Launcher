@@ -636,6 +636,7 @@ friends.online = 온라인 {count}명
 friends.offline = 오프라인
 friends.connecting = 연결 중…
 friends.none = 아직 친구가 없습니다. 게이머태그로 친구를 추가하세요.
+friends.invites = {game}에 초대했습니다
 friends.wants = 친구가 되고 싶어 합니다
 friends.wants.body = {name} 님이 친구가 되고 싶어 합니다.
 friends.asked = 요청함

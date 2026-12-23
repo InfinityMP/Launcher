@@ -29,6 +29,7 @@ class NplnIdentityApi final : public IIdentityApi {
     ApiResult<std::vector<std::string>> PlayKeys(const std::string &presence_token) override;
     ApiResult<std::string> MakePlayKey(const std::string &presence_token) override;
     ApiResult<FriendList> Friends(const std::string &token, const std::string &since) override;
+    ApiResult<std::vector<Invitation>> Invitations(const std::string &token) override;
     ApiStatus ActOnFriend(const std::string &token, FriendAction action, const std::string &name) override;
     ApiResult<PlayerCard> Player(const std::string &token, const std::string &name) override;
     ApiStatus SetFriendsVisibility(const std::string &token, const std::string &visibility) override;

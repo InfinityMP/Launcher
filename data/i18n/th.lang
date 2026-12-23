@@ -634,6 +634,7 @@ friends.online = ออนไลน์ {count}
 friends.offline = ออฟไลน์
 friends.connecting = กำลังเชื่อมต่อ…
 friends.none = ยังไม่มีเพื่อน เพิ่มใครสักคนด้วยชื่อเกมเมอร์
+friends.invites = ชวนคุณเล่น {game}
 friends.wants = อยากเป็นเพื่อนกับคุณ
 friends.wants.body = {name} ขอเป็นเพื่อนกับคุณ
 friends.asked = ขอแล้ว

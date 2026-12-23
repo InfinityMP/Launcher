@@ -636,6 +636,7 @@ friends.online = {count} online
 friends.offline = Offline
 friends.connecting = Verbinden…
 friends.none = Nog geen vrienden. Voeg iemand toe met zijn gamertag.
+friends.invites = Nodigt je uit voor {game}
 friends.wants = Wil je vriend worden
 friends.wants.body = {name} vroeg of jullie vrienden mogen worden.
 friends.asked = Gevraagd

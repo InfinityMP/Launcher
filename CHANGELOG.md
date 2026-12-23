@@ -5,6 +5,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 ## Unreleased
 
 - Join a friend's game from the Friends list: choose a friend who is playing and press Join, and the game starts and goes straight to them. It works in games made with the Infinity SDK, for a friend whose game is open to join.
+- An invitation from a friend shows on Home as it comes, and at the top of the Friends list while it waits. Join goes to your friend, or opens the game, which has the invitation.
+- Rename your gamertag, and the launcher stays signed in under the new one.
 - Games made with the Infinity SDK show their rooms and servers on their page, each with Join.
 - A Beholder of your own can be an http:// address, for one on your home network.
 

@@ -635,6 +635,7 @@ friends.online = {count} 人在线
 friends.offline = 离线
 friends.connecting = 正在连接…
 friends.none = 还没有好友。请通过游戏昵称添加他人。
+friends.invites = 邀请你玩 {game}
 friends.wants = 想加你为好友
 friends.wants.body = {name} 请求加你为好友。
 friends.asked = 已请求

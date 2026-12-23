@@ -201,7 +201,11 @@ struct FriendsService::Shared {
             }
             backoff = 2000;
             FriendsService::Sort(list.value.friends);
+            ApiResult<std::vector<Invitation>> invited;
+            if (list.value.invited) invited = api->Invitations(current);
+            if (stop) return;
             Set([&](FriendsSnapshot &s) {
+                if (!list.value.invited || invited.status.Ok()) s.invitations = std::move(invited.value);
                 s.phase = Phase::Online;
                 s.friends = std::move(list.value.friends);
                 s.incoming = std::move(list.value.incoming);

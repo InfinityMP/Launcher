@@ -634,6 +634,7 @@ friends.online = {count} çevrim içi
 friends.offline = Çevrim dışı
 friends.connecting = Bağlanılıyor…
 friends.none = Henüz arkadaşın yok. Birini gamertag'iyle ekle.
+friends.invites = Seni {game} oyununa davet ediyor
 friends.wants = Arkadaş olmak istiyor
 friends.wants.body = {name} seninle arkadaş olmak istedi.
 friends.asked = İstendi
