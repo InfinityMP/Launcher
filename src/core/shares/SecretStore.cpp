@@ -18,11 +18,6 @@ namespace infinity::core::shares {
 
 namespace fs = std::filesystem;
 
-namespace {
-
-constexpr const char *kPurpose = "infinity-launcher network share";
-
-} // namespace
 
 std::optional<std::string> SessionSecrets::Get(const std::string &key) {
     std::lock_guard lock(mutex_);
@@ -54,7 +49,7 @@ fs::path SystemSecrets::File(const std::string &key) const {
 std::optional<std::string> SystemSecrets::Get(const std::string &key) {
     std::vector<char> out(4096);
     const std::string path = platform::ToUtf8(File(key));
-    const long n = plat_secret_get(path.c_str(), kPurpose, out.data(), out.size());
+    const long n = plat_secret_get(path.c_str(), purpose_.c_str(), out.data(), out.size());
     if (n < 0) return std::nullopt;
     // the key is kept in front of the password: a hash that two keys share never gives one the other's
     const std::string all(out.data(), static_cast<size_t>(n));
@@ -67,7 +62,7 @@ bool SystemSecrets::Put(const std::string &key, const std::string &secret) {
     std::error_code ec;
     fs::create_directories(dir_, ec);
     const std::string path = platform::ToUtf8(File(key)), data = key + "\n" + secret;
-    return plat_secret_set(path.c_str(), kPurpose, data.data(), data.size()) != 0;
+    return plat_secret_set(path.c_str(), purpose_.c_str(), data.data(), data.size()) != 0;
 }
 
 void SystemSecrets::Erase(const std::string &key) {

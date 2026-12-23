@@ -109,6 +109,11 @@ class IIdentityApi {
     // A short-lived (about 10 minutes) signed token saying who the player is, for the service at aud (its origin).
     virtual ApiResult<std::string> IdentityToken(const std::string &presence_token, const std::string &aud) = 0;
 
+    // Keys that only play: the ids of those the account has, and one more, for every game on this computer. 404 from a
+    // provider that makes none.
+    virtual ApiResult<std::vector<std::string>> PlayKeys(const std::string &presence_token) = 0;
+    virtual ApiResult<std::string> MakePlayKey(const std::string &presence_token) = 0;
+
     // The friends and requests. since "": at once; a cursor: when they change, or after about 25 s (up to 35 s).
     virtual ApiResult<FriendList> Friends(const std::string &token, const std::string &since) = 0;
     enum class FriendAction { Request, Accept, Remove }; // Remove: reject, cancel or end

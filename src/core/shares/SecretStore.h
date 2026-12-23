@@ -37,7 +37,9 @@ class SessionSecrets final : public ISecretStore {
 // Windows' data protection API, a file per key under dir that only this user on this computer can read.
 class SystemSecrets final : public ISecretStore {
   public:
-    explicit SystemSecrets(std::filesystem::path dir) : dir_(std::move(dir)) {}
+    // purpose: what the secrets are for (a file made for another purpose is not read).
+    explicit SystemSecrets(std::filesystem::path dir, std::string purpose = "infinity-launcher network share")
+        : dir_(std::move(dir)), purpose_(std::move(purpose)) {}
     bool Lasting() const override { return true; }
     std::optional<std::string> Get(const std::string &key) override;
     bool Put(const std::string &key, const std::string &secret) override;
@@ -46,6 +48,7 @@ class SystemSecrets final : public ISecretStore {
   private:
     std::filesystem::path File(const std::string &key) const;
     std::filesystem::path dir_;
+    std::string purpose_;
 };
 
 // The store share passwords go to here: the system's on Windows; elsewhere the session's (plat_secret has no

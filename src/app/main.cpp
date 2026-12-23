@@ -96,7 +96,7 @@ int main(int argc, char *argv[]) {
         std::unique_ptr<infinity::core::settings::JsonSettingsFile> play_settings;
         std::unique_ptr<infinity::core::online::SettingsEndpoints> endpoints;
         std::shared_ptr<identity::NplnIdentityApi> identity_api;
-        std::unique_ptr<identity::SharedAccountStore> accounts;
+        std::unique_ptr<identity::LauncherAccounts> accounts;
         std::unique_ptr<identity::SignInService> signin;
         std::unique_ptr<identity::FriendsService> friends;
         infinity::core::games::LaunchAdapters adapters;
@@ -104,9 +104,9 @@ int main(int argc, char *argv[]) {
             play_settings = std::make_unique<infinity::core::settings::JsonSettingsFile>(options.data.folder / "settings.json");
             endpoints = std::make_unique<infinity::core::online::SettingsEndpoints>(*play_settings);
             identity_api = std::make_shared<identity::NplnIdentityApi>(endpoints->Identity());
-            accounts = std::make_unique<identity::SharedAccountStore>(infinity::core::platform::EnvPath("INFINITY_ACCOUNTS_DIR").string());
-            signin = std::make_unique<identity::SignInService>(*identity_api, *accounts, "Infinity Launcher");
-            friends = std::make_unique<identity::FriendsService>(identity_api, *accounts, *signin);
+            accounts = std::make_unique<identity::LauncherAccounts>(infinity::core::platform::EnvPath("INFINITY_ACCOUNTS_DIR").string());
+            signin = std::make_unique<identity::SignInService>(*identity_api, accounts->store, "Infinity Launcher");
+            friends = std::make_unique<identity::FriendsService>(identity_api, accounts->store, *signin, &accounts->store);
             signin->Start();
             friends->Start();
             adapters.Add("opensmash", std::make_unique<infinity::core::games::OpenSmashStart>(*friends, [s = signin.get()] { return s->Snapshot().name; }));

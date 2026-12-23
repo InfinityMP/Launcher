@@ -26,6 +26,7 @@ struct FriendsService::Shared {
     bool stopped = false;
     IAccountStore *store = nullptr;
     ISignIn *signin = nullptr;
+    IGamesKey *games = nullptr;
 
     std::atomic<bool> stop{false};
     mutable std::mutex m;
@@ -66,6 +67,30 @@ struct FriendsService::Shared {
             c.policy = std::move(policy.value);
             c.error = policy.status.code;
         });
+    }
+
+    // After a sign-in with the player's own key: the games have one that only plays. A key the provider lost (it was
+    // restored from a backup) is made anew; one that makes none leaves the games the player's own, as before.
+    void KeepOwnKey(const Account &account, const std::string &presence) {
+        if (!games || !SecretIsOurs(account)) return;
+        const auto listed = api->PlayKeys(presence);
+        if (!listed.status.Ok() && listed.status.status != 404) return; // the next sign-in asks again
+        std::string now;
+        {
+            const std::lock_guard lock(life);
+            if (stopped) return;
+            if (listed.status.status == 404) {
+                if (games->GiveOwn(api->Origin())) log::Info("sign-in: the provider makes no keys that only play: the games use the player's own");
+                return;
+            }
+            now = games->GamesKey(api->Origin());
+        }
+        if (std::find(listed.value.begin(), listed.value.end(), DeviceKeyId(now)) != listed.value.end()) return;
+        const auto made = api->MakePlayKey(presence);
+        const std::lock_guard lock(life);
+        if (stopped) return;
+        if (made.status.Ok() && games->GiveGames(api->Origin(), account.secret, made.value)) log::Info("sign-in: the games sign in with a key that only plays");
+        else log::Warning("sign-in: no key for the games ({} {}): they use the one they have", made.status.status, made.status.code);
     }
 
     void Set(const std::function<void(FriendsSnapshot &)> &change) {
@@ -151,6 +176,8 @@ struct FriendsService::Shared {
                     token = current = presence.value.token;
                 }
                 CheckConsent(presence.value);
+                KeepOwnKey(account, current);
+                if (stop) return;
             }
             auto list = api->Friends(current, cursor);
             if (stop) return;
@@ -217,11 +244,12 @@ void Queue(const std::shared_ptr<FriendsService::Shared> &s, Action action, cons
 
 } // namespace
 
-FriendsService::FriendsService(std::shared_ptr<IIdentityApi> api, IAccountStore &store, ISignIn &signin)
+FriendsService::FriendsService(std::shared_ptr<IIdentityApi> api, IAccountStore &store, ISignIn &signin, IGamesKey *games)
     : shared_(std::make_shared<Shared>()) {
     shared_->api = std::move(api);
     shared_->store = &store;
     shared_->signin = &signin;
+    shared_->games = games;
 }
 
 FriendsService::~FriendsService() {

@@ -6,6 +6,7 @@
 
 #include "core/games/JsonRead.h"
 #include "core/identity/FriendsAnswer.h"
+#include "core/platform/Paths.h"
 
 extern "C" {
 #include "online/store.h"
@@ -144,24 +145,64 @@ FriendEntry ToEntry(const SeatApiFriend &f) {
 
 } // namespace
 
+namespace {
+
+namespace json = core::games::json;
+
+// What seatapi has no call for. body: null for none.
+ApiStatus Ask(const char *method, const std::string &url, const std::string &token, const char *body, std::string *text, int timeout_ms) {
+    const PlatHttpResult got = plat_http(method, url.c_str(), token.c_str(), body, text->data(), text->size(), timeout_ms);
+    text->resize(std::min(got.length, text->size()));
+    ApiStatus s;
+    s.status = got.status;
+    s.retry_after = got.retry_after;
+    if (got.status == 0) {
+        s.code = "OFFLINE", s.message = plat_http_error();
+    } else if (!s.Ok()) {
+        const json::Doc doc(*text);
+        yyjson_val *error = json::Get(doc.Root(), "error");
+        s.code = json::Str(error, "code"), s.message = json::Str(error, "message");
+    }
+    return s;
+}
+
+constexpr int kAtOnce = 10000;
+constexpr const char *kPlayKeys = "/identity/v1/play-keys";
+
+} // namespace
+
+ApiResult<std::vector<std::string>> NplnIdentityApi::PlayKeys(const std::string &presence_token) {
+    std::string text(64 * 1024, '\0'); // 128 keys of some 150 bytes
+    ApiResult<std::vector<std::string>> result;
+    result.status = Ask("GET", origin_ + kPlayKeys, presence_token, nullptr, &text, kAtOnce);
+    if (!result.status.Ok()) return result;
+    const json::Doc doc(text);
+    yyjson_val *keys = json::Get(doc.Root(), "playKeys");
+    if (!yyjson_is_arr(keys)) return result.status = {0, 0, "BAD_ANSWER", "not a list of keys"}, result;
+    size_t i, n;
+    yyjson_val *key;
+    yyjson_arr_foreach(keys, i, n, key) result.value.push_back(json::Str(key, "id"));
+    return result;
+}
+
+ApiResult<std::string> NplnIdentityApi::MakePlayKey(const std::string &presence_token) {
+    std::string text(4096, '\0');
+    ApiResult<std::string> result;
+    result.status = Ask("POST", origin_ + kPlayKeys, presence_token, "{}", &text, kAtOnce);
+    if (result.status.Ok()) result.value = json::Str(json::Doc(text).Root(), "key");
+    return result;
+}
+
 // Asked for here, not with seatapi_friends_wait: that one keeps nothing of where a friend plays.
 ApiResult<FriendList> NplnIdentityApi::Friends(const std::string &token, const std::string &since) {
-    constexpr size_t kMost = 128 * 1024;              // 100 friends who play (some 600 bytes each) and 100 requests
-    constexpr int kAtOnce = 10000, kWaiting = 35000;  // the provider holds a request with since for about 25 s
+    constexpr size_t kMost = 128 * 1024;   // 100 friends who play (some 600 bytes each) and 100 requests
+    constexpr int kWaiting = 35000;        // the provider holds a request with since for about 25 s
     const std::string url = origin_ + "/identity/v1/friends" + (since.empty() ? "" : "?since=" + since);
     std::string text(kMost, '\0');
-    const PlatHttpResult got = plat_http("GET", url.c_str(), token.c_str(), nullptr, text.data(), text.size(), since.empty() ? kAtOnce : kWaiting);
-    text.resize(std::min(got.length, text.size()));
     ApiResult<FriendList> result;
-    result.status.status = got.status;
-    result.status.retry_after = got.retry_after;
-    if (got.status == 0) {
-        result.status.code = "OFFLINE", result.status.message = plat_http_error();
-    } else if (got.status != 200) {
-        const core::games::json::Doc doc(text);
-        yyjson_val *error = core::games::json::Get(doc.Root(), "error");
-        result.status.code = core::games::json::Str(error, "code"), result.status.message = core::games::json::Str(error, "message");
-    } else if (auto list = ParseFriends(text)) {
+    result.status = Ask("GET", url, token, nullptr, &text, since.empty() ? kAtOnce : kWaiting);
+    if (!result.status.Ok()) return result;
+    if (auto list = ParseFriends(text)) {
         result.value = std::move(*list);
     } else {
         result.status = {0, 0, "BAD_ANSWER", "not a list of friends"}; // a page of the network's own, as a hotel's
@@ -200,6 +241,11 @@ ApiStatus NplnIdentityApi::SetFriendsVisibility(const std::string &token, const 
 
 SharedAccountStore::SharedAccountStore(const std::string &dir) {
     if (!dir.empty()) store_set_dir(dir.c_str());
+}
+
+std::filesystem::path SharedAccountStore::Folder() const {
+    char path[1100] = {};
+    return store_path(path, sizeof path) ? platform::FromUtf8(path).parent_path() : std::filesystem::path();
 }
 
 IAccountStore::Read SharedAccountStore::Load(const std::string &origin, Account *out) {

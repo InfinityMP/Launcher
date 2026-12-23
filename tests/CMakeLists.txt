@@ -1,6 +1,7 @@
 add_executable(infinity_tests
     main.cpp
     core/FriendsTest.cpp
+    core/LauncherAccountsTest.cpp
     core/GameCatalogTest.cpp
     core/GamePacksTest.cpp
     core/GameSettingsTest.cpp

@@ -81,6 +81,7 @@ add_library(infinity_core STATIC
     core/games/Uninstall.cpp
     core/identity/Friends.cpp
     core/identity/FriendsAnswer.cpp
+    core/identity/LauncherAccounts.cpp
     core/identity/NplnIdentity.cpp
     core/identity/QrCode.cpp
     core/identity/SignInService.cpp

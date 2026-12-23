@@ -85,14 +85,14 @@ Application::Application(Options options, const core::games::PackSet &packs) : o
     identity_ = std::make_shared<core::identity::NplnIdentityApi>(endpoints_->Identity());
     log::Info("identity: {}{}", endpoints_->Identity(), core::online::IsOfficialIdentity(endpoints_->Identity()) ? "" : " (a community one)");
     // INFINITY_ACCOUNTS_DIR keeps the account store elsewhere (tests, screenshots): never the player's own sign-in
-    accounts_ = std::make_unique<core::identity::SharedAccountStore>(core::platform::EnvPath("INFINITY_ACCOUNTS_DIR").string());
-    signin_ = std::make_unique<core::identity::SignInService>(*identity_, *accounts_, "Infinity Launcher");
-    friends_ = std::make_unique<core::identity::FriendsService>(identity_, *accounts_, *signin_);
+    accounts_ = std::make_unique<core::identity::LauncherAccounts>(core::platform::EnvPath("INFINITY_ACCOUNTS_DIR").string());
+    signin_ = std::make_unique<core::identity::SignInService>(*identity_, accounts_->store, "Infinity Launcher");
+    friends_ = std::make_unique<core::identity::FriendsService>(identity_, accounts_->store, *signin_, &accounts_->store);
 
     servers_ = std::make_unique<core::online::BeholderDirectory>(*endpoints_);
     server_choice_ = std::make_unique<core::online::SettingsServerChoice>(*settings_);
     online_choice_ = std::make_unique<core::online::PlayerOnlineChoice>(*server_choice_, *servers_, *endpoints_);
-    preparation_ = std::make_unique<core::games::ModSettingsPreparation>(*online_choice_, *accounts_);
+    preparation_ = std::make_unique<core::games::ModSettingsPreparation>(*online_choice_, accounts_->shared);
     portal_ = std::make_unique<core::online::PortalApi>(*friends_);
     portal_community_ = std::make_unique<core::online::PortalCommunity>(*portal_);
     // profiles from the Identity Provider in use, behind the player's sign-in (the social part of the network)

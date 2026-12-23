@@ -7,6 +7,7 @@
 
 #include "core/identity/AccountStore.h"
 #include "core/identity/IdentityApi.h"
+#include "core/identity/LauncherAccounts.h"
 #include "core/identity/Session.h"
 #include "core/identity/SignIn.h"
 
@@ -34,10 +35,11 @@ class IFriends {
 
 // Signs the account in for presence (it shows online to friends) and long-polls the list; actions run on a second
 // thread so they never wait for a poll. A refused token signs in again; no answer retries with a growing pause. The
-// session it holds also answers for the privacy consent and for identity tokens.
+// session it holds also answers for the privacy consent and for identity tokens, and gets the games a key of their own.
 class FriendsService final : public IFriends, public IPrivacyConsent, public IIdentityTokens, public IPlayers {
   public:
-    FriendsService(std::shared_ptr<IIdentityApi> api, IAccountStore &store, ISignIn &signin);
+    // games: where the games find their key; null leaves them the player's own.
+    FriendsService(std::shared_ptr<IIdentityApi> api, IAccountStore &store, ISignIn &signin, IGamesKey *games = nullptr);
     ~FriendsService() override; // returns at once: a poll in flight ends on its own
 
     void Start();

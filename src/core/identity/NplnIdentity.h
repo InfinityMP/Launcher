@@ -1,5 +1,6 @@
 #pragma once
 
+#include <filesystem>
 #include <string>
 
 #include "core/identity/AccountStore.h"
@@ -25,6 +26,8 @@ class NplnIdentityApi final : public IIdentityApi {
     ApiResult<PrivacyPolicy> Privacy() override;
     ApiStatus AcceptPrivacy(const std::string &presence_token, const std::string &version) override;
     ApiResult<std::string> IdentityToken(const std::string &presence_token, const std::string &aud) override;
+    ApiResult<std::vector<std::string>> PlayKeys(const std::string &presence_token) override;
+    ApiResult<std::string> MakePlayKey(const std::string &presence_token) override;
     ApiResult<FriendList> Friends(const std::string &token, const std::string &since) override;
     ApiStatus ActOnFriend(const std::string &token, FriendAction action, const std::string &name) override;
     ApiResult<PlayerCard> Player(const std::string &token, const std::string &name) override;
@@ -40,6 +43,7 @@ class SharedAccountStore final : public IAccountStore {
   public:
     // dir: where the store is kept instead of the user's own folder (tests, screenshots); empty: the shared one.
     explicit SharedAccountStore(const std::string &dir = {});
+    std::filesystem::path Folder() const; // empty: the user has none
     Read Load(const std::string &origin, Account *out) override;
     bool Save(const std::string &origin, const Account &account) override;
     bool Remove(const std::string &origin, const std::string &name) override;

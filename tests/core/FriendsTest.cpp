@@ -21,13 +21,18 @@ class FakeApi final : public IIdentityApi {
     ApiStatus refuse_sign_in;        // StartPresence answers it when set
     std::vector<std::pair<FriendAction, std::string>> acts;
     std::string refuse_code;         // ActOnFriend refuses with it
+    // the keys that only play: how the provider answers (404: it makes none), those it has, those it made
+    int play_keys_status = 200;
+    std::vector<std::string> play_keys, made;
+    std::vector<std::string> signed_in_with;
 
     const std::string &Origin() const override { return origin_; }
     ApiResult<DiscordSignIn> BeginDiscordSignIn(const std::string &) override { return {}; }
     ApiResult<SignInProgress> PollDiscordSignIn(const std::string &) override { return {}; }
     ApiResult<SignInProgress> FinishDiscordSignIn(const std::string &, const std::string &) override { return {}; }
-    ApiResult<Presence> StartPresence(const std::string &name, const std::string &) override {
+    ApiResult<Presence> StartPresence(const std::string &name, const std::string &secret) override {
         const std::lock_guard lock(m);
+        signed_in_with.push_back(secret);
         ++sign_ins;
         ApiResult<Presence> r;
         if (refuse_sign_in.status) return r.status = refuse_sign_in, r;
@@ -50,6 +55,21 @@ class FakeApi final : public IIdentityApi {
         ApiResult<std::string> r;
         r.status.status = 200;
         r.value = "nplnid1.x.y";
+        return r;
+    }
+    ApiResult<std::vector<std::string>> PlayKeys(const std::string &) override {
+        const std::lock_guard lock(m);
+        ApiResult<std::vector<std::string>> r;
+        r.status.status = play_keys_status;
+        if (r.status.Ok()) r.value = play_keys;
+        return r;
+    }
+    ApiResult<std::string> MakePlayKey(const std::string &) override {
+        const std::lock_guard lock(m);
+        ApiResult<std::string> r;
+        r.status.status = 201;
+        r.value = "d.0000000" + std::to_string(made.size() + 1) + ".aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        made.push_back(r.value), play_keys.push_back(r.value.substr(2, 8));
         return r;
     }
     ApiStatus EndPresence(const std::string &) override {
@@ -206,6 +226,54 @@ TEST_CASE("friends: a gamertag deleted elsewhere signs out, saying so; a route a
     REQUIRE(WaitFor([&] { return !signin.signed_in; }));
     CHECK(signin.lost == "ACCOUNT_GONE");
     CHECK(WaitFor([&] { return friends.Snapshot().phase == FriendsSnapshot::Phase::Off; }));
+}
+
+TEST_CASE("friends: signed in, the games get a key that only plays, and keep one the provider knows") {
+    struct Shared final : IAccountStore {
+        std::mutex m;
+        Account kept{"me", "d.ffffffff.ffffffffffffffffffffffffffffffff", true, true, "v1", ""};
+        Read Load(const std::string &, Account *out) override { const std::lock_guard lock(m); return *out = kept, Read::Found; }
+        bool Save(const std::string &, const Account &a) override { const std::lock_guard lock(m); return kept = a, true; }
+        bool Remove(const std::string &, const std::string &) override { return true; }
+        std::string Secret() { const std::lock_guard lock(m); return kept.secret; }
+    } shared;
+    const std::string own_key = shared.kept.secret;
+    infinity::core::shares::SessionSecrets own;
+    LauncherAccountStore store(shared, own);
+    auto api = std::make_shared<FakeApi>();
+    FakeSignIn signin;
+    const auto run = [&](auto &&until) {
+        FriendsService friends(api, store, signin, &store);
+        friends.Start();
+        const bool there = WaitFor([&] { return friends.Snapshot().phase == FriendsSnapshot::Phase::Online; });
+        return there && WaitFor(until);
+    };
+    const auto made = [&] {
+        const std::lock_guard lock(api->m);
+        return api->made;
+    };
+    REQUIRE(run([&] { return made().size() == 1 && shared.Secret() == made()[0]; }));
+    // the next start signs in with the player's own, and makes no other
+    REQUIRE(run([&] { return true; }));
+    CHECK(made().size() == 1);
+    {
+        const std::lock_guard lock(api->m);
+        CHECK(api->signed_in_with == std::vector{own_key, own_key});
+        api->play_keys.clear(); // the provider was restored from a backup older than the key
+    }
+    REQUIRE(run([&] { return made().size() == 2 && shared.Secret() == made()[1]; }));
+    {
+        const std::lock_guard lock(api->m);
+        api->play_keys_status = 503; // no answer to go by: nothing changes
+    }
+    REQUIRE(run([&] { return true; }));
+    CHECK(shared.Secret() == made()[1]);
+    {
+        const std::lock_guard lock(api->m);
+        api->play_keys_status = 404; // a provider from before them: the games as they were
+    }
+    REQUIRE(run([&] { return shared.Secret() == own_key; }));
+    CHECK(made().size() == 2);
 }
 
 TEST_CASE("friends: the provider's answer read, and where a friend can be followed") {

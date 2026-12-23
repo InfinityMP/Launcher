@@ -108,7 +108,7 @@ class Application final : public ui::IAppControl, public ui::IDataFolder {
     const core::i18n::ITextCatalog &Text() const { return localization_->Text(); }
     void LanguageChanged();
     std::shared_ptr<core::identity::IIdentityApi> identity_;
-    std::unique_ptr<core::identity::IAccountStore> accounts_;
+    std::unique_ptr<core::identity::LauncherAccounts> accounts_;
     std::unique_ptr<core::identity::SignInService> signin_;
     std::unique_ptr<core::identity::FriendsService> friends_;
     // the games: the built-in catalog, the player's library, the machine, and what sets up and starts them

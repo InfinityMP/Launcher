@@ -59,6 +59,8 @@ class FakeApi final : public IIdentityApi {
         r.value = "nplnid1.x.y";
         return r;
     }
+    ApiResult<std::vector<std::string>> PlayKeys(const std::string &) override { return {}; }
+    ApiResult<std::string> MakePlayKey(const std::string &) override { return {}; }
     ApiStatus EndPresence(const std::string &) override { return {}; }
     ApiResult<PlayerCard> Player(const std::string &, const std::string &) override { return {}; }
     ApiStatus SetFriendsVisibility(const std::string &, const std::string &) override { return {}; }
