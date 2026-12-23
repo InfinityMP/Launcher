@@ -233,3 +233,20 @@ TEST_CASE("cancel and sign out") {
     CHECK(lost.Snapshot().error_code == "ACCOUNT_GONE");
     CHECK(store.accounts.empty());
 }
+
+TEST_CASE("sign-in: a rename is followed, here and in the store the games read") {
+    FakeApi api;
+    FakeStore store;
+    store.accounts[api.origin] = {"Ana", "d.0123abcd.0123456789abcdef0123456789abcdef", true, true, "v1", ""};
+    SignInService service(api, store, "test");
+    service.Start();
+    REQUIRE(service.Snapshot().phase == Phase::SignedIn);
+    service.Renamed("Anna");
+    CHECK(service.Snapshot().name == "Anna");
+    CHECK(store.accounts[api.origin].name == "Anna");
+    CHECK(store.accounts[api.origin].consent);
+    // someone else signed in in a game meanwhile: that stands
+    store.accounts[api.origin].name = "Bia";
+    service.Renamed("Annika");
+    CHECK(store.accounts[api.origin].name == "Bia");
+}

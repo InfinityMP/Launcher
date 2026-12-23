@@ -101,9 +101,10 @@ TEST_CASE("accounts: who is signed in is the shared store's word") {
     CHECK(s.Games() == kOther);
     REQUIRE(s.store.GiveGames(kOrigin, kOther, kPlaysNext));
     CHECK(s.Launcher() == kOther);
-    // as another player, whose key is the one the games had: not Ana's
-    s.shared.kept[kOrigin].name = "Bia";
-    CHECK(s.Launcher() == kPlaysNext);
+    // as another player
+    s.shared.kept[kOrigin] = {"Bia", kOwn, true, false, "", ""};
+    CHECK(s.Launcher() == kOwn);
+    CHECK(s.store.GamesKey(kOrigin).empty());
     // signed out in a game: the player's own key goes too
     s.shared.kept.clear(), s.shared.signed_out = "Bia";
     CHECK(s.Launcher().empty());
@@ -120,6 +121,25 @@ TEST_CASE("accounts: signed out in the launcher, or signed in as someone else, n
     REQUIRE(s.store.Save(kOrigin, {"Bia", kOther, true, false, "", ""}));
     CHECK(s.Games() == kOther);
     CHECK_FALSE(s.own.Get(kOrigin));
+}
+
+TEST_CASE("accounts: a renamed player keeps both keys") {
+    Stores s;
+    s.store.GiveGames(kOrigin, kOwn, kPlays);
+    Account a;
+    s.store.Load(kOrigin, &a);
+    a.name = "Anna";
+    REQUIRE(s.store.Save(kOrigin, a));
+    CHECK(s.shared.kept[kOrigin].name == "Anna");
+    CHECK(s.Games() == kPlays);
+    CHECK(s.Launcher() == kOwn);
+    // a PIN may be another player's too: the games get a new key for it
+    Stores p;
+    p.store.Save(kOrigin, Ana("123456"));
+    REQUIRE(p.store.GiveGames(kOrigin, "123456", kPlays));
+    REQUIRE(p.store.Save(kOrigin, {"Bia", "123456", true, false, "", ""}));
+    CHECK(p.Games() == "123456");
+    CHECK(p.store.GamesKey(kOrigin).empty());
 }
 
 TEST_CASE("accounts: a PIN the player knows stays in the games, one they were never shown does not") {

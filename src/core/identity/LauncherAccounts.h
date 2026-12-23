@@ -42,7 +42,7 @@ class LauncherAccountStore final : public IAccountStore, public IGamesKey {
     // The player's own key at an origin, and what the games have there instead (two while one replaces the other).
     struct Kept {
         std::string name, own, games, games_before;
-        bool Holds(const Account &a) const { return a.name == name && (a.secret == games || (!games_before.empty() && a.secret == games_before)); }
+        bool Holds(const Account &a) const { return a.secret == games || (!games_before.empty() && a.secret == games_before); }
     };
     std::optional<Kept> Find(const std::string &origin);
     bool Put(const std::string &origin, const Kept &kept);

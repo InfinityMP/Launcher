@@ -34,6 +34,7 @@ class SignInService final : public ISignIn {
     void Cancel() override;                                 // back to SignedOut, from any sign-in step
     void SignOut() override;                                // the account goes (in every game)
     void Lost(const std::string &why) override;
+    void Renamed(const std::string &name) override;
 
   private:
     void End(const std::string &why); // signed out: the account kept here goes; why, when given, is the error code

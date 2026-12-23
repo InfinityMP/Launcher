@@ -21,6 +21,7 @@ class FakeApi final : public IIdentityApi {
     ApiStatus refuse_sign_in;        // StartPresence answers it when set
     std::vector<std::pair<FriendAction, std::string>> acts;
     std::string refuse_code;         // ActOnFriend refuses with it
+    std::string called;              // what the provider calls the player by now ("": as they sign in)
     // the keys that only play: how the provider answers (404: it makes none), those it has, those it made
     int play_keys_status = 200;
     std::vector<std::string> play_keys, made;
@@ -37,7 +38,7 @@ class FakeApi final : public IIdentityApi {
         ApiResult<Presence> r;
         if (refuse_sign_in.status) return r.status = refuse_sign_in, r;
         r.status.status = 200;
-        r.value.token = "token-" + std::to_string(sign_ins), r.value.name = name;
+        r.value.token = "token-" + std::to_string(sign_ins), r.value.name = called.empty() ? name : called;
         return r;
     }
     ApiResult<PrivacyPolicy> Privacy() override {
@@ -136,6 +137,16 @@ class FakeSignIn final : public ISignIn {
         lost = why;
         signed_in = false;
     }
+    void Renamed(const std::string &name) override {
+        const std::lock_guard lock(m);
+        renamed = name;
+    }
+    std::string RenamedTo() {
+        const std::lock_guard lock(m);
+        return renamed;
+    }
+    std::mutex m;
+    std::string renamed;
     std::string lost;
 };
 
@@ -226,6 +237,18 @@ TEST_CASE("friends: a gamertag deleted elsewhere signs out, saying so; a route a
     REQUIRE(WaitFor([&] { return !signin.signed_in; }));
     CHECK(signin.lost == "ACCOUNT_GONE");
     CHECK(WaitFor([&] { return friends.Snapshot().phase == FriendsSnapshot::Phase::Off; }));
+}
+
+TEST_CASE("friends: renamed elsewhere, the player stays signed in under the new gamertag") {
+    auto api = std::make_shared<FakeApi>();
+    FakeStore store;
+    FakeSignIn signin;
+    api->called = "me-again";
+    FriendsService friends(api, store, signin);
+    friends.Start();
+    REQUIRE(WaitFor([&] { return friends.Snapshot().phase == FriendsSnapshot::Phase::Online; }));
+    CHECK(signin.RenamedTo() == "me-again");
+    CHECK(signin.signed_in);
 }
 
 TEST_CASE("friends: signed in, the games get a key that only plays, and keep one the provider knows") {

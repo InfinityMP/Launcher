@@ -175,6 +175,11 @@ struct FriendsService::Shared {
                     const std::lock_guard lock(m);
                     token = current = presence.value.token;
                 }
+                if (const std::string &name = presence.value.name; !name.empty() && name != account.name) {
+                    const std::lock_guard lock(life);
+                    if (stopped) return;
+                    signin->Renamed(name);
+                }
                 CheckConsent(presence.value);
                 KeepOwnKey(account, current);
                 if (stop) return;

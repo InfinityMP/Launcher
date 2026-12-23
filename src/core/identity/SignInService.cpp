@@ -80,6 +80,18 @@ void SignInService::SignOut() { End(""); }
 
 void SignInService::Lost(const std::string &why) { End(why); }
 
+void SignInService::Renamed(const std::string &name) {
+    const std::lock_guard lock(mutex_);
+    Account account;
+    if (state_.phase != Phase::SignedIn || name.empty() || state_.name == name) return;
+    if (store_.Load(api_.Origin(), &account) != IAccountStore::Read::Found || account.name != state_.name) return;
+    account.name = name;
+    if (!store_.Save(api_.Origin(), account)) return; // it is asked for by the old name again, and told again
+    log::Info("sign-in: {} is called {} now", state_.name, name);
+    state_.name = name;
+    Changed();
+}
+
 void SignInService::End(const std::string &why) {
     std::string name;
     {

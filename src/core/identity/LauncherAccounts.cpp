@@ -64,9 +64,19 @@ IAccountStore::Read LauncherAccountStore::Load(const std::string &origin, Accoun
 bool LauncherAccountStore::Save(const std::string &origin, const Account &account) {
     const std::lock_guard lock(mutex_);
     Account shared = account;
-    if (const auto kept = Find(origin)) {
-        if (kept->name == account.name && kept->own == account.secret) shared.secret = kept->games;
-        else own_.Erase(origin); // another account, or a sign-in anew
+    if (auto kept = Find(origin)) {
+        Account now;
+        const bool same = kept->own == account.secret && shared_.Load(origin, &now) == Read::Found && kept->Holds(now) &&
+                          (kept->name == account.name || IsDeviceKey(kept->own)); // renamed; a PIN alike may be another's
+        if (same) {
+            shared.secret = now.secret;
+            if (kept->name != account.name) {
+                kept->name = account.name;
+                if (!Put(origin, *kept)) return false;
+            }
+        } else {
+            own_.Erase(origin); // another account, or a sign-in anew
+        }
     }
     return shared_.Save(origin, shared);
 }

@@ -19,6 +19,8 @@ class ISignIn {
     // (ACCOUNT_GONE: no such gamertag; ACCOUNT_DELETED: the account was deleted, a Discord sign-in restores it;
     // PIN_CHANGED: its PIN was changed elsewhere; BANNED).
     virtual void Lost(const std::string &why) = 0;
+    // The provider spells the account's gamertag so by now: it was renamed.
+    virtual void Renamed(const std::string &name) = 0;
 };
 
 } // namespace infinity::core::identity
