@@ -1,6 +1,7 @@
 #include <SDL3/SDL_main.h>
 
 #include <cstdio>
+#include <cstdlib>
 #include <memory>
 #include <string>
 #include <vector>
@@ -128,5 +129,8 @@ int main(int argc, char *argv[]) {
     } // the window closed, the services stopped
     log::Info("Infinity Launcher ends ({})", code);
     if (restart) infinity::core::platform::RestartSelf(args);
-    return code;
+    // A request may still be on its way, to a server that takes its time: it ends with the process, and before anything it
+    // uses is taken down under it.
+    std::fflush(nullptr);
+    std::_Exit(code);
 }

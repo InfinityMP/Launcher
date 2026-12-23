@@ -1,8 +1,13 @@
 #include "core/online/GameRecords.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
-#include <future>
+#include <condition_variable>
+#include <map>
+#include <mutex>
+#include <system_error>
+#include <thread>
 
 #include "core/games/JsonRead.h"
 #include "core/log/Log.h"
@@ -14,14 +19,20 @@ namespace json = core::games::json;
 
 namespace {
 
+using Clock = GameRecords::Clock;
+using Boards = std::shared_ptr<const std::vector<OwnBoard>>;
+
 constexpr auto kEvery = std::chrono::minutes(5);        // while a page shows them
 constexpr auto kGood = std::chrono::minutes(1);         // an answer's age at which a page that opens asks again
 constexpr auto kAgain = std::chrono::seconds(15);       // after a failure
 constexpr auto kNone = std::chrono::minutes(10);        // a server that has none: it may be a newer one by then
-constexpr auto kAskedLately = std::chrono::seconds(30); // a page that stopped asking: left to rest
+constexpr auto kAskedLately = std::chrono::seconds(30); // a page that did not ask for so long opens anew
+constexpr auto kCareersWait = std::chrono::seconds(3);  // for all the servers a profile asks
 
 constexpr size_t kMaxBoards = 500, kMaxColumns = 5, kMaxLines = 100, kMaxPlaces = 500, kMaxFacts = 64;
-constexpr size_t kMaxId = 32, kMaxTitle = 96, kMaxNote = 64, kMaxText = 96; // bytes
+constexpr size_t kMaxId = 32, kMaxTitle = 4 * 48, kMaxNote = 4 * 32, kMaxText = 4 * 48, kMaxName = 96; // bytes, four to a character
+constexpr size_t kMaxCareers = 64; // kept of each server
+constexpr int kAtOnce = 4;         // careers one server is asked for at the same time
 constexpr int64_t kMost = int64_t{1} << 53;                                 // a whole number JSON can carry
 constexpr std::string_view kPeriods[] = {"ever", "month", "week"};
 
@@ -54,6 +65,24 @@ std::vector<int64_t> Also(yyjson_val *obj, const OwnBoard &board) {
     return out;
 }
 
+std::string Lower(std::string name) { // a gamertag is ASCII
+    for (char &c : name)
+        if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+    return name;
+}
+
+template <class T> Clock::time_point In(Clock::time_point now, T time) { return now + std::chrono::duration_cast<Clock::duration>(time); }
+
+// On a thread of its own that nobody waits for: work holds all it needs. False: there is no thread to be had.
+template <class F> bool Apart(F work) {
+    try {
+        std::thread(std::move(work)).detach();
+        return true;
+    } catch (const std::system_error &) {
+        return false;
+    }
+}
+
 std::string Bare(std::string address) {
     while (address.ends_with('/')) address.pop_back();
     return address;
@@ -84,6 +113,7 @@ std::optional<std::vector<OwnBoard>> ParseOwnBoards(std::string_view text) {
         if (b.columns.empty()) b.columns.emplace_back();
         for (const std::string &p : json::Strings(v, "periods"))
             if (KnownPeriod(p) && std::find(b.periods.begin(), b.periods.end(), p) == b.periods.end()) b.periods.push_back(p);
+        if (!json::Get(v, "periods")) b.periods.emplace_back(kPeriods[0]);
         if (b.periods.empty()) continue; // kept for something this launcher has no words for
         out.push_back(std::move(b));
         if (out.size() == kMaxBoards) break;
@@ -102,7 +132,7 @@ std::optional<BoardLines> ParseOwnLines(std::string_view text, const OwnBoard &b
         BoardRow r;
         r.rank = Count(v, "place");
         if (r.rank == 0) continue;
-        r.name = CleanText(json::Str(v, "name"), kMaxText);
+        r.name = CleanText(json::Str(v, "name"), kMaxName);
         r.value = Whole(json::Get(v, "value"));
         r.also = Also(v, board);
         r.note = CleanText(json::Str(v, "note"), kMaxNote);
@@ -116,7 +146,7 @@ std::optional<BoardLines> ParseOwnLines(std::string_view text, const OwnBoard &b
 std::optional<Career> ParseCareer(std::string_view text, const std::vector<OwnBoard> &boards) {
     const json::Doc doc(text);
     Career out;
-    out.name = CleanText(json::Str(doc.Root(), "name"), kMaxText);
+    out.name = CleanText(json::Str(doc.Root(), "name"), kMaxName);
     if (out.name.empty()) return std::nullopt;
     size_t i, n;
     yyjson_val *v;
@@ -172,18 +202,54 @@ std::string CareerAddress(const games::InfinityProfile &game, const IServerChoic
     return automatic && automatic->official ? Bare(automatic->address) : "";
 }
 
-GameRecords::GameRecords(Sources sources, RoomCommunity::Get get, IGameCommunity &others)
-    : sources_(std::move(sources)), get_(std::move(get)), others_(others) {
-    worker_ = std::thread([this] { Work(); });
+struct GameRecords::Server {
+    struct Lines {
+        BoardLines last;
+        bool here = false, away = false; // away: the last ask failed
+        Clock::time_point at{}, due{};
+    };
+    struct Known {
+        std::optional<Career> career; // none: the server knows nothing of them
+        Clock::time_point at{}, due{};
+    };
+    Boards boards;     // null: it has none, or never answered
+    bool away = false; // the last ask for them failed
+    bool busy = false; // a thread asks it for the page
+    int asking = 0;    // and so many for profiles
+    std::string scope, player;            // the board shown, and whose place on it
+    std::map<std::string, Lines> lines;   // by scope
+    std::map<std::string, Known> careers; // by the gamertag in lower case
+    Clock::time_point asked{}, boards_at{}, boards_due{};
+    uint64_t revision = 0;
+
+    enum class Need { Nothing, Boards, Lines, Career };
+    // What the page needs next. A server that is away is not asked for the rest.
+    Need Next(Clock::time_point now) const {
+        if (now >= boards_due) return Need::Boards;
+        if (!boards || away) return Need::Nothing;
+        if (const auto it = lines.find(ScopeOf(*boards, scope).scope); it == lines.end() || now >= it->second.due) return Need::Lines;
+        if (player.empty()) return Need::Nothing;
+        const auto it = careers.find(Lower(player));
+        return it == careers.end() || now >= it->second.due ? Need::Career : Need::Nothing;
+    }
+};
+
+struct GameRecords::State {
+    RoomCommunity::Get get;
+    std::function<Clock::time_point()> now;
+    std::mutex mutex; // over what follows; never held while a server is asked
+    std::map<std::string, Server> servers; // by address
+    bool stop = false;
+};
+
+GameRecords::GameRecords(Sources sources, RoomCommunity::Get get, IGameCommunity &others, std::function<Clock::time_point()> now)
+    : sources_(std::move(sources)), others_(others), state_(std::make_shared<State>()) {
+    state_->get = std::move(get), state_->now = std::move(now);
 }
 
 GameRecords::~GameRecords() {
-    {
-        std::lock_guard lock(mutex_);
-        stop_ = true;
-    }
-    wake_.notify_all();
-    worker_.join();
+    std::lock_guard lock(state_->mutex);
+    state_->stop = true;
 }
 
 CommunitySnapshot GameRecords::Snapshot(const std::string &game, const std::string &scope) {
@@ -205,21 +271,18 @@ CommunitySnapshot GameRecords::Snapshot(const std::string &game, const std::stri
 // The board shown, as last known; nullopt while the server has not said that it has any.
 std::optional<Leaderboard> GameRecords::Own(const std::string &address, const std::string &game, const std::string &scope, CommunitySnapshot::NoBoard *none,
                                             uint64_t *revision) {
-    const std::string player = sources_.player();
-    std::lock_guard lock(mutex_);
-    Server &s = servers_[address];
-    const auto now = Clock::now();
+    const std::string player = sources_.player(game);
+    std::lock_guard lock(state_->mutex);
+    Server &s = state_->servers[address];
+    const auto now = state_->now();
     if (s.asked == Clock::time_point{} || now - s.asked > kAskedLately) { // the page opens
-        if (s.boards) s.boards_due = std::min(s.boards_due, s.boards_at + kGood);
-        s.career_due = std::min(s.career_due, s.career_at + kGood);
+        s.boards_due = std::min(s.boards_due, In(s.boards_at, kGood));
+        for (auto &[key, known] : s.careers) known.due = std::min(known.due, In(known.at, kGood));
         for (auto &[key, lines] : s.lines)
-            if (lines.here) lines.due = std::min(lines.due, lines.at + kGood);
-        news_ = true;
+            if (lines.here) lines.due = std::min(lines.due, In(lines.at, kGood));
     }
-    s.asked = now;
-    if (s.player != player) s.player = player, s.career.reset(), s.career_due = {}, news_ = true;
-    if (s.scope != scope) s.scope = scope, news_ = true;
-    if (news_) wake_.notify_all();
+    s.asked = now, s.player = player, s.scope = scope;
+    if (!s.busy && s.Next(now) != Server::Need::Nothing) s.busy = Apart([state = state_, address] { Tend(*state, address); });
     *revision = s.revision;
     if (!s.boards) {
         *none = s.away                                ? CommunitySnapshot::NoBoard::Away
@@ -235,142 +298,174 @@ std::optional<Leaderboard> GameRecords::Own(const std::string &address, const st
     b.title = b.Own()->title;
     const auto lines = s.lines.find(at.scope);
     if (lines == s.lines.end() || !lines->second.here) {
-        b.lines = lines != s.lines.end() && lines->second.away ? Leaderboard::Lines::Away : Leaderboard::Lines::Coming;
+        b.lines = s.away || (lines != s.lines.end() && lines->second.away) ? Leaderboard::Lines::Away : Leaderboard::Lines::Coming;
         return b;
     }
+    b.old = s.away || lines->second.away;
     b.rows = lines->second.last.rows, b.total = lines->second.last.total;
-    if (s.career)
-        for (const CareerPlace &p : s.career->places) {
-            if (p.board != b.Own()->id || p.period != at.period) continue;
-            b.me.emplace();
-            b.me->rank = p.place, b.me->name = s.career->name, b.me->value = p.value, b.me->also = p.also;
-            break;
-        }
+    const auto known = s.careers.find(Lower(player));
+    if (player.empty() || known == s.careers.end() || !known->second.career) return b;
+    for (const CareerPlace &p : known->second.career->places) {
+        if (p.board != b.Own()->id || p.period != at.period) continue;
+        b.me.emplace();
+        b.me->rank = p.place, b.me->name = known->second.career->name, b.me->value = p.value, b.me->also = p.also;
+        break;
+    }
     return b;
 }
 
 // Which boards a server has, asked now; null when it has none or did not say.
-GameRecords::Boards GameRecords::AskBoards(const std::string &address) {
-    const RoomCommunity::Answer a = get_(address + "/v1/boards");
+Boards GameRecords::AskBoards(State &state, const std::string &address) {
+    const RoomCommunity::Answer a = state.get(address + "/v1/boards");
     auto boards = a.status == 200 ? ParseOwnBoards(a.body) : std::nullopt;
-    const bool busy = a.status == 408 || a.status == 429, none = !busy && a.status >= 200 && a.status < 500;
-    if (!boards && !none) log::Info("records: {} answered {}", address, a.status);
-    std::lock_guard lock(mutex_);
-    Server &s = servers_[address];
-    s.boards_at = Clock::now(), ++s.revision;
-    s.away = !boards && !none;
-    if (boards && !boards->empty()) {
-        s.boards = std::make_shared<const std::vector<OwnBoard>>(std::move(*boards));
-        s.boards_due = s.boards_at + kEvery;
-    } else if (none) {
+    std::lock_guard lock(state.mutex);
+    if (state.stop) return nullptr;
+    Server &s = state.servers[address];
+    // It says that it has none. Or it answers something else, as one from before all this does; but one that had some a
+    // moment ago is only out of order.
+    const bool busy = a.status == 408 || a.status == 429;
+    const bool none = a.status == 404 || a.status == 410 || (boards && boards->empty()) || (!boards && !s.boards && !busy && a.status >= 200 && a.status < 500);
+    s.boards_at = state.now(), ++s.revision;
+    s.away = !none && !boards;
+    if (none) {
         s.boards = nullptr;
-        s.boards_due = s.boards_at + kNone;
+        s.boards_due = In(s.boards_at, kNone);
+    } else if (boards) {
+        s.boards = std::make_shared<const std::vector<OwnBoard>>(std::move(*boards));
+        s.boards_due = In(s.boards_at, kEvery);
     } else { // the ones from before stay
-        s.boards_due = s.boards_at + (busy ? std::chrono::duration_cast<Clock::duration>(kGood) : kAgain);
+        log::Info("records: {} answered {}", address, a.status);
+        s.boards_due = busy ? In(s.boards_at, kGood) : In(s.boards_at, kAgain);
     }
     return s.away ? nullptr : s.boards;
 }
 
-std::optional<Career> GameRecords::CareerAt(const std::string &address, const std::string &name) {
+void GameRecords::AskCareer(State &state, const std::string &address, const std::string &name, const std::vector<OwnBoard> &boards) {
+    const RoomCommunity::Answer a = state.get(address + "/v1/players/" + UrlPart(name));
+    auto career = a.status == 200 ? ParseCareer(a.body, boards) : std::nullopt;
+    std::lock_guard lock(state.mutex);
+    if (state.stop) return;
+    Server &s = state.servers[address];
+    const std::string key = Lower(name);
+    if (s.careers.size() >= kMaxCareers && !s.careers.contains(key))
+        s.careers.erase(std::min_element(s.careers.begin(), s.careers.end(), [](const auto &x, const auto &y) { return x.second.at < y.second.at; }));
+    Server::Known &known = s.careers[key];
+    const bool said = a.status == 200 || a.status == 404;
+    known.at = state.now(), known.due = said ? In(known.at, kEvery) : In(known.at, kGood);
+    if (said) known.career = std::move(career); // else the last one stays
+    ++s.revision;
+}
+
+std::optional<Career> GameRecords::CareerAt(State &state, const std::string &address, const std::string &name) {
+    const std::string key = Lower(name);
+    const auto last = [&](const Server &s) {
+        const auto it = s.careers.find(key);
+        return it == s.careers.end() ? std::nullopt : it->second.career;
+    };
     Boards boards;
     bool ask;
     {
-        std::lock_guard lock(mutex_);
-        const Server &s = servers_[address];
-        ask = Clock::now() >= s.boards_due;
+        std::lock_guard lock(state.mutex);
+        Server &s = state.servers[address];
+        const auto now = state.now();
+        const auto it = s.careers.find(key);
+        const bool fresh = it != s.careers.end() && now - it->second.at < kGood;
+        if (state.stop || fresh || s.asking >= kAtOnce) return last(s);
+        ask = now >= s.boards_due;
         if (!s.away) boards = s.boards;
+        ++s.asking;
     }
-    if (ask) boards = AskBoards(address);
-    if (!boards) return std::nullopt;
-    const RoomCommunity::Answer a = get_(address + "/v1/players/" + UrlPart(name));
-    return a.status == 200 ? ParseCareer(a.body, *boards) : std::nullopt;
+    if (ask) boards = AskBoards(state, address);
+    if (boards) AskCareer(state, address, name, *boards);
+    std::lock_guard lock(state.mutex);
+    Server &s = state.servers[address];
+    --s.asking;
+    return last(s);
 }
 
-// All the servers at once: one that is away costs no more than its own patience.
 std::vector<GameStats> GameRecords::Careers(const std::string &name) {
     std::vector<GameStats> out;
     if (name.empty()) return out;
-    std::vector<std::pair<std::string, std::future<std::optional<Career>>>> asked;
-    for (const auto &[game, address] : sources_.careers())
-        if (!address.empty()) asked.emplace_back(game, std::async(std::launch::async, [this, at = address, name] { return CareerAt(at, name); }));
-    for (auto &[game, answer] : asked) {
-        std::optional<Career> career = answer.get();
+    std::vector<std::pair<std::string, std::string>> asked = sources_.careers();
+    std::erase_if(asked, [](const auto &a) { return a.second.empty(); });
+    struct Answers {
+        std::mutex mutex;
+        std::condition_variable came;
+        size_t left = 0;
+        std::vector<std::optional<Career>> careers;
+    };
+    const auto answers = std::make_shared<Answers>();
+    answers->left = asked.size(), answers->careers.resize(asked.size());
+    { // what is known from before, for those that take too long
+        std::lock_guard lock(state_->mutex);
+        for (size_t i = 0; i < asked.size(); ++i) {
+            const Server &s = state_->servers[asked[i].second];
+            if (const auto it = s.careers.find(Lower(name)); it != s.careers.end()) answers->careers[i] = it->second.career;
+        }
+    }
+    for (size_t i = 0; i < asked.size(); ++i) {
+        const auto one = [state = state_, answers, address = asked[i].second, name, i] {
+            std::optional<Career> career = CareerAt(*state, address, name);
+            std::lock_guard lock(answers->mutex);
+            answers->careers[i] = std::move(career);
+            --answers->left;
+            answers->came.notify_all();
+        };
+        if (Apart(one)) continue;
+        std::lock_guard lock(answers->mutex);
+        --answers->left;
+    }
+    std::unique_lock lock(answers->mutex);
+    answers->came.wait_for(lock, kCareersWait, [&] { return answers->left == 0; });
+    for (size_t i = 0; i < asked.size(); ++i) {
+        std::optional<Career> &career = answers->careers[i];
         if (!career || (career->places.empty() && career->facts.empty())) continue;
         GameStats s;
-        s.game = game;
+        s.game = asked[i].first;
         if (!career->places.empty()) s.rank = career->places.front().place, s.of = career->places.front().of;
-        s.career = std::move(career);
+        s.career = *career;
         out.push_back(std::move(s));
     }
     return out;
 }
 
-// What the page that shows a server's boards needs next: the boards, the lines of the one shown, the player's own career.
-void GameRecords::Tend(const std::string &address) {
-    bool boards_due;
-    {
-        std::lock_guard lock(mutex_);
-        boards_due = Clock::now() >= servers_[address].boards_due;
-    }
-    if (boards_due) AskBoards(address);
-
-    OwnBoard board;
-    OwnScope at;
-    std::string player;
-    bool lines_due, career_due;
-    Boards boards;
-    {
-        std::lock_guard lock(mutex_);
-        const Server &s = servers_[address];
-        if (!(boards = s.boards)) return;
-        at = ScopeOf(*boards, s.scope);
-        board = (*boards)[at.board];
-        const auto now = Clock::now();
-        const auto it = s.lines.find(at.scope);
-        lines_due = it == s.lines.end() || now >= it->second.due;
-        player = s.player;
-        career_due = !player.empty() && now >= s.career_due;
-    }
-    if (lines_due) {
-        const RoomCommunity::Answer a = get_(address + "/v1/boards/" + board.id + "?period=" + at.period + "&count=50");
-        auto lines = a.status == 200 ? ParseOwnLines(a.body, board) : std::nullopt;
-        if (!lines) log::Info("records: {} answered {} for {}", address, a.status, at.scope);
-        std::lock_guard lock(mutex_);
-        Server &s = servers_[address];
-        Lines &kept = s.lines[at.scope];
-        const auto now = Clock::now();
-        kept.away = !lines;
-        kept.due = now + (lines ? std::chrono::duration_cast<Clock::duration>(kEvery) : a.status == 429 ? std::chrono::duration_cast<Clock::duration>(kGood) : kAgain);
-        if (lines) kept.last = std::move(*lines), kept.here = true, kept.at = now; // else the last ones stay
-        ++s.revision;
-    }
-    if (career_due) {
-        const RoomCommunity::Answer a = get_(address + "/v1/players/" + UrlPart(player));
-        auto career = a.status == 200 ? ParseCareer(a.body, *boards) : std::nullopt;
-        std::lock_guard lock(mutex_);
-        Server &s = servers_[address];
-        if (s.player != player) return; // another one signed in meanwhile
-        const bool known = a.status == 200 || a.status == 404;
-        s.career_at = Clock::now();
-        s.career_due = s.career_at + (known ? std::chrono::duration_cast<Clock::duration>(kEvery) : std::chrono::duration_cast<Clock::duration>(kGood));
-        if (known) s.career = std::move(career);
-        ++s.revision;
-    }
-}
-
-void GameRecords::Work() {
+// Asks a server for all the page needs of it, one after another.
+void GameRecords::Tend(State &state, const std::string &address) {
     for (;;) {
-        std::vector<std::string> shown;
+        Server::Need need;
+        Boards boards;
+        OwnBoard board;
+        OwnScope at;
+        std::string player;
         {
-            std::unique_lock lock(mutex_);
-            wake_.wait_for(lock, std::chrono::seconds(1), [this] { return stop_ || news_; });
-            if (stop_) return;
-            news_ = false;
-            const auto now = Clock::now();
-            for (const auto &[address, s] : servers_)
-                if (s.asked != Clock::time_point{} && now - s.asked <= kAskedLately) shown.push_back(address);
+            std::lock_guard lock(state.mutex);
+            Server &s = state.servers[address];
+            need = s.Next(state.now());
+            if (state.stop || need == Server::Need::Nothing) {
+                s.busy = false;
+                return;
+            }
+            if ((boards = s.boards)) at = ScopeOf(*boards, s.scope), board = (*boards)[at.board];
+            player = s.player;
         }
-        for (const std::string &address : shown) Tend(address);
+        if (need == Server::Need::Boards) {
+            AskBoards(state, address);
+        } else if (need == Server::Need::Career) {
+            AskCareer(state, address, player, *boards);
+        } else {
+            const RoomCommunity::Answer a = state.get(address + "/v1/boards/" + board.id + "?period=" + at.period + "&count=50");
+            auto lines = a.status == 200 ? ParseOwnLines(a.body, board) : std::nullopt;
+            std::lock_guard lock(state.mutex);
+            if (state.stop) return;
+            if (!lines) log::Info("records: {} answered {} for {}", address, a.status, at.scope);
+            Server &s = state.servers[address];
+            Server::Lines &kept = s.lines[at.scope];
+            const auto now = state.now();
+            kept.away = !lines;
+            kept.due = lines ? In(now, kEvery) : a.status == 429 ? In(now, kGood) : In(now, kAgain);
+            if (lines) kept.last = std::move(*lines), kept.here = true, kept.at = now; // else the last ones stay
+            ++s.revision;
+        }
     }
 }
 

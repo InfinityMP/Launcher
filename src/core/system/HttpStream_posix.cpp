@@ -12,7 +12,7 @@ namespace {
 // launcher needs no libcurl to build and starts where it is missing.
 enum : int {
     OPT_WRITEDATA = 10001, OPT_URL = 10002, OPT_HTTPHEADER = 10023, OPT_USERAGENT = 10018, OPT_RANGE = 10007, OPT_WRITEFUNCTION = 20011,
-    OPT_NOSIGNAL = 99, OPT_CONNECTTIMEOUT_MS = 156, OPT_FOLLOWLOCATION = 52, OPT_MAXREDIRS = 68,
+    OPT_NOSIGNAL = 99, OPT_TIMEOUT_MS = 155, OPT_CONNECTTIMEOUT_MS = 156, OPT_FOLLOWLOCATION = 52, OPT_MAXREDIRS = 68,
     OPT_REDIR_PROTOCOLS = 182, OPT_PROTOCOLS = 181, OPT_LOW_SPEED_LIMIT = 19, OPT_LOW_SPEED_TIME = 20,
     PROTO_HTTPS = 2,
     INFO_RESPONSE_CODE = 0x200002, INFO_CONTENT_LENGTH_DOWNLOAD_T = 0x600000 + 15,
@@ -116,9 +116,10 @@ HttpStreamResult HttpGetStream(const std::string &url, uint64_t offset, const Ht
     c.easy_setopt(h, OPT_FOLLOWLOCATION, 1L);
     c.easy_setopt(h, OPT_MAXREDIRS, 10L);
     c.easy_setopt(h, OPT_REDIR_PROTOCOLS, protocols);
-    c.easy_setopt(h, OPT_CONNECTTIMEOUT_MS, handlers.patience ? handlers.patience * 1000L : 30000L);
+    c.easy_setopt(h, OPT_CONNECTTIMEOUT_MS, 30000L);
+    if (handlers.patience) c.easy_setopt(h, OPT_TIMEOUT_MS, handlers.patience * 1000L); // from the beginning to the end
     c.easy_setopt(h, OPT_LOW_SPEED_LIMIT, 1L); // under a byte a second for a minute: stalled
-    c.easy_setopt(h, OPT_LOW_SPEED_TIME, handlers.patience ? static_cast<long>(handlers.patience) : 60L);
+    c.easy_setopt(h, OPT_LOW_SPEED_TIME, 60L);
     if (offset) c.easy_setopt(h, OPT_RANGE, range.c_str());
     void *header_list = nullptr;
     if (c.slist_append)

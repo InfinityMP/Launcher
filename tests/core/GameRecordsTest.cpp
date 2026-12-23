@@ -1,8 +1,11 @@
 #include <doctest/doctest.h>
 
+#include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <functional>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -24,33 +27,51 @@ constexpr const char *kCareer = R"({"name":"Cy D","places":[
   {"board":"kills","period":"ever","place":70,"of":431,"value":12,"also":[3]},
   {"board":"kills","period":"month","place":2,"of":9,"value":5,"also":[1]}],"facts":[{"title":"Matches","value":212}]})";
 
-// A server that answers what it is given, by the address after its own; anything else is 404.
+// A server that answers what it is given, by the address after its own; anything else is 404. Who asks may still do so
+// when the test is over.
 class FakeServer {
   public:
-    std::map<std::string, RoomCommunity::Answer> says;
     RoomCommunity::Get Get() {
-        return [this](const std::string &url) {
-            std::lock_guard lock(mutex_);
-            asked_.push_back(url);
-            for (const auto &[path, answer] : says)
+        return [its = its_](const std::string &url) {
+            std::unique_lock lock(its->mutex);
+            its->asked.push_back(url);
+            its->changed.notify_all();
+            for (const std::string &slow : its->slow)
+                if (url.starts_with(slow)) its->changed.wait_for(lock, std::chrono::seconds(20), [&] { return its->open; });
+            for (const auto &[path, answer] : its->says)
                 if (url.ends_with(path)) return answer;
             return RoomCommunity::Answer{404, R"({"error":{"code":"NO"}})"};
         };
     }
     void Say(const std::string &path, int status, const std::string &body = "") {
-        std::lock_guard lock(mutex_);
-        says[path] = {status, body};
+        std::lock_guard lock(its_->mutex);
+        its_->says[path] = {status, body};
+    }
+    // A server that takes its time, until the test is over.
+    void Slow(const std::string &address) {
+        std::lock_guard lock(its_->mutex);
+        its_->slow.push_back(address);
     }
     std::vector<std::string> Asked() {
-        std::lock_guard lock(mutex_);
-        return asked_;
+        std::lock_guard lock(its_->mutex);
+        return its_->asked;
+    }
+    ~FakeServer() {
+        std::lock_guard lock(its_->mutex);
+        its_->open = true;
+        its_->changed.notify_all();
     }
 
   private:
-    std::mutex mutex_;
-    std::vector<std::string> asked_;
+    struct Its {
+        std::mutex mutex;
+        std::condition_variable changed;
+        std::map<std::string, RoomCommunity::Answer> says;
+        std::vector<std::string> asked, slow;
+        bool open = false;
+    };
+    std::shared_ptr<Its> its_ = std::make_shared<Its>();
 };
-
 // The community of before: a board of its own, and what it was asked for.
 class Before final : public IGameCommunity {
   public:
@@ -80,7 +101,7 @@ CommunitySnapshot Until(IGameCommunity &community, const std::string &scope, con
 GameRecords::Sources From(const std::string &address, const std::string &player = "Cy D") {
     return {[address](const std::string &) { return address; },
             [address] { return std::vector<std::pair<std::string, std::string>>{{"testgame", address}, {"nobody", ""}}; },
-            [player] { return player; }};
+            [player](const std::string &) { return player; }};
 }
 
 } // namespace
@@ -244,6 +265,93 @@ TEST_CASE("records: a server from before the standard, and one that is away, lea
     GameRecords nobody(From(""), server.Get(), before);
     CHECK(nobody.Snapshot("testgame", "").board->kind == "points");
     CHECK(server.Asked().empty());
+}
+
+TEST_CASE("records: a slow server holds up no other game, no profile for long, and not the end") {
+    using Clock = std::chrono::steady_clock;
+    FakeServer server;
+    server.Say("/v1/boards", 200, kBoards);
+    server.Say("/v1/players/Cy%20D", 200, kCareer);
+    server.Slow("https://slow.example");
+    Before before;
+    auto records = std::make_unique<GameRecords>(
+        GameRecords::Sources{[](const std::string &game) { return game == "testgame" ? "https://r.example" : "https://slow.example"; },
+                             [] { return std::vector<std::pair<std::string, std::string>>{{"slowgame", "https://slow.example"}, {"testgame", "https://r.example"}}; },
+                             [](const std::string &) { return std::string(); }},
+        server.Get(), before);
+    CHECK(records->Snapshot("slowgame", "").no_board == CommunitySnapshot::NoBoard::Coming);
+    for (int i = 0; i < 300 && server.Asked().empty(); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    const CommunitySnapshot s = Until(*records, "", [](const CommunitySnapshot &c) { return c.board && c.board->Own(); });
+    CHECK(s.board->Own());
+    const auto began = Clock::now();
+    const std::vector<GameStats> careers = records->Careers("Cy D");
+    REQUIRE(careers.size() == 1); // the other's
+    CHECK(careers[0].game == "testgame");
+    CHECK(Clock::now() - began < std::chrono::seconds(6));
+    const auto ends = Clock::now();
+    records.reset();
+    CHECK(Clock::now() - ends < std::chrono::seconds(1));
+}
+
+TEST_CASE("records: a server out of order keeps its boards, and says that they are old") {
+    // a clock that the test sets, which those who ask may read when it is over
+    const auto minutes = std::make_shared<std::atomic<int>>(0);
+    const auto now = [minutes, start = GameRecords::Clock::now()] { return start + std::chrono::minutes(*minutes); };
+    FakeServer server;
+    server.Say("/v1/boards", 200, kBoards);
+    server.Say("/v1/boards/kills?period=ever&count=50", 200, R"({"lines":[{"place":1,"name":"Ann","value":9}],"total":1})");
+    Before before;
+    GameRecords records(From("https://r.example", ""), server.Get(), before, now);
+    CommunitySnapshot s = Until(records, "", [](const CommunitySnapshot &c) { return c.board->Own() && !c.board->rows.empty(); });
+    REQUIRE(s.board->rows.size() == 1);
+    CHECK_FALSE(s.board->old);
+    // another period's lines do not come, and this one's stay as they were
+    server.Say("/v1/boards/kills?period=month&count=50", 502);
+    s = Until(records, "kills/month", [](const CommunitySnapshot &c) { return c.board->lines == Leaderboard::Lines::Away; });
+    CHECK(s.board->lines == Leaderboard::Lines::Away);
+    CHECK_FALSE(records.Snapshot("testgame", "kills/ever").board->old);
+    for (const std::string &url : server.Asked()) CHECK(url.find("/v1/players/") == std::string::npos); // nobody to ask for
+
+    // the page opens again while the server, or what stands before it, says something else
+    const auto old = [](const CommunitySnapshot &c) { return c.board && c.board->old; };
+    for (const int status : {0, 200, 401, 403, 429, 500, 503}) {
+        CAPTURE(status);
+        server.Say("/v1/boards", status, "<html>later</html>");
+        *minutes += 6;
+        s = Until(records, "kills/ever", old);
+        REQUIRE(s.board);
+        CHECK(s.board->old);
+        CHECK(s.board->rows.size() == 1);
+        server.Say("/v1/boards", 200, kBoards);
+        *minutes += 2; // it is asked again soon
+        s = Until(records, "kills/ever", [&](const CommunitySnapshot &c) { return !old(c); });
+        CHECK_FALSE(s.board->old);
+        CHECK(s.board->rows.size() == 1);
+    }
+    // it has none any more
+    server.Say("/v1/boards", 404);
+    *minutes += 6;
+    s = Until(records, "kills/ever", [](const CommunitySnapshot &c) { return c.board && !c.board->Own(); });
+    CHECK_FALSE(s.board->Own());
+    CHECK(s.no_board == CommunitySnapshot::NoBoard::None);
+    // and has them again: seen when the page opens a little later, not after ten minutes
+    server.Say("/v1/boards", 200, kBoards);
+    *minutes += 2;
+    s = Until(records, "kills/ever", [](const CommunitySnapshot &c) { return c.board && c.board->Own(); });
+    CHECK(s.board->Own());
+}
+
+TEST_CASE("records: what is no list of boards is none, from a server that never had any") {
+    for (const int status : {200, 401, 403, 426}) {
+        CAPTURE(status);
+        FakeServer server;
+        server.Say("/v1/boards", status, "<html>hello</html>");
+        Before before;
+        GameRecords records(From("https://old.example"), server.Get(), before);
+        const CommunitySnapshot s = Until(records, "", [](const CommunitySnapshot &c) { return c.no_board != CommunitySnapshot::NoBoard::Coming; });
+        CHECK(s.no_board == CommunitySnapshot::NoBoard::None);
+        CHECK(s.board->kind == "points");
+    }
 }
 
 TEST_CASE("records: a profile's careers come from the games' own servers") {

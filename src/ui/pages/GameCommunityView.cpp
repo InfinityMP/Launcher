@@ -305,10 +305,12 @@ float GameCommunityView::OwnHead(kit::Ui &ui, const Leaderboard &b, uint32_t acc
     } else {
         y += h;
     }
-    if (!shown.checked) {
-        ui.TextFit(kit::Weight::Regular, 22, x0 + 4, y + 14, pal.text_faint, Fill(text_, "game.board.unchecked"), x1 - x0 - 8);
+    const auto note = [&](const char *key) {
+        ui.TextFit(kit::Weight::Regular, 22, x0 + 4, y + 14, pal.text_faint, Fill(text_, key), x1 - x0 - 8);
         y += 14 + 22 * kit::kLine;
-    }
+    };
+    if (b.old) note("game.board.offline");
+    if (!shown.checked) note("game.board.unchecked");
     const kit::ModalResult picked = ui.PollModal("game.board.choose");
     if (picked.state == kit::ModalResult::Choice && scope && picked.index >= 0 && static_cast<size_t>(picked.index) < boards_.size())
         *scope = boards_[static_cast<size_t>(picked.index)] + "/" + b.period; // the same period, where it has it
@@ -495,7 +497,7 @@ float GameCommunityView::Board(kit::Ui &ui, const core::online::CommunitySnapsho
     const std::string total = Fill(text_, "game.board.total", {{"count", cards::Thousands(b.total)}});
     ui.Text(kit::Weight::Regular, 24, (px0 + px1 - ui.TextWidth(kit::Weight::Regular, 24, total)) / 2, y, pal.text_faint, total);
     y += 38;
-    if (b.Own()) return y + 12 - top; // asked from the server itself: as of now
+    if (b.Own()) return y + 12 - top; // from the server itself, no hourly copy; its head says when it is away
     const std::string updated = UpdatedHourly(text_, b.at, static_cast<int64_t>(std::time(nullptr)));
     ui.Text(kit::Weight::Regular, 22, (px0 + px1 - ui.TextWidth(kit::Weight::Regular, 22, updated)) / 2, y, pal.text_faint, updated);
     return y + 50 - top;

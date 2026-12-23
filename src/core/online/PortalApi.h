@@ -61,6 +61,7 @@ struct Leaderboard {
     size_t board = 0;
     std::string period;
     enum class Lines { Here, Coming, Away } lines = Lines::Here; // Away: they did not come, and none were kept
+    bool old = false; // the server does not answer now: these are from when it last did
     const OwnBoard *Own() const { return boards && board < boards->size() ? &(*boards)[board] : nullptr; }
 };
 

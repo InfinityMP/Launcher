@@ -131,7 +131,9 @@ void Application::BuildGames() {
     for (const auto &g : games_->Catalog().All())
         if (g.infinity.rooms) rooms.records[g.infinity.server_game] = g.infinity.rooms->records;
     const auto own_rooms = rooms.records;
-    room_community_ = std::make_unique<core::online::RoomCommunity>(std::move(rooms), [](const std::string &url) { return core::online::HttpAnswer(url); });
+    // a server that is away, or slow on purpose, must not hold a page up: so many seconds for a whole answer
+    const auto ask = [](const std::string &url) { return core::online::HttpAnswer(url, 8); };
+    room_community_ = std::make_unique<core::online::RoomCommunity>(std::move(rooms), ask);
     community_ = std::make_unique<core::online::CommunityByGame>(*portal_community_);
     for (const auto &[game, records] : own_rooms) community_->Use(game, *room_community_);
     std::map<std::string, const core::games::InfinityProfile *> online; // by network id
@@ -147,9 +149,13 @@ void Application::BuildGames() {
         for (const auto &[game, profile] : online) out.emplace_back(game, core::online::CareerAddress(*profile, *server_choice_, *servers_));
         return out;
     };
-    records.player = [this] { return signin_->Snapshot().name; };
-    constexpr int kPatience = 8; // seconds: a server that is away must not hold a page up
-    records_ = std::make_unique<core::online::GameRecords>(std::move(records), [](const std::string &url) { return core::online::HttpAnswer(url, kPatience); }, *community_);
+    // a stranger's server shows its boards, and is not told who looks
+    records.player = [this, online](const std::string &game) {
+        const auto it = online.find(game);
+        const bool known = it != online.end() && core::online::RecordsAddress(*it->second, *online_choice_) == core::online::CareerAddress(*it->second, *server_choice_, *servers_);
+        return known ? signin_->Snapshot().name : std::string();
+    };
+    records_ = std::make_unique<core::online::GameRecords>(std::move(records), ask, *community_);
     std::vector<std::string> track_games; // (the profiles' game numbers from the portal's leaderboards)
     for (const auto &g : games_->Catalog().All())
         if (g.infinity.track_records || g.infinity.mastery) track_games.push_back(g.infinity.server_game);

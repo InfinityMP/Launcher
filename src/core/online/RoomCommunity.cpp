@@ -222,7 +222,8 @@ RoomCommunity::Answer HttpAnswer(const std::string &url, int patience) {
         out.body.append(data, size);
         return true;
     };
-    if (system::HttpGetStream(url, 0, h).aborted && out.status == 200) out.status = 0; // cut short: no answer
+    const system::HttpStreamResult r = system::HttpGetStream(url, 0, h);
+    if ((r.aborted || !r.error.empty()) && out.status == 200) out.status = 0; // cut short: no answer
     return out;
 }
 

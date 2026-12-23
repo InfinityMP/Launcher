@@ -1,16 +1,12 @@
 #pragma once
 
 #include <chrono>
-#include <condition_variable>
 #include <cstdint>
 #include <functional>
-#include <map>
 #include <memory>
-#include <mutex>
 #include <optional>
 #include <string>
 #include <string_view>
-#include <thread>
 #include <utility>
 #include <vector>
 
@@ -62,54 +58,42 @@ class ICareers {
 
 // Each game's leaderboards from its own server. A server that has none (404, those from before the SDK) leaves the game to
 // the community given, and so does one that never answered. What came last is kept while a server is away.
+//
+// Anybody may run such a server, so none can hold anything up: each is asked on a thread of its own that nobody waits for,
+// not another game's page, not a profile for long, not the end of the program.
 class GameRecords final : public IGameCommunity, public ICareers {
   public:
     struct Sources {
         std::function<std::string(const std::string &game)> address; // RecordsAddress, by the game's network id
         std::function<std::vector<std::pair<std::string, std::string>>()> careers; // each game's id and CareerAddress
-        std::function<std::string()> player; // the signed-in gamertag ("" none)
+        // whose own place that game's server is asked for: the signed-in gamertag, "" nobody's (no player, or a server that
+        // is not to know them)
+        std::function<std::string(const std::string &game)> player;
     };
-    GameRecords(Sources sources, RoomCommunity::Get get, IGameCommunity &others);
+    using Clock = std::chrono::steady_clock;
+    // get is called from many threads, and may still be when this is gone: it holds what it needs. So does now (tests).
+    GameRecords(Sources sources, RoomCommunity::Get get, IGameCommunity &others, std::function<Clock::time_point()> now = Clock::now);
     ~GameRecords() override;
     GameRecords(const GameRecords &) = delete;
     GameRecords &operator=(const GameRecords &) = delete;
 
     CommunitySnapshot Snapshot(const std::string &game, const std::string &scope = "") override;
     TracksSnapshot Tracks(const std::string &game) override { return others_.Tracks(game); }
+    // Waits three seconds at most. What comes later is there the next time.
     std::vector<GameStats> Careers(const std::string &name) override;
 
   private:
-    using Clock = std::chrono::steady_clock;
-    using Boards = std::shared_ptr<const std::vector<OwnBoard>>;
-    struct Lines {
-        BoardLines last;
-        bool here = false, away = false; // away: the last ask failed
-        Clock::time_point at{}, due{};
-    };
-    struct Server {
-        Boards boards;     // null: it has none, or never answered
-        bool away = false; // the last ask for them failed
-        std::string scope; // the board shown
-        std::map<std::string, Lines> lines; // by scope
-        std::string player;                 // whose career it is
-        std::optional<Career> career;
-        Clock::time_point asked{}, boards_at{}, boards_due{}, career_at{}, career_due{};
-        uint64_t revision = 0;
-    };
-    void Work();
-    void Tend(const std::string &address);
-    Boards AskBoards(const std::string &address);
-    std::optional<Career> CareerAt(const std::string &address, const std::string &name);
-    std::optional<Leaderboard> Own(const std::string &address, const std::string &game, const std::string &scope, CommunitySnapshot::NoBoard *none, uint64_t *revision);
+    struct Server;
+    struct State; // shared with those who ask, and gone with the last of them
+    std::optional<Leaderboard> Own(const std::string &address, const std::string &game, const std::string &scope, CommunitySnapshot::NoBoard *none,
+                                   uint64_t *revision);
+    static void Tend(State &state, const std::string &address);
+    static std::shared_ptr<const std::vector<OwnBoard>> AskBoards(State &state, const std::string &address);
+    static void AskCareer(State &state, const std::string &address, const std::string &name, const std::vector<OwnBoard> &boards);
+    static std::optional<Career> CareerAt(State &state, const std::string &address, const std::string &name);
 
     const Sources sources_;
-    const RoomCommunity::Get get_;
     IGameCommunity &others_;
-    std::mutex mutex_;
-    std::condition_variable wake_;
-    std::map<std::string, Server> servers_; // by address
-    bool stop_ = false, news_ = false;
-    std::thread worker_;
+    const std::shared_ptr<State> state_;
 };
-
 } // namespace infinity::core::online

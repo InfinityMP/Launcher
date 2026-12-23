@@ -91,8 +91,8 @@ class CommunityByGame final : public IGameCommunity {
     std::map<std::string, IGameCommunity *> own_;
 };
 
-// The Get of the launcher itself: HTTPS (http:// for an address that says so), 1 MB at most. patience: how many seconds the
-// server may take to be reached and for each piece of its answer (0: as long as a download may).
+// The Get of the launcher itself: HTTPS (http:// for an address that says so), 1 MB at most, all of it or nothing. patience: so
+// many seconds for the whole answer (0: as long as a download may take).
 RoomCommunity::Answer HttpAnswer(const std::string &url, int patience = 0);
 
 } // namespace infinity::core::online

@@ -24,7 +24,8 @@ struct HttpStreamHandlers {
     std::vector<std::string> headers;
     // An http:// address is asked too (the player's own file drive, on their network); else https only.
     bool allow_http = false;
-    // Seconds to wait to be connected, and for each piece of the answer (0: 30, and a minute).
+    // Seconds for the whole answer (0: no limit, but 30 to be connected and a minute for each piece). For a small one from
+    // a server that may be slow on purpose.
     int patience = 0;
 };
 
