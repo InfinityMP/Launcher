@@ -48,6 +48,7 @@ add_executable(infinity_tests
     core/SetupInputsTest.cpp
     core/TrackRecordsTest.cpp
     core/RoomCommunityTest.cpp
+    core/GameRecordsTest.cpp
     ui/PageStackTest.cpp
     ui/ChangelogTest.cpp)
 target_compile_definitions(infinity_tests PRIVATE INFINITY_VERSION="${PROJECT_VERSION}")

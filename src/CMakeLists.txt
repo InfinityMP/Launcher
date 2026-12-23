@@ -33,6 +33,7 @@ add_library(infinity_core STATIC
     core/online/PortalApi.cpp
     core/online/GameCommunity.cpp
     core/online/RoomCommunity.cpp
+    core/online/GameRecords.cpp
     core/online/PlayerProfiles.cpp
     core/online/PlayerReports.cpp
     core/settings/Ini.cpp

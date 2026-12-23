@@ -207,7 +207,7 @@ struct InfinityProfile {
     // Its lobbies are its players' own rooms, listed by the Beholder in use (RoomCommunity.h).
     struct Rooms {
         std::map<std::string, std::string> join; // set for one start to go straight into a room, {room} its code (empty: the game cannot)
-        std::string records;                     // the game's own records server: the month's points ("" none)
+        std::string records;                     // the game's own records server: its leaderboards and careers ("" none)
     };
     std::optional<Rooms> rooms;              // a game on the SDK always has them
     Sdk sdk = Sdk::None;

@@ -46,6 +46,17 @@ std::string CleanText(std::string text, size_t most) {
     return from == std::string::npos ? "" : out.substr(from, to - from + 1);
 }
 
+std::string UrlPart(std::string_view text) {
+    constexpr std::string_view kHex = "0123456789ABCDEF";
+    std::string out;
+    for (const char ch : text) {
+        const auto c = static_cast<unsigned char>(ch);
+        if (Alnum(ch) || ch == '-' || ch == '_' || ch == '.' || ch == '~') out += ch;
+        else out += '%', out += kHex[c >> 4], out += kHex[c & 15];
+    }
+    return out;
+}
+
 bool IsPlace(std::string_view place) {
     if (place.find("://") != std::string_view::npos) {
         const std::string_view host = HostOf(place);

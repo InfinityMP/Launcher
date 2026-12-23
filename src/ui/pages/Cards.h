@@ -29,7 +29,9 @@ float DrawChip(kit::Ui &ui, const Chip &c, float x, float y); // its width
 // A ranked game's grade ("S+", "B-"): the letter's hue, as the portal paints it
 uint32_t GradeHue(const std::string &grade);
 float DrawGrade(kit::Ui &ui, const std::string &grade, float x, float cy, float em = 24); // its width
-std::string Thousands(int value); // 5675 -> "5,675"
+std::string Thousands(int64_t value); // 5675 -> "5,675"
+// A number of a game's own leaderboard: "1,200", or a time (milliseconds) as "1:23.456", from an hour on as "1:30:00".
+std::string Amount(int64_t value, bool time);
 
 // A state in a pill: a dot of its colour and its word, at most max wide (the word cut with "…"); its height is 36.
 void StateChip(kit::Ui &ui, const std::string &text, uint32_t dot, float x, float y, float max);

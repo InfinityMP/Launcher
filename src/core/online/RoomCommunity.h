@@ -57,6 +57,7 @@ class RoomCommunity final : public IGameCommunity {
     using Clock = std::chrono::steady_clock;
     struct Entry {
         CommunitySnapshot snap;
+        bool board = true; // its month's points are asked for too
         Clock::time_point asked{}, rooms_due{}, board_due{};
     };
     void Work();
@@ -90,7 +91,8 @@ class CommunityByGame final : public IGameCommunity {
     std::map<std::string, IGameCommunity *> own_;
 };
 
-// The Get of the launcher itself: HTTPS, 1 MB at most.
-RoomCommunity::Answer HttpAnswer(const std::string &url);
+// The Get of the launcher itself: HTTPS (http:// for an address that says so), 1 MB at most. patience: how many seconds the
+// server may take to be reached and for each piece of its answer (0: as long as a download may).
+RoomCommunity::Answer HttpAnswer(const std::string &url, int patience = 0);
 
 } // namespace infinity::core::online

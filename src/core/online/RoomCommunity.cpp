@@ -40,21 +40,6 @@ bool Shown(yyjson_val *meta) {
     return form == 1 && !(flags & 1);
 }
 
-std::string Escape(const std::string &s) {
-    std::string out;
-    for (const char ch : s) {
-        const auto c = static_cast<unsigned char>(ch);
-        if (std::isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~') {
-            out += static_cast<char>(c);
-            continue;
-        }
-        char hex[4];
-        std::snprintf(hex, sizeof hex, "%%%02X", c);
-        out += hex;
-    }
-    return out;
-}
-
 // "2026-12", in UTC as the records server counts its months.
 std::string ThisMonth() {
     const std::chrono::year_month_day d{std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now())};
@@ -152,10 +137,11 @@ RoomCommunity::~RoomCommunity() {
     worker_.join();
 }
 
-CommunitySnapshot RoomCommunity::Snapshot(const std::string &game, const std::string &) {
+CommunitySnapshot RoomCommunity::Snapshot(const std::string &game, const std::string &scope) {
     std::lock_guard lock(mutex_);
     const auto [it, added] = games_.try_emplace(game);
     it->second.asked = Clock::now();
+    it->second.board = scope != kNoBoard;
     if (added) news_ = true, wake_.notify_all();
     return it->second.snap;
 }
@@ -191,7 +177,7 @@ void RoomCommunity::FetchBoard(const std::string &game) {
     auto board = a.status == 200 ? ParseMonthBoard(a.body, game, ThisMonth()) : std::nullopt;
     if (board) {
         if (const std::string me = sources_.player(); !me.empty())
-            if (const Answer own = get_(it->second + "/v1/players/" + Escape(me)); own.status == 200) board->me = ParseMonthPlace(own.body);
+            if (const Answer own = get_(it->second + "/v1/players/" + UrlPart(me)); own.status == 200) board->me = ParseMonthPlace(own.body);
     } else {
         log::Info("records: {} answered {}", it->second, a.status);
     }
@@ -213,7 +199,7 @@ void RoomCommunity::Work() {
             for (const auto &[game, e] : games_) {
                 if (now - e.asked > kAskedLately) continue;
                 if (now >= e.rooms_due) rooms.push_back(game);
-                if (now >= e.board_due) boards.push_back(game);
+                if (e.board && now >= e.board_due) boards.push_back(game);
             }
         }
         for (const std::string &game : boards) FetchBoard(game);
@@ -221,11 +207,12 @@ void RoomCommunity::Work() {
     }
 }
 
-RoomCommunity::Answer HttpAnswer(const std::string &url) {
+RoomCommunity::Answer HttpAnswer(const std::string &url, int patience) {
     constexpr size_t kMaxBytes = 1024 * 1024;
     RoomCommunity::Answer out;
     system::HttpStreamHandlers h;
     h.allow_http = url.starts_with("http://"); // the player's own Beholder, on their network: never https down to http
+    h.patience = patience;
     h.on_response = [&](int s, uint64_t length) {
         out.status = s;
         return s == 200 && length <= kMaxBytes;

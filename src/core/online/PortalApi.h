@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -20,6 +21,23 @@ struct BoardRow {
     int vr = 0, races = -1;           // VR games (races -1: not counted)
     int points = 0, wins = 0, losses = 0, win_rate = 0;
     std::string grade;                // monthly ranked games
+    int64_t value = 0;                // a game's own board: what its columns say (OwnBoard), and a short text beside it
+    std::vector<int64_t> also;
+    std::string note;
+};
+
+// What a number of a game's own board is: a count, or a time in milliseconds.
+struct BoardColumn {
+    std::string title;
+    bool time = false;
+};
+
+// A leaderboard the game's own server keeps (GameRecords.h).
+struct OwnBoard {
+    std::string id, title, group;
+    std::vector<BoardColumn> columns; // the first is a line's value, the next ones its also; never empty
+    std::vector<std::string> periods; // "ever", "month", "week", as the server orders them; never empty
+    bool checked = true;              // false: players reported their own results, and nobody could check them
 };
 
 // A ranked game's board ("singles", "doubles-fever"), each its own month.
@@ -30,13 +48,20 @@ struct BoardMode {
 };
 
 struct Leaderboard {
-    std::string game, title, kind;    // kind: "vr" | "ranked" | "points" (a month's, RoomCommunity.h)
+    std::string game, title, kind;    // kind: "vr" | "ranked" | "points" (a month's, RoomCommunity.h) | "own" (the game's server's)
     std::string scope, month;
     int page = 1, pages = 1, total = 0;
     std::vector<BoardRow> rows;
     std::optional<BoardRow> me;
     std::vector<BoardMode> modes;     // a ranked game's boards ("" none)
     int64_t at = 0;                   // when the newest stats behind it were taken, Unix seconds (0: not told); hourly
+
+    // kind "own": all the boards of the game's server, the one shown and its period; scope is "<id>/<period>"
+    std::shared_ptr<const std::vector<OwnBoard>> boards;
+    size_t board = 0;
+    std::string period;
+    enum class Lines { Here, Coming, Away } lines = Lines::Here; // Away: they did not come, and none were kept
+    const OwnBoard *Own() const { return boards && board < boards->size() ? &(*boards)[board] : nullptr; }
 };
 
 struct LobbyPlayer {
@@ -87,6 +112,25 @@ struct Mastery {
     std::vector<FighterMastery> fighters;
 };
 
+// A player's career on a game's own server: where they stand on its leaderboards, and whatever else it tells of them.
+struct CareerPlace {
+    std::string board, title, group, period; // the board's id, its words, "ever" | "month" | "week"
+    std::vector<BoardColumn> columns;        // as OwnBoard's
+    int place = 0, of = 0;
+    int64_t value = 0;
+    std::vector<int64_t> also;
+};
+struct CareerFact {
+    std::string title, group, text; // text "": the value
+    int64_t value = 0;
+    bool time = false;
+};
+struct Career {
+    std::string name;
+    std::vector<CareerPlace> places;
+    std::vector<CareerFact> facts;
+};
+
 struct GameStats {
     std::string game, title;
     int rank = 0, of = 0, vr = 0, races = -1; // rank 0: no place yet; races -1: not counted
@@ -94,6 +138,7 @@ struct GameStats {
     int page = 0;                             // the leaderboard's page with the player (50 a page)
     int64_t at = 0;                           // as Leaderboard::at
     std::optional<Mastery> mastery;           // a fighting game's (rank and of are its place); nullopt: another game
+    std::optional<Career> career{};           // from the game's own server (rank and of are its first place); nullopt: from the portal
 };
 
 // A month of a ranked mode, as the player stands in it (this month) or ended it.

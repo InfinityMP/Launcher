@@ -56,7 +56,8 @@ HttpStreamResult HttpGetStream(const std::string &url, uint64_t offset, const Ht
         return result;
     }
     // a minute to connect and for each read: a stalled mirror fails rather than hangs
-    WinHttpSetTimeouts(session.h, 30000, 30000, 60000, 60000);
+    const int ms = handlers.patience * 1000;
+    WinHttpSetTimeouts(session.h, ms ? ms : 30000, ms ? ms : 30000, ms ? ms : 60000, ms ? ms : 60000);
     DWORD redirect = WINHTTP_OPTION_REDIRECT_POLICY_DISALLOW_HTTPS_TO_HTTP;
     WinHttpSetOption(session.h, WINHTTP_OPTION_REDIRECT_POLICY, &redirect, sizeof redirect);
     Handle connect(WinHttpConnect(session.h, std::wstring(host, parts.dwHostNameLength).c_str(), parts.nPort, 0));

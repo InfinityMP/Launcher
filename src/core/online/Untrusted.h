@@ -10,6 +10,8 @@ namespace infinity::core::online {
 
 // A text to show: no control characters nor spaces around it, cut at a whole UTF-8 character.
 std::string CleanText(std::string text, size_t most);
+// A text as one part of an address: "Cy D" is "Cy%20D".
+std::string UrlPart(std::string_view text);
 
 // Where a game on the Infinity SDK is told to go (INFINITY_PLAY): a room's id or code, or a server's address.
 bool IsPlace(std::string_view place);

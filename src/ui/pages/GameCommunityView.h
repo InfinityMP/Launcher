@@ -28,7 +28,8 @@ class GameCommunityView {
                       const core::i18n::ITextCatalog &text);
 
     float Lobbies(kit::Ui &ui, const core::online::CommunitySnapshot &c, uint32_t accent, float x0, float y, float x1);
-    // scope: the board shown (a ranked game's mode), changed when the player picks another
+    // scope: the board shown (a ranked game's mode, or one of the game's own with its period), changed when the player
+    // picks another
     float Board(kit::Ui &ui, const core::online::CommunitySnapshot &c, uint32_t accent, std::string *scope, float x0, float y, float x1);
     float Servers(kit::Ui &ui, const core::games::InfinityProfile &game, bool enabled, uint32_t accent, float x0, float y, float x1);
     // the name of the server the game plays on now ("" none known)
@@ -44,9 +45,14 @@ class GameCommunityView {
   private:
     float LobbyCard(kit::Ui &ui, const core::online::Lobby &lobby, int n, uint32_t accent, float x0, float y, float x1, bool draw);
     float Podium(kit::Ui &ui, const core::online::Leaderboard &b, float x0, float y, float x1);
-    float Place(kit::Ui &ui, const core::online::Leaderboard &b, const core::online::BoardRow &r, bool mine, uint32_t accent, float x0, float y,
-                float x1);
+    float Place(kit::Ui &ui, const core::online::Leaderboard &b, const core::online::BoardRow &r, size_t n, bool mine, uint32_t accent, float x0,
+                float y, float x1);
     float Modes(kit::Ui &ui, const core::online::Leaderboard &b, uint32_t accent, std::string *scope, float x0, float y, float x1);
+    float OwnHead(kit::Ui &ui, const core::online::Leaderboard &b, uint32_t accent, std::string *scope, float x0, float y, float x1);
+    // a line's name, what its score counts ("" nothing to say) and what stands under its name
+    std::string Name(const core::online::BoardRow &r) const;
+    std::string Unit(const core::online::Leaderboard &b) const;
+    std::string Under(const core::online::Leaderboard &b, const core::online::BoardRow &r) const;
     float Empty(kit::Ui &ui, const std::string &text, float x0, float y, float x1);
     std::string Score(const core::online::Leaderboard &b, const core::online::BoardRow &r) const;
     kit::Art Face(const std::string &name, const std::string &avatar);
@@ -56,6 +62,7 @@ class GameCommunityView {
     core::online::IServerChoice &choice_;
     const core::i18n::ITextCatalog &text_;
     std::vector<std::string> lobby_players_; // the lobby whose players' modal is open
+    std::vector<std::string> boards_;        // the game's own leaderboards (their ids) in the modal that picks one
 };
 
 } // namespace infinity::ui

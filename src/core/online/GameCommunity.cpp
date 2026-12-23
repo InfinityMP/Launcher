@@ -70,7 +70,7 @@ void PortalCommunity::Work() {
             const auto now = Clock::now();
             for (auto &[game, e] : games_) {
                 if (now - e.asked > kAskedLately) continue;
-                const bool board = !e.board_done && now >= e.board_at;
+                const bool board = !e.board_done && e.scope != kNoBoard && now >= e.board_at;
                 const bool lobbies = !e.lobbies_done || now - e.lobbies_at > kLobbiesEvery;
                 if (board || lobbies) due.emplace_back(game, board), lobbies_due.push_back(lobbies ? game : ""), scopes.push_back(e.scope);
             }

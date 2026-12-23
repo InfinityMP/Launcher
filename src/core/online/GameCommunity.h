@@ -6,6 +6,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <thread>
 
 #include "core/online/PortalApi.h"
@@ -15,6 +16,7 @@ namespace infinity::core::online {
 // What the portal shows of one game: its leaderboard's first page (with the player's own row) and its live lobbies.
 struct CommunitySnapshot {
     std::optional<Leaderboard> board;
+    enum class NoBoard { None, Coming, Away } no_board = NoBoard::None; // why there is no board: Away, its server did not answer
     std::optional<Lobbies> lobbies;
     bool no_lobbies = false; // the portal lists no lobbies for this game (404): not an outage
     bool loading = true;   // nothing came yet
@@ -27,6 +29,9 @@ struct TracksSnapshot {
     enum class State { Loading, Ready, Soon, Offline } state = State::Loading; // Soon: the portal has none for this game yet
     TrackBoard board; // Ready (kept through a later failure)
 };
+
+// The scope that asks for a game's lobbies alone: its leaderboard comes from its own server (GameRecords.h).
+inline constexpr std::string_view kNoBoard = "-";
 
 class IGameCommunity {
   public:

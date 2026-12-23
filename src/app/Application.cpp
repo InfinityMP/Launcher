@@ -131,13 +131,29 @@ void Application::BuildGames() {
     for (const auto &g : games_->Catalog().All())
         if (g.infinity.rooms) rooms.records[g.infinity.server_game] = g.infinity.rooms->records;
     const auto own_rooms = rooms.records;
-    room_community_ = std::make_unique<core::online::RoomCommunity>(std::move(rooms), core::online::HttpAnswer);
+    room_community_ = std::make_unique<core::online::RoomCommunity>(std::move(rooms), [](const std::string &url) { return core::online::HttpAnswer(url); });
     community_ = std::make_unique<core::online::CommunityByGame>(*portal_community_);
     for (const auto &[game, records] : own_rooms) community_->Use(game, *room_community_);
+    std::map<std::string, const core::games::InfinityProfile *> online; // by network id
+    for (const auto &g : games_->Catalog().All())
+        if (!g.infinity.server_game.empty()) online.emplace(g.infinity.server_game, &g.infinity);
+    core::online::GameRecords::Sources records;
+    records.address = [this, online](const std::string &game) {
+        const auto it = online.find(game);
+        return it == online.end() ? std::string() : core::online::RecordsAddress(*it->second, *online_choice_);
+    };
+    records.careers = [this, online] {
+        std::vector<std::pair<std::string, std::string>> out;
+        for (const auto &[game, profile] : online) out.emplace_back(game, core::online::CareerAddress(*profile, *server_choice_, *servers_));
+        return out;
+    };
+    records.player = [this] { return signin_->Snapshot().name; };
+    constexpr int kPatience = 8; // seconds: a server that is away must not hold a page up
+    records_ = std::make_unique<core::online::GameRecords>(std::move(records), [](const std::string &url) { return core::online::HttpAnswer(url, kPatience); }, *community_);
     std::vector<std::string> track_games; // (the profiles' game numbers from the portal's leaderboards)
     for (const auto &g : games_->Catalog().All())
         if (g.infinity.track_records || g.infinity.mastery) track_games.push_back(g.infinity.server_game);
-    profile_source_ = std::make_unique<core::online::ProfileWithNumbers>(*social_profiles_, *portal_, std::move(track_games));
+    profile_source_ = std::make_unique<core::online::ProfileWithNumbers>(*social_profiles_, *portal_, std::move(track_games), records_.get());
     profiles_ = std::make_unique<core::online::ProfileCache>(*profile_source_);
     composition_->UsePreparation(*preparation_);
     composition_->UseNetwork([this] { return core::online::SdkEnvironment(*endpoints_); });
@@ -160,6 +176,7 @@ void Application::ReloadGames() {
     pack_updates_.reset();
     profiles_.reset();
     profile_source_.reset();
+    records_.reset();
     community_.reset();
     room_community_.reset();
     new_games_.reset();
@@ -200,7 +217,7 @@ void Application::RegisterPages() {
     pages_.Register(std::string(ui::AddGamePage::kId),
                     [this] { return std::make_unique<ui::AddGamePage>(stack_, *this, *games_, composition_->ComingSoon(), *new_games_, *art_, localization_->GameTexts(), selection_, Text()); });
     pages_.Register(std::string(ui::GamePage::kId),
-                    [this] { return std::make_unique<ui::GamePage>(stack_, *this, *games_, *art_, selection_, *servers_, *server_choice_, *community_, *recomp_releases_, *pictures_,
+                    [this] { return std::make_unique<ui::GamePage>(stack_, *this, *games_, *art_, selection_, *servers_, *server_choice_, *records_, *recomp_releases_, *pictures_,
                                                 composition_->Mods(), *mod_source_, *friends_, *drive_, *endpoints_, Text());
     });
     pages_.Register(std::string(ui::GameSettingsPage::kId),

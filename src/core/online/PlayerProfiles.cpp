@@ -33,11 +33,20 @@ PortalResult<Profile> ProfileWithNumbers::PlayerProfile(const std::string &name)
     if (!r.value) return r;
     // the player's own numbers by their name as registered, so the portal is never asked for its own profile
     const std::string known = name.empty() ? r.value->name : name;
-    const PortalResult<Profile> numbers = portal_.PlayerProfile(known);
-    if (!numbers.value) return r;
-    r.value->stats = numbers.value->stats, r.value->ranked = numbers.value->ranked;
-    AddTracks(*r.value, known);
+    if (const PortalResult<Profile> numbers = portal_.PlayerProfile(known); numbers.value) {
+        r.value->stats = numbers.value->stats, r.value->ranked = numbers.value->ranked;
+        AddTracks(*r.value, known);
+    }
+    if (careers_) AddCareers(*r.value, known);
     return r;
+}
+
+void ProfileWithNumbers::AddCareers(Profile &p, const std::string &name) {
+    for (GameStats &own : careers_->Careers(name)) {
+        const auto it = std::find_if(p.stats.begin(), p.stats.end(), [&](const GameStats &s) { return s.game == own.game; });
+        if (it == p.stats.end()) p.stats.push_back(std::move(own));
+        else own.title = it->title, *it = std::move(own);
+    }
 }
 
 // The player's times, with their place in each game; a game they have times in and no place is one of theirs too. A

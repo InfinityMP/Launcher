@@ -56,7 +56,20 @@ void DrawPlace(kit::Ui &ui, const core::i18n::ITextCatalog &text, const core::on
         uint32_t colour;
     };
     std::vector<Block> blocks;
-    if (s.mastery) { // a fighting game's: its place by mastery points, the points, the wins of the matches
+    if (s.career && !s.career->places.empty()) { // from the game's own server: its first leaderboard, all its columns
+        const core::online::CareerPlace &p = s.career->places.front();
+        blocks = {{Fill(text, "profile.place"), "#" + std::to_string(p.place), Fill(text, "profile.place.of", {{"count", Thousands(p.of)}}),
+                   Mix(accent, pal.text, 0.35f)}};
+        for (size_t i = 0; i < p.columns.size() && i <= p.also.size(); ++i) {
+            const core::online::BoardColumn &column = p.columns[i];
+            blocks.push_back({column.title.empty() ? p.title : column.title, cards::Amount(i ? p.also[i - 1] : p.value, column.time), "", pal.text});
+        }
+    } else if (s.career) { // on none of them: the first things its server tells
+        for (size_t i = 0; i < s.career->facts.size() && i < 3; ++i) {
+            const core::online::CareerFact &f = s.career->facts[i];
+            blocks.push_back({f.title, f.text.empty() ? cards::Amount(f.value, f.time) : f.text, "", pal.text});
+        }
+    } else if (s.mastery) { // a fighting game's: its place by mastery points, the points, the wins of the matches
         if (s.rank > 0)
             blocks = {{Fill(text, "profile.place"), "#" + std::to_string(s.rank), Fill(text, "profile.place.of", {{"count", Thousands(s.of)}}),
                        Mix(accent, pal.text, 0.35f)},
@@ -99,7 +112,8 @@ float ProfileGamesView::Draw(kit::Ui &ui, const core::online::Profile &p, float 
         y += h + kGap;
     }
     ui.EndGroup();
-    if (!p.stats.empty()) { // their places and times: as of the game servers' last hourly export
+    const auto exported = [](const core::online::GameStats &s) { return !s.career; };
+    if (std::any_of(p.stats.begin(), p.stats.end(), exported)) { // their places and times: as of the game servers' last hourly export
         int64_t at = 0;
         for (const core::online::GameStats &s : p.stats) at = std::max(at, s.at);
         ui.Text(kit::Weight::Regular, 20, x0 + 4, y, ui.theme.pal.text_faint, UpdatedHourly(text_, at, static_cast<int64_t>(std::time(nullptr))));
@@ -123,7 +137,7 @@ void ProfileGamesView::Card(kit::Ui &ui, const GameNumbers &g, float x0, float y
     const kit::Rect r{x0, y, x1, y + height};
     const uint32_t fill = Mix(pal.surface, accent, 0.06f);
     const std::string id = "profile.game." + g.game;
-    const bool stats = g.board && game && (game->infinity.track_records || game->infinity.mastery);
+    const bool stats = g.board && game && (g.board->career || game->infinity.track_records || game->infinity.mastery);
     const kit::Reply reply = cards::Card(ui, id, r, fill, WithAlpha(pal.rule, 1), kRadius, stats || on_home ? 0u : kit::kStopInert, false);
     if (reply.activated && stats) {
         selection_.player = player_, selection_.stats_game = g.game;

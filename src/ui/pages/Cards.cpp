@@ -3,6 +3,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <format>
+
+#include "core/online/PortalApi.h"
 
 namespace infinity::ui::cards {
 
@@ -80,13 +83,20 @@ float DrawGrade(kit::Ui &ui, const std::string &grade, float x, float cy, float 
     return w;
 }
 
-std::string Thousands(int value) {
+std::string Thousands(int64_t value) {
     std::string digits = std::to_string(std::abs(value)), out;
     for (size_t i = 0; i < digits.size(); ++i) {
         if (i && (digits.size() - i) % 3 == 0) out += ',';
         out += digits[i];
     }
     return value < 0 ? "-" + out : out;
+}
+
+std::string Amount(int64_t value, bool time) {
+    if (!time) return Thousands(value);
+    constexpr int64_t kHour = 3'600'000;
+    if (value < kHour) return core::online::RaceTime(static_cast<int>(std::max<int64_t>(value, 0)));
+    return std::format("{}:{:02}:{:02}", Thousands(value / kHour), value / 60'000 % 60, value / 1000 % 60);
 }
 
 void StateChip(kit::Ui &ui, const std::string &text, uint32_t dot, float x, float y, float max) {

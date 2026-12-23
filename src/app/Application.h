@@ -36,6 +36,7 @@
 #include "ui/explorer/Explorer.h"
 #include "ui/media/MediaDevices.h"
 #include "core/online/Endpoints.h"
+#include "core/online/GameRecords.h"
 #include "core/online/RoomCommunity.h"
 #include "core/online/PlayerProfiles.h"
 #include "core/online/PlayerReports.h"
@@ -124,6 +125,7 @@ class Application final : public ui::IAppControl, public ui::IDataFolder {
     std::unique_ptr<core::online::PortalApi> portal_;              // the network's launcher API, as the player
     std::unique_ptr<core::online::IGameCommunity> portal_community_, room_community_; // the network's, and that of games of players' own rooms
     std::unique_ptr<core::online::CommunityByGame> community_;     // each game's leaderboard and lobbies, from its own of the two
+    std::unique_ptr<core::online::GameRecords> records_;           // over them: the leaderboards and careers of the games' own servers
     std::unique_ptr<core::online::IProfileSource> social_profiles_; // their social part: the Identity Provider
     std::unique_ptr<core::online::IProfileSource> profile_source_;  // with the portal's game numbers
     std::unique_ptr<core::online::IPlayerProfiles> profiles_;      // the players' profiles

@@ -43,16 +43,27 @@ void PlayerGamePage::Frame(kit::Ui &ui) {
     const float inset = std::max(m.margin + 8, (ui.W() - 1500) / 2), x0 = inset, x1 = ui.W() - inset;
     float y = 48 - off;
     y += Band(ui, p, s, accent, y, x0, x1) + 36;
-    if (s.mastery || (game && game->infinity.mastery)) { // a fighting game: the player's fighters
+    if (s.career) {
+        if (!s.career->places.empty()) {
+            y += ui.Section(Fill(text_, "game.tab.board"), x0, y, x1, 0) + 14;
+            y += Places(ui, *s.career, accent, x0, y, x1) + 24;
+        }
+        if (!s.career->facts.empty()) {
+            y += ui.Section(Fill(text_, "profile.career"), x0, y, x1, 0) + 14;
+            y += Facts(ui, *s.career, x0, y, x1) + 24;
+        }
+    } else if (s.mastery || (game && game->infinity.mastery)) { // a fighting game: the player's fighters
         y += ui.Section(Fill(text_, "game.mastery.fighters"), x0, y, x1, 0) + 14;
         y += Fighters(ui, p, s, accent, x0, y, x1) + 24;
     } else {
         y += ui.Section(Fill(text_, "game.board.tracks"), x0, y, x1, 0) + 14;
         y += Tracks(ui, p, s, x0, y, x1) + 24;
     }
-    const std::string updated = UpdatedHourly(text_, s.at, static_cast<int64_t>(std::time(nullptr)));
-    ui.Text(kit::Weight::Regular, 22, (x0 + x1 - ui.TextWidth(kit::Weight::Regular, 22, updated)) / 2, y, ui.theme.pal.text_faint, updated);
-    y += 22 * kit::kLine;
+    if (!s.career) { // else asked from the game's server itself: as of now
+        const std::string updated = UpdatedHourly(text_, s.at, static_cast<int64_t>(std::time(nullptr)));
+        ui.Text(kit::Weight::Regular, 22, (x0 + x1 - ui.TextWidth(kit::Weight::Regular, 22, updated)) / 2, y, ui.theme.pal.text_faint, updated);
+        y += 22 * kit::kLine;
+    }
     ui.EndScroll(y + off + 60);
     ui.HintBar({{kit::Pad::Back, Fill(text_, "hint.back")}, {kit::Pad::Accept, Fill(text_, "hint.select")}});
 }
@@ -119,6 +130,73 @@ float PlayerGamePage::Tracks(kit::Ui &ui, const Profile &p, const GameStats &s, 
             edge -= 24;
         }
         ui.TextFit(kit::Weight::Bold, 28, x0 + 28, middle(28), pal.text, t.name, edge - x0 - 28);
+        y += h + 10;
+    }
+    ui.EndGroup();
+    return y - top;
+}
+
+// Their place on each leaderboard of the game's own server: the board and its period, their number there and the others
+// beside it. Boards of a group (a game's tracks) stand under its name.
+float PlayerGamePage::Places(kit::Ui &ui, const core::online::Career &c, uint32_t accent, float x0, float y, float x1) {
+    const auto &pal = ui.theme.pal;
+    const float top = y, h = 88;
+    std::string group;
+    ui.BeginGroup("playergame.places");
+    for (size_t i = 0; i < c.places.size(); ++i) {
+        const core::online::CareerPlace &p = c.places[i];
+        if (p.group != group) {
+            group = p.group;
+            if (!group.empty()) {
+                ui.TextFit(kit::Weight::Bold, 24, x0 + 8, y + 8, pal.text_muted, group, x1 - x0 - 16);
+                y += 8 + 24 * kit::kLine + 10;
+            }
+        }
+        cards::Card(ui, "playergame.place." + std::to_string(i), {x0, y, x1, y + h}, pal.surface_alt, 0, 18, kit::kStopInert);
+        const float right = x1 - 28;
+        const std::string score = cards::Amount(p.value, p.columns.front().time);
+        const float sw = ui.TextWidth(kit::Weight::ExtraBold, 30, score);
+        ui.Text(kit::Weight::ExtraBold, 30, right - sw, y + (h - 30 * kit::kLine) / 2, pal.text, score);
+        const std::string place = "#" + cards::Thousands(p.place), of = " " + Fill(text_, "profile.place.of", {{"count", cards::Thousands(p.of)}});
+        const float pw = ui.TextWidth(kit::Weight::Bold, 26, place), ow = ui.TextWidth(kit::Weight::Regular, 22, of);
+        const float edge = right - sw - 36 - pw - ow;
+        ui.Text(kit::Weight::Bold, 26, edge, y + (h - 26 * kit::kLine) / 2, Mix(accent, pal.text, 0.35f), place);
+        ui.Text(kit::Weight::Regular, 22, edge + pw, y + (h - 22 * kit::kLine) / 2 + 2, pal.text_faint, of);
+        const float width = edge - 24 - x0 - 28;
+        ui.TextFit(kit::Weight::Bold, 28, x0 + 28, y + 13, pal.text, p.title, width);
+        std::string under = Fill(text_, "game.board.period." + p.period);
+        for (size_t k = 0; k < p.also.size() && k + 1 < p.columns.size(); ++k) {
+            const core::online::BoardColumn &column = p.columns[k + 1];
+            under += " \xC2\xB7 " + (column.title.empty() ? "" : column.title + " ") + cards::Amount(p.also[k], column.time);
+        }
+        ui.TextFit(kit::Weight::Regular, 21, x0 + 28, y + 51, pal.text_faint, under, width);
+        y += h + 10;
+    }
+    ui.EndGroup();
+    return y - top;
+}
+
+// Whatever else the game's server tells of them, in its order: what it is at the left, how much at the right.
+float PlayerGamePage::Facts(kit::Ui &ui, const core::online::Career &c, float x0, float y, float x1) {
+    const auto &pal = ui.theme.pal;
+    const float top = y, h = 68;
+    std::string group;
+    ui.BeginGroup("playergame.facts");
+    for (size_t i = 0; i < c.facts.size(); ++i) {
+        const core::online::CareerFact &f = c.facts[i];
+        if (f.group != group) {
+            group = f.group;
+            if (!group.empty()) {
+                ui.TextFit(kit::Weight::Bold, 24, x0 + 8, y + 8, pal.text_muted, group, x1 - x0 - 16);
+                y += 8 + 24 * kit::kLine + 10;
+            }
+        }
+        cards::Card(ui, "playergame.fact." + std::to_string(i), {x0, y, x1, y + h}, pal.surface_alt, 0, 18, kit::kStopInert);
+        const float half = (x1 - x0) / 2 - 40, right = x1 - 28;
+        const std::string value = f.text.empty() ? cards::Amount(f.value, f.time) : f.text;
+        const float vw = std::min(ui.TextWidth(kit::Weight::Bold, 28, value), half);
+        ui.TextFit(kit::Weight::Bold, 28, right - vw, y + (h - 28 * kit::kLine) / 2, pal.text, value, half);
+        ui.TextFit(kit::Weight::SemiBold, 26, x0 + 28, y + (h - 26 * kit::kLine) / 2, pal.text_muted, f.title, half);
         y += h + 10;
     }
     ui.EndGroup();

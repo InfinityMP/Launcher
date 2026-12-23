@@ -24,6 +24,8 @@ struct HttpStreamHandlers {
     std::vector<std::string> headers;
     // An http:// address is asked too (the player's own file drive, on their network); else https only.
     bool allow_http = false;
+    // Seconds to wait to be connected, and for each piece of the answer (0: 30, and a minute).
+    int patience = 0;
 };
 
 // offset > 0: asks for the body from that byte on (Range), for a download that resumes; a 206 answer says it was.

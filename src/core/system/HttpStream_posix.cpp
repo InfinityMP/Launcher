@@ -116,9 +116,9 @@ HttpStreamResult HttpGetStream(const std::string &url, uint64_t offset, const Ht
     c.easy_setopt(h, OPT_FOLLOWLOCATION, 1L);
     c.easy_setopt(h, OPT_MAXREDIRS, 10L);
     c.easy_setopt(h, OPT_REDIR_PROTOCOLS, protocols);
-    c.easy_setopt(h, OPT_CONNECTTIMEOUT_MS, 30000L);
+    c.easy_setopt(h, OPT_CONNECTTIMEOUT_MS, handlers.patience ? handlers.patience * 1000L : 30000L);
     c.easy_setopt(h, OPT_LOW_SPEED_LIMIT, 1L); // under a byte a second for a minute: stalled
-    c.easy_setopt(h, OPT_LOW_SPEED_TIME, 60L);
+    c.easy_setopt(h, OPT_LOW_SPEED_TIME, handlers.patience ? static_cast<long>(handlers.patience) : 60L);
     if (offset) c.easy_setopt(h, OPT_RANGE, range.c_str());
     void *header_list = nullptr;
     if (c.slist_append)
