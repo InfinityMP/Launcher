@@ -56,6 +56,7 @@ struct SetupSnapshot {
     std::string label;                    // what the recomp says it does ("Copying RomFS")
     uint64_t received = 0, total = 0;     // Download
     double bytes_per_second = 0;
+    bool mod_installed = false;           // the online mod's step is done, whatever becomes of the rest
     std::string error_code;               // "download", "hash", "unpack", "build", "wrong-input", "missing"...
     std::string error;                    // the detail, for the player and the log
     std::vector<std::string> tail;        // the last lines the setup printed (for a failure)

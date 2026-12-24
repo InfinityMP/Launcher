@@ -428,7 +428,15 @@ bool SetupJob::InstallMod(const SetupRequest &request) {
         if (!rel.empty() && *rel.begin() != "..") keep.push_back(platform::ToUtf8(rel));
     }
     std::string error;
-    const mods::ApprovedCopy approved{kApprovedMarker, ApprovedRecordText({asset.sha256, update::TagVersion(asset.tag)}), request.mod_taken_back};
+    mods::ApprovedCopy approved{kApprovedMarker, ApprovedRecordText({asset.sha256, update::TagVersion(asset.tag)}), {}};
+    if (!ours && request.mod_taken_back) { // whatever becomes of the new one, that copy is not left in its place
+        const InstallFacts facts = InspectInstall(*request.game, request.install, request.paths);
+        if (facts.mod_installed && !PutModAway(facts, &error)) {
+            Fail("unpack", error);
+            return false;
+        }
+        approved.taken_back = AwayFolder(facts);
+    }
     if (!mods::InstallModFolder(file, mods_dir, mod.id, std::move(keep), cancel_, &error, ours ? nullptr : &approved)) {
         Fail("unpack", error);
         return false;
@@ -436,6 +444,7 @@ bool SetupJob::InstallMod(const SetupRequest &request) {
     std::error_code ec;
     fs::remove(file, ec);
     log::Info("setup: {} {} installed in {}", mod.name, asset.name, platform::ToUtf8(mods_dir));
+    Update([](SetupSnapshot &s) { s.mod_installed = true; });
     Progress(1);
     return true;
 }

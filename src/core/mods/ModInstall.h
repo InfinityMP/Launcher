@@ -98,9 +98,9 @@ std::string FolderNameFor(const InstallOptions &options, const std::string &root
 // `approved`: another author's (below).
 struct ApprovedCopy {
     std::string record_name, record; // the launcher's own word of which file it is, in the new copy before it takes its place
-    // The old copy's "keep" brings only files the new one does not have, so no old code runs in the place of approved code;
-    // of one that was taken back it has no say at all.
-    bool old_taken_back = false;
+    // The old copy's "keep" brings only files the new one does not have, and no program of it comes along at all. A copy that
+    // was taken back waits in this folder ("": none was): it is left there, and its "keep" has no say.
+    std::filesystem::path taken_back;
 };
 bool InstallModFolder(const std::filesystem::path &archive, const std::filesystem::path &mods_dir, const std::string &id,
                       std::vector<std::string> keep, const std::atomic<bool> &cancel, std::string *error,

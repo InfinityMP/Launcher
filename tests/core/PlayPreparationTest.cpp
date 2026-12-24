@@ -321,6 +321,7 @@ TEST_CASE("play: nothing is written into the folder of a mod that is not there, 
     g.game.infinity.mod->mods_dir = "{install}/mods";
     g.game.infinity.setting_defaults.push_back({"{install}/mods/racemp/settings.ini", "", "laps", "3"});
     g.game.infinity.setting_defaults.push_back({"{install}/game.ini", "", "shell", "native"});
+    g.game.infinity.server_file = "{install}/mods/racemp/server.json";
     g.Play();
     CHECK_FALSE(fs::exists(g.facts.install / "mods" / "racemp"));
     CHECK(settings::IniValue(ReadAll(g.facts.install / "game.ini"), "shell").value_or("-") == "native");

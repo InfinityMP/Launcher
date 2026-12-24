@@ -123,10 +123,11 @@ class GameService final : public IGameService {
     // data_dir: the launcher's own folder (downloads/, prefixes/).
     GameService(GameLibrary &library, system::ISystemProbe &probe, system::IDownloader &downloader,
                 system::IProcessLauncher &processes, std::filesystem::path data_dir);
+    ~GameService() override;
 
     const IGameCatalog &Catalog() const override { return library_.Catalog(); }
     const system::SystemReport &System() const override { return system_; }
-    void Refresh() override { library_.Refresh(); }
+    void Refresh() override;
     const std::vector<LibraryGame> &Games() const override { return library_.Games(); }
     const LibraryGame *Find(std::string_view game_id) const override { return library_.Find(game_id); }
     const std::vector<FoundInstall> &Found() const override { return library_.Found(); }
@@ -204,6 +205,12 @@ class GameService final : public IGameService {
     std::set<std::string> tried_mods_; // the approved files (SHA-256) a setup of this run was started for
     std::function<std::map<std::string, std::string>()> network_;
     std::string setup_game_;
+    // The approved file that setup installs: the library remembers it once it is there.
+    struct DueMod {
+        std::string game_id, sha256, version;
+    };
+    std::optional<DueMod> due_mod_;
+    void RememberMod();
     struct Chosen {
         ReleaseAsset asset;
         ChosenBy by = ChosenBy::Launcher;

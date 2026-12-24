@@ -408,8 +408,9 @@ TEST_CASE("approved mods: approved, installed; updated; taken back, put away and
     g.Play();
     CHECK(g.processes.WithMod());
 
-    // the next one comes by itself, and it says which files of the old one stay
+    // the next one comes by itself, whatever the mod wrote in its folder of itself, and says which files of the old one stay
     std::ofstream(g.mod / "settings.ini") << "mine";
+    std::ofstream(g.mod / kApprovedMarker, std::ios::trunc) << Hash("77") << "\n999.0.0\n";
     g.list.Say(k1100);
     MakeZip(g.root / "mod.zip", {{"starblazermp/mod.json", R"({"keep":["settings.ini"]})"}, {"starblazermp/code.dll", "two"}, {"starblazermp/settings.ini", "default"}});
     REQUIRE(g.service->Plan("test").mod);
@@ -452,12 +453,12 @@ TEST_CASE("approved mods: approved, installed; updated; taken back, put away and
     CHECK(g.processes.WithMod());
 
     // the mod wiped or rewrote the launcher's word in its folder: taken back all the same, and said so
-    for (const char *word : {"", "nonsense\n999\n"}) {
+    for (const std::string &word : {std::string(), std::string("nonsense\n999\n"), Hash("77") + "\n999.0.0\n"}) {
         CAPTURE(word);
         if (!fs::exists(g.mod)) fs::create_directories(g.mod);
         std::ofstream(g.mod / kApprovedMarker, std::ios::trunc) << word;
         g.list.Say(Withdrawn("22", "0b"));
-        REQUIRE(g.Now().facts.mod_sha256.empty());
+        g.Now();
         CHECK(g.service->Approval("test").taken_back);
         g.Play();
         CHECK_FALSE(g.processes.WithMod());
@@ -478,6 +479,7 @@ TEST_CASE("approved mods: an update keeps what the old version kept, and none of
     REQUIRE(g.SetUp().phase == SetupSnapshot::Phase::Done);
     CHECK(Read(g.mod / "saves" / "slot1") == "mine");
     CHECK(Read(g.mod / "code.dll") == "two");
+    CHECK_FALSE(fs::exists(g.mod / "extra.dll"));
     CHECK(g.Now().facts.mod_version == "1.10.0");
 }
 
@@ -487,15 +489,55 @@ TEST_CASE("approved mods: of a version taken back only what the next one asks fo
     MakeZip(g.root / "mod.zip", {{"mod.json", R"({"keep":["plugins/*","settings.ini"]})"}, {"plugins/bad.dll", "bad"}, {"settings.ini", "default"}});
     REQUIRE(g.SetUp().phase == SetupSnapshot::Phase::Done);
     std::ofstream(g.mod / "settings.ini") << "mine";
+    std::ofstream(g.mod / "other.sav") << "mine too";
+    fs::remove(g.mod / kApprovedMarker);
     g.list.Say(Withdrawn("11", "0a"));
     g.Play(); // put away
     g.list.Say(k1100 + "," + Withdrawn("11", "0a"));
+
+    // a download that fails does not bring it back
+    const std::string first = g.store.entries[0].mod_sha256;
+    g.downloads.fail = true;
+    REQUIRE(g.service->Plan("test").mod);
+    CHECK(g.SetUp().phase == SetupSnapshot::Phase::Failed);
+    CHECK_FALSE(fs::exists(g.mod));
+    CHECK(g.store.entries[0].mod_sha256 == first);
+    CHECK(g.service->Approval("test").taken_back);
+    g.downloads.fail = false;
+    g.service->ChooseModRelease("test", *g.service->Approval("test").asset, ChosenBy::Player);
     MakeZip(g.root / "mod.zip", {{"mod.json", R"({"keep":["settings.ini"]})"}, {"settings.ini", "default"}});
     REQUIRE(g.service->Plan("test").mod);
     REQUIRE(g.SetUp().phase == SetupSnapshot::Phase::Done);
     CHECK_FALSE(fs::exists(g.mod / "plugins"));
     CHECK(Read(g.mod / "settings.ini") == "mine");
     CHECK_FALSE(g.service->Approval("test").taken_back);
+    CHECK(g.store.entries[0].mod_version == "1.10.0");
+    CHECK(Read(AwayFolder(g.Now().facts) / "other.sav") == "mine too"); // what the new one did not ask for is not lost
+}
+
+TEST_CASE("approved mods: an update cut off between its two moves loses nothing of the player's") {
+    Game g("approved-cut-off");
+    g.list.Say(k120);
+    MakeZip(g.root / "mod.zip", {{"mod.json", R"({"keep":["settings.ini"]})"}, {"settings.ini", "default"}});
+    REQUIRE(g.SetUp().phase == SetupSnapshot::Phase::Done);
+    std::ofstream(g.mod / "settings.ini") << "mine";
+    fs::rename(g.mod, g.install / "mods" / ".infinity-old-starblazermp");
+    g.list.Say(k1100);
+    g.service->Refresh();
+    REQUIRE(g.SetUp().phase == SetupSnapshot::Phase::Done);
+    CHECK(Read(g.mod / "settings.ini") == "mine");
+    CHECK(g.Now().facts.mod_version == "1.10.0");
+}
+
+TEST_CASE("approved mods: the library knows the version though the launcher is closed right after it") {
+    Game g("approved-closed");
+    g.list.Say(k120);
+    MakeZip(g.root / "mod.zip", {{"mod.json", "{}"}});
+    REQUIRE(g.service->StartSetup("test", {}, {}, false, nullptr));
+    for (int i = 0; i < 500 && g.service->Setup().phase == SetupSnapshot::Phase::Running; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    CHECK(g.store.entries[0].mod_version.empty());
+    g.service.reset();
+    CHECK(g.store.entries[0].mod_version == "1.2.0");
 }
 
 TEST_CASE("approved mods: a file its author took down does not keep the game from starting") {

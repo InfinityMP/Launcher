@@ -87,6 +87,15 @@ std::vector<std::string> KeepOf(const fs::path &mod_json) {
     return games::json::Strings(doc.Root(), "keep");
 }
 
+// A file the system or a mod loader runs, by its name.
+bool IsProgram(const fs::path &file) {
+    const std::string name = Lower(platform::ToUtf8(file.filename()));
+    if (name.find(".so.") != std::string::npos) return true;
+    for (const char *end : {".dll", ".exe", ".so", ".dylib", ".asi", ".sys", ".com", ".bat", ".cmd", ".ps1", ".sh"})
+        if (name.ends_with(end)) return true;
+    return false;
+}
+
 } // namespace
 
 std::string ArchiveError(system::ArchiveFault fault) {
@@ -126,6 +135,9 @@ bool InstallModFolder(const fs::path &archive, const fs::path &mods_dir, const s
         if (error) *error = why;
         return false;
     };
+    std::error_code ec;
+    // an earlier try that was cut off between its two moves left the player's copy aside
+    if (!fs::exists(target, ec) && fs::is_directory(aside, ec)) fs::rename(aside, target, ec);
     std::string list_error;
     const auto entries = system::ListArchive(archive, &list_error);
     if (!entries) return fail(list_error);
@@ -134,20 +146,21 @@ bool InstallModFolder(const fs::path &archive, const fs::path &mods_dir, const s
     const bool foldered = !entries->empty() && std::all_of(entries->begin(), entries->end(), [&](const system::ArchiveEntry &e) {
         return e.name.starts_with(top);
     });
-    std::error_code ec;
     fs::remove_all(staging, ec);
     const auto r = system::ExtractArchive(archive, staging, foldered ? top : "", {}, cancel);
     if (!r.ok) return fail(r.error);
 
     // the old copy's files the mod keeps (the player's settings, logs) go into the new one
     for (std::string &pattern : KeepOf(staging / "mod.json")) keep.push_back(std::move(pattern));
-    std::vector<std::string> old_keep = KeepOf(target / "mod.json");
-    if (!approved) std::move(old_keep.begin(), old_keep.end(), std::back_inserter(keep));
-    if (!approved || approved->old_taken_back) old_keep.clear();
-    for (auto it = fs::recursive_directory_iterator(target, ec); !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
+    const bool taken_back = approved && !approved->taken_back.empty();
+    const fs::path old = taken_back ? approved->taken_back : target;
+    std::vector<std::string> old_keep = taken_back ? std::vector<std::string>() : KeepOf(old / "mod.json");
+    if (!approved) std::move(old_keep.begin(), old_keep.end(), std::back_inserter(keep)), old_keep.clear();
+    for (auto it = fs::recursive_directory_iterator(old, ec); !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
         std::error_code file_ec;
         if (!it->is_regular_file(file_ec)) continue;
-        const fs::path rel = it->path().lexically_relative(target);
+        const fs::path rel = it->path().lexically_relative(old);
+        if (approved && IsProgram(rel)) continue;
         if (!KeptByMod(keep, platform::ToUtf8(rel)) && (!KeptByMod(old_keep, platform::ToUtf8(rel)) || fs::exists(staging / rel, file_ec))) continue;
         fs::create_directories((staging / rel).parent_path(), file_ec);
         fs::copy_file(it->path(), staging / rel, fs::copy_options::overwrite_existing, file_ec);

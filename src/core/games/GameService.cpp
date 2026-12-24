@@ -196,12 +196,30 @@ ModApproval GameService::ApprovalOf(const InstallFacts &facts) const {
     if (!facts.installed) ChoosePackage(facts.game->infinity, host_, &system);
     out.asset = ApprovedAsset(mod, *now.list, system);
     if (out.asset && OlderThanTaken(facts, *out.asset)) out.asset.reset();
-    // what the player has: as its folder says, else as the library remembers (a folder that lost its record is no way out)
-    static const std::string none;
-    const std::string &told = facts.mod_installed ? facts.mod_sha256 : facts.mod_away_sha256;
-    const std::string &have = !facts.mod_installed && !facts.mod_away ? none : told.empty() ? facts.mod_taken_sha256 : told;
-    if (const TakenBack *t = have.empty() ? nullptr : now.list->About(mod.app, have)) out.taken_back = *t;
+    // what the player has: as the library remembers it and as its folder says, which the mod itself could have rewritten
+    auto about = [&](const std::string &have) { return have.empty() ? nullptr : now.list->About(mod.app, have); };
+    const TakenBack *t = facts.mod_installed || facts.mod_away ? about(facts.mod_taken_sha256) : nullptr;
+    if (!t && facts.mod_installed) t = about(facts.mod_sha256);
+    if (!t && !facts.mod_installed && facts.mod_away && facts.mod_taken_sha256.empty()) t = about(facts.mod_away_sha256);
+    if (t) out.taken_back = *t;
     return out;
+}
+
+GameService::~GameService() { RememberMod(); }
+
+void GameService::Refresh() {
+    RememberMod();
+    library_.Refresh();
+}
+
+void GameService::RememberMod() {
+    if (!due_mod_ || !setup_.Snapshot().mod_installed) return;
+    if (const LibraryGame *g = library_.Find(due_mod_->game_id)) {
+        LibraryEntry entry = g->entry;
+        entry.mod_sha256 = due_mod_->sha256, entry.mod_version = due_mod_->version;
+        library_.Update(entry);
+    }
+    due_mod_.reset();
 }
 
 ModApproval GameService::Approval(std::string_view game_id) const {
@@ -362,6 +380,7 @@ std::string GameService::PrefixDir(std::string_view game_id) const {
 
 bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, const InputPaths &others, bool in_place,
                              std::string *error) {
+    RememberMod();
     const LibraryGame *g = library_.Find(game_id);
     if (!g) {
         if (error) *error = "unknown game";
@@ -463,7 +482,6 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
         installing_mod_ = *plan.mod;
         if (!OwnMod(*g->facts.game->infinity.mod)) {
             req.mod_taken_back = ApprovalOf(g->facts).taken_back || (g->facts.mod_away && !g->facts.mod_installed);
-            BringModBack(g->facts); // the player's settings of it stay
         }
     }
     req.package = plan.package;
@@ -485,13 +503,16 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
         return false;
     }
     setup_game_ = std::string(game_id);
-    if (req.mod && !OwnMod(*g->facts.game->infinity.mod)) tried_mods_.insert(req.mod->sha256);
+    due_mod_.reset();
+    if (req.mod && !OwnMod(*g->facts.game->infinity.mod)) {
+        tried_mods_.insert(req.mod->sha256);
+        due_mod_ = DueMod{setup_game_, req.mod->sha256, update::TagVersion(req.mod->tag)};
+    }
     // remember the copy and the package: a later rebuild uses the same copy
     LibraryEntry entry = g->entry;
     // a copy kept in game-files is the one remembered; one copied from a share only for the setup is not: the share is
     if (!copy.empty() || !others.empty())
         entry.copy = !req.keep_copy.empty() ? req.keep_copy : system::PathWithin(req.copy, kept) ? req.copy : copy, entry.inputs = others;
-    if (req.mod && !OwnMod(*g->facts.game->infinity.mod)) entry.mod_sha256 = req.mod->sha256, entry.mod_version = update::TagVersion(req.mod->tag);
     if (plan.package) entry.package = plan.package->name, entry.package_sha256 = plan.package->sha256, entry.package_version = update::TagVersion(plan.package->tag);
     if (plan.update) { // a version the player chose is held; the latest, or one the launcher chose, lets updates come again
         const auto chosen = chosen_.find(game_id);
@@ -593,7 +614,7 @@ std::map<std::string, std::string> GameService::Network(const InfinityProfile &g
 }
 
 bool GameService::Play(std::string_view game_id, const LaunchContext &context, std::string *error) {
-    library_.Refresh();
+    Refresh();
     const LibraryGame *g = library_.Find(game_id);
     if (!g || !g->facts.game) {
         if (error) *error = "unknown game";

@@ -79,11 +79,10 @@ struct ApprovedRecord {
 std::optional<ApprovedRecord> ReadApprovedRecord(const std::filesystem::path &mod_dir);
 std::string ApprovedRecordText(const ApprovedRecord &record);
 
-// A mod taken back waits in the install, outside the mods folder, where no game loads it.
+// A mod taken back waits in the install, outside the mods folder, where no game loads it. It never goes back: the next version
+// takes the player's settings from it, and it stays there, in case they miss anything else of theirs.
 std::filesystem::path AwayFolder(const InstallFacts &facts);
 bool PutModAway(const InstallFacts &facts, std::string *error);
-// Back in its place before another version goes over it, which keeps the player's settings of it.
-void BringModBack(const InstallFacts &facts);
 
 struct ApprovedSnapshot {
     update::AskPhase phase = update::AskPhase::Idle;

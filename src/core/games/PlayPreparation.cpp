@@ -119,15 +119,19 @@ void ModSettingsPreparation::BeforePlay(const InstallFacts &facts, const LaunchC
     if (!facts.game) return;
     const InfinityProfile &game = facts.game->infinity;
     const Placeholders places = facts.Places();
+    // nothing goes into the folder of a mod that is not there: a file alone in it would pass for the mod
+    auto nowhere = [&](const fs::path &file) {
+        return game.mod && !facts.mod_installed && system::PathWithin(file, facts.ModsDir() / platform::FromUtf8(game.mod->id));
+    };
     for (const SettingDefault &d : game.setting_defaults) {
         const settings::IniChange change{d.section, d.key, d.value, true};
         const fs::path file = places.Path(d.file);
-        if (game.mod && !facts.mod_installed && system::PathWithin(file, facts.ModsDir() / platform::FromUtf8(game.mod->id))) continue; // a folder with an ini alone would pass for the mod
+        if (nowhere(file)) continue;
         if (!settings::EditIniFile(file, {change})) log::Warning("play: {} could not be written", d.file);
     }
     if (context.with_mod) ListOnlineMod(facts, context.front_end);
     // a recomp online on its own: the server picked in the launcher, where it keeps its choice
-    if (!game.server_file.empty())
+    if (!game.server_file.empty() && !nowhere(places.Path(game.server_file)))
         if (const OnlineEndpoints to = choice_.For(game); !to.server.empty()) {
             std::string text = "\"";
             for (const char c : to.server) {

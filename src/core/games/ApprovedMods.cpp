@@ -165,8 +165,10 @@ bool OlderThanTaken(const InstallFacts &facts, const ReleaseAsset &approved) {
 bool TakesApproved(const InstallFacts &facts, const ReleaseAsset &approved) {
     if (OlderThanTaken(facts, approved)) return false;
     if (!facts.mod_installed) return true;
-    if (facts.mod_sha256.empty() || facts.mod_sha256 == approved.sha256) return false;
-    return update::CompareVersions(update::TagVersion(approved.tag), facts.mod_version) > 0;
+    if (facts.mod_sha256.empty()) return false;
+    // what the library remembers, where it does: a mod can write anything into its own folder
+    const std::string &has = facts.mod_taken_version.empty() ? facts.mod_version : facts.mod_taken_version;
+    return update::CompareVersions(update::TagVersion(approved.tag), has) > 0;
 }
 
 std::optional<ApprovedRecord> ReadApprovedRecord(const fs::path &mod_dir) {
@@ -181,33 +183,31 @@ std::string ApprovedRecordText(const ApprovedRecord &record) { return record.sha
 fs::path AwayFolder(const InstallFacts &facts) { return facts.install / ".infinity-away" / platform::FromUtf8(facts.game->infinity.mod->id); }
 
 bool PutModAway(const InstallFacts &facts, std::string *error) {
-    const fs::path away = AwayFolder(facts);
+    const fs::path place = ModFolder(facts), away = AwayFolder(facts);
+    const fs::path leaving = place.parent_path() / platform::FromUtf8(".infinity-away-" + facts.game->infinity.mod->id);
     fs::path before = away; // one taken back earlier: gone once this one is in its place
     before += ".old";
-    std::error_code ec;
+    std::error_code ec, back;
+    // out of its place at once, or not at all (a file of it in use): copied to another disk, half of it could stay behind
+    fs::remove_all(leaving, ec);
+    fs::rename(place, leaving, ec);
+    if (ec) {
+        if (error) *error = ec.message();
+        return false;
+    }
     fs::remove_all(before, ec);
     const bool had = fs::exists(away, ec);
-    if (had) {
-        fs::rename(away, before, ec);
-        if (ec) {
-            if (error) *error = ec.message();
-            return false;
-        }
+    if (had) fs::rename(away, before, ec);
+    else ec.clear();
+    if (ec && error) *error = ec.message();
+    if (ec || !config::MoveWhole(leaving, away, {}, error)) {
+        if (had && !fs::exists(away, back)) fs::rename(before, away, back);
+        fs::rename(leaving, place, back);
+        return false;
     }
-    const bool moved = config::MoveWhole(ModFolder(facts), away, {}, error);
-    if (moved) fs::remove_all(before, ec);
-    else if (had) fs::rename(before, away, ec);
-    return moved;
-}
-
-void BringModBack(const InstallFacts &facts) {
-    const fs::path away = AwayFolder(facts), place = ModFolder(facts);
-    std::error_code ec;
-    if (!fs::is_directory(away, ec)) return;
-    if (fs::is_directory(place, ec)) fs::remove(place, ec); // an empty one alone
-    if (fs::exists(place, ec)) return;
-    std::string error;
-    if (!config::MoveWhole(away, place, {}, &error)) log::Warning("mods: {} stays away ({})", platform::ToUtf8(away), error);
+    fs::remove_all(before, ec);
+    fs::remove_all(leaving, ec);
+    return true;
 }
 
 ApprovedMods::ApprovedMods(Fetch fetch, fs::path kept, std::vector<std::string> keys)
