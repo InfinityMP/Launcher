@@ -43,7 +43,7 @@ class GameLibrary {
 
     // Adds a folder (replacing the game's earlier entry: one install per game) and saves the list.
     bool Add(LibraryEntry entry);
-    bool Remove(std::string_view game_id); // only from the list: the folder stays
+    bool Remove(std::string_view game_id); // only from the list: the folder stays, and what LibraryEntry::gone says
     // Takes the game off Home and keeps its entry, hidden: its folder (Recomp Launcher's) is not listed again by itself.
     bool Hide(std::string_view game_id);
     // Remembers a change to an entry (its copy, its runner).
@@ -66,10 +66,14 @@ class GameLibrary {
     const IGameCatalog &Catalog() const { return catalog_; }
 
   private:
+    bool Save(); // the entries, and those of removed games
+    void Recall(LibraryEntry &entry) const; // the approved mod an earlier entry of the game had
+
     const IGameCatalog &catalog_;
     ILibraryStore &store_;
     std::filesystem::path recomplauncher_dir_;
     std::vector<LibraryEntry> entries_;
+    std::vector<LibraryEntry> gone_; // LibraryEntry::gone: one for each game
     std::vector<LibraryGame> games_;
     std::vector<FoundInstall> found_;
     std::vector<std::string> adopted_;

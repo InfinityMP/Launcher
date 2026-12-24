@@ -25,6 +25,10 @@ bool GameLibrary::SetFolder(const fs::path &folder) {
 
 void GameLibrary::Refresh() {
     entries_ = store_.Load();
+    gone_.clear();
+    for (const LibraryEntry &e : entries_)
+        if (e.gone) gone_.push_back(e);
+    std::erase_if(entries_, [](const LibraryEntry &e) { return e.gone; });
     const std::vector<RecompLauncherEntry> rl = ReadRecompLauncherLibrary(recomplauncher_dir_);
     recomplauncher_paths_.clear();
     for (const RecompLauncherEntry &r : rl) recomplauncher_paths_.push_back(r.path);
@@ -49,12 +53,14 @@ void GameLibrary::Refresh() {
         e.game_id = game->Id();
         e.install = r.path;
         e.origin = LibraryEntry::Origin::RecompLauncher;
+        Recall(e);
+        std::erase_if(gone_, [&](const LibraryEntry &g) { return g.game_id == e.game_id; });
         entries_.push_back(std::move(e));
         adopted_.push_back(game->Id());
         adopted = true;
         log::Info("library: {} from Recomp Launcher ({}, {})", game->Id(), r.repo, platform::ToUtf8(r.path));
     }
-    if (adopted) store_.Save(entries_);
+    if (adopted) Save();
 
     games_.clear();
     for (const LibraryEntry &e : entries_) {
@@ -102,10 +108,30 @@ const LibraryGame *GameLibrary::Find(std::string_view game_id) const {
     return nullptr;
 }
 
+bool GameLibrary::Save() {
+    std::vector<LibraryEntry> all = entries_;
+    all.insert(all.end(), gone_.begin(), gone_.end());
+    return store_.Save(all);
+}
+
+void GameLibrary::Recall(LibraryEntry &entry) const {
+    if (!entry.mod_version.empty()) return;
+    for (const auto *list : {&entries_, &gone_}) {
+        const auto had = std::find_if(list->begin(), list->end(), [&](const LibraryEntry &e) { return e.game_id == entry.game_id && !e.mod_version.empty(); });
+        if (had == list->end()) continue;
+        entry.mod_version = had->mod_version;
+        // the file itself was in that folder; another one says for itself what it has
+        std::error_code ec;
+        if (had->install == entry.install || fs::equivalent(had->install, entry.install, ec)) entry.mod_sha256 = had->mod_sha256;
+        return;
+    }
+}
+
 bool GameLibrary::Add(LibraryEntry entry) {
-    std::erase_if(entries_, [&](const LibraryEntry &e) { return e.game_id == entry.game_id; });
+    Recall(entry);
+    for (auto *list : {&entries_, &gone_}) std::erase_if(*list, [&](const LibraryEntry &e) { return e.game_id == entry.game_id; });
     entries_.push_back(std::move(entry));
-    const bool ok = store_.Save(entries_);
+    const bool ok = Save();
     Refresh();
     return ok;
 }
@@ -114,8 +140,15 @@ bool GameLibrary::Remove(std::string_view game_id) {
     // a Recomp Launcher install stays known, hidden: otherwise the next start would list it again
     for (LibraryEntry &e : entries_)
         if (e.game_id == game_id && e.origin == LibraryEntry::Origin::RecompLauncher) e.hidden = true;
+    for (const LibraryEntry &e : entries_) {
+        if (e.game_id != game_id || e.hidden || e.mod_version.empty()) continue;
+        LibraryEntry kept;
+        kept.gone = true, kept.game_id = e.game_id, kept.install = e.install, kept.mod_sha256 = e.mod_sha256, kept.mod_version = e.mod_version;
+        std::erase_if(gone_, [&](const LibraryEntry &g) { return g.game_id == game_id; });
+        gone_.push_back(std::move(kept));
+    }
     std::erase_if(entries_, [&](const LibraryEntry &e) { return e.game_id == game_id && !e.hidden; });
-    const bool ok = store_.Save(entries_);
+    const bool ok = Save();
     Refresh();
     return ok;
 }
@@ -123,7 +156,7 @@ bool GameLibrary::Remove(std::string_view game_id) {
 bool GameLibrary::Hide(std::string_view game_id) {
     for (LibraryEntry &e : entries_)
         if (e.game_id == game_id) e.hidden = true;
-    const bool ok = store_.Save(entries_);
+    const bool ok = Save();
     Refresh();
     return ok;
 }
@@ -138,7 +171,7 @@ bool GameLibrary::FromRecompLauncher(const LibraryEntry &entry) const {
 bool GameLibrary::Update(const LibraryEntry &entry) {
     for (LibraryEntry &e : entries_)
         if (e.game_id == entry.game_id) e = entry;
-    const bool ok = store_.Save(entries_);
+    const bool ok = Save();
     Refresh();
     return ok;
 }

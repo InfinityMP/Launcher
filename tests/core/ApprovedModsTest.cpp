@@ -182,6 +182,11 @@ TEST_CASE("approved mods: the file for the player's system, installed by itself 
     CHECK_FALSE(TakesApproved(facts, *windows)); // the player's own copy
     facts.mod_sha256 = Hash("44");
     CHECK(TakesApproved(facts, *windows));
+    facts.mod_taken_version = "1.2.0"; // had in another folder: this one has an older one, and may come up to it
+    CHECK(TakesApproved(facts, *windows));
+    facts.mod_taken_sha256 = Hash("11"); // had in this one, whatever its folder says
+    CHECK_FALSE(TakesApproved(facts, *windows));
+    facts.mod_taken_version.clear(), facts.mod_taken_sha256.clear();
     facts.mod_version = "1.10.0"; // an older version offered again is not an update
     CHECK_FALSE(TakesApproved(facts, *windows));
     facts.mod_sha256 = Hash("11");
@@ -555,6 +560,58 @@ TEST_CASE("approved mods: the library knows the version though the launcher is c
     CHECK(g.store.entries[0].mod_version.empty());
     g.service.reset();
     CHECK(g.store.entries[0].mod_version == "1.2.0");
+}
+
+TEST_CASE("approved mods: a game that was removed and added again takes nothing older than it had") {
+    Game g("approved-removed");
+    g.list.Say(k1100);
+    MakeZip(g.root / "mod.zip", {{"mod.json", "{}"}, {"code.dll", "two"}});
+    REQUIRE(g.SetUp().phase == SetupSnapshot::Phase::Done);
+    const std::string had = g.store.entries.at(0).mod_sha256;
+
+    REQUIRE(g.service->Remove("test"));
+    CHECK(g.service->Games().empty());
+    CHECK(g.service->Find("test") == nullptr);
+    REQUIRE(g.store.entries.size() == 1); // remembered, and in no list
+    CHECK(g.store.entries[0].gone);
+    // the file says it apart from the games, so that an older launcher shows none, and it survives being read
+    const std::string text = WriteLibraryJson(g.store.entries);
+    CHECK(text.find("\"games\": []") != std::string::npos);
+    g.store.entries = ReadLibraryJson(text);
+    g.service->Refresh();
+    CHECK(g.service->Games().empty());
+
+    // the same folder again: what it had is known, though its own record is gone
+    fs::remove(g.mod / kApprovedMarker);
+    REQUIRE(g.service->AddFolder(g.install, nullptr, nullptr));
+    REQUIRE(g.store.entries.size() == 1);
+    CHECK_FALSE(g.store.entries[0].gone);
+    CHECK(g.store.entries[0].mod_sha256 == had);
+    g.list.Say(Withdrawn("22", "0b"));
+    CHECK(g.service->Approval("test").taken_back);
+
+    // uninstalled, and installed anew in another place, from a server that offers the older one
+    REQUIRE(g.service->Remove("test"));
+    const fs::path other = g.root / "other";
+    fs::copy(g.install, other, fs::copy_options::recursive);
+    fs::remove_all(other / "mods");
+    REQUIRE(g.service->AddFolder(other, nullptr, nullptr));
+    CHECK(g.store.entries.at(0).mod_version == "1.10.0");
+    CHECK(g.store.entries.at(0).mod_sha256.empty());
+    g.list.Say(k120);
+    CHECK_FALSE(g.service->Approval("test").asset);
+    CHECK(g.service->Plan("test").Empty());
+    g.list.Say(k1100);
+    CHECK(g.service->Plan("test").mod);
+
+    // the folder replaced without a removal keeps it too
+    REQUIRE(g.service->AddFolder(g.install, nullptr, nullptr));
+    CHECK(g.store.entries.at(0).mod_version == "1.10.0");
+    // a game that never had an approved mod leaves nothing behind
+    g.store.entries.at(0).mod_version.clear(), g.store.entries.at(0).mod_sha256.clear();
+    g.service->Refresh();
+    REQUIRE(g.service->Remove("test"));
+    CHECK(g.store.entries.empty());
 }
 
 TEST_CASE("approved mods: a file its author took down does not keep the game from starting") {

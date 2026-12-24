@@ -214,6 +214,7 @@ void GameService::Refresh() {
 
 void GameService::RememberMod() {
     if (!due_mod_ || !setup_.Snapshot().mod_installed) return;
+    tried_mods_.erase(due_mod_->sha256); // it worked: a game added again gets it by itself
     if (const LibraryGame *g = library_.Find(due_mod_->game_id)) {
         LibraryEntry entry = g->entry;
         entry.mod_sha256 = due_mod_->sha256, entry.mod_version = due_mod_->version;

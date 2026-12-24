@@ -166,8 +166,8 @@ bool TakesApproved(const InstallFacts &facts, const ReleaseAsset &approved) {
     if (OlderThanTaken(facts, approved)) return false;
     if (!facts.mod_installed) return true;
     if (facts.mod_sha256.empty()) return false;
-    // what the library remembers, where it does: a mod can write anything into its own folder
-    const std::string &has = facts.mod_taken_version.empty() ? facts.mod_version : facts.mod_taken_version;
+    // what the library remembers of this very folder, where it does: a mod can write anything into its own
+    const std::string &has = facts.mod_taken_sha256.empty() ? facts.mod_version : facts.mod_taken_version;
     return update::CompareVersions(update::TagVersion(approved.tag), has) > 0;
 }
 

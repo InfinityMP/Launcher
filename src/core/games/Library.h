@@ -30,7 +30,9 @@ struct LibraryEntry {
     std::string mod_held;                 // the online mod's version the player chose, while it is the one installed ("" none)
     // Another author's online mod: the last approved file a setup here was given, and its version. The mod's folder says it too,
     // but a mod could write there; and nothing older is taken after it.
+    // The version alone: the game was in another folder then, and is held to that version all the same.
     std::string mod_sha256, mod_version;
+    bool gone = false;                    // the player removed the game: kept for those two alone, and in no list
     bool pre_releases = false;            // the online mod's pre-releases are offered too
     bool hidden = false;                  // a Recomp Launcher install the player took off Home: not listed again
     RecompPaths paths;                    // the parts the player keeps elsewhere (empty: the recomp's own places)

@@ -27,8 +27,17 @@ std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries, const fs:
     yyjson_mut_doc_set_root(doc, root);
     yyjson_mut_obj_add_int(doc, root, "format", 1);
     if (!folder.empty()) yyjson_mut_obj_add_strcpy(doc, root, "folder", platform::ToUtf8(folder).c_str());
-    yyjson_mut_val *games = yyjson_mut_arr(doc);
+    yyjson_mut_val *games = yyjson_mut_arr(doc), *removed = yyjson_mut_arr(doc);
     for (const LibraryEntry &e : entries) {
+        if (e.gone) { // apart from the games: a launcher that does not know them would show them
+            yyjson_mut_val *g = yyjson_mut_obj(doc);
+            yyjson_mut_obj_add_strcpy(doc, g, "game", e.game_id.c_str());
+            yyjson_mut_obj_add_strcpy(doc, g, "install", platform::ToUtf8(e.install).c_str());
+            yyjson_mut_obj_add_strcpy(doc, g, "mod_sha256", e.mod_sha256.c_str());
+            yyjson_mut_obj_add_strcpy(doc, g, "mod_version", e.mod_version.c_str());
+            yyjson_mut_arr_append(removed, g);
+            continue;
+        }
         yyjson_mut_val *g = yyjson_mut_obj(doc);
         yyjson_mut_obj_add_strcpy(doc, g, "game", e.game_id.c_str());
         yyjson_mut_obj_add_strcpy(doc, g, "install", platform::ToUtf8(e.install).c_str());
@@ -66,6 +75,7 @@ std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries, const fs:
         yyjson_mut_arr_append(games, g);
     }
     yyjson_mut_obj_add_val(doc, root, "games", games);
+    if (yyjson_mut_arr_size(removed) > 0) yyjson_mut_obj_add_val(doc, root, "removed", removed);
     size_t len = 0;
     char *text = yyjson_mut_write(doc, YYJSON_WRITE_PRETTY_TWO_SPACES, &len);
     std::string out = text ? std::string(text, len) + "\n" : std::string();
@@ -111,6 +121,15 @@ std::vector<LibraryEntry> ReadLibraryJson(std::string_view text) {
         }
         e.accepted = Map(g, "accepted");
         if (!e.game_id.empty() && !e.install.empty()) out.push_back(std::move(e));
+    }
+    if (yyjson_val *removed = Get(doc.Root(), "removed"); yyjson_is_arr(removed)) {
+        yyjson_arr_foreach(removed, i, n, g) {
+            LibraryEntry e;
+            e.gone = true;
+            e.game_id = Str(g, "game"), e.install = platform::FromUtf8(Str(g, "install"));
+            e.mod_sha256 = Str(g, "mod_sha256"), e.mod_version = Str(g, "mod_version");
+            if (!e.game_id.empty() && !e.mod_version.empty()) out.push_back(std::move(e));
+        }
     }
     return out;
 }

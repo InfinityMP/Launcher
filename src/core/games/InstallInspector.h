@@ -35,7 +35,7 @@ struct InstallFacts {
     std::string mod_sha256;                // another author's mod: the approved file it was unpacked from ("" not by the launcher)
     bool mod_away = false;                 // one taken back waits outside the mods folder
     std::string mod_away_sha256;           // and the approved file it was unpacked from ("" its folder does not say)
-    std::string mod_taken_sha256, mod_taken_version; // the last approved file installed here (LibraryEntry::mod_sha256)
+    std::string mod_taken_sha256, mod_taken_version; // the last approved file installed here (LibraryEntry::mod_sha256; the version alone: elsewhere)
     bool mod_held = false;                 // the player chose that version of the mod (LibraryEntry::mod_held): it stays
     std::optional<RecompManifest> manifest; // the install's own recomplauncher.json, when it has one
     RecompPaths paths;                     // the parts the player keeps elsewhere (empty: the recomp's own places)
