@@ -21,11 +21,12 @@ namespace infinity::core::games {
 // The online mods of other authors that Infinity approved: each one an exact file, by its SHA-256. The list comes from the
 // Identity Provider (GET /identity/v1/builds/pc, NobodyPlaysLonelyNow's docs/identity-provider.md, "Files for the PC"), but
 // that server is not believed: an entry counts only under Infinity's seal, a signature by a key that is on no server. So
-// whoever got into the server could take a mod away from players, and never give them one.
+// whoever got into the server could take a mod away from players, or offer a new player an older version that was sealed
+// once, and never give anybody a file that was not.
 
 // A file of an approved version, for one system.
 struct ApprovedFile {
-    Platform system = Platform::WindowsX64;
+    std::string system; // "windows-x64"; one a later launcher knows is left as it is: the seal is about all of them
     std::string name;
     uint64_t size = 0;
     std::string sha256;
@@ -64,9 +65,11 @@ std::optional<ApprovedList> ParseApprovedList(std::string_view json, const std::
 
 // The approved file for a build of the game for `system`, as the game's own mod would be installed. Nothing: none for it.
 std::optional<ReleaseAsset> ApprovedAsset(const ModSpec &mod, const ApprovedList &list, Platform system);
-// Whether that file is installed by itself: no mod is there, or an older one that was approved, or one taken back since.
-// A copy the player put there stays until they ask.
-bool TakesApproved(const InstallFacts &facts, bool taken_back, const ReleaseAsset &approved);
+// Whether that file is older than one this launcher installed here: never taken, whatever the server says of the newer one.
+bool OlderThanTaken(const InstallFacts &facts, const ReleaseAsset &approved);
+// Whether that file is installed by itself: no mod is there, or an older one that was approved. A copy the player put there
+// stays until they ask.
+bool TakesApproved(const InstallFacts &facts, const ReleaseAsset &approved);
 
 // The approved file a mod's folder was unpacked from: written into it by the launcher, whatever the archive says of itself.
 inline constexpr const char *kApprovedMarker = ".infinity-approved";
@@ -74,7 +77,7 @@ struct ApprovedRecord {
     std::string sha256, version;
 };
 std::optional<ApprovedRecord> ReadApprovedRecord(const std::filesystem::path &mod_dir);
-bool WriteApprovedRecord(const std::filesystem::path &mod_dir, const ApprovedRecord &record);
+std::string ApprovedRecordText(const ApprovedRecord &record);
 
 // A mod taken back waits in the install, outside the mods folder, where no game loads it.
 std::filesystem::path AwayFolder(const InstallFacts &facts);
@@ -84,7 +87,9 @@ void BringModBack(const InstallFacts &facts);
 
 struct ApprovedSnapshot {
     update::AskPhase phase = update::AskPhase::Idle;
-    std::shared_ptr<const ApprovedList> list; // the last one that came; null: none yet
+    // The last one that came; null: none yet. Before this run's first answer: what was taken back when the launcher last knew,
+    // and nothing to install.
+    std::shared_ptr<const ApprovedList> list;
 };
 
 class IApprovedMods {
@@ -100,7 +105,8 @@ class IApprovedMods {
 class ApprovedMods final : public IApprovedMods {
   public:
     using Fetch = std::function<std::optional<std::string>()>; // the list's text; nothing: it did not come
-    explicit ApprovedMods(Fetch fetch, std::vector<std::string> keys = SealKeys());
+    // `kept`: the file the last list stays in, so that a mod taken back is so without a connection too ("": none).
+    explicit ApprovedMods(Fetch fetch, std::filesystem::path kept = {}, std::vector<std::string> keys = SealKeys());
     ~ApprovedMods() override;
     ApprovedMods(const ApprovedMods &) = delete;
     ApprovedMods &operator=(const ApprovedMods &) = delete;
@@ -113,6 +119,7 @@ class ApprovedMods final : public IApprovedMods {
     void Work();
 
     Fetch fetch_;
+    std::filesystem::path kept_;
     std::vector<std::string> keys_;
     mutable std::mutex mutex_;
     mutable std::condition_variable wake_, answered_;

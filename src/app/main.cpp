@@ -115,7 +115,7 @@ int main(int argc, char *argv[]) {
             composition.UseAdapters(adapters);
             composition.UseNetwork([e = endpoints.get()] { return infinity::core::online::SdkEnvironment(*e); });
         }
-        games::ApprovedMods approved([] { return games::FetchApproved(games::ApproverIdentity()); });
+        games::ApprovedMods approved([] { return games::FetchApproved(games::ApproverIdentity()); }, options.data.folder / "approved-mods.json");
         composition.UseApproved(approved);
         approved.Wait(std::chrono::seconds(15));
         const int code = infinity::app::RunHeadlessSetup(composition.Games(), o.setup, o.install, o.copy, o.inputs, o.accept, o.in_place, o.play, drive, o.room);

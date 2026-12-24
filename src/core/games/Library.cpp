@@ -41,6 +41,8 @@ std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries, const fs:
         if (e.in_place) yyjson_mut_obj_add_bool(doc, g, "in_place", true);
         if (e.held) yyjson_mut_obj_add_bool(doc, g, "held", true);
         if (!e.mod_held.empty()) yyjson_mut_obj_add_strcpy(doc, g, "mod_held", e.mod_held.c_str());
+        if (!e.mod_sha256.empty()) yyjson_mut_obj_add_strcpy(doc, g, "mod_sha256", e.mod_sha256.c_str());
+        if (!e.mod_version.empty()) yyjson_mut_obj_add_strcpy(doc, g, "mod_version", e.mod_version.c_str());
         if (e.pre_releases) yyjson_mut_obj_add_bool(doc, g, "pre_releases", true);
         if (e.hidden) yyjson_mut_obj_add_bool(doc, g, "hidden", true);
         // the player's own places, only those set
@@ -95,6 +97,7 @@ std::vector<LibraryEntry> ReadLibraryJson(std::string_view text) {
         e.in_place = Bool(g, "in_place");
         e.held = Bool(g, "held");
         e.mod_held = Str(g, "mod_held");
+        e.mod_sha256 = Str(g, "mod_sha256"), e.mod_version = Str(g, "mod_version");
         e.pre_releases = Bool(g, "pre_releases");
         e.hidden = Bool(g, "hidden");
         e.paths.program = platform::FromUtf8(Str(g, "program"));

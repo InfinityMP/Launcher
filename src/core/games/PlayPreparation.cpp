@@ -12,7 +12,9 @@
 #include "core/log/Log.h"
 #include "core/mods/ModList.h"
 #include "core/online/Endpoints.h"
+#include "core/platform/Paths.h"
 #include "core/settings/Ini.h"
+#include "core/system/FileTree.h"
 
 namespace infinity::core::games {
 
@@ -119,7 +121,9 @@ void ModSettingsPreparation::BeforePlay(const InstallFacts &facts, const LaunchC
     const Placeholders places = facts.Places();
     for (const SettingDefault &d : game.setting_defaults) {
         const settings::IniChange change{d.section, d.key, d.value, true};
-        if (!settings::EditIniFile(places.Path(d.file), {change})) log::Warning("play: {} could not be written", d.file);
+        const fs::path file = places.Path(d.file);
+        if (game.mod && !facts.mod_installed && system::PathWithin(file, facts.ModsDir() / platform::FromUtf8(game.mod->id))) continue; // a folder with an ini alone would pass for the mod
+        if (!settings::EditIniFile(file, {change})) log::Warning("play: {} could not be written", d.file);
     }
     if (context.with_mod) ListOnlineMod(facts, context.front_end);
     // a recomp online on its own: the server picked in the launcher, where it keeps its choice

@@ -134,6 +134,12 @@ int RunHeadlessSetup(core::games::IGameService &games, const std::string &game_i
     const auto plan = games.Plan(game_id);
     std::printf("setup %s: package %s, mod %s, build %s%s\n", game_id.c_str(), plan.package ? plan.package->name.c_str() : "-",
                 plan.install_mod ? "yes" : "no", plan.build ? "yes" : "no", plan.needs_copy ? " (needs the copy)" : "");
+    if (const auto *game = games.Find(game_id); game && game->facts.game->infinity.mod && !core::games::OwnMod(*game->facts.game->infinity.mod))
+        if (const auto approval = games.Approval(game_id); approval.taken_back || (!approval.asset && !game->facts.mod_installed))
+            std::printf("setup %s: without %s: %s\n", game_id.c_str(), game->facts.game->infinity.mod->name.c_str(),
+                        approval.taken_back                                   ? "Infinity took it back"
+                        : approval.phase == core::update::AskPhase::Known ? "Infinity has no checked version for this system"
+                                                                              : "Infinity's list of checked versions did not come");
     fs::path copy = copy_given;
     core::games::InputPaths inputs = inputs_given;
     if (plan.needs_copy && copy.empty() && !inputs.contains(core::games::kNspGame) && !drive.empty() && FetchFromDrive(games, game_id, drive, &copy, &inputs))

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <fstream>
+#include <iterator>
 #include <mutex>
 #include <sstream>
 #include <system_error>
@@ -115,7 +116,7 @@ std::string FolderNameFor(const InstallOptions &options, const std::string &root
 }
 
 bool InstallModFolder(const fs::path &archive, const fs::path &mods_dir, const std::string &id, std::vector<std::string> keep,
-                      const std::atomic<bool> &cancel, std::string *error, bool ask_old) {
+                      const std::atomic<bool> &cancel, std::string *error, const ApprovedCopy *approved) {
     const fs::path target = mods_dir / platform::FromUtf8(id);
     const fs::path staging = mods_dir / platform::FromUtf8(".infinity-new-" + id);
     const fs::path aside = mods_dir / platform::FromUtf8(".infinity-old-" + id);
@@ -139,17 +140,25 @@ bool InstallModFolder(const fs::path &archive, const fs::path &mods_dir, const s
     if (!r.ok) return fail(r.error);
 
     // the old copy's files the mod keeps (the player's settings, logs) go into the new one
-    for (const fs::path &own : {target / "mod.json", staging / "mod.json"})
-        if (ask_old || own != target / "mod.json")
-            for (std::string &pattern : KeepOf(own)) keep.push_back(std::move(pattern));
+    for (std::string &pattern : KeepOf(staging / "mod.json")) keep.push_back(std::move(pattern));
+    std::vector<std::string> old_keep = KeepOf(target / "mod.json");
+    if (!approved) std::move(old_keep.begin(), old_keep.end(), std::back_inserter(keep));
+    if (!approved || approved->old_taken_back) old_keep.clear();
     for (auto it = fs::recursive_directory_iterator(target, ec); !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
         std::error_code file_ec;
         if (!it->is_regular_file(file_ec)) continue;
         const fs::path rel = it->path().lexically_relative(target);
-        if (!KeptByMod(keep, platform::ToUtf8(rel))) continue;
+        if (!KeptByMod(keep, platform::ToUtf8(rel)) && (!KeptByMod(old_keep, platform::ToUtf8(rel)) || fs::exists(staging / rel, file_ec))) continue;
         fs::create_directories((staging / rel).parent_path(), file_ec);
         fs::copy_file(it->path(), staging / rel, fs::copy_options::overwrite_existing, file_ec);
         if (file_ec) return fail("cannot keep " + platform::ToUtf8(rel) + ": " + file_ec.message());
+    }
+
+    if (approved) { // last: nothing of the archive or the old copy speaks for the launcher
+        std::ofstream out(staging / platform::FromUtf8(approved->record_name), std::ios::binary | std::ios::trunc);
+        out << approved->record;
+        out.close();
+        if (out.fail()) return fail("cannot write " + approved->record_name);
     }
 
     // the old copy waits aside until the new one is in place (a file of it in use: nothing changes)

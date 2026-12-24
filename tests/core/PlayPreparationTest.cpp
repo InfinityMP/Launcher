@@ -314,3 +314,18 @@ TEST_CASE("play: a recomp with players of its own: the mod's settings are the on
     WriteAll(g.facts.install / "mkw.ini", "[launcher]\nplayer = ../2\n");
     CHECK(settings() == g.facts.Places().Path("{install}/profile/mod.ini"));
 }
+
+TEST_CASE("play: nothing is written into the folder of a mod that is not there, or a settings file alone would pass for it") {
+    ModGame g("infinity-play-no-mod");
+    g.game.infinity.mod->id = "racemp";
+    g.game.infinity.mod->mods_dir = "{install}/mods";
+    g.game.infinity.setting_defaults.push_back({"{install}/mods/racemp/settings.ini", "", "laps", "3"});
+    g.game.infinity.setting_defaults.push_back({"{install}/game.ini", "", "shell", "native"});
+    g.Play();
+    CHECK_FALSE(fs::exists(g.facts.install / "mods" / "racemp"));
+    CHECK(settings::IniValue(ReadAll(g.facts.install / "game.ini"), "shell").value_or("-") == "native");
+    fs::create_directories(g.facts.install / "mods" / "racemp");
+    g.facts.mod_installed = true;
+    g.Play();
+    CHECK(settings::IniValue(ReadAll(g.facts.install / "mods" / "racemp" / "settings.ini"), "laps").value_or("-") == "3");
+}

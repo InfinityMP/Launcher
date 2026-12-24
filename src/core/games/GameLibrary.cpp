@@ -66,6 +66,7 @@ void GameLibrary::Refresh() {
             if (facts.mod_version.empty()) facts.mod_version = e.mod_held; // an old one that does not say it
             facts.mod_held = update::CompareVersions(facts.mod_version, e.mod_held) == 0;
         }
+        facts.mod_taken_sha256 = e.mod_sha256, facts.mod_taken_version = e.mod_version;
         games_.push_back({e, std::move(facts)});
     }
     // the catalog's order on Home, as Add a game lists them

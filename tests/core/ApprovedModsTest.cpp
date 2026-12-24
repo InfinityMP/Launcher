@@ -28,6 +28,7 @@ namespace {
 const std::string kKey = "ToZRB4exjjEQv6InFciHK6BXNs_kEqNI2jwVNW_rX-A", kOther = "m7rqKXVYmraOnaw1FOVfbxkwBwRYRLOu6yBHiJYXKy8";
 const std::string kSeal120 = "0zVZsxnkaMuPiOl-yvJYjIPtIas3YskmP7Hbg3d15MlFjW0dqV9_t1JRkNWY6EHaGgT2RhFBqJvuhx85da4RDQ";
 const std::string kSeal1100 = "rqVtaeGTpfeR1ifsTxoBWmLc16ADMvrwdMwi9jeE5j9r8c3RA5qDdpdx8f82JXNhOIydoRag0P-U05wV2xJQDQ";
+const std::string kSealHaiku = "eGTQoIydr6eO_pNUIhl1RFRpLPVsSIYD6RQUzBDJCwS1kL2Q9sYwDbBceyQm4ALDerIfSnVTeCKQ2r3H5NvHBQ"; // 1.2.0, its second file for "haiku-x64"
 const std::string kSeal120Other = "fqUVN6A_9RwJGNeljR8K4VzuTUnhXlrcLqa8kKhWSpZw-uGnARqfo41k946EgBeBRP4XhVTTY0kfJHumtph8Aw";
 
 std::string Hash(const char *two) {
@@ -86,6 +87,10 @@ TEST_CASE("approved mods: a file counts only under Infinity's seal, with nothing
         CAPTURE(from);
         CHECK(Parse(Changed(k120, from, to)).builds.empty());
     }
+    // a system of a later launcher: what this one has a file for still comes
+    const ApprovedList later = Parse(Changed(Entry("1.2.0", "11", 1000, "0a", 2000, kSealHaiku), "\"linux-x64\"", "\"haiku-x64\""));
+    REQUIRE(later.builds.size() == 1);
+    CHECK(later.builds.front().files.size() == 2);
     CHECK(Parse(Entry("1.3.0", "11", 1000, "0a", 2000, kSeal120)).builds.empty()); // another version's
     CHECK(Parse(Entry("1.2.0", "11", 1000, "0a", 2000, kSeal120Other)).builds.size() == 1); // both keys count here
 
@@ -149,16 +154,21 @@ TEST_CASE("approved mods: the file for the player's system, installed by itself 
     game.infinity.mod = mod;
     InstallFacts facts;
     facts.game = &game;
-    CHECK(TakesApproved(facts, false, *windows));
+    CHECK(TakesApproved(facts, *windows));
+    facts.mod_taken_version = "1.2.0"; // had before
+    CHECK(TakesApproved(facts, *windows));
+    facts.mod_taken_version = "1.10.0"; // a newer one had before, and gone since
+    CHECK_FALSE(TakesApproved(facts, *windows));
+    CHECK(OlderThanTaken(facts, *windows));
+    facts.mod_taken_version.clear();
     facts.mod_installed = true, facts.mod_version = "0.1.0";
-    CHECK_FALSE(TakesApproved(facts, false, *windows)); // the player's own copy
+    CHECK_FALSE(TakesApproved(facts, *windows)); // the player's own copy
     facts.mod_sha256 = Hash("44");
-    CHECK(TakesApproved(facts, false, *windows));
+    CHECK(TakesApproved(facts, *windows));
     facts.mod_version = "1.10.0"; // an older version offered again is not an update
-    CHECK_FALSE(TakesApproved(facts, false, *windows));
-    CHECK(TakesApproved(facts, true, *windows)); // but it is, over one taken back
+    CHECK_FALSE(TakesApproved(facts, *windows));
     facts.mod_sha256 = Hash("11");
-    CHECK_FALSE(TakesApproved(facts, false, *windows));
+    CHECK_FALSE(TakesApproved(facts, *windows));
 }
 
 // A list as an Identity Provider gave it, sealed with the key named: kept in a file by the script that runs both.
@@ -168,18 +178,21 @@ TEST_CASE("approved mods: a list from a running Identity Provider" * doctest::sk
     const auto list = ParseApprovedList(text, {std::getenv("INFINITY_TEST_SEAL_KEY")});
     REQUIRE(list);
     std::printf("sealed %zu, taken back %zu\n", list->builds.size(), list->taken_back.size());
-    CHECK_FALSE(list->builds.empty());
+    CHECK(list->builds.size() + list->taken_back.size() == 1); // one or the other, as the script has it
     CHECK(ParseApprovedList(text, {kKey})->builds.empty());
 }
 
 TEST_CASE("approved mods: the list is asked for when it is old, and the last one stays when it does not come") {
+    const fs::path kept = fs::temp_directory_path() / "infinity-tests" / "approved-kept.json";
+    fs::create_directories(kept.parent_path());
+    fs::remove(kept);
     std::atomic<int> asked{0};
     std::atomic<bool> away{false};
     ApprovedMods mods([&]() -> std::optional<std::string> {
         ++asked;
         if (away) return std::nullopt;
-        return List(k120);
-    }, {kKey});
+        return List(k120 + "," + Withdrawn("22", "0b"));
+    }, kept, {kKey});
     CHECK(mods.Snapshot().phase == update::AskPhase::Idle);
     CHECK(mods.Snapshot().list == nullptr);
     const auto ask = [&](bool again) {
@@ -196,6 +209,16 @@ TEST_CASE("approved mods: the list is asked for when it is old, and the last one
     CHECK(failed.phase == update::AskPhase::Failed);
     REQUIRE(failed.list);
     CHECK(failed.list->builds.size() == 1);
+
+    // the next start, without a connection: what was taken back still is, and nothing is offered
+    ApprovedMods later([]() -> std::optional<std::string> { return std::nullopt; }, kept, {kKey});
+    CHECK(later.Snapshot().phase == update::AskPhase::Idle);
+    REQUIRE(later.Snapshot().list);
+    CHECK(later.Snapshot().list->builds.empty());
+    CHECK(later.Snapshot().list->About("starblazer", Hash("22")));
+    std::ofstream(kept) << "half a li";
+    CHECK(ApprovedMods([]() -> std::optional<std::string> { return std::nullopt; }, kept, {kKey}).Snapshot().list == nullptr);
+    fs::remove(kept);
 }
 
 namespace {
@@ -408,11 +431,16 @@ TEST_CASE("approved mods: approved, installed; updated; taken back, put away and
     CHECK(g.service->Approval("test").taken_back); // still said
     CHECK(g.Now().ReadyToPlay());
 
-    // over: back with the player's settings
+    // a server that takes the newer one back and offers the older one, which was sealed once too: nothing
+    g.list.Say(k120 + "," + Withdrawn("22", "0b"));
+    CHECK(g.service->Approval("test").taken_back);
+    CHECK_FALSE(g.service->Approval("test").asset);
+    CHECK(g.service->Plan("test").Empty());
+
+    // over: back by itself, with the player's settings
     g.list.Say(k1100);
     CHECK_FALSE(g.service->Approval("test").taken_back);
-    CHECK(g.service->Plan("test").Empty()); // this run fetched it once already: the player's to ask
-    g.service->ChooseModRelease("test", *g.service->Approval("test").asset, ChosenBy::Player);
+    REQUIRE(g.service->Plan("test").mod);
     REQUIRE(g.SetUp().phase == SetupSnapshot::Phase::Done);
     CHECK(Read(g.mod / "settings.ini") == "mine");
     g.Play();
@@ -422,6 +450,52 @@ TEST_CASE("approved mods: approved, installed; updated; taken back, put away and
     g.list.now = {update::AskPhase::Failed, nullptr};
     g.Play();
     CHECK(g.processes.WithMod());
+
+    // the mod wiped or rewrote the launcher's word in its folder: taken back all the same, and said so
+    for (const char *word : {"", "nonsense\n999\n"}) {
+        CAPTURE(word);
+        if (!fs::exists(g.mod)) fs::create_directories(g.mod);
+        std::ofstream(g.mod / kApprovedMarker, std::ios::trunc) << word;
+        g.list.Say(Withdrawn("22", "0b"));
+        REQUIRE(g.Now().facts.mod_sha256.empty());
+        CHECK(g.service->Approval("test").taken_back);
+        g.Play();
+        CHECK_FALSE(g.processes.WithMod());
+        CHECK_FALSE(fs::exists(g.mod));
+        CHECK(g.service->Approval("test").taken_back);
+    }
+}
+
+TEST_CASE("approved mods: an update keeps what the old version kept, and none of its code") {
+    Game g("approved-keeps");
+    g.list.Say(k120);
+    MakeZip(g.root / "mod.zip", {{"mod.json", R"({"keep":["saves/*","code.dll","extra.dll"]})"}, {"code.dll", "one"}, {"extra.dll", "one"}});
+    REQUIRE(g.SetUp().phase == SetupSnapshot::Phase::Done);
+    fs::create_directories(g.mod / "saves");
+    std::ofstream(g.mod / "saves" / "slot1") << "mine";
+    g.list.Say(k1100);
+    MakeZip(g.root / "mod.zip", {{"mod.json", "{}"}, {"code.dll", "two"}});
+    REQUIRE(g.SetUp().phase == SetupSnapshot::Phase::Done);
+    CHECK(Read(g.mod / "saves" / "slot1") == "mine");
+    CHECK(Read(g.mod / "code.dll") == "two");
+    CHECK(g.Now().facts.mod_version == "1.10.0");
+}
+
+TEST_CASE("approved mods: of a version taken back only what the next one asks for stays") {
+    Game g("approved-taken-back");
+    g.list.Say(k120);
+    MakeZip(g.root / "mod.zip", {{"mod.json", R"({"keep":["plugins/*","settings.ini"]})"}, {"plugins/bad.dll", "bad"}, {"settings.ini", "default"}});
+    REQUIRE(g.SetUp().phase == SetupSnapshot::Phase::Done);
+    std::ofstream(g.mod / "settings.ini") << "mine";
+    g.list.Say(Withdrawn("11", "0a"));
+    g.Play(); // put away
+    g.list.Say(k1100 + "," + Withdrawn("11", "0a"));
+    MakeZip(g.root / "mod.zip", {{"mod.json", R"({"keep":["settings.ini"]})"}, {"settings.ini", "default"}});
+    REQUIRE(g.service->Plan("test").mod);
+    REQUIRE(g.SetUp().phase == SetupSnapshot::Phase::Done);
+    CHECK_FALSE(fs::exists(g.mod / "plugins"));
+    CHECK(Read(g.mod / "settings.ini") == "mine");
+    CHECK_FALSE(g.service->Approval("test").taken_back);
 }
 
 TEST_CASE("approved mods: a file its author took down does not keep the game from starting") {

@@ -95,8 +95,15 @@ std::string FolderNameFor(const InstallOptions &options, const std::string &root
 // Infinity's online mod unpacked as <mods_dir>/<id>/, from an archive that holds <id>/ or is that folder itself. A copy
 // there is replaced whole once the new one is unpacked, but for the files it keeps (KeptByMod): the "keep" of its
 // mod.json, old and new, and `keep`. false with error set: the old copy is left as it was.
-// ask_old false: the old copy has no say in what stays (another author's, which may be there because it was taken back).
+// `approved`: another author's (below).
+struct ApprovedCopy {
+    std::string record_name, record; // the launcher's own word of which file it is, in the new copy before it takes its place
+    // The old copy's "keep" brings only files the new one does not have, so no old code runs in the place of approved code;
+    // of one that was taken back it has no say at all.
+    bool old_taken_back = false;
+};
 bool InstallModFolder(const std::filesystem::path &archive, const std::filesystem::path &mods_dir, const std::string &id,
-                      std::vector<std::string> keep, const std::atomic<bool> &cancel, std::string *error, bool ask_old = true);
+                      std::vector<std::string> keep, const std::atomic<bool> &cancel, std::string *error,
+                      const ApprovedCopy *approved = nullptr);
 
 } // namespace infinity::core::mods

@@ -195,7 +195,11 @@ ModApproval GameService::ApprovalOf(const InstallFacts &facts) const {
     Platform system = facts.windows_build ? Platform::WindowsX64 : host_.platform;
     if (!facts.installed) ChoosePackage(facts.game->infinity, host_, &system);
     out.asset = ApprovedAsset(mod, *now.list, system);
-    const std::string &have = facts.mod_installed ? facts.mod_sha256 : facts.mod_away_sha256;
+    if (out.asset && OlderThanTaken(facts, *out.asset)) out.asset.reset();
+    // what the player has: as its folder says, else as the library remembers (a folder that lost its record is no way out)
+    static const std::string none;
+    const std::string &told = facts.mod_installed ? facts.mod_sha256 : facts.mod_away_sha256;
+    const std::string &have = !facts.mod_installed && !facts.mod_away ? none : told.empty() ? facts.mod_taken_sha256 : told;
     if (const TakenBack *t = have.empty() ? nullptr : now.list->About(mod.app, have)) out.taken_back = *t;
     return out;
 }
@@ -212,7 +216,7 @@ void GameService::AskApproved(bool again) {
 std::optional<ReleaseAsset> GameService::ApprovedToInstall(const InstallFacts &facts, bool asked) const {
     ModApproval a = ApprovalOf(facts);
     const bool tried = facts.installed && a.asset && tried_mods_.contains(a.asset->sha256);
-    if (a.asset && !asked && (tried || !TakesApproved(facts, a.taken_back.has_value(), *a.asset))) a.asset.reset();
+    if (a.asset && !asked && (tried || !TakesApproved(facts, *a.asset))) a.asset.reset();
     return a.asset;
 }
 
@@ -457,7 +461,10 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
     }
     if (plan.mod) { // the chosen mod release: kept here while the job installs it
         installing_mod_ = *plan.mod;
-        if (!OwnMod(*g->facts.game->infinity.mod)) BringModBack(g->facts); // one taken back: the player's settings of it stay
+        if (!OwnMod(*g->facts.game->infinity.mod)) {
+            req.mod_taken_back = ApprovalOf(g->facts).taken_back || (g->facts.mod_away && !g->facts.mod_installed);
+            BringModBack(g->facts); // the player's settings of it stay
+        }
     }
     req.package = plan.package;
     req.choices.version = plan.package ? update::TagVersion(plan.package->tag) : g->facts.version.empty() ? RecordedVersion(g->entry, g->facts.game->infinity) : g->facts.version;
@@ -484,6 +491,7 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
     // a copy kept in game-files is the one remembered; one copied from a share only for the setup is not: the share is
     if (!copy.empty() || !others.empty())
         entry.copy = !req.keep_copy.empty() ? req.keep_copy : system::PathWithin(req.copy, kept) ? req.copy : copy, entry.inputs = others;
+    if (req.mod && !OwnMod(*g->facts.game->infinity.mod)) entry.mod_sha256 = req.mod->sha256, entry.mod_version = update::TagVersion(req.mod->tag);
     if (plan.package) entry.package = plan.package->name, entry.package_sha256 = plan.package->sha256, entry.package_version = update::TagVersion(plan.package->tag);
     if (plan.update) { // a version the player chose is held; the latest, or one the launcher chose, lets updates come again
         const auto chosen = chosen_.find(game_id);
@@ -620,6 +628,7 @@ bool GameService::Play(std::string_view game_id, const LaunchContext &context, s
             return false;
         }
         log::Info("play: {}'s mod was taken back: put away", game_id);
+        tried_mods_.clear(); // offered again, it comes back by itself
         library_.Refresh();
         g = library_.Find(game_id);
     }

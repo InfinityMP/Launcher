@@ -113,8 +113,10 @@ void Fill(InstallFacts &facts) {
         std::error_code ec;
         const fs::path dir = facts.ModsDir() / game.infinity.mod->id;
         facts.mod_installed = fs::is_directory(dir, ec);
-        if (!OwnMod(*game.infinity.mod))
+        if (!OwnMod(*game.infinity.mod)) {
+            facts.mod_away = fs::is_directory(AwayFolder(facts), ec);
             if (auto record = ReadApprovedRecord(AwayFolder(facts))) facts.mod_away_sha256 = std::move(record->sha256);
+        }
         if (facts.mod_installed) {
             if (const std::string text = ReadText(dir / "mod.json"); !text.empty()) {
                 const json::Doc doc(text);

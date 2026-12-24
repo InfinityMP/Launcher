@@ -36,6 +36,7 @@ struct SetupRequest {
     const ReleaseAsset *package = nullptr; // unpack this package into install first (null: keep what is there)
     bool install_mod = true;
     const ReleaseAsset *mod = nullptr;    // the online mod's release to install (null: the pinned one)
+    bool mod_taken_back = false;          // the copy of it that is there was taken back: only the new one says what stays of it
     bool build = true;                    // run the recomp's setup (prepare)
     int jobs = 0;                         // CPU threads for the build (0: the recomp's own choice)
     std::filesystem::path downloads;      // where downloads are kept (resumed, checked, deleted once used)

@@ -414,7 +414,8 @@ bool SetupJob::InstallMod(const SetupRequest &request) {
     req.expected_sha256 = asset.sha256;
     const auto got = downloader_.Download(req, {}, cancel_);
     if (!got.Ok()) {
-        Fail(got.status == system::DownloadResult::Status::HashMismatch ? "hash" : "download", asset.name + ": " + got.error);
+        using S = system::DownloadResult::Status;
+        Fail(got.status == S::HashMismatch || got.status == S::SizeMismatch ? "hash" : got.status == S::Disk ? "disk" : "download", asset.name + ": " + got.error);
         return false;
     }
     Progress(0.5);
@@ -427,12 +428,9 @@ bool SetupJob::InstallMod(const SetupRequest &request) {
         if (!rel.empty() && *rel.begin() != "..") keep.push_back(platform::ToUtf8(rel));
     }
     std::string error;
-    if (!mods::InstallModFolder(file, mods_dir, mod.id, std::move(keep), cancel_, &error, ours)) {
+    const mods::ApprovedCopy approved{kApprovedMarker, ApprovedRecordText({asset.sha256, update::TagVersion(asset.tag)}), request.mod_taken_back};
+    if (!mods::InstallModFolder(file, mods_dir, mod.id, std::move(keep), cancel_, &error, ours ? nullptr : &approved)) {
         Fail("unpack", error);
-        return false;
-    }
-    if (const fs::path dir = mods_dir / platform::FromUtf8(mod.id); !ours && !WriteApprovedRecord(dir, {asset.sha256, update::TagVersion(asset.tag)})) {
-        Fail("disk", platform::ToUtf8(dir / kApprovedMarker));
         return false;
     }
     std::error_code ec;

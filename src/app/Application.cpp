@@ -108,7 +108,7 @@ Application::Application(Options options, const core::games::PackSet &packs) : o
     // a screenshot run asks for no list either
     approved_mods_ = std::make_unique<core::games::ApprovedMods>([quiet = !options_.screenshot.empty() && !SDL_getenv("INFINITY_SHOT_ONLINE")] {
         return quiet ? std::nullopt : core::games::FetchApproved(core::games::ApproverIdentity());
-    });
+    }, data_dir_ / "approved-mods.json");
     BuildGames();
     // a screenshot run asks GameBanana nothing either (unless INFINITY_SHOT_ONLINE)
     if (options_.screenshot.empty() || SDL_getenv("INFINITY_SHOT_ONLINE")) mod_source_ = std::make_unique<core::mods::GameBananaSource>();
