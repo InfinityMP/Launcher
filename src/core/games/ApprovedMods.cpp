@@ -8,6 +8,7 @@
 #include "core/config/DataLocation.h"
 #include "core/games/JsonRead.h"
 #include "core/games/LiveLibrary.h"
+#include "core/games/ManifestRules.h"
 #include "core/log/Log.h"
 #include "core/mods/ModInstall.h"
 #include "core/online/Endpoints.h"
@@ -68,7 +69,7 @@ std::optional<ApprovedBuild> ReadBuild(yyjson_val *v) {
         if (!Plain(f.system, "-", 24) || !Plain(f.name, "-._", 200) || f.name.front() == '.' || !f.size || f.size > kMaxFile || !IsHash(f.sha256)) return std::nullopt;
         b.files.push_back(std::move(f));
     }
-    if (b.files.empty()) return std::nullopt;
+    if (b.files.empty() || !Shallow(v)) return std::nullopt;
     b.name = online::CleanText(json::Str(v, "name"), 60);
     b.steamgriddb = json::U64(v, "steamgriddb");
     yyjson_val *authors = json::Get(v, "authors"), *author;
@@ -203,11 +204,18 @@ std::optional<ApprovedRecord> ReadApprovedRecord(const fs::path &mod_dir) {
 
 std::string ApprovedRecordText(const ApprovedRecord &record) { return record.sha256 + "\n" + record.version + "\n"; }
 
-fs::path AwayFolder(const InstallFacts &facts) { return facts.install / ".infinity-away" / platform::FromUtf8(facts.game->infinity.mod->id); }
+namespace {
+
+// One mod's own among those a game was played with: its folder's name, and for another author's its app's too.
+std::string AwayName(const ModSpec &mod) { return mod.app.empty() || mod.adopts ? mod.id : mod.app + "." + mod.id; }
+
+} // namespace
+
+fs::path AwayFolder(const InstallFacts &facts) { return facts.install / ".infinity-away" / platform::FromUtf8(AwayName(*facts.game->infinity.mod)); }
 
 bool PutModAway(const InstallFacts &facts, std::string *error) {
     const fs::path place = ModFolder(facts), away = AwayFolder(facts);
-    const fs::path leaving = place.parent_path() / platform::FromUtf8(".infinity-away-" + facts.game->infinity.mod->id);
+    const fs::path leaving = place.parent_path() / platform::FromUtf8(".infinity-away-" + AwayName(*facts.game->infinity.mod));
     fs::path before = away; // one taken back earlier: gone once this one is in its place
     before += ".old";
     std::error_code ec, back;
@@ -323,9 +331,12 @@ bool IsThat(const std::string &manifest, const ApprovedFile &file) {
 // The apps only known to be taken back: a game of the library that is one of them is held to that too.
 void AddTakenBack(const ApprovedList &list, std::vector<DescribedApp> &apps) {
     for (const TakenBack &t : list.taken_back) {
-        if (std::any_of(apps.begin(), apps.end(), [&](const DescribedApp &a) { return a.build.app == t.app; })) continue;
+        if (const auto known = std::find_if(apps.begin(), apps.end(), [&](const DescribedApp &a) { return a.build.app == t.app; }); known != apps.end()) {
+            known->taken_back = !known->listed;
+            continue;
+        }
         DescribedApp app;
-        app.build.app = t.app;
+        app.build.app = t.app, app.taken_back = true;
         apps.push_back(std::move(app));
     }
 }
@@ -360,6 +371,17 @@ void ApprovedMods::ReadKept(const ApprovedList &last) {
     now_.apps = std::make_shared<const std::vector<DescribedApp>>(std::move(apps));
 }
 
+void ApprovedMods::UseLibrary(const PackSet *library) {
+    std::lock_guard lock(library_mutex_);
+    library_ = library;
+}
+
+// A version that finds no place in the library does not take the one that has: the player keeps the game as it is.
+bool ApprovedMods::Joins(const DescribedApp &now, const DescribedApp *old, std::string *why) const {
+    std::lock_guard lock(library_mutex_);
+    return !library_ || !old || JoinsLibrary(now, *library_, why) || !JoinsLibrary(*old, *library_, nullptr);
+}
+
 bool ApprovedMods::Describe(ApprovedList &list, std::vector<DescribedApp> &apps) {
     const std::shared_ptr<const std::vector<DescribedApp>> before = Snapshot().apps;
     const auto had = [&](const std::string &app) -> const DescribedApp * {
@@ -382,19 +404,19 @@ bool ApprovedMods::Describe(ApprovedList &list, std::vector<DescribedApp> &apps)
             if (now.manifest.empty()) log::Info("approved mods: the infinity.json of {} {} {}", build.app, build.version, text ? "is another file" : "did not come");
         }
         std::string why;
-        if (!now.manifest.empty() && ReadableManifest(build, now.manifest, version_, &why)) {
+        if (!now.manifest.empty() && ReadableManifest(build, now.manifest, version_, &why) && Joins(now, old, &why)) {
             if (!old || !(old->build.entry == build.entry && old->manifest == now.manifest)) Keep(now);
             apps.push_back(std::move(now));
             return false;
         }
         if (!why.empty()) log::Info("approved mods: {} {} stays as it was: {}", build.app, build.version, why);
-        if (old) apps.push_back({old->build, old->manifest, true});
+        if (old) apps.push_back({old->build, old->manifest, true, false});
         return true;
     });
     if (before)
         for (const DescribedApp &a : *before)
             if (!a.manifest.empty() && std::none_of(apps.begin(), apps.end(), [&](const DescribedApp &b) { return b.build.app == a.build.app; }))
-                apps.push_back({a.build, a.manifest, false});
+                apps.push_back({a.build, a.manifest, false, false});
     AddTakenBack(list, apps);
     return whole;
 }

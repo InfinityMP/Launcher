@@ -40,7 +40,11 @@ LiveLibrary MergeLive(const PackSet &library, const std::vector<DescribedApp> &a
 // Whether this launcher can read that version's manifest. false with `why`, in words for its developer.
 bool ReadableManifest(const ApprovedBuild &build, const std::string &manifest, std::string_view launcher_version, std::string *why);
 
+// Whether that version of an app, readable, finds its place in this library. false with `why`.
+bool JoinsLibrary(const DescribedApp &app, const PackSet &library, std::string *why);
+
 // --check-manifest: what is wrong with an infinity.json, as the launcher would take it ("" nothing); `said`: what it is.
-std::string CheckManifest(const std::string &manifest, const PackSet &library, std::string_view launcher_version, std::string *said);
+// app: the id of the app it is of ("" not told: what depends on that is said).
+std::string CheckManifest(const std::string &manifest, const PackSet &library, std::string_view launcher_version, const std::string &app, std::string *said);
 
 } // namespace infinity::core::games

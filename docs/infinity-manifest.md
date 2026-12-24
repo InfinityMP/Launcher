@@ -13,10 +13,11 @@ Two kinds of apps can be there:
 Check your file before you publish it:
 
 ```
-infinity-launcher --check-manifest infinity.json
+infinity-launcher --check-manifest infinity.json --app yourapp
 ```
 
-It says `good:` and what the launcher sees in the file, or what is wrong with it.
+It says `good:` and what the launcher sees in the file, or what is wrong with it. `--app` is your app's id on Infinity. On
+Windows, add ` | more`: without it, the terminal doesn't wait for the answer.
 
 ## A mod for a game the launcher has
 
@@ -37,18 +38,18 @@ This is all it needs:
 | | |
 | --- | --- |
 | `format` | `1` |
-| `game` | The game's id in the launcher: the name of its folder in the game library |
+| `game` | The game's id in the launcher: the name of its folder in the game library. A game marked `soon` there waits for its own app |
 | `min_launcher` | The oldest launcher that understands this file. An older one keeps the version it has |
-| `mod.id` | The mod's folder. The release's archive is that folder, or holds it |
+| `mod.id` | The mod's folder. The release's archive is that folder, or holds it. Each mod of a game has another one |
 | `mod.name` | Its name, as players see it |
-| `mod.mods_dir` | Where the folder goes. It begins with `{install}/` or `{data}/` |
+| `mod.mods_dir` | Where the folder goes: a folder inside `{install}/` or `{data}/`. For a game that has a mod in the library, it is where that one goes, whatever you write |
 | `mod.launch_args` | Added to the game's arguments, as `["--mod", "mymod"]` |
 | `mod.needs_rebuild` | `true` when the mod changes the game's code, so that the game is built again with it |
-| `mod.online` | Where the mod keeps its online settings: `settings`, the file, and `server_key`, `identity_key`, `beholder_key` and `name_key`, what each one is called in it |
+| `mod.online` | For a mod with a settings file of its own: `settings` is that file, and `server_key`, `identity_key`, `beholder_key` and `name_key` say what each of the four is called in it. The launcher writes the server the player chose there, and their gamertag. `""` leaves one out |
 
 Beside `mod` it can have `online_options` (the mod's own options, written as a `recomplauncher.json` writes them),
 `rooms`, `sdk`, `track_records`, `mastery` and `soon_tabs`, as in the game library. Everything else about the game stays
-as the library has it: a mod does not change the recomp it is for.
+as the library has it: the file changes nothing of the recomp it is for.
 
 In the archive, `mod.json` can list files in `"keep"`: those stay as the player has them when the mod is updated.
 
@@ -81,7 +82,9 @@ It describes the game too, with the fields of the game library's `infinity.json`
 }
 ```
 
-`packages` names the exact files of the recomp that the mod was made for. The launcher installs those and nothing else.
+`packages` names the exact files of the recomp that the mod was made for. Those are what the launcher installs. It doesn't
+move on to a newer recomp by itself: that comes with your next version. A player can still pick another one, and is told that
+nobody checked it.
 
 A recomp that builds the game from the player's copy says so in `recomp.prepare`, with the files it leaves in `done`. One
 without `prepare` is ready once it is unpacked.
@@ -109,13 +112,24 @@ archive is unpacked, when that is not the usual way:
 
 `version_file` is a file that holds the recomp's version. With it the launcher knows what a player has installed.
 
-## What the launcher says itself
+A game that the library has goes to the app the library has it from. A whole recomp from any other app needs a `game` of its
+own. Of two apps with the same new `game`, the one that was approved first has it.
+
+## Rules
 
 Some things are never taken from the file: which app it is, its version, and its files with their SHA-256. They come
-from the release Infinity approved. `id`, `server_game`, `mod.app`, `mod.version` and `mod.asset` are left out, whatever
-the file has there.
+from the release Infinity approved. `id`, `server_game`, `channel`, `known_repos`, `accepted_repos`, `mod.app`,
+`mod.version` and `mod.asset` are left out, whatever the file has there.
 
-- No text in the file may lead out of a folder with `..`.
+- The file is plain JSON in UTF-8, without a byte order mark and without comments. It has at most 128 KB and no key twice.
+- No text in it leads out of a folder with `..`, and none is a place on one PC, such as `C:/Games`.
+- A program is one of the game's own: a file in its folder, or in `{install}/` or `{data}/`.
+- What the launcher writes in (`mod.online.settings`, `setting_defaults`, `server_file`, `player_folder`, the list in `mods`)
+  is in `{install}/`, in `{data}/` or in a folder of the game's settings, such as `{appdata}/MyGame/`. It is never right in
+  the player's own folder, `{home}`.
 - `launch_adapter` is only for the games the launcher has a part of its own for.
-- An app never gets the player's account key. A mod signs in with the [Infinity SDK](https://github.com/InfinityMP/infinity-sdk).
-- The file is at most 128 KB.
+- The player's account stays with the launcher and the mods of the game library. Your mod signs players in with the
+  [Infinity SDK](https://github.com/InfinityMP/infinity-sdk).
+
+Infinity's site holds a release to the same rules when you enter it. To change the file, make a new version with new
+files: a file that was approved once doesn't come a second time.

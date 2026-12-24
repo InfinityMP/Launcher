@@ -58,6 +58,7 @@ add_library(infinity_core STATIC
     core/games/GameDescriptor.cpp
     core/games/GameLibrary.cpp
     core/games/LiveLibrary.cpp
+    core/games/ManifestRules.cpp
     core/games/GamePacks.cpp
     core/games/GamePackUpdates.cpp
     core/games/LibraryMove.cpp

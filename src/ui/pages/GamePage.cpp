@@ -735,11 +735,11 @@ float GamePage::ModChoice(kit::Ui &ui, const core::games::LibraryGame &g, bool b
     row.icon = "friends";
     row.kind = kit::RowKind::Value;
     row.value = Fill(text_, "game.mod.choose");
-    row.enabled = !busy;
+    row.enabled = !busy && app_.CanReload(); // the page comes again with the other one
     const float top = y;
     y += ui.Section(Fill(text_, "game.check.mod"), x0, y, x1, 0);
     const kit::Reply r = ui.Row(row, x0, y, x1);
-    if (r.activated && !busy) ui.OpenModal(ModPicker(text_, "game.mod.choose", g.facts.game->Name(), Fill(text_, "game.mod.choose.body"), mods));
+    if (r.activated && row.enabled) ui.OpenModal(ModPicker(text_, "game.mod.choose", g.facts.game->Name(), Fill(text_, "game.mod.choose.body"), mods));
     return y + r.h - top;
 }
 
@@ -1638,7 +1638,8 @@ void GamePage::Modals(kit::Ui &ui, const core::games::LibraryGame &g) {
         const std::vector<core::games::ModOption> &mods = games_.ModsOf(g.entry.game_id);
         std::string error;
         if (r.index >= 0 && static_cast<size_t>(r.index) < mods.size() && !mods[static_cast<size_t>(r.index)].in_use) {
-            if (games_.UseMod(g.entry.game_id, mods[static_cast<size_t>(r.index)].app, &error)) app_.RequestReload(kId), selection_.tab = "install"; // the page anew, with that one
+            if (!app_.CanReload()) Refused("busy");
+            else if (games_.UseMod(g.entry.game_id, mods[static_cast<size_t>(r.index)].app, &error)) app_.RequestReload(kId), selection_.tab = "install"; // the page anew, with that one
             else Refused(error);
         }
     }

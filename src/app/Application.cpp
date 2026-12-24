@@ -118,6 +118,7 @@ Application::Application(Options options, const core::games::PackSet &packs) : o
             return quiet ? std::nullopt : core::games::FetchApprovedManifest(core::games::ApproverIdentity(), app, sha256);
         },
         INFINITY_VERSION);
+    approved_mods_->UseLibrary(packs_);
     live_ = PutTogether();
     localization_ = std::make_unique<Localization>(*settings_, live_->packs.Texts());
     localization_->on_change = [this] { LanguageChanged(); };
@@ -223,16 +224,20 @@ void Application::BuildGames() {
         if (!g.infinity.server_game.empty()) servers_->Servers(g.infinity.server_game);
 }
 
+bool Application::CanReload() const {
+    using Play = core::games::PlaySnapshot::Phase;
+    const auto play = games_->Playing().phase;
+    return games_->Setup().phase != core::games::SetupSnapshot::Phase::Running && play != Play::Preparing && play != Play::Running && !composition_->Mods().Job().Busy();
+}
+
 // A newer game library downloaded (a game came, one became playable, a recomp moved on), other apps listed, or another online
 // mod chosen for a game: the games put together again while the launcher runs, the window as it is. Every page closes first
 // (they hold what goes), then what the library made goes, the updater first (it writes the next library), and comes again from
 // the new one. Home opens anew, and announces what is new.
 void Application::ReloadGames() {
-    using Phase = core::games::SetupSnapshot::Phase;
-    using Play = core::games::PlaySnapshot::Phase;
+    if (!CanReload()) reload_page_.clear(); // something began just now: later, and not over whatever page there is then
     if (reload_page_.empty() && stack_.TopId() != ui::HomePage::kId) return; // when the player is back on Home
-    const auto play = games_->Playing().phase;
-    if (games_->Setup().phase == Phase::Running || play == Play::Preparing || play == Play::Running || composition_->Mods().Job().Busy()) return;
+    if (!CanReload()) return;
     reload_ = false;
     stack_.Clear();
     library_news_.reset();
@@ -250,6 +255,7 @@ void Application::ReloadGames() {
         now = std::make_unique<core::games::PackSet>(core::games::ChoosePacks(data_dir_, EmbeddedPacks()));
         reloaded_.swap(now); // the one before goes at the end, once nothing reads it
         packs_ = reloaded_.get();
+        approved_mods_->UseLibrary(packs_);
     }
     auto live = PutTogether();
     live_.swap(live); // the same

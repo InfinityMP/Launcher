@@ -49,7 +49,7 @@ int CheckManifest(const infinity::app::Options &options) {
     const games::PackSet library = options.library.empty() ? games::ChoosePacks(data.folder, infinity::app::EmbeddedPacks())
                                                            : games::ReadPackFolder(options.library, &errors);
     std::string said;
-    const std::string wrong = games::CheckManifest(manifest, library, INFINITY_VERSION, &said);
+    const std::string wrong = games::CheckManifest(manifest, library, INFINITY_VERSION, options.app, &said);
     if (wrong.empty()) std::printf("good: %s\n", said.c_str());
     else std::fprintf(stderr, "not good: %s\n", wrong.c_str());
     return wrong.empty() ? 0 : 1;
@@ -112,6 +112,7 @@ int main(int argc, char *argv[]) {
         games::ApprovedMods approved([] { return games::FetchApproved(games::ApproverIdentity()); }, options.data.folder / "approved-mods.json", games::SealKeys(),
                                      [](const std::string &app, const std::string &sha256) { return games::FetchApprovedManifest(games::ApproverIdentity(), app, sha256); },
                                      INFINITY_VERSION);
+        approved.UseLibrary(&packs);
         approved.Ask();
         approved.Wait(std::chrono::seconds(15));
         const auto apps = approved.Snapshot().apps;

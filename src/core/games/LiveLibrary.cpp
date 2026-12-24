@@ -7,6 +7,7 @@
 #include <set>
 
 #include "core/games/JsonRead.h"
+#include "core/games/ManifestRules.h"
 #include "core/games/RecompSupport.h"
 #include "core/log/Log.h"
 #include "core/mods/ModInstall.h"
@@ -17,11 +18,12 @@ namespace infinity::core::games {
 namespace {
 
 // What the launcher says of a game itself, whatever a manifest has there.
-constexpr std::string_view kLaunchers[] = {"id", "format", "game", "recomp", "files", "min_launcher", "app", "server_game", "held"};
+constexpr std::string_view kLaunchers[] = {"id", "format", "game", "recomp", "files", "min_launcher", "app", "server_game", "held",
+                                           "channel", "known_repos", "accepted_repos", "fixed"}; // whose recomp it is, and what updates by itself
 // Which build of the recomp it is.
 constexpr std::string_view kPinned[] = {"repo", "version", "packages"};
 // What belongs to the online mod, not to the recomp: all that another author's mod changes in a game of the library.
-constexpr std::string_view kOnline[] = {"mod", "online_options", "rooms", "sdk", "server_file", "track_records", "mastery", "soon_tabs"};
+constexpr std::string_view kOnline[] = {"mod", "online_options", "rooms", "sdk", "track_records", "mastery", "soon_tabs"};
 
 bool Among(const auto &list, std::string_view key) { return std::find(std::begin(list), std::end(list), key) != std::end(list); }
 
@@ -66,27 +68,6 @@ std::string TextOf(yyjson_val *value) {
     return out;
 }
 
-// A text in it, at any depth, that leads out of the folder it is about.
-bool LeadsOut(yyjson_val *value) {
-    if (yyjson_is_str(value)) {
-        const std::string text = json::Str(value);
-        for (size_t at = 0; at <= text.size();) {
-            const size_t end = std::min(text.find_first_of("/\\", at), text.size());
-            if (std::string_view(text).substr(at, end - at) == "..") return true;
-            at = end + 1;
-        }
-        return false;
-    }
-    size_t i, n;
-    yyjson_val *key, *item;
-    if (yyjson_is_arr(value)) {
-        yyjson_arr_foreach(value, i, n, item) if (LeadsOut(item)) return true;
-    } else if (yyjson_is_obj(value)) {
-        yyjson_obj_foreach(value, i, n, key, item) if (LeadsOut(item)) return true;
-    }
-    return false;
-}
-
 bool IsAppImage(std::string name) {
     std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     return name.ends_with(".appimage");
@@ -117,6 +98,7 @@ bool Playable(const InfinityProfile &p) { return !p.held && p.stage != GameStage
 struct Composed {
     std::string recomplauncher_json, infinity_json;
     std::string mod;  // the online mod's name ("" it is built in)
+    std::string folder; // and its folder
     std::string repo; // the recomp's
 };
 
@@ -142,12 +124,13 @@ std::optional<Composed> Compose(const GamePack *base, const ApprovedBuild &build
     Description to(library.Root());
     if (base && !own) {
         for (const std::string_view key : kOnline) to.Remove(key);
-        to.Remove("launch_adapter"); // it takes the player online with the library's own
+        to.Remove("launch_adapter"), to.Remove("server_file"); // they take the player online with the library's own
     }
     size_t i, n;
     yyjson_val *key, *value;
     // the library's recomp moves on with it: a description written before that does not take it back
     const bool older = base && is_mod && had && update::CompareVersions(json::Str(m, "version"), had->version) < 0;
+    const bool names_recomp = !base || (own && !older && (json::Get(m, "packages") || json::Get(m, "repo")));
     yyjson_obj_foreach(m, i, n, key, value) {
         const std::string name = json::Str(key);
         if (Among(kLaunchers, name) || (base && !own && !Among(kOnline, name)) || (older && Among(kPinned, name))) continue;
@@ -155,6 +138,7 @@ std::optional<Composed> Compose(const GamePack *base, const ApprovedBuild &build
     }
     to.Put("id", game), to.Put("server_game", build.app);
     to.Remove("app"), to.Remove("held");
+    if (names_recomp) to.Put("fixed", yyjson_mut_bool(to.Doc(), true));
 
     Composed out;
     if (is_mod) {
@@ -168,10 +152,12 @@ std::optional<Composed> Compose(const GamePack *base, const ApprovedBuild &build
         // the library's own mod, which its players have from before it came this way
         const bool was = own && had && had->mod && OwnMod(*had->mod) && had->mod->id == json::Str(its_mod, "id");
         put("adopts", yyjson_mut_bool(to.Doc(), was));
-        // the player's account key is for the network's own mods: another author's signs in with the SDK, and is told the name
+        // the player's account is for the network's own mods: another author's signs in with the SDK, and is told the name
         if (yyjson_mut_val *online = yyjson_mut_obj_get(mod, "online"); !own && yyjson_mut_is_obj(online))
-            yyjson_mut_obj_put(online, to.New("secret_key"), to.New(""));
-        out.mod = json::Str(its_mod, "name");
+            for (const char *account : {"secret_key", "store_key", "consent_key", "discord_key"}) yyjson_mut_obj_put(online, to.New(account), to.New(""));
+        // where a game's mods go is the recomp's to say
+        if (base && !own && had && had->mod) put("mods_dir", to.New(had->mod->mods_dir));
+        out.mod = json::Str(its_mod, "name"), out.folder = json::Str(its_mod, "id");
     } else {
         if (own) to.Remove("mod");
         yyjson_mut_val *packages = to.Object();
@@ -196,6 +182,7 @@ std::optional<Composed> Compose(const GamePack *base, const ApprovedBuild &build
     // read as the library's own files are
     std::string error;
     const auto profile = ParseInfinityProfile(out.infinity_json, &error);
+    if (!profile && !base && is_mod) return no("with \"recomp\" it describes the game too, which needs \"name\", \"repo\", \"version\" and \"packages\" (" + error + ")");
     if (!profile) return no(error.empty() ? "it does not describe a game" : error);
     const auto start = ParseRecompManifest(out.recomplauncher_json, &error);
     if (!start) return no("\"recomp\": " + error);
@@ -217,10 +204,11 @@ Composed UnderTheList(const GamePack &pack, const InfinityProfile &profile, cons
     } else {
         to.Put("app", app);
     }
-    return {std::string(pack.files.recomplauncher_json), to.Text(), profile.mod ? profile.mod->name : std::string(), RecompRepo(profile)};
+    return {std::string(pack.files.recomplauncher_json), to.Text(), profile.mod ? profile.mod->name : std::string(),
+            profile.mod ? profile.mod->id : std::string(), RecompRepo(profile)};
 }
 
-// The library's description of a game nobody can play yet, or none: what a whole description from an app replaces.
+// The library's description of a game that can be played, or none: what a whole description from an app replaces.
 const GamePack *BaseOf(const GamePack *pack, const std::optional<InfinityProfile> &profile) {
     return pack && profile && Playable(*profile) ? pack : nullptr;
 }
@@ -240,11 +228,15 @@ LiveLibrary MergeLive(const PackSet &library, const std::vector<DescribedApp> &a
         const json::Doc doc(a.manifest);
         const std::string game = json::Str(doc.Root(), "game");
         const auto in_use = mine.find(game);
-        if (!a.listed && (in_use == mine.end() || in_use->second != a.build.app)) continue;
+        if (!a.listed && (in_use == mine.end() || in_use->second != a.build.app)) {
+            if (a.taken_back) taken_back.insert(a.build.app);
+            continue;
+        }
         auto it = std::find_if(by_game.begin(), by_game.end(), [&](const auto &g) { return g.first == game; });
         if (it == by_game.end()) it = by_game.insert(by_game.end(), {game, {}});
         it->second.push_back(&a);
     }
+    const auto taken_folder = [](const Composed &c) { return "the folder \"" + c.folder + "\" is another mod's of this game: \"id\" in \"mod\" is each mod's own"; };
     const auto leave_out = [&](const DescribedApp &a, const std::string &why) {
         log::Info("game library: {} {} left out: {}", a.build.app, a.build.version, why);
         out.left_out.emplace_back(a.build.app, why);
@@ -260,12 +252,17 @@ LiveLibrary MergeLive(const PackSet &library, const std::vector<DescribedApp> &a
         const GamePack *base = BaseOf(pack, profile);
         const std::string own = profile ? LibraryApp(*profile) : std::string();
         std::vector<Candidate> found;
-        if (base) found.emplace_back();
+        if (base) found.emplace_back().composed.folder = profile->mod ? profile->mod->id : std::string();
         for (const DescribedApp *a : offered) {
             const bool is_own = pack && a->build.app == own;
             std::string why;
+            if (pack && !base && !is_own) { // coming soon: its place is kept for who the library says it is of
+                leave_out(*a, "the launcher keeps the game \"" + game + "\" for another app");
+                continue;
+            }
             auto composed = Compose(base, a->build, a->manifest, is_own, &why);
             if (!composed) leave_out(*a, why);
+            else if (!is_own && base && !composed->folder.empty() && composed->folder == found.front().composed.folder) leave_out(*a, taken_folder(*composed));
             else if (is_own && base) found.front() = {a, std::move(*composed)};
             else found.push_back({a, std::move(*composed)});
         }
@@ -280,14 +277,21 @@ LiveLibrary MergeLive(const PackSet &library, const std::vector<DescribedApp> &a
             const std::string app = found[i].app ? found[i].app->build.app : own;
             if (wanted != mine.end() && !wanted->second.empty() && app == wanted->second) use = i;
         }
-        // a game of its own by that name, from elsewhere, is not a mod of this one
-        if (!base)
-            for (size_t i = found.size(); i-- > 0;) {
-                if (SameRepo(found[i].composed.repo, found[use].composed.repo)) continue;
-                leave_out(*found[i].app, "the game \"" + game + "\" is another one here, of " + found[use].composed.repo);
-                found.erase(found.begin() + static_cast<std::ptrdiff_t>(i));
-                if (i < use) --use;
-            }
+        for (size_t i = found.size(); i-- > 0;) {
+            if (i == use) continue;
+            // a game of its own by that name, from elsewhere, is not a mod of this one
+            const bool another = !base && !SameRepo(found[i].composed.repo, found[use].composed.repo);
+            // two mods in one folder would be one with the files of both: the one the player has stays, else the first
+            const auto same = [&](size_t j) { return !found[i].composed.folder.empty() && found[i].composed.folder == found[j].composed.folder; };
+            bool taken = same(use);
+            for (size_t j = 0; j < i; ++j) taken = taken || same(j);
+            if (!another && !taken) continue;
+            if (found[i].app)
+                leave_out(*found[i].app, another ? "the game \"" + game + "\" is another one here, of " + found[use].composed.repo
+                                                 : taken_folder(found[i].composed));
+            found.erase(found.begin() + static_cast<std::ptrdiff_t>(i));
+            if (i < use) --use;
+        }
         GamePack now = pack ? *pack : GamePack{};
         now.id = game;
         Candidate &used = found[use];
@@ -322,21 +326,12 @@ bool ReadableManifest(const ApprovedBuild &build, const std::string &manifest, s
         return false;
     };
     const json::Doc doc(manifest);
-    yyjson_val *m = doc.Root(), *mod = json::Get(m, "mod");
+    yyjson_val *m = doc.Root();
     if (!yyjson_is_obj(m)) return no("it is not a JSON object");
     if (const std::string oldest = json::Str(m, "min_launcher"); !oldest.empty() && update::CompareVersions(std::string(launcher_version), oldest) < 0)
         return no("it needs launcher " + oldest);
     if (json::U64(m, "format") != 1) return no("a \"format\" this launcher does not know");
-    if (!ValidPackId(json::Str(m, "game"))) return no("\"game\" is not a game's id: at most 40 of a-z, 0-9, - and _");
-    if (LeadsOut(m)) return no("a \"..\" in it leads out of a folder");
-    if (const std::string stage = json::Str(m, "stage"); !stage.empty() && stage != "beta" && stage != "released") return no("\"stage\" is \"beta\" or \"released\"");
-    if (mod && !yyjson_is_obj(mod)) return no("\"mod\" is not an object");
-    if (mod) {
-        if (!ValidPackId(json::Str(mod, "id"))) return no("\"id\" in \"mod\" is not a folder's name: at most 40 of a-z, 0-9, - and _");
-        if (json::Str(mod, "name").empty()) return no("\"mod\" has no \"name\"");
-        const std::string dir = json::Str(mod, "mods_dir");
-        if (json::Get(mod, "mods_dir") && !dir.starts_with("{install}/") && !dir.starts_with("{data}/")) return no("\"mods_dir\" does not begin with {install}/ or {data}/");
-    }
+    if (const std::string wrong = BrokenRule(m); !wrong.empty()) return no(wrong);
     // a mod that says no more than its game leaves the rest to the library: over any game, it has to read
     const bool whole = yyjson_is_obj(json::Get(m, "recomp"));
     GamePack any;
@@ -350,15 +345,26 @@ bool ReadableManifest(const ApprovedBuild &build, const std::string &manifest, s
     return Compose(whole ? nullptr : &any, build, manifest, false, why).has_value();
 }
 
-std::string CheckManifest(const std::string &manifest, const PackSet &library, std::string_view launcher_version, std::string *said) {
+bool JoinsLibrary(const DescribedApp &app, const PackSet &library, std::string *why) {
+    DescribedApp alone = app;
+    alone.listed = true;
+    const json::Doc doc(app.manifest);
+    const LiveLibrary live = MergeLive(library, {alone}, {{json::Str(doc.Root(), "game"), app.build.app}});
+    if (live.left_out.empty()) return true;
+    if (why) *why = live.left_out.front().second;
+    return false;
+}
+
+std::string CheckManifest(const std::string &manifest, const PackSet &library, std::string_view launcher_version, const std::string &app_id, std::string *said) {
     // as it would come: a version of an app, with a file for each system
     DescribedApp app;
     app.listed = true, app.manifest = manifest;
     ApprovedBuild &b = app.build;
-    b.app = "yourapp", b.name = "your app", b.version = "1.0.0", b.tag = "v1.0.0", b.repo = "you/yourapp";
+    b.app = app_id.empty() ? "yourapp" : app_id, b.name = "your app", b.version = "1.0.0", b.tag = "v1.0.0", b.repo = "you/yourapp";
     for (const char *system : {"windows-x64", "linux-x64"})
         b.files.push_back({system, std::string("yourapp-1.0.0-") + system + ".zip", 1, std::string(64, 'a')});
     if (manifest.size() > kMaxManifest) return "it is larger than 128 KB";
+    if (manifest.starts_with("\xEF\xBB\xBF")) return "it begins with a byte order mark: save it as UTF-8 without one";
     yyjson_read_err wrong{};
     std::string text = manifest;
     if (yyjson_doc *read = yyjson_read_opts(text.data(), text.size(), 0, nullptr, &wrong)) yyjson_doc_free(read);
@@ -367,17 +373,18 @@ std::string CheckManifest(const std::string &manifest, const PackSet &library, s
     const std::string game = json::Str(doc.Root(), "game");
     const bool whole = yyjson_is_obj(json::Get(doc.Root(), "recomp")), is_mod = yyjson_is_obj(json::Get(doc.Root(), "mod"));
     const GamePack *pack = library.Find(game);
-    if (whole && !is_mod && pack) // a whole recomp of a game the library has: only the app that is it
-        if (const auto profile = ProfileOf(*pack)) b.app = LibraryApp(*profile);
-    std::string why;
+    std::string why, only; // only: a game the library has goes to the app it has it from, and to no other
     if (!ReadableManifest(b, manifest, launcher_version, &why)) return why;
+    if (const auto profile = pack ? ProfileOf(*pack) : std::nullopt; app_id.empty() && whole && profile && (!is_mod || !Playable(*profile))) only = LibraryApp(*profile);
+    if (!only.empty()) b.app = only;
+    if (!JoinsLibrary(app, library, &why)) return why;
     const LiveLibrary live = MergeLive(library, {app}, {{game, b.app}});
-    if (!live.left_out.empty()) return live.left_out.front().second;
     if (said) {
         const BuiltInCatalog read({live.packs.Find(game)->files});
         const std::string name = read.All().empty() ? game : read.All().front().Name();
         *said = is_mod ? json::Str(json::Get(doc.Root(), "mod"), "name") + ", a mod for " + name : name + ", with its multiplayer built in";
         *said += pack ? " (the launcher has this game)" : " (a new game for the launcher)";
+        if (!only.empty()) *said += ". From the app \"" + only + "\" alone: any other needs a \"game\" of its own, or a \"mod\"";
     }
     return {};
 }

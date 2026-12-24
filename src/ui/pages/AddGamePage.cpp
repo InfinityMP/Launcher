@@ -217,6 +217,7 @@ void AddGamePage::Answer(kit::Ui &ui) {
         const auto *chosen = static_cast<size_t>(mod.index) < mods.size() ? &mods[static_cast<size_t>(mod.index)] : nullptr;
         std::string error;
         if (game && chosen && chosen->in_use) AskHow(ui, *game);
+        else if (chosen && !app_.CanReload()) ShowError(ui, "other", Fill(text_, games_.Playing().phase == core::games::PlaySnapshot::Phase::Running ? "launcher.settings.library.why.playing" : "setup.error.busy"));
         else if (chosen && games_.UseMod(asking_, chosen->app, &error)) selection_.add_game = asking_, selection_.add_now = true, app_.RequestReload(kId); // here again, with that one
         else if (chosen) ShowError(ui, "other", error);
     }

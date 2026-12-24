@@ -29,6 +29,8 @@ class IAppControl {
     // a restart: done between two frames, while Home is on top and no game, setup or download runs (else when they end). Home
     // opens again, anew. page: asked from another page, which need not wait for Home: this one opens over it.
     virtual void RequestReload(std::string_view page = {}) { (void)page; }
+    // Whether it would be done now: no game, setup or download runs. What only a reload completes is asked for only then.
+    virtual bool CanReload() const { return true; }
     virtual void ToggleFullscreen() = 0;
     virtual bool IsFullscreen() const = 0;
     virtual bool FullscreenOnly() const = 0; // Game Mode: full screen always, no button to leave it

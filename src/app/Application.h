@@ -64,7 +64,11 @@ class Application final : public ui::IAppControl, public ui::IDataFolder {
     // ui::IAppControl
     void RequestQuit() override { quit_ = true; }
     void RequestRestart() override { quit_ = restart_ = true; }
-    void RequestReload(std::string_view page = {}) override { reload_ = true, reload_page_ = std::string(page); }
+    void RequestReload(std::string_view page = {}) override {
+        reload_ = true;
+        if (!page.empty()) reload_page_ = std::string(page);
+    }
+    bool CanReload() const override;
 
     // ui::IDataFolder
     core::config::DataFolder Data() const override { return options_.data; }

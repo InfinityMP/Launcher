@@ -1,0 +1,166 @@
+#include "core/games/ManifestRules.h"
+
+#include <algorithm>
+#include <cctype>
+#include <initializer_list>
+#include <set>
+#include <string_view>
+
+#include "core/games/GameDescriptor.h"
+#include "core/games/GamePacks.h"
+#include "core/games/JsonRead.h"
+
+namespace infinity::core::games {
+
+namespace {
+
+constexpr int kDeepest = 32;
+// The keys whose texts are files and folders.
+constexpr std::string_view kPaths[] = {"program", "version_file", "file", "mods_dir", "proof", "done", "not_done", "dir", "settings", "server_file",
+                                       "path", "data", "data_places", "folder", "start_in", "copy_named_in"};
+
+bool Has(std::string_view text, std::initializer_list<std::string_view> any) {
+    return std::any_of(any.begin(), any.end(), [&](std::string_view a) { return text.find(a) != std::string_view::npos; });
+}
+bool Begins(std::string_view text, std::initializer_list<std::string_view> any) {
+    return std::any_of(any.begin(), any.end(), [&](std::string_view a) { return text.starts_with(a); });
+}
+bool Blank(std::string_view text) { return text.find_first_not_of(" \t\r\n") == std::string_view::npos; }
+bool Drive(std::string_view p) { return p.size() > 1 && std::isalpha(static_cast<unsigned char>(p[0])) && p[1] == ':'; }
+
+std::string Said(std::string_view text) { return "\"" + std::string(text.substr(0, 80)) + "\""; }
+
+// A part of it that is "..". "{json:../x:key}" leads out as well.
+bool LeadsOut(std::string_view text) {
+    for (size_t at = 0; at <= text.size();) {
+        const size_t end = std::min(text.find_first_of("/\\:{}", at), text.size());
+        std::string_view part = text.substr(at, end - at);
+        while (part.starts_with(' ')) part.remove_prefix(1);
+        while (part.ends_with(' ')) part.remove_suffix(1);
+        if (part == "..") return true;
+        at = end + 1;
+    }
+    return false;
+}
+
+// A place by itself, whatever the game's folder is.
+bool Absolute(std::string_view p) {
+    while (Begins(p, {"{exe}", "{lib}"})) p.remove_prefix(5); // on some systems they are nothing
+    return Begins(p, {"/", "\\"}) || Drive(p);
+}
+
+std::string OfText(std::string_view text, std::string_view key) {
+    if (text.find('\0') != std::string_view::npos) return "a text in it has a sign that is none (a zero)";
+    if (LeadsOut(text)) return Said(text) + ": a \"..\" leads out of a folder";
+    const bool path = std::find(std::begin(kPaths), std::end(kPaths), key) != std::end(kPaths);
+    if ((path && Absolute(text)) || (Drive(text) && text.size() > 2 && (text[2] == '/' || text[2] == '\\')))
+        return Said(text) + " is a place on one PC. Begin with {install}/ or {data}/";
+    if (key == "program" && Begins(text, {"{home}", "{appdata}", "{local}", "{config}", "{documents}", "{json:", "{ini:"}))
+        return Said(text) + ": a program is one of the game's own, in {install} or {data}";
+    return {};
+}
+
+std::string Walk(yyjson_val *value, std::string_view key, int depth) {
+    if (depth > kDeepest) return "it is nested too deeply";
+    if (yyjson_is_str(value)) return OfText({yyjson_get_str(value), yyjson_get_len(value)}, key);
+    size_t i, n;
+    yyjson_val *name, *item;
+    if (yyjson_is_arr(value)) {
+        yyjson_arr_foreach(value, i, n, item) if (auto wrong = Walk(item, key, depth + 1); !wrong.empty()) return wrong;
+    } else if (yyjson_is_obj(value)) {
+        std::set<std::string_view> seen; // of two, one reader takes the first and another the last
+        yyjson_obj_foreach(value, i, n, name, item) {
+            const std::string_view k(yyjson_get_str(name), yyjson_get_len(name));
+            if (k.find('\0') != std::string_view::npos) return "a key in it has a sign that is none (a zero)";
+            if (!seen.insert(k).second) return Said(k) + " is there twice";
+            if (auto wrong = Walk(item, k, depth + 1); !wrong.empty()) return wrong;
+        }
+    }
+    return {};
+}
+
+// "owner/name", as it goes into an address.
+bool IsRepo(std::string_view repo) {
+    const size_t slash = repo.find('/');
+    const auto plain = [](std::string_view p) {
+        return !p.empty() && p.size() <= 100 && std::all_of(p.begin(), p.end(), [](unsigned char c) { return std::isalnum(c) || c == '-' || c == '_' || c == '.'; });
+    };
+    return slash != std::string_view::npos && plain(repo.substr(0, slash)) && plain(repo.substr(slash + 1));
+}
+
+// A folder of its own inside the install or the data, for mods.
+std::string OfModsDir(yyjson_val *of, const char *key, const char *name) {
+    if (!json::Get(of, key)) return {};
+    std::string_view rest = "";
+    const std::string dir = json::Str(of, key);
+    for (const std::string_view in : {"{install}/", "{data}/"})
+        if (dir.starts_with(in)) rest = std::string_view(dir).substr(in.size());
+    if (Has(rest, {"{json:", "{ini:"}) || rest.find_first_not_of("/\\. ") == std::string_view::npos)
+        return "\"" + std::string(name) + "\" is a folder inside {install}/ or {data}/, such as {install}/mods";
+    return {};
+}
+
+// A file the launcher writes in.
+std::string OfWritten(yyjson_val *of, const char *key, const char *name) {
+    const std::string file = json::Str(of, key);
+    if (!Begins(file, {"{home}"}) && !Has(file, {"{json:", "{ini:", "{input:"})) return {};
+    return "\"" + std::string(name) + "\" is a file the launcher writes in: a place of the game's own, in {install}/, {data}/ or a folder of its settings";
+}
+
+std::string OfPackages(yyjson_val *packages) {
+    if (packages && !yyjson_is_obj(packages)) return "\"packages\" is not an object";
+    size_t i, n, j, m;
+    yyjson_val *system, *list, *file;
+    yyjson_obj_foreach(packages, i, n, system, list) {
+        if (!ParsePlatform(json::Str(system))) return "\"packages\" is for windows-x64 and linux-x64, not " + Said(json::Str(system));
+        yyjson_arr_foreach(list, j, m, file) if (!IsRepo(json::Str(file, "repo"))) return "each file in \"packages\" has its \"repo\", as owner/name";
+    }
+    return {};
+}
+
+} // namespace
+
+bool Shallow(yyjson_val *value) {
+    const auto deep = [](auto &&self, yyjson_val *v, int depth) -> bool {
+        if (depth > kDeepest) return true;
+        size_t i, n;
+        yyjson_val *key, *item;
+        if (yyjson_is_arr(v)) {
+            yyjson_arr_foreach(v, i, n, item) if (self(self, item, depth + 1)) return true;
+        } else if (yyjson_is_obj(v)) {
+            yyjson_obj_foreach(v, i, n, key, item) if (self(self, item, depth + 1)) return true;
+        }
+        return false;
+    };
+    return !deep(deep, value, 0);
+}
+
+std::string BrokenRule(yyjson_val *m) {
+    if (auto wrong = Walk(m, "", 0); !wrong.empty()) return wrong;
+    if (!ValidPackId(json::Str(m, "game"))) return "\"game\" is not a game's id: at most 40 of a-z, 0-9, - and _";
+    if (const std::string stage = json::Str(m, "stage"); !stage.empty() && stage != "beta" && stage != "released") return "\"stage\" is \"beta\" or \"released\"";
+    if (json::Get(m, "name") && Blank(json::Str(m, "name"))) return "\"name\" is empty";
+    if (const std::string repo = json::Str(m, "repo"); !repo.empty() && !IsRepo(repo)) return "\"repo\" is a repository on GitHub, as owner/name";
+    if (yyjson_val *mod = json::Get(m, "mod")) {
+        if (!yyjson_is_obj(mod)) return "\"mod\" is not an object";
+        if (!ValidPackId(json::Str(mod, "id"))) return "\"id\" in \"mod\" is not a folder's name: at most 40 of a-z, 0-9, - and _";
+        if (Blank(json::Str(mod, "name"))) return "\"mod\" has no \"name\"";
+        if (auto wrong = OfModsDir(mod, "mods_dir", "mods_dir"); !wrong.empty()) return wrong;
+        if (auto wrong = OfWritten(json::Get(mod, "online"), "settings", "settings"); !wrong.empty()) return wrong;
+    }
+    if (yyjson_val *player = json::Get(m, "player_folder")) {
+        for (const char *key : {"file", "key", "folder", "first"})
+            if (json::Str(player, key).empty()) return "\"player_folder\" has \"file\", \"key\", \"folder\" and \"first\"";
+        if (auto wrong = OfWritten(player, "file", "player_folder"); !wrong.empty()) return wrong;
+    }
+    yyjson_val *mods = json::Get(m, "mods");
+    if (auto wrong = OfModsDir(mods, "dir", "dir"); !wrong.empty()) return wrong;
+    if (auto wrong = OfWritten(json::Get(mods, "list"), "file", "list"); !wrong.empty()) return wrong;
+    if (auto wrong = OfWritten(m, "server_file", "server_file"); !wrong.empty()) return wrong;
+    size_t i, n;
+    yyjson_val *one, *defaults = json::Get(m, "setting_defaults");
+    yyjson_arr_foreach(defaults, i, n, one) if (auto wrong = OfWritten(one, "file", "setting_defaults"); !wrong.empty()) return wrong;
+    return OfPackages(json::Get(m, "packages"));
+}
+
+} // namespace infinity::core::games

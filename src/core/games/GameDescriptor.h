@@ -226,6 +226,8 @@ struct InfinityProfile {
     std::string repo;                        // the repo Infinity installs from (ours, or upstream when it loads mods)
     std::vector<std::string> accepted_repos; // installs from these run the mod as they are (repo included)
     std::vector<std::string> known_repos;    // installs from these are the game, but need the package swapped
+    // Its recomp is the one an app's approved version names, by its files: no newer one installs by itself, whosever it is.
+    bool fixed = false;
     bool fork = false;                       // the recomp is Infinity's own build, wherever its repo is ("channel": "fork"); else another author's
     std::vector<Package> packages;
     SetupProtocol protocol = SetupProtocol::RecompLauncher;

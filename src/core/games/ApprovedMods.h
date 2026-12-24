@@ -18,6 +18,8 @@
 
 namespace infinity::core::games {
 
+class PackSet;
+
 // The online mods that Infinity approved, and the recomps with their multiplayer built in: each one an exact file, by its SHA-256. The list comes from the
 // Identity Provider (GET /identity/v1/builds/pc, NobodyPlaysLonelyNow's docs/identity-provider.md, "Files for the PC"), but
 // that server is not believed: an entry counts only under Infinity's seal, a signature by a key that is on no server. So
@@ -64,7 +66,10 @@ struct DescribedApp {
     ApprovedBuild build;
     std::string manifest; // "": nothing is known of the app but that it was taken back
     bool listed = false;  // the list has it now; one that is not stays for the player who has it
-    bool operator==(const DescribedApp &o) const { return build.app == o.build.app && build.entry == o.build.entry && manifest == o.manifest && listed == o.listed; }
+    bool taken_back = false; // and it says why it has it no more
+    bool operator==(const DescribedApp &o) const {
+        return build.app == o.build.app && build.entry == o.build.entry && manifest == o.manifest && listed == o.listed && taken_back == o.taken_back;
+    }
 };
 
 constexpr size_t kMaxManifest = 128 * 1024; // an infinity.json's most
@@ -119,6 +124,9 @@ class IApprovedMods {
     virtual ApprovedSnapshot Snapshot() const = 0;
     // Until the answer to Ask came, at most this long (a setup without a window).
     virtual void Wait(std::chrono::milliseconds most) const = 0;
+    // The game library a new version has to find its place in, else the one before stays. It must live until another is given;
+    // null: none.
+    virtual void UseLibrary(const PackSet *library) { (void)library; }
 };
 
 class ApprovedMods final : public IApprovedMods {
@@ -137,8 +145,10 @@ class ApprovedMods final : public IApprovedMods {
     void Ask(bool again = false) override;
     ApprovedSnapshot Snapshot() const override;
     void Wait(std::chrono::milliseconds most) const override;
+    void UseLibrary(const PackSet *library) override;
 
   private:
+    bool Joins(const DescribedApp &now, const DescribedApp *old, std::string *why) const;
     void Work();
     // The apps of a new list, their manifests fetched where they are new; what cannot be described leaves the list. false: one
     // did not come, and is asked for again soon.
@@ -153,6 +163,8 @@ class ApprovedMods final : public IApprovedMods {
     std::filesystem::path kept_;
     std::vector<std::string> keys_;
     std::string version_;
+    mutable std::mutex library_mutex_;
+    const PackSet *library_ = nullptr;
     mutable std::mutex mutex_;
     mutable std::condition_variable wake_, answered_;
     ApprovedSnapshot now_;
