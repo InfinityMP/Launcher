@@ -17,6 +17,10 @@
 #include "core/games/GameService.h"
 #include "core/games/RecompSupport.h"
 
+extern "C" {
+#include "updater/upd_crypto.h"
+}
+
 namespace fs = std::filesystem;
 using namespace infinity::core;
 using namespace infinity::core::games;
@@ -97,6 +101,19 @@ TEST_CASE("approved mods: a file counts only under Infinity's seal, with nothing
     CHECK(ParseApprovedList(List(k120), {kOther})->builds.empty());
     CHECK(ParseApprovedList(List(k120), {"", "short"})->builds.empty());
     CHECK(ParseApprovedList(List(k120), {})->builds.empty()); // no key: nothing at all
+}
+
+TEST_CASE("approved mods: the launcher's own key is a whole one, and the tests' keys count for nothing in it") {
+    REQUIRE(SealKeys().size() == 1);
+    uint8_t key[33];
+    for (const std::string &k : SealKeys()) {
+        CAPTURE(k);
+        CHECK(k.size() == 43);
+        CHECK(upd_b64url_decode(k.c_str(), key, sizeof key) == 32);
+        CHECK(k != kKey);
+        CHECK(k != kOther);
+    }
+    CHECK(ParseApprovedList(List(k120), SealKeys())->builds.empty());
 }
 
 TEST_CASE("approved mods: what the seal does not cover cannot reach another place, and odd entries leave the rest alone") {

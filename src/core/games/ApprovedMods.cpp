@@ -120,9 +120,9 @@ bool Sealed(const ApprovedBuild &build, const std::string &seal, const std::vect
 }
 
 const std::vector<std::string> &SealKeys() {
-    // The public half of the key Infinity's owner approves with. Its other half is on their computer alone. Until it is
-    // made there is none here, and no other author's mod is installed.
-    static const std::vector<std::string> keys = {};
+    // The public half of the key Infinity's owner approves with. Its other half is on no server. Another key goes beside
+    // this one first, and this one leaves once everything is sealed with the new one.
+    static const std::vector<std::string> keys = {"qPZF8q1NfBZGpqx4O4G2LgqG2gxF2IuK7NbbHZ9TlOM"};
     return keys;
 }
 
