@@ -81,6 +81,9 @@ struct ModSpec {
     // Another author's mod: its app on the network ("starblazer"). Its files are then those Infinity approved of that app
     // (ApprovedMods.h), never `asset`, which only says whose it is; without an app it is not installed at all.
     std::string app;
+    // The launcher installed this mod itself before it came as an app: a copy without the approved mark is its own, and is kept
+    // up to date by the version it says.
+    bool adopts = false;
     std::string mods_dir = "{data}/mods";
     std::vector<std::string> launch_args;    // added to start.args ("--mod", "mkwmp")
     bool needs_rebuild = false;              // it changes the game's code (a hooks.txt): set up again after
@@ -197,6 +200,9 @@ struct InfinityProfile {
     std::string credits;                     // who made the recomp, as they are named ("" the owner of its repo)
     std::string version;                     // the recomp's pinned version ("0.1.26")
     std::string server_game;                 // the network's id for it ("mkwmp")
+    // The whole recomp is an app of the network, its multiplayer built in: its files are those Infinity approved of that app
+    // (ApprovedMods.h), as a mod's with ModSpec::app are.
+    std::string app;
     std::string tile_seed;                   // the tile's gradient ("#0".."#7")
     std::map<std::string, std::string> group_icons; // the settings' categories' icons, by group id
     // Keys the recomp reads as text though their values look like numbers ("1.5"): a TOML config writes them quoted.
@@ -278,6 +284,8 @@ struct InfinityProfile {
     bool update_rebuilds = true;             // another release of the recomp needs its setup run again (its code is built from the copy)
 
     const Package *PackageFor(Platform p) const;
+    // The app whose approved files it plays online with: its mod's, or its own ("" neither is one).
+    std::string App() const;
     // Where the game's mods go, placeholders: the "mods" block's dir, else the online mod's mods_dir, else {data}/mods.
     std::string ModsDir() const;
 };

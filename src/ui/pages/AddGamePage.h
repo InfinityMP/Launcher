@@ -17,8 +17,8 @@ namespace infinity::ui {
 
 // Add a game: Infinity's games as box art, a search over them, Recomp Launcher's installs to set up first, then the
 // games not installed, then the installed ones; before them all the new ones, lit and marked, and after them those coming
-// soon, dimmed (what they are, nothing more). A game not on Home is added (install it, Recomp Launcher's, a folder
-// the player has) and its page opens, where what it still needs is set up; an installed one offers to be uninstalled.
+// soon, dimmed (what they are, nothing more). A game not on Home is added (with one of its online mods when it has several;
+// install it, Recomp Launcher's, a folder the player has) and its page opens, where what it still needs is set up; an installed one offers to be uninstalled.
 // A game in beta says so on its card.
 class AddGamePage final : public IPage {
   public:
@@ -41,6 +41,7 @@ class AddGamePage final : public IPage {
                float y, float x1);
     void Pick(kit::Ui &ui, const core::games::ShelfItem &item);
     void TellSoon(kit::Ui &ui, const core::games::GameDescriptor &game);
+    void AskMod(kit::Ui &ui, const core::games::GameDescriptor &game); // which of its online mods, when it has several
     void AskHow(kit::Ui &ui, const core::games::GameDescriptor &game);
     void AskSetUp(kit::Ui &ui, const core::games::GameDescriptor &game);
     void Answer(kit::Ui &ui);

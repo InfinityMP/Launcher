@@ -147,6 +147,11 @@ background and checked against their SHA-256, and used from the next start. With
 the new library is wrong, the launcher keeps the games it has. `--library <folder>` runs it with a checkout of the
 library, and `--check-library <folder>` says what is wrong with one.
 
+Games and online mods also come from the apps that developers publish on Infinity. The launcher asks for that list as it
+starts and every few hours, takes only versions Infinity has approved (each file by its SHA-256, under a seal it checks
+itself), and puts them together with the library. [docs/infinity-manifest.md](docs/infinity-manifest.md) says how a
+release describes itself to the launcher.
+
 ### Launcher updates
 
 A release carries, for each system, the program alone and a package that `infinity-updater` installs:

@@ -32,11 +32,23 @@ struct LibraryEntry {
     // but a mod could write there; and nothing older is taken after it.
     // The version alone: the game was in another folder then, and is held to that version all the same.
     std::string mod_sha256, mod_version;
+    // The app those two are about ("": from before a game had more than one mod), and the same of the others it was played with.
+    struct TakenMod {
+        std::string sha256, version;
+    };
+    std::string mod_app;
+    std::map<std::string, TakenMod> other_mods;
+    TakenMod Taken(const std::string &app) const;
+    void Take(const std::string &app, TakenMod mod);
+    bool rebuild = false;                 // its code was built with another online mod's in it: its setup runs again
     bool gone = false;                    // the player removed the game: kept for those two alone, and in no list
     bool pre_releases = false;            // the online mod's pre-releases are offered too
     bool hidden = false;                  // a Recomp Launcher install the player took off Home: not listed again
     RecompPaths paths;                    // the parts the player keeps elsewhere (empty: the recomp's own places)
 };
+
+// The app each game is played with, by game id: the one of its online mods the player chose, or the one it was set up with.
+using GameApps = std::map<std::string, std::string, std::less<>>;
 
 std::string_view OriginName(LibraryEntry::Origin o); // "infinity", "recomplauncher", "folder"
 
@@ -49,6 +61,9 @@ class ILibraryStore {
     // The library's folder: where new games go ("": the default). Load reads it; Save keeps it.
     virtual std::filesystem::path Folder() const { return {}; }
     virtual bool SaveFolder(const std::filesystem::path & /*folder*/) { return false; }
+    // Load reads them; Save keeps them.
+    virtual GameApps Apps() const { return {}; }
+    virtual bool SaveApps(const GameApps & /*apps*/) { return false; }
 };
 
 // <launcher data>/library.json, written atomically.
@@ -59,15 +74,19 @@ class JsonLibraryStore final : public ILibraryStore {
     bool Save(const std::vector<LibraryEntry> &entries) override;
     std::filesystem::path Folder() const override { return folder_; }
     bool SaveFolder(const std::filesystem::path &folder) override;
+    GameApps Apps() const override { return apps_; }
+    bool SaveApps(const GameApps &apps) override;
 
   private:
     std::filesystem::path file_;
     std::filesystem::path folder_;
+    GameApps apps_;
 };
 
 // The text of a library file, and back (tested apart from the disk).
-std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries, const std::filesystem::path &folder = {});
+std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries, const std::filesystem::path &folder = {}, const GameApps &apps = {});
 std::vector<LibraryEntry> ReadLibraryJson(std::string_view json);
 std::filesystem::path ReadLibraryFolder(std::string_view json); // its "folder" ("": the default)
+GameApps ReadLibraryApps(std::string_view json);                // its "apps"
 
 } // namespace infinity::core::games

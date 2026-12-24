@@ -59,7 +59,6 @@ class GamePage final : public IPage {
     float Install(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1);
     float Recomp(kit::Ui &ui, const core::games::LibraryGame &g, float x0, float y, float x1);
     float OnlineMod(kit::Ui &ui, const core::games::LibraryGame &g, float x0, float y, float x1);
-    float ApprovedMod(kit::Ui &ui, const core::games::LibraryGame &g, bool busy, float x0, float y, float x1);
     // Infinity's own recomp's latest release and its own online mod's, queued by themselves for the next setup (the main
     // button then updates).
     void AutoQueue(const core::games::LibraryGame &g);
@@ -69,6 +68,11 @@ class GamePage final : public IPage {
     // The releases to choose from are the recomp's, or its online mod's.
     enum class Part { Recomp, Mod };
     std::string RepoOf(const core::games::LibraryGame &g, Part part) const;
+    // The updates of a part that is an app: what Infinity approved of it.
+    float Approved(kit::Ui &ui, const core::games::LibraryGame &g, Part part, bool busy, float x0, float y, float x1);
+    // Which of the game's online mods it is played with, when there are several.
+    float ModChoice(kit::Ui &ui, const core::games::LibraryGame &g, bool busy, float x0, float y, float x1);
+    bool Busy(const core::games::LibraryGame &g) const; // a setup runs, or the game does
     // "Other versions": every release of the part, listed once GitHub answered.
     float VersionsRow(kit::Ui &ui, const core::games::LibraryGame &g, Part part, bool busy, float x0, float y, float x1);
     void Versions(kit::Ui &ui, const core::games::LibraryGame &g, Part part, const std::vector<core::update::Release> &releases);
@@ -81,6 +85,7 @@ class GamePage final : public IPage {
                const std::optional<core::games::ReleaseAsset> &asset);
     void OfferMod(kit::Ui &ui, const core::games::LibraryGame &g, const core::update::Release &release);
     void AskInstall(kit::Ui &ui, kit::ModalSpec modal, bool installable);
+    float Rebuild(kit::Ui &ui, const core::games::LibraryGame &g, bool busy, float x0, float y, float x1);
     float Checklist(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1);
     float Failure(kit::Ui &ui, const core::games::SetupSnapshot &s, float x0, float y, float x1);
     // the drive's answer for the setup that asked it: its files used, or on without them

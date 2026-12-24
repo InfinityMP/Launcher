@@ -7,6 +7,7 @@
 #include "core/platform/Paths.h"
 #include "ui/kit/widgets/kit.h"
 #include "ui/pages/Cards.h"
+#include "ui/pages/ModPicker.h"
 #include "ui/pages/PageText.h"
 
 namespace infinity::ui {
@@ -54,7 +55,11 @@ void AddGamePage::Frame(kit::Ui &ui) {
     for (const core::games::GameDescriptor &game : soon_.All())
         if (core::games::NameMatches(game.Name(), Trimmed(filter))) soon.push_back(&game);
     const float top = !items.empty() && IsNew(items.front()) ? 44 : 16; // the first row's light has its room
-    if (!selection_.add_game.empty()) ui.SetFocus("addgame.card." + std::exchange(selection_.add_game, {}));
+    if (!selection_.add_game.empty()) {
+        ui.SetFocus("addgame.card." + selection_.add_game);
+        const core::games::GameDescriptor *game = games_.Catalog().Find(std::exchange(selection_.add_game, {}));
+        if (std::exchange(selection_.add_now, false) && game) AskHow(ui, *game);
+    }
 
     const float off = ui.BeginScroll("addgame.grid", kit::Rect{x0 - 40, y, x1 + 40, bottom});
     const float gy = y + top - off;
@@ -154,9 +159,15 @@ void AddGamePage::TellSoon(kit::Ui &ui, const core::games::GameDescriptor &game)
 }
 
 void AddGamePage::Pick(kit::Ui &ui, const ShelfItem &item) {
-    if (!item.listed) AskHow(ui, *item.game);                                       // add it
+    if (!item.listed && games_.ModsOf(item.game->Id()).size() > 1) AskMod(ui, *item.game);
+    else if (!item.listed) AskHow(ui, *item.game);                                       // add it
     else if (item.state == ShelfState::FromRecompLauncher) AskSetUp(ui, *item.game); // set it up, or uninstall it
     else uninstall_.Open(item.game->Id());                                            // installed: uninstall it
+}
+
+void AddGamePage::AskMod(kit::Ui &ui, const core::games::GameDescriptor &game) {
+    asking_ = game.Id();
+    ui.OpenModal(ModPicker(text_, "addgame.mod", game.Name(), Fill(text_, "add.mod.body"), games_.ModsOf(game.Id())));
 }
 
 void AddGamePage::AskHow(kit::Ui &ui, const core::games::GameDescriptor &game) {
@@ -174,8 +185,9 @@ void AddGamePage::AskHow(kit::Ui &ui, const core::games::GameDescriptor &game) {
     const auto plan = games_.PlanFresh(game.Id());
     if (plan.blocker != "no-package") {
         const std::string path = core::platform::ToUtf8(core::games::GameLibrary::DefaultInstallDir(game.Id()));
+        const bool plain = !game.manifest.prepare || !game.infinity.disk_bytes; // it takes no copy, or does not say how much it needs
         modal.choices.push_back({Fill(text_, "add.how.install"),
-                                 Fill(text_, "add.how.install.caption", {{"path", path}, {"size", BytesText(game.infinity.disk_bytes)}}),
+                                 Fill(text_, plain ? "add.how.install.plain" : "add.how.install.caption", {{"path", path}, {"size", BytesText(game.infinity.disk_bytes)}}),
                                  false});
         how_.push_back(kInstall);
     }
@@ -199,6 +211,15 @@ void AddGamePage::AskSetUp(kit::Ui &ui, const core::games::GameDescriptor &game)
 }
 
 void AddGamePage::Answer(kit::Ui &ui) {
+    if (const kit::ModalResult mod = ui.PollModal("addgame.mod"); mod.state == kit::ModalResult::Choice && mod.index >= 0) {
+        const std::vector<core::games::ModOption> &mods = games_.ModsOf(asking_);
+        const auto *game = games_.Catalog().Find(asking_);
+        const auto *chosen = static_cast<size_t>(mod.index) < mods.size() ? &mods[static_cast<size_t>(mod.index)] : nullptr;
+        std::string error;
+        if (game && chosen && chosen->in_use) AskHow(ui, *game);
+        else if (chosen && games_.UseMod(asking_, chosen->app, &error)) selection_.add_game = asking_, selection_.add_now = true, app_.RequestReload(kId); // here again, with that one
+        else if (chosen) ShowError(ui, "other", error);
+    }
     const kit::ModalResult how = ui.PollModal("addgame.how");
     if (how.state == kit::ModalResult::Choice && how.index >= 0 && static_cast<size_t>(how.index) < how_.size()) {
         std::string error;

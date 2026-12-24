@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "app/EmbeddedData.h"
+#include "app/RemotePictures.h"
 #include "core/log/Log.h"
 
 namespace infinity::app {
@@ -61,12 +62,51 @@ SDL_Surface *Blurred(SDL_Surface *picture) {
 
 } // namespace
 
+ArtFetcher::~ArtFetcher() {
+    {
+        std::lock_guard lock(mutex_);
+        stop_ = true;
+    }
+    wake_.notify_all();
+    worker_.join();
+}
+
+std::optional<std::string> ArtFetcher::Take(const std::string &url) {
+    {
+        std::lock_guard lock(mutex_);
+        const auto [it, added] = asked_.try_emplace(url);
+        if (!added) {
+            if (!it->second) return std::nullopt;
+            std::optional<std::string> bytes = std::move(it->second);
+            asked_.erase(it);
+            return bytes;
+        }
+        queue_.push_back(url);
+    }
+    wake_.notify_one();
+    return std::nullopt;
+}
+
+void ArtFetcher::Work() {
+    std::unique_lock lock(mutex_);
+    for (;;) {
+        wake_.wait(lock, [this] { return stop_ || !queue_.empty(); });
+        if (stop_) return;
+        const std::string url = std::move(queue_.front());
+        queue_.pop_front();
+        lock.unlock();
+        std::string bytes = FetchPicture(url.substr(0, url.find('#')), dir_, ".img");
+        lock.lock();
+        asked_[url] = std::move(bytes);
+    }
+}
+
 EmbeddedGameArt::~EmbeddedGameArt() {
     for (auto &[key, picture] : cache_)
         if (picture.id) SDL_DestroyTexture(reinterpret_cast<SDL_Texture *>(static_cast<intptr_t>(picture.id)));
 }
 
-void EmbeddedGameArt::Use(const core::games::PackSet &packs) {
+void EmbeddedGameArt::Use(const core::games::PackSet &packs, Numbers numbers) {
     for (auto it = cache_.begin(); it != cache_.end();) { // the launcher's own stays
         if (it->first.starts_with("infinity/")) {
             ++it;
@@ -75,7 +115,7 @@ void EmbeddedGameArt::Use(const core::games::PackSet &packs) {
         if (it->second.id) SDL_DestroyTexture(reinterpret_cast<SDL_Texture *>(static_cast<intptr_t>(it->second.id)));
         it = cache_.erase(it);
     }
-    packs_ = &packs;
+    packs_ = &packs, numbers_ = std::move(numbers);
 }
 
 ui::Picture EmbeddedGameArt::Get(std::string_view game_id, ui::ArtKind kind) {
@@ -90,7 +130,20 @@ ui::Picture EmbeddedGameArt::Get(std::string_view game_id, ui::ArtKind kind) {
     const bool blurred = kind == ui::ArtKind::Blurred;
     std::string_view png = packs_->Art(game_id, name);
     if (blurred && png.empty()) png = packs_->Art(game_id, "square");
-    return Load(std::string(game_id) + "/" + name + (blurred ? "/blurred" : ""), {reinterpret_cast<const unsigned char *>(png.data()), png.size()}, blurred);
+    std::string key = std::string(game_id) + "/" + name + (blurred ? "/blurred" : "");
+    if (png.empty())
+        if (const auto number = numbers_.find(game_id); number != numbers_.end())
+            return Fetched(std::move(key), number->second, std::string(name) + (kind == ui::ArtKind::Logo ? ".png" : ".jpg"), blurred);
+    return Load(std::move(key), {reinterpret_cast<const unsigned char *>(png.data()), png.size()}, blurred);
+}
+
+ui::Picture EmbeddedGameArt::Fetched(std::string key, uint64_t number, const std::string &file, bool blurred) {
+    if (const auto it = cache_.find(key); it != cache_.end()) return it->second;
+    // the cover and the cover blurred are asked for each by itself, and are one file
+    const auto bytes = fetcher_.Take(art_url_ + "/" + std::to_string(number) + "/" + file + (blurred ? "#blurred" : ""));
+    if (!bytes) return {};
+    if (bytes->empty()) return cache_.emplace(std::move(key), ui::Picture{}).first->second;
+    return Make(std::move(key), DecodePicture(*bytes), blurred);
 }
 ui::Picture EmbeddedGameArt::Logo() { return Load("infinity/logo", EmbeddedBrandLogo()); }
 
@@ -98,26 +151,29 @@ ui::Picture EmbeddedGameArt::Backdrop() { return Load("infinity/backdrop", Embed
 
 ui::Picture EmbeddedGameArt::Load(std::string key, std::span<const unsigned char> bytes, bool blurred) {
     if (const auto it = cache_.find(key); it != cache_.end()) return it->second;
+    if (bytes.empty() || !renderer_) return cache_.emplace(std::move(key), ui::Picture{}).first->second;
+    SDL_IOStream *io = SDL_IOFromConstMem(bytes.data(), bytes.size());
+    return Make(std::move(key), io ? SDL_LoadPNG_IO(io, true) : nullptr, blurred);
+}
+
+// The surface as a texture, and its own.
+ui::Picture EmbeddedGameArt::Make(std::string key, SDL_Surface *surface, bool blurred) {
     ui::Picture picture;
-    if (!bytes.empty() && renderer_) {
-        SDL_IOStream *io = SDL_IOFromConstMem(bytes.data(), bytes.size());
-        SDL_Surface *surface = io ? SDL_LoadPNG_IO(io, true) : nullptr;
-        if (surface && blurred) {
-            SDL_Surface *soft = Blurred(surface);
-            SDL_DestroySurface(surface);
-            surface = soft;
-        }
-        if (surface) {
-            if (SDL_Texture *texture = SDL_CreateTextureFromSurface(renderer_, surface)) {
-                SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_LINEAR);
-                picture.id = static_cast<ImTextureID>(reinterpret_cast<intptr_t>(texture));
-                picture.w = static_cast<float>(surface->w);
-                picture.h = static_cast<float>(surface->h);
-            }
-            SDL_DestroySurface(surface);
-        }
-        if (!picture.id) log::Warning("art: {} not loaded: {}", key, SDL_GetError());
+    if (surface && blurred) {
+        SDL_Surface *soft = Blurred(surface);
+        SDL_DestroySurface(surface);
+        surface = soft;
     }
+    if (surface) {
+        if (SDL_Texture *texture = SDL_CreateTextureFromSurface(renderer_, surface)) {
+            SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_LINEAR);
+            picture.id = static_cast<ImTextureID>(reinterpret_cast<intptr_t>(texture));
+            picture.w = static_cast<float>(surface->w);
+            picture.h = static_cast<float>(surface->h);
+        }
+        SDL_DestroySurface(surface);
+    }
+    if (!picture.id) log::Warning("art: {} not loaded: {}", key, SDL_GetError());
     cache_.emplace(std::move(key), picture);
     return picture;
 }

@@ -22,8 +22,8 @@ class GameComposition {
   public:
     // The data folder is the one main chose (--data-folder, infinity.ini; INFINITY_DATA_DIR for tests and screenshots);
 // INFINITY_RECOMPLAUNCHER_DIR points Recomp Launcher's library elsewhere (tests, screenshots): never the player's own.
-    // packs: the game library it runs with; it outlives this.
-    explicit GameComposition(const core::games::PackSet &packs);
+    // packs: the game library it runs with; it outlives this. mods: the online mods each game can be played with.
+    explicit GameComposition(const core::games::PackSet &packs, core::games::ModOptions mods = {});
     core::games::IGameService &Games() { return *games_; }
     // The games coming soon: shown on Add a game, never added.
     const core::games::IGameCatalog &ComingSoon() const { return *soon_; }
@@ -33,7 +33,7 @@ class GameComposition {
     void UsePreparation(core::games::IPlayPreparation &preparation) { service_->SetPreparation(&preparation); }
     void UseNetwork(std::function<std::map<std::string, std::string>()> network) { service_->SetNetwork(std::move(network)); }
     void UseAdapters(const core::games::LaunchAdapters &adapters) { service_->SetAdapters(adapters); }
-    // The list of other authors' mods that Infinity approved, asked for at once when a game has such a mod.
+    // The list of the apps' versions that Infinity approved, asked for at once.
     void UseApproved(core::games::IApprovedMods &approved);
 
   private:

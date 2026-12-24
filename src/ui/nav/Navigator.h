@@ -25,9 +25,10 @@ class IAppControl {
     virtual void RequestQuit() = 0;
     // Ends the launcher and starts it again (a new Identity Provider, an update installed).
     virtual void RequestRestart() = 0;
-    // Puts the newer game library downloaded in place, without a restart: done between two frames, while Home is on
-    // top and no game, setup or download runs (else when they end). Home opens again, anew.
-    virtual void RequestReload() {}
+    // Puts the game library together again (a newer one downloaded, the apps Infinity lists, another online mod chosen), without
+    // a restart: done between two frames, while Home is on top and no game, setup or download runs (else when they end). Home
+    // opens again, anew. page: asked from another page, which need not wait for Home: this one opens over it.
+    virtual void RequestReload(std::string_view page = {}) { (void)page; }
     virtual void ToggleFullscreen() = 0;
     virtual bool IsFullscreen() const = 0;
     virtual bool FullscreenOnly() const = 0; // Game Mode: full screen always, no button to leave it

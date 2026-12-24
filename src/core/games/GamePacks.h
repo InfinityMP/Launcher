@@ -64,9 +64,10 @@ class PackSet {
     bool Read(const std::filesystem::path &folder, const std::string &id, std::string *error);
     void Add(GamePack pack) { games_.push_back(std::move(pack)); }
     void SetRevision(int64_t revision) { revision_ = revision; }
+    // Bytes for a pack to point at, kept as long as this.
+    std::string_view Keep(std::string bytes) { return storage_.emplace_back(std::move(bytes)); }
 
   private:
-    std::string_view Keep(std::string bytes) { return storage_.emplace_back(std::move(bytes)); }
     int64_t revision_ = 0;
     std::vector<GamePack> games_;
     std::deque<std::string> storage_; // a deque: what is in it never moves

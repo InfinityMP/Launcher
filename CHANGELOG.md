@@ -13,6 +13,10 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 - A player's profile shows their career in those games: their place on each leaderboard, and what else the game's server tells.
 - An online mod made by somebody else comes only as a file Infinity has checked, and so does each new version of it. Until there is one, the game starts without the mod.
 - When Infinity takes a version of such a mod back, the game's page says so and the game starts without it. Your settings of the mod are kept for the next version.
+- New games and online mods come to the launcher by themselves: when a developer publishes one on Infinity and it has been checked, it is there within a few hours, without a new launcher. The games you have work without a connection as before.
+- A game can have more than one online mod. Choose yours when you add the game, or change it on the game's page under Installation. The mod you had is put away with its settings, and comes back if you choose it again.
+- The game's page says who made its online mod.
+- A game whose multiplayer is built in, and that somebody else makes, is installed and updated only as files Infinity has checked. You can still pick another version yourself, after a warning.
 - Before you install a mod from GameBanana, the launcher says that Infinity hasn't checked it.
 
 ## 0.1.16 (2026-12-22)

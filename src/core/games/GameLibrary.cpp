@@ -25,6 +25,7 @@ bool GameLibrary::SetFolder(const fs::path &folder) {
 
 void GameLibrary::Refresh() {
     entries_ = store_.Load();
+    apps_ = store_.Apps();
     gone_.clear();
     for (const LibraryEntry &e : entries_)
         if (e.gone) gone_.push_back(e);
@@ -72,9 +73,16 @@ void GameLibrary::Refresh() {
             if (facts.mod_version.empty()) facts.mod_version = e.mod_held; // an old one that does not say it
             facts.mod_held = update::CompareVersions(facts.mod_version, e.mod_held) == 0;
         }
-        facts.mod_taken_sha256 = e.mod_sha256, facts.mod_taken_version = e.mod_version;
+        LibraryEntry::TakenMod taken = e.Taken(game->infinity.App());
+        facts.mod_taken_sha256 = std::move(taken.sha256), facts.mod_taken_version = std::move(taken.version);
         games_.push_back({e, std::move(facts)});
     }
+    // a game keeps the app it is played with, whichever comes first in a later list
+    bool learnt = false;
+    for (const LibraryGame &g : games_)
+        if (const std::string app = g.facts.game->infinity.App(); !app.empty() && !switched_)
+            if (std::string &known = apps_[g.entry.game_id]; known.empty()) known = app, learnt = true;
+    if (learnt) store_.SaveApps(apps_);
     // the catalog's order on Home, as Add a game lists them
     std::stable_sort(games_.begin(), games_.end(), [this](const LibraryGame &a, const LibraryGame &b) {
         auto index = [this](const std::string &id) {
@@ -119,10 +127,11 @@ void GameLibrary::Recall(LibraryEntry &entry) const {
     for (const auto *list : {&entries_, &gone_}) {
         const auto had = std::find_if(list->begin(), list->end(), [&](const LibraryEntry &e) { return e.game_id == entry.game_id && !e.mod_version.empty(); });
         if (had == list->end()) continue;
-        entry.mod_version = had->mod_version;
+        entry.mod_version = had->mod_version, entry.mod_app = had->mod_app, entry.other_mods = had->other_mods;
         // the file itself was in that folder; another one says for itself what it has
         std::error_code ec;
         if (had->install == entry.install || fs::equivalent(had->install, entry.install, ec)) entry.mod_sha256 = had->mod_sha256;
+        else for (auto &[app, mod] : entry.other_mods) mod.sha256.clear();
         return;
     }
 }
@@ -144,10 +153,12 @@ bool GameLibrary::Remove(std::string_view game_id) {
         if (e.game_id != game_id || e.hidden || e.mod_version.empty()) continue;
         LibraryEntry kept;
         kept.gone = true, kept.game_id = e.game_id, kept.install = e.install, kept.mod_sha256 = e.mod_sha256, kept.mod_version = e.mod_version;
+        kept.mod_app = e.mod_app, kept.other_mods = e.other_mods;
         std::erase_if(gone_, [&](const LibraryEntry &g) { return g.game_id == game_id; });
         gone_.push_back(std::move(kept));
     }
     std::erase_if(entries_, [&](const LibraryEntry &e) { return e.game_id == game_id && !e.hidden; });
+    if (const auto app = apps_.find(game_id); app != apps_.end()) apps_.erase(app), store_.SaveApps(apps_); // added again, it starts anew
     const bool ok = Save();
     Refresh();
     return ok;
@@ -159,6 +170,11 @@ bool GameLibrary::Hide(std::string_view game_id) {
     const bool ok = Save();
     Refresh();
     return ok;
+}
+
+bool GameLibrary::PlayWith(std::string_view game_id, const std::string &app) {
+    apps_[std::string(game_id)] = app, switched_ = true;
+    return store_.SaveApps(apps_);
 }
 
 bool GameLibrary::FromRecompLauncher(const LibraryEntry &entry) const {

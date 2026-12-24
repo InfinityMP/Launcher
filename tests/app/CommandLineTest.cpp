@@ -52,6 +52,8 @@ TEST_CASE("a game library folder: to run with, or to check") {
     const auto check = ParseCommandLine({"--check-library", "games"});
     REQUIRE(check.Ok());
     CHECK(check.options.check_library == "games");
+    CHECK(ParseCommandLine({"--check-manifest", "infinity.json"}).options.check_manifest == "infinity.json");
+    CHECK_FALSE(ParseCommandLine({"--check-manifest"}).Ok());
     CHECK_FALSE(ParseCommandLine({"--library"}).Ok());
     CHECK_FALSE(ParseCommandLine({"--check-library"}).Ok());
 }

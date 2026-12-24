@@ -25,7 +25,7 @@ RecompSupport SupportOf(const InstallFacts &facts, const LibraryEntry &entry);
 // unknown support.
 bool OwnRepo(std::string_view repo);
 bool OwnRecomp(const InstallFacts &facts); // the folder's recomp (its manifest's repo; else the game's)
-bool OwnMod(const ModSpec &mod);           // the game's online mod; another author's comes as Infinity approves it (ApprovedMods.h)
+bool OwnMod(const ModSpec &mod);           // the game library's own online mod; one that is an app comes as Infinity approves it (ApprovedMods.h)
 
 // The update the launcher takes by itself: Infinity's own recomp's latest release when newer than the folder's (or, not
 // installed yet, than the pinned one), with a file for this computer, and no version the player chose held.

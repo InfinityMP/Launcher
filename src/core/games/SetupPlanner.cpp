@@ -57,7 +57,8 @@ SetupPlan PlanSetup(const InstallFacts &facts, const HostFacts &host, bool fresh
     if (chosen_mod && profile.mod) plan.mod = *chosen_mod;
     const bool mod_changes_code = plan.install_mod && profile.mod && profile.mod->needs_rebuild;
     // a swapped recomp builds again: the game it built belongs to the other recomp
-    plan.build = fresh || facts.needs_swap || !facts.set_up || mod_changes_code || (chosen && profile.update_rebuilds);
+    const bool builds = facts.game->manifest.prepare || facts.Manifest().prepare; // else there is nothing to run
+    plan.build = builds && (fresh || facts.needs_swap || !facts.set_up || mod_changes_code || (chosen && profile.update_rebuilds));
     const bool keeps_copy = facts.Manifest().prepare && facts.Manifest().prepare->keeps_copy;
     plan.needs_copy = plan.build && (fresh || !facts.set_up || !keeps_copy);
     return plan;

@@ -33,11 +33,12 @@ bool OwnRepo(std::string_view repo) {
 bool OwnRecomp(const InstallFacts &facts) {
     if (!facts.game) return false;
     const InfinityProfile &profile = facts.game->infinity;
+    if (!profile.app.empty()) return false; // each version of it is approved, whosever it is
     const std::string repo = facts.repo.empty() ? RecompRepo(profile) : facts.repo;
     return OwnRepo(repo) || (profile.fork && SameRepo(repo, RecompRepo(profile)));
 }
 
-bool OwnMod(const ModSpec &mod) { return OwnRepo(mod.asset.repo); }
+bool OwnMod(const ModSpec &mod) { return mod.app.empty() && OwnRepo(mod.asset.repo); }
 
 RecompSupport SupportOf(const InstallFacts &facts, const LibraryEntry &entry) {
     if (!facts.game) return RecompSupport::Untold;

@@ -7,6 +7,7 @@
 
 #include "core/config/DataLocation.h"
 #include "core/games/JsonRead.h"
+#include "core/games/LiveLibrary.h"
 #include "core/log/Log.h"
 #include "core/mods/ModInstall.h"
 #include "core/online/Endpoints.h"
@@ -14,6 +15,7 @@
 #include "core/platform/Paths.h"
 #include "core/system/Archive.h"
 #include "core/system/HttpStream.h"
+#include "core/system/Sha256.h"
 
 extern "C" {
 #include "updater/upd_crypto.h"
@@ -28,6 +30,7 @@ namespace {
 constexpr size_t kMaxBytes = 4 * 1024 * 1024;               // the list's own limit
 constexpr uint64_t kMaxFile = 4ull * 1024 * 1024 * 1024;    // and a file's
 constexpr std::chrono::seconds kFresh = std::chrono::minutes(10), kRetry = std::chrono::minutes(1);
+constexpr std::chrono::seconds kByItself = std::chrono::hours(6), kSoon = std::chrono::minutes(10); // and after one that did not come whole
 
 // Letters, digits and `more`, at most `most` of them, and at least one: nothing else gets into an address, a path or what
 // the seal signs.
@@ -66,6 +69,16 @@ std::optional<ApprovedBuild> ReadBuild(yyjson_val *v) {
         b.files.push_back(std::move(f));
     }
     if (b.files.empty()) return std::nullopt;
+    b.name = online::CleanText(json::Str(v, "name"), 60);
+    b.steamgriddb = json::U64(v, "steamgriddb");
+    yyjson_val *authors = json::Get(v, "authors"), *author;
+    if (yyjson_is_arr(authors))
+        yyjson_arr_foreach(authors, i, n, author) {
+            const std::string name = online::CleanText(json::Str(author, "name"), 60);
+            if (!name.empty() && b.authors.size() < 200) b.authors += (b.authors.empty() ? "" : ", ") + name;
+        }
+    if (b.authors.empty()) b.authors = online::CleanText(json::Str(v, "developer"), 60);
+    if (char *text = yyjson_val_write(v, 0, nullptr)) b.entry = text, std::free(text);
     return b;
 }
 
@@ -86,6 +99,12 @@ std::optional<TakenBack> ReadTakenBack(yyjson_val *v, bool paused) {
 fs::path ModFolder(const InstallFacts &facts) { return facts.ModsDir() / platform::FromUtf8(facts.game->infinity.mod->id); }
 
 } // namespace
+
+const ApprovedFile *ApprovedBuild::Manifest() const {
+    for (const ApprovedFile &f : files)
+        if (f.system == "manifest" && f.size <= kMaxManifest) return &f;
+    return nullptr;
+}
 
 const ApprovedBuild *ApprovedList::Of(std::string_view app) const {
     for (const ApprovedBuild &b : builds)
@@ -165,7 +184,11 @@ bool OlderThanTaken(const InstallFacts &facts, const ReleaseAsset &approved) {
 bool TakesApproved(const InstallFacts &facts, const ReleaseAsset &approved) {
     if (OlderThanTaken(facts, approved)) return false;
     if (!facts.mod_installed) return true;
-    if (facts.mod_sha256.empty()) return false;
+    if (facts.mod_held) return false;
+    if (facts.mod_sha256.empty()) { // not one this launcher took from the list: the player's own, unless the mod was the library's before
+        const auto &mod = facts.game->infinity.mod;
+        return mod && mod->adopts && (facts.mod_version.empty() || update::CompareVersions(update::TagVersion(approved.tag), facts.mod_version) > 0);
+    }
     // what the library remembers of this very folder, where it does: a mod can write anything into its own
     const std::string &has = facts.mod_taken_sha256.empty() ? facts.mod_version : facts.mod_taken_version;
     return update::CompareVersions(update::TagVersion(approved.tag), has) > 0;
@@ -210,11 +233,12 @@ bool PutModAway(const InstallFacts &facts, std::string *error) {
     return true;
 }
 
-ApprovedMods::ApprovedMods(Fetch fetch, fs::path kept, std::vector<std::string> keys)
-    : fetch_(std::move(fetch)), kept_(std::move(kept)), keys_(std::move(keys)) {
+ApprovedMods::ApprovedMods(Fetch fetch, fs::path kept, std::vector<std::string> keys, FetchManifest manifest, std::string launcher_version)
+    : fetch_(std::move(fetch)), manifest_(std::move(manifest)), kept_(std::move(kept)), keys_(std::move(keys)), version_(std::move(launcher_version)) {
     if (!kept_.empty()) {
         std::ifstream in(kept_, std::ios::binary);
         if (auto last = ParseApprovedList(std::string{std::istreambuf_iterator<char>(in), {}}, keys_)) {
+            if (manifest_) ReadKept(*last);
             last->builds.clear(); // what may be installed is for today's list to say
             now_.list = std::make_shared<const ApprovedList>(std::move(*last));
         }
@@ -250,10 +274,137 @@ void ApprovedMods::Wait(std::chrono::milliseconds most) const {
     answered_.wait_for(lock, most, [&] { return now_.phase != update::AskPhase::Checking; });
 }
 
+bool ApprovedMods::Stopping() const {
+    std::lock_guard lock(mutex_);
+    return stop_;
+}
+
+fs::path ApprovedMods::KeptApp(const std::string &app) const { return kept_.parent_path() / "approved" / ("app-" + app + ".json"); }
+
+// A list of that one app, its manifest beside it: read back as a list is, under the same seal.
+void ApprovedMods::Keep(const DescribedApp &app) const {
+    if (kept_.empty()) return;
+    yyjson_mut_doc *doc = yyjson_mut_doc_new(nullptr);
+    yyjson_mut_val *root = yyjson_mut_obj(doc), *builds = yyjson_mut_arr(doc);
+    yyjson_mut_doc_set_root(doc, root);
+    yyjson_mut_obj_add_int(doc, root, "format", 1);
+    yyjson_mut_obj_add_str(doc, root, "platform", "pc");
+    {
+        const json::Doc entry(app.build.entry);
+        yyjson_mut_arr_append(builds, yyjson_val_mut_copy(doc, entry.Root()));
+    }
+    yyjson_mut_obj_add_val(doc, root, "builds", builds);
+    yyjson_mut_obj_add_strn(doc, root, "manifest", app.manifest.data(), app.manifest.size());
+    size_t size = 0;
+    char *text = yyjson_mut_write(doc, 0, &size);
+    const fs::path file = KeptApp(app.build.app);
+    fs::path fresh = file;
+    fresh += ".new";
+    std::error_code ec;
+    fs::create_directories(file.parent_path(), ec);
+    std::ofstream out(fresh, std::ios::binary | std::ios::trunc);
+    if (text) out.write(text, static_cast<std::streamsize>(size));
+    out.close();
+    if (text && !out.fail()) fs::rename(fresh, file, ec);
+    if (!text || out.fail() || ec) log::Warning("approved mods: {} could not be kept in {}", app.build.app, platform::ToUtf8(file));
+    std::free(text);
+    yyjson_mut_doc_free(doc);
+}
+
+namespace {
+
+bool IsThat(const std::string &manifest, const ApprovedFile &file) {
+    if (manifest.size() != file.size) return false;
+    system::Sha256 sha;
+    sha.Update(manifest.data(), manifest.size());
+    return sha.FinalHex() == file.sha256;
+}
+
+// The apps only known to be taken back: a game of the library that is one of them is held to that too.
+void AddTakenBack(const ApprovedList &list, std::vector<DescribedApp> &apps) {
+    for (const TakenBack &t : list.taken_back) {
+        if (std::any_of(apps.begin(), apps.end(), [&](const DescribedApp &a) { return a.build.app == t.app; })) continue;
+        DescribedApp app;
+        app.build.app = t.app;
+        apps.push_back(std::move(app));
+    }
+}
+
+} // namespace
+
+void ApprovedMods::ReadKept(const ApprovedList &last) {
+    std::vector<DescribedApp> apps;
+    std::error_code ec;
+    std::vector<fs::path> files;
+    for (auto it = fs::directory_iterator(kept_.parent_path() / "approved", ec); !ec && it != fs::directory_iterator(); it.increment(ec))
+        if (it->path().extension() == ".json") files.push_back(it->path());
+    std::sort(files.begin(), files.end());
+    for (const fs::path &file : files) {
+        std::ifstream in(file, std::ios::binary);
+        const std::string text{std::istreambuf_iterator<char>(in), {}};
+        const auto kept = ParseApprovedList(text, keys_);
+        if (!kept || kept->builds.size() != 1 || file != KeptApp(kept->builds.front().app)) continue;
+        const json::Doc doc(text);
+        DescribedApp app{kept->builds.front(), json::Str(doc.Root(), "manifest"), last.Of(kept->builds.front().app) != nullptr};
+        const ApprovedFile *manifest = app.build.Manifest();
+        if (!manifest || !IsThat(app.manifest, *manifest) || !ReadableManifest(app.build, app.manifest, version_, nullptr)) continue;
+        apps.push_back(std::move(app));
+    }
+    // the list's order: its first mod for a game is the one a new player gets
+    const auto place = [&](const DescribedApp &a) {
+        const auto at = std::find_if(last.builds.begin(), last.builds.end(), [&](const ApprovedBuild &b) { return b.app == a.build.app; });
+        return at - last.builds.begin();
+    };
+    std::stable_sort(apps.begin(), apps.end(), [&](const DescribedApp &a, const DescribedApp &b) { return place(a) < place(b); });
+    AddTakenBack(last, apps);
+    now_.apps = std::make_shared<const std::vector<DescribedApp>>(std::move(apps));
+}
+
+bool ApprovedMods::Describe(ApprovedList &list, std::vector<DescribedApp> &apps) {
+    const std::shared_ptr<const std::vector<DescribedApp>> before = Snapshot().apps;
+    const auto had = [&](const std::string &app) -> const DescribedApp * {
+        if (before)
+            for (const DescribedApp &a : *before)
+                if (a.build.app == app && !a.manifest.empty()) return &a;
+        return nullptr;
+    };
+    bool whole = true;
+    std::erase_if(list.builds, [&](const ApprovedBuild &build) {
+        const ApprovedFile *file = build.Manifest();
+        if (!file) return false; // an entry from before the manifests: for a game that names its app itself
+        const DescribedApp *old = had(build.app);
+        DescribedApp now{build, {}, true};
+        if (old && IsThat(old->manifest, *file)) now.manifest = old->manifest;
+        else if (whole && !Stopping()) { // one that does not come: neither would the others
+            const auto text = manifest_(build.app, file->sha256);
+            if (text && IsThat(*text, *file)) now.manifest = *text;
+            else if (!text) whole = false;
+            if (now.manifest.empty()) log::Info("approved mods: the infinity.json of {} {} {}", build.app, build.version, text ? "is another file" : "did not come");
+        }
+        std::string why;
+        if (!now.manifest.empty() && ReadableManifest(build, now.manifest, version_, &why)) {
+            if (!old || !(old->build.entry == build.entry && old->manifest == now.manifest)) Keep(now);
+            apps.push_back(std::move(now));
+            return false;
+        }
+        if (!why.empty()) log::Info("approved mods: {} {} stays as it was: {}", build.app, build.version, why);
+        if (old) apps.push_back({old->build, old->manifest, true});
+        return true;
+    });
+    if (before)
+        for (const DescribedApp &a : *before)
+            if (!a.manifest.empty() && std::none_of(apps.begin(), apps.end(), [&](const DescribedApp &b) { return b.build.app == a.build.app; }))
+                apps.push_back({a.build, a.manifest, false});
+    AddTakenBack(list, apps);
+    return whole;
+}
+
 void ApprovedMods::Work() {
     std::unique_lock lock(mutex_);
     for (;;) {
-        wake_.wait(lock, [&] { return stop_ || now_.phase == update::AskPhase::Checking; });
+        const auto asked = [&] { return stop_ || now_.phase == update::AskPhase::Checking; };
+        if (!due_) wake_.wait(lock, asked);
+        else if (!wake_.wait_until(lock, *due_, asked)) now_.phase = update::AskPhase::Checking;
         if (stop_) return;
         lock.unlock();
         const auto text = fetch_();
@@ -270,10 +421,17 @@ void ApprovedMods::Work() {
             if (!out.fail()) fs::rename(fresh, kept_, ec);
             if (out.fail() || ec) log::Warning("approved mods: the list could not be kept in {}", platform::ToUtf8(kept_));
         }
+        std::vector<DescribedApp> apps;
+        const bool whole = !list || !manifest_ || Describe(*list, apps);
         lock.lock();
         now_.phase = list ? update::AskPhase::Known : update::AskPhase::Failed; // the last list stays
-        if (list) now_.list = std::make_shared<const ApprovedList>(std::move(*list));
-        next_ = std::chrono::steady_clock::now() + (now_.phase == update::AskPhase::Known ? kFresh : kRetry);
+        if (list) {
+            now_.list = std::make_shared<const ApprovedList>(std::move(*list));
+            if (manifest_ && !(now_.apps && *now_.apps == apps)) now_.apps = std::make_shared<const std::vector<DescribedApp>>(std::move(apps));
+        }
+        const bool good = now_.phase == update::AskPhase::Known && whole;
+        const auto now = std::chrono::steady_clock::now();
+        next_ = now + (good ? kFresh : kRetry), due_ = now + (good ? kByItself : kSoon);
         answered_.notify_all();
     }
 }
@@ -283,7 +441,9 @@ std::string ApproverIdentity() {
     return test && *test ? online::NormalizeServiceUrl(test) : std::string(online::kOfficialIdentity);
 }
 
-std::optional<std::string> FetchApproved(const std::string &identity) {
+namespace {
+
+std::optional<std::string> Get(const std::string &identity, const std::string &path, size_t most) {
     std::string body;
     int status = 0;
     system::HttpStreamHandlers h;
@@ -291,16 +451,24 @@ std::optional<std::string> FetchApproved(const std::string &identity) {
     h.patience = 10;
     h.on_response = [&](int s, uint64_t length) {
         status = s;
-        return s == 200 && length <= kMaxBytes;
+        return s == 200 && length <= most;
     };
     h.on_data = [&](const char *data, size_t size) {
-        if (body.size() + size > kMaxBytes) return false;
+        if (body.size() + size > most) return false;
         body.append(data, size);
         return true;
     };
-    const auto r = system::HttpGetStream(identity + "/identity/v1/builds/pc", 0, h);
+    const auto r = system::HttpGetStream(identity + path, 0, h);
     if (status != 200 || r.aborted || !r.error.empty()) return std::nullopt;
     return body;
+}
+
+} // namespace
+
+std::optional<std::string> FetchApproved(const std::string &identity) { return Get(identity, "/identity/v1/builds/pc", kMaxBytes); }
+
+std::optional<std::string> FetchApprovedManifest(const std::string &identity, const std::string &app, const std::string &sha256) {
+    return Get(identity, "/identity/v1/builds/pc/" + app + "/" + sha256 + ".json", kMaxManifest);
 }
 
 } // namespace infinity::core::games

@@ -38,6 +38,7 @@ struct GameSelection {
     std::string tab; // the game page's tab to open with ("lobbies", "board", "servers"; "" its first), or its settings' category, taken once
     std::string room; // the room or server (IsPlace) to start the game straight into as its page opens, taken once ("" none)
     std::string add_game; // Add a game's card to open on, taken once ("" its first)
+    bool add_now = false; // and how it is to be added is asked at once: its online mod was just chosen
     bool privacy_asked = false; // Play asked for the privacy policy already, this run
     std::string player; // the profile page's player, taken when it opens ("" the signed-in player); a player's stats page's too
     std::string stats_game; // that stats page's game: the portal's id ("mkwmp")

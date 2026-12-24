@@ -68,6 +68,9 @@ ParseResult ParseCommandLine(const std::vector<std::string> &args) {
         } else if (arg == "--check-library") {
             if (!value(&v)) return result;
             o.check_library = infinity::core::platform::FromUtf8(v);
+        } else if (arg == "--check-manifest") {
+            if (!value(&v)) return result;
+            o.check_manifest = infinity::core::platform::FromUtf8(v);
         } else if (arg == "--data-folder") {
             if (!value(&v)) return result;
             o.data_folder = infinity::core::platform::FromUtf8(v);
@@ -126,6 +129,7 @@ std::string Usage() {
            "  --data-folder <dir>   keep the launcher's data there (settings, library, logs; infinity.ini aside)\n"
            "  --library <folder>    use the game library in this folder (a checkout of it) instead of the published one\n"
            "  --check-library <dir> say what is wrong with a game library, then quit (0: nothing)\n"
+           "  --check-manifest <f>  say what is wrong with an app's infinity.json, then quit (0: nothing)\n"
            "  --page <id>           open this page first (game:<id>: that game's page)\n"
            "  --shot <file.png>     save a frame as a picture and quit\n"
            "  --shot-frame <n>      the frame to save (default 30)\n"

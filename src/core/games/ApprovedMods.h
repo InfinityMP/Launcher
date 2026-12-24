@@ -18,7 +18,7 @@
 
 namespace infinity::core::games {
 
-// The online mods of other authors that Infinity approved: each one an exact file, by its SHA-256. The list comes from the
+// The online mods that Infinity approved, and the recomps with their multiplayer built in: each one an exact file, by its SHA-256. The list comes from the
 // Identity Provider (GET /identity/v1/builds/pc, NobodyPlaysLonelyNow's docs/identity-provider.md, "Files for the PC"), but
 // that server is not believed: an entry counts only under Infinity's seal, a signature by a key that is on no server. So
 // whoever got into the server could take a mod away from players, or offer a new player an older version that was sealed
@@ -37,6 +37,11 @@ struct ApprovedBuild {
     std::string version;
     std::string repo, tag; // the release on GitHub its files are in
     std::vector<ApprovedFile> files;
+    // For show, and not under the seal: the app's name, who made it ("Ann, Bob") and its game's number on SteamGridDB (0: none).
+    std::string name, authors;
+    uint64_t steamgriddb = 0;
+    std::string entry;     // the list's entry as it came (kept with its manifest)
+    const ApprovedFile *Manifest() const; // its infinity.json, one of its files; null: an older entry, without one
 };
 
 // Taken back since: a version for good, or an app for now.
@@ -53,6 +58,16 @@ struct ApprovedList {
     const ApprovedBuild *Of(std::string_view app) const;                                // null: nothing approved
     const TakenBack *About(std::string_view app, std::string_view sha256) const;       // null: still good
 };
+
+// An app and the infinity.json of its approved version: what the live game library is made of (LiveLibrary.h).
+struct DescribedApp {
+    ApprovedBuild build;
+    std::string manifest; // "": nothing is known of the app but that it was taken back
+    bool listed = false;  // the list has it now; one that is not stays for the player who has it
+    bool operator==(const DescribedApp &o) const { return build.app == o.build.app && build.entry == o.build.entry && manifest == o.manifest && listed == o.listed; }
+};
+
+constexpr size_t kMaxManifest = 128 * 1024; // an infinity.json's most
 
 // What the seal signs: the kind of list, the app, the version and each file's hash, size and system, in one spelling.
 std::string SealText(const ApprovedBuild &build);
@@ -89,12 +104,17 @@ struct ApprovedSnapshot {
     // The last one that came; null: none yet. Before this run's first answer: what was taken back when the launcher last knew,
     // and nothing to install.
     std::shared_ptr<const ApprovedList> list;
+    // The apps the list describes, in its order, and after them those it no longer has. From the start: as they were last kept.
+    // The same pointer for as long as nothing of them changes. An app whose newest version this launcher cannot read stays as
+    // it was described before, and nothing of it is in `list` to install.
+    std::shared_ptr<const std::vector<DescribedApp>> apps = {};
 };
 
 class IApprovedMods {
   public:
     virtual ~IApprovedMods() = default;
-    // In the background; not again while an answer is fresh, unless the player asks (`again`).
+    // In the background; not again while an answer is fresh, unless the player asks (`again`). Once asked for, the list comes
+    // again by itself every few hours.
     virtual void Ask(bool again = false) = 0;
     virtual ApprovedSnapshot Snapshot() const = 0;
     // Until the answer to Ask came, at most this long (a setup without a window).
@@ -104,8 +124,12 @@ class IApprovedMods {
 class ApprovedMods final : public IApprovedMods {
   public:
     using Fetch = std::function<std::optional<std::string>()>; // the list's text; nothing: it did not come
+    // An approved version's infinity.json, by its app and SHA-256; nothing: it did not come.
+    using FetchManifest = std::function<std::optional<std::string>(const std::string &app, const std::string &sha256)>;
     // `kept`: the file the last list stays in, so that a mod taken back is so without a connection too ("": none).
-    explicit ApprovedMods(Fetch fetch, std::filesystem::path kept = {}, std::vector<std::string> keys = SealKeys());
+    // `manifest`: without it no app is described. The manifests stay in "approved" beside `kept`.
+    explicit ApprovedMods(Fetch fetch, std::filesystem::path kept = {}, std::vector<std::string> keys = SealKeys(), FetchManifest manifest = {},
+                          std::string launcher_version = {});
     ~ApprovedMods() override;
     ApprovedMods(const ApprovedMods &) = delete;
     ApprovedMods &operator=(const ApprovedMods &) = delete;
@@ -116,14 +140,24 @@ class ApprovedMods final : public IApprovedMods {
 
   private:
     void Work();
+    // The apps of a new list, their manifests fetched where they are new; what cannot be described leaves the list. false: one
+    // did not come, and is asked for again soon.
+    bool Describe(ApprovedList &list, std::vector<DescribedApp> &apps);
+    void ReadKept(const ApprovedList &last);
+    void Keep(const DescribedApp &app) const;
+    std::filesystem::path KeptApp(const std::string &app) const;
+    bool Stopping() const;
 
     Fetch fetch_;
+    FetchManifest manifest_;
     std::filesystem::path kept_;
     std::vector<std::string> keys_;
+    std::string version_;
     mutable std::mutex mutex_;
     mutable std::condition_variable wake_, answered_;
     ApprovedSnapshot now_;
     std::chrono::steady_clock::time_point next_{}; // when an Ask asks again
+    std::optional<std::chrono::steady_clock::time_point> due_; // when it is asked for by itself, once it was asked for
     bool stop_ = false;
     std::thread worker_;
 };
@@ -132,5 +166,7 @@ class ApprovedMods final : public IApprovedMods {
 std::string ApproverIdentity();
 // GET <identity>/identity/v1/builds/pc.
 std::optional<std::string> FetchApproved(const std::string &identity);
+// GET <identity>/identity/v1/builds/pc/<app>/<sha256>.json.
+std::optional<std::string> FetchApprovedManifest(const std::string &identity, const std::string &app, const std::string &sha256);
 
 } // namespace infinity::core::games

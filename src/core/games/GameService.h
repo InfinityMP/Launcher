@@ -12,6 +12,7 @@
 #include "core/games/ApprovedMods.h"
 #include "core/games/GameLibrary.h"
 #include "core/games/LibraryMove.h"
+#include "core/games/LiveLibrary.h"
 #include "core/games/PlayPreparation.h"
 #include "core/games/PlaySession.h"
 #include "core/games/SetupJob.h"
@@ -25,7 +26,7 @@ namespace infinity::core::games {
 // Player: theirs, updates go on after it. PlayerHeld: theirs, and it stays until they take the latest (Holds).
 enum class ChosenBy { Launcher, Player, PlayerHeld };
 
-// What Infinity's list says of a game's online mod by another author.
+// What Infinity's list says of a game's online mod, or of the whole recomp when that is the app.
 struct ModApproval {
     update::AskPhase phase = update::AskPhase::Idle; // the list, asked for
     std::optional<ReleaseAsset> asset;               // the approved file for this game's build (none: nothing is approved)
@@ -89,11 +90,18 @@ class IGameService {
     virtual void ForgetRelease(std::string_view game_id) = 0; // and the chosen mod release
     // A release of the online mod for the next setup (it installs only the mod, unless more is needed).
     virtual void ChooseModRelease(std::string_view game_id, const ReleaseAsset &asset, ChosenBy by) = 0;
-    // Another author's online mod: what is approved of it. AskApproved asks for the list (again: also when it is fresh). A
-    // newly approved one is in Plan by itself; ChooseModRelease with it takes it over a copy the player put there. One
-    // taken back is put away as the game starts, which then plays without it.
+    // An online mod, or a whole recomp, that is an app of the network: what is approved of it. AskApproved asks for the list
+    // (again: also when it is fresh). A newly approved one is in Plan by itself; ChooseModRelease with it takes it over a copy
+    // the player put there. A mod taken back is put away as the game starts, which then plays without it; a whole recomp taken
+    // back does not start ("taken-back"), and one nothing is approved of is not installed ("not-approved").
     virtual ModApproval Approval(std::string_view game_id) const = 0;
     virtual void AskApproved(bool again) = 0;
+    // The online mods the game can be played with (LiveLibrary.h); empty: only the one the game library has.
+    virtual const std::vector<ModOption> &ModsOf(std::string_view game_id) const = 0;
+    // Another of them from now on: the one there is put away, whole, and the game is described with the other once the library
+    // is put together again (IAppControl::RequestReload), which its setup then installs. false with error set: "playing",
+    // "setting-up", "unknown game", or "disk" (a file of the one there is in use).
+    virtual bool UseMod(std::string_view game_id, const std::string &app, std::string *error) = 0;
     // Whether the online mod's pre-releases are offered to the player too (LibraryEntry::pre_releases), remembered.
     virtual void OfferPreReleases(std::string_view game_id, bool offered) = 0;
     // The recomp's setup again for the next setup, from the files the player gives anew (forgotten as ForgetRelease's).
@@ -155,6 +163,8 @@ class GameService final : public IGameService {
     void ChooseModRelease(std::string_view game_id, const ReleaseAsset &asset, ChosenBy by) override;
     ModApproval Approval(std::string_view game_id) const override;
     void AskApproved(bool again) override;
+    const std::vector<ModOption> &ModsOf(std::string_view game_id) const override;
+    bool UseMod(std::string_view game_id, const std::string &app, std::string *error) override;
     void OfferPreReleases(std::string_view game_id, bool offered) override;
     void RequestRebuild(std::string_view game_id) override;
     void ClearShareCopies() override;
@@ -173,8 +183,10 @@ class GameService final : public IGameService {
 
     // What runs right before each start (the mod's settings); none by default.
     void SetPreparation(IPlayPreparation *preparation) { preparation_ = preparation; }
-    // The list of other authors' mods that Infinity approved; without it none is installed.
+    // The list of the apps' versions that Infinity approved; without it none is installed.
     void SetApproved(IApprovedMods *approved) { approved_ = approved; }
+    // The online mods each game can be played with.
+    void SetMods(ModOptions options) { options_ = std::move(options); }
     // What a game on the Infinity SDK is told of the network at each start, as its environment; nothing by default.
     void SetNetwork(std::function<std::map<std::string, std::string>()> network) { network_ = std::move(network); }
     // The recomps' additional setups for Play (launch adapters).
@@ -186,10 +198,15 @@ class GameService final : public IGameService {
     std::string PrefixDir(std::string_view game_id) const;
     // What this start of the game is told of the network ("" of a game not on the SDK). program: what runs is of this platform.
     std::map<std::string, std::string> Network(const InfinityProfile &game, Platform program) const;
-    ModApproval ApprovalOf(const InstallFacts &facts) const;
+    ModApproval ApprovalOf(const InstallFacts &facts, const LibraryEntry *entry) const; // entry: null for one not in the library
+    // A whole recomp's approved version, when it goes over the one there by itself: newer, and not over a version the player
+    // chose, nor over a build of their own. null: it does not.
+    const ReleaseAsset *NewerApproved(const InstallFacts &facts, const LibraryEntry &entry) const;
     // The approved file the next setup installs; asked: the player did, for one that would not come by itself. One that did
     // not come when the launcher tried is not in the way of playing: the player may ask for it again.
-    std::optional<ReleaseAsset> ApprovedToInstall(const InstallFacts &facts, bool asked) const;
+    std::optional<ReleaseAsset> ApprovedToInstall(const InstallFacts &facts, const LibraryEntry *entry, bool asked) const;
+    // Why the game cannot be changed now: "playing", "setting-up", "" nothing.
+    const char *InUse(std::string_view game_id) const;
     // The folders no uninstall of game_id may remove: GuardedFolders and every other game's install.
     std::vector<std::filesystem::path> Guarded(std::string_view game_id) const;
 
@@ -202,15 +219,22 @@ class GameService final : public IGameService {
     PlaySession play_;
     IPlayPreparation *preparation_ = nullptr;
     IApprovedMods *approved_ = nullptr;
-    std::set<std::string> tried_mods_; // the approved files (SHA-256) a setup of this run was started for
+    ModOptions options_;
+    std::set<std::string> tried_; // the approved files (SHA-256) a setup of this run was started for
     std::function<std::map<std::string, std::string>()> network_;
     std::string setup_game_;
     // The approved file that setup installs: the library remembers it once it is there.
     struct DueMod {
-        std::string game_id, sha256, version;
+        std::string game_id, app, sha256, version;
     };
     std::optional<DueMod> due_mod_;
-    void RememberMod();
+    // What the setup leaves behind once it is through: its package is no longer one that did not come, its code is built anew.
+    struct DueSetup {
+        std::string game_id, package_sha256;
+        bool build = false;
+    };
+    std::optional<DueSetup> due_setup_;
+    void RememberSetup();
     struct Chosen {
         ReleaseAsset asset;
         ChosenBy by = ChosenBy::Launcher;

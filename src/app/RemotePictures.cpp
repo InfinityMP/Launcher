@@ -60,6 +60,20 @@ std::string GameBananaPicture(const std::string &url) {
     return url;
 }
 
+SDL_Surface *DecodePicture(std::string_view bytes) {
+    const auto *data = reinterpret_cast<const stbi_uc *>(bytes.data());
+    const int size = static_cast<int>(bytes.size());
+    int w = 0, h = 0, channels = 0;
+    if (bytes.size() > kMaxBytes || !stbi_info_from_memory(data, size, &w, &h, &channels) || w <= 0 || h <= 0 || w > kMaxSide || h > kMaxSide) return nullptr;
+    stbi_uc *pixels = stbi_load_from_memory(data, size, &w, &h, &channels, 4);
+    if (!pixels) return nullptr;
+    SDL_Surface *view = SDL_CreateSurfaceFrom(w, h, SDL_PIXELFORMAT_RGBA32, pixels, w * 4);
+    SDL_Surface *out = view ? SDL_DuplicateSurface(view) : nullptr;
+    SDL_DestroySurface(view);
+    stbi_image_free(pixels);
+    return out;
+}
+
 RemotePictures::RemotePictures(SDL_Renderer *renderer, fs::path avatars_dir, fs::path previews_dir)
     : renderer_(renderer), avatars_dir_(std::move(avatars_dir)), previews_dir_(std::move(previews_dir)), worker_([this] { Work(); }) {}
 
@@ -100,13 +114,8 @@ ui::Picture RemotePictures::Get(const std::string &url, bool preview) {
     if (item.state != Item::Fetched) return item.picture;
     // the texture is the renderer's: made here, on the window's thread
     SDL_Surface *surface = nullptr;
-    stbi_uc *pixels = nullptr;
     if (item.preview) {
-        int w = 0, h = 0, channels = 0;
-        if (stbi_info_from_memory(reinterpret_cast<const stbi_uc *>(item.bytes.data()), static_cast<int>(item.bytes.size()), &w, &h, &channels) &&
-            w > 0 && h > 0 && w <= kMaxSide && h <= kMaxSide)
-            pixels = stbi_load_from_memory(reinterpret_cast<const stbi_uc *>(item.bytes.data()), static_cast<int>(item.bytes.size()), &w, &h, &channels, 4);
-        if (pixels) surface = SDL_CreateSurfaceFrom(w, h, SDL_PIXELFORMAT_RGBA32, pixels, w * 4);
+        surface = DecodePicture(item.bytes);
     } else if (SDL_IOStream *io = SDL_IOFromConstMem(item.bytes.data(), item.bytes.size())) {
         surface = SDL_LoadPNG_IO(io, true);
     }
@@ -117,7 +126,6 @@ ui::Picture RemotePictures::Get(const std::string &url, bool preview) {
         }
         SDL_DestroySurface(surface);
     }
-    if (pixels) stbi_image_free(pixels);
     item.state = item.picture ? Item::Ready : Item::Failed;
     if (!item.picture) log::Warning("picture: not one ({})", item.preview ? stbi_failure_reason() : SDL_GetError());
     item.bytes.clear();
@@ -157,7 +165,8 @@ void RemotePictures::Work() {
             if (it == items_.end()) continue;
             preview = it->second.preview;
         }
-        std::string bytes = Fetch(url, preview);
+        std::string bytes = FetchPicture(url, preview ? previews_dir_ : avatars_dir_, preview ? ".img" : ".png");
+        if (preview) Prune(previews_dir_, kCachedFiles);
         std::lock_guard lock(mutex_);
         const auto it = items_.find(url);
         if (it == items_.end()) continue;
@@ -166,12 +175,10 @@ void RemotePictures::Work() {
     }
 }
 
-// From the disk when it was fetched before, else from the network (and then kept).
-std::string RemotePictures::Fetch(const std::string &url, bool preview) {
+std::string FetchPicture(const std::string &url, const fs::path &dir, const char *extension) {
     core::system::Sha256 sha;
     sha.Update(url.data(), url.size());
-    const fs::path &dir = preview ? previews_dir_ : avatars_dir_;
-    const fs::path file = dir / (sha.FinalHex() + (preview ? ".img" : ".png"));
+    const fs::path file = dir / (sha.FinalHex() + extension);
     {
         std::ifstream in(file, std::ios::binary);
         if (in) {
@@ -182,6 +189,7 @@ std::string RemotePictures::Fetch(const std::string &url, bool preview) {
     std::string bytes;
     int status = 0;
     core::system::HttpStreamHandlers handlers;
+    handlers.allow_http = url.starts_with("http://"); // a test server's: every other address here is one the launcher made, of https
     handlers.on_response = [&](int s, uint64_t length) {
         status = s;
         return s == 200 && length <= kMaxBytes;
@@ -199,7 +207,6 @@ std::string RemotePictures::Fetch(const std::string &url, bool preview) {
     std::error_code ec;
     fs::create_directories(dir, ec);
     std::ofstream(file, std::ios::binary | std::ios::trunc).write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-    if (preview) Prune(dir, kCachedFiles);
     return bytes;
 }
 

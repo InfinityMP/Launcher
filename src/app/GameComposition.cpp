@@ -22,7 +22,7 @@ namespace log = core::log;
 using core::games::PlaySnapshot;
 using core::games::SetupSnapshot;
 
-GameComposition::GameComposition(const core::games::PackSet &packs) {
+GameComposition::GameComposition(const core::games::PackSet &packs, core::games::ModOptions mods) {
     const fs::path data_dir = core::platform::LauncherDataDir(); // main chose it
     fs::path rl_dir = core::platform::EnvPath("INFINITY_RECOMPLAUNCHER_DIR");
     if (rl_dir.empty()) rl_dir = core::games::RecompLauncherDataDir();
@@ -36,13 +36,13 @@ GameComposition::GameComposition(const core::games::PackSet &packs) {
     mods_ = std::make_unique<core::mods::ModManager>(*downloader_, *processes_, data_dir / "downloads" / "mods");
     auto service = std::make_unique<core::games::GameService>(*library_, *probe_, *downloader_, *processes_, data_dir);
     service_ = service.get();
+    service_->SetMods(std::move(mods));
     games_ = std::move(service);
 }
 
 void GameComposition::UseApproved(core::games::IApprovedMods &approved) {
     service_->SetApproved(&approved);
-    for (const core::games::GameDescriptor &g : catalog_->All())
-        if (g.infinity.mod && !core::games::OwnMod(*g.infinity.mod)) return approved.Ask();
+    approved.Ask(); // it may have a game this launcher does not know yet
 }
 
 namespace {

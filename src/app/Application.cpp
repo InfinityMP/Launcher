@@ -71,13 +71,55 @@ class ShotReleases final : public core::update::IReleaseSource {
     }
 };
 
+// INFINITY_SHOT_PRESS, for a picture of what comes after a page's buttons: "down down accept wait accept", one every 20 frames.
+uint32_t ShotPress(int frame) {
+    static constexpr std::pair<std::string_view, kit::Pad> kNames[] = {{"up", kit::Pad::Up}, {"down", kit::Pad::Down}, {"left", kit::Pad::Left},
+        {"right", kit::Pad::Right}, {"accept", kit::Pad::Accept}, {"back", kit::Pad::Back}, {"lb", kit::Pad::LB}, {"rb", kit::Pad::RB}};
+    const char *script = SDL_getenv("INFINITY_SHOT_PRESS");
+    if (!script || frame < 40 || frame % 20) return 0;
+    std::istringstream words(script);
+    std::string word;
+    for (int i = 0; i <= frame / 20 - 2; ++i)
+        if (!(words >> word)) return 0;
+    for (const auto &[name, pad] : kNames)
+        if (word == name) return kit::Bit(pad);
+    return 0;
+}
+
+// News of the games: a newer library was downloaded, or the apps Infinity lists are others than those put together.
+class LibraryNews final : public core::games::IGamePackUpdates {
+  public:
+    LibraryNews(core::games::IGamePackUpdates &library, std::function<bool()> other_apps) : library_(library), other_apps_(std::move(other_apps)) {}
+    core::games::GamePackNews News() const override {
+        core::games::GamePackNews news = library_.News();
+        news.ready = news.ready || other_apps_();
+        return news;
+    }
+    void Told() override { library_.Told(); }
+
+  private:
+    core::games::IGamePackUpdates &library_;
+    std::function<bool()> other_apps_;
+};
+
 } // namespace
 
 Application::Application(Options options, const core::games::PackSet &packs) : options_(std::move(options)), packs_(&packs) {
     // the language: the player's choice (settings.json beside the library), else the computer's
     data_dir_ = core::platform::LauncherDataDir(); // main chose it (--data-folder, infinity.ini, INFINITY_DATA_DIR)
     settings_ = std::make_unique<core::settings::JsonSettingsFile>(data_dir_ / "settings.json");
-    localization_ = std::make_unique<Localization>(*settings_, packs_->Texts());
+    // the apps as they were last listed, from the start; a screenshot run asks for no newer list, and may bring a key of its own
+    const bool shot = !options_.screenshot.empty(), quiet = shot && !SDL_getenv("INFINITY_SHOT_ONLINE");
+    const char *shot_key = shot ? SDL_getenv("INFINITY_SHOT_SEAL_KEY") : nullptr;
+    approved_mods_ = std::make_unique<core::games::ApprovedMods>(
+        [quiet] { return quiet ? std::nullopt : core::games::FetchApproved(core::games::ApproverIdentity()); }, data_dir_ / "approved-mods.json",
+        shot_key ? std::vector<std::string>{shot_key} : core::games::SealKeys(),
+        [quiet](const std::string &app, const std::string &sha256) {
+            return quiet ? std::nullopt : core::games::FetchApprovedManifest(core::games::ApproverIdentity(), app, sha256);
+        },
+        INFINITY_VERSION);
+    live_ = PutTogether();
+    localization_ = std::make_unique<Localization>(*settings_, live_->packs.Texts());
     localization_->on_change = [this] { LanguageChanged(); };
     first_run_ = std::make_unique<FirstRun>(*settings_);
     // INFINITY_IDENTITY points the launcher at another Identity Provider (a test server)
@@ -105,10 +147,6 @@ Application::Application(Options options, const core::games::PackSet &packs) : o
     adapters_->Add("mk8-online", std::make_unique<core::games::Mk8OnlineStart>(*online_choice_, *seats_, player,
                                                                                 [this] { return localization_->Current(); }));
     adapters_->Add("opensmash", std::make_unique<core::games::OpenSmashStart>(*friends_, player));
-    // a screenshot run asks for no list either
-    approved_mods_ = std::make_unique<core::games::ApprovedMods>([quiet = !options_.screenshot.empty() && !SDL_getenv("INFINITY_SHOT_ONLINE")] {
-        return quiet ? std::nullopt : core::games::FetchApproved(core::games::ApproverIdentity());
-    }, data_dir_ / "approved-mods.json");
     BuildGames();
     // a screenshot run asks GameBanana nothing either (unless INFINITY_SHOT_ONLINE)
     if (options_.screenshot.empty() || SDL_getenv("INFINITY_SHOT_ONLINE")) mod_source_ = std::make_unique<core::mods::GameBananaSource>();
@@ -122,11 +160,23 @@ Application::Application(Options options, const core::games::PackSet &packs) : o
     }
 }
 
+std::unique_ptr<core::games::LiveLibrary> Application::PutTogether() {
+    merged_ = approved_mods_->Snapshot().apps;
+    const core::games::GameApps mine = core::games::JsonLibraryStore(data_dir_ / "library.json").Apps();
+    return std::make_unique<core::games::LiveLibrary>(core::games::MergeLive(*packs_, merged_ ? *merged_ : std::vector<core::games::DescribedApp>(), mine));
+}
+
+bool Application::OtherApps() const {
+    const auto now = approved_mods_->Snapshot().apps;
+    const auto none = [](const auto &apps) { return !apps || apps->empty(); };
+    return now != merged_ && !(none(now) && none(merged_));
+}
+
 // What the game library makes: the games' services, the ones the player has not heard of, each game's community (its
 // own rooms' or the portal's), the profiles' game numbers. Built at the start and again when a newer library is put in
 // place (ReloadGames).
 void Application::BuildGames() {
-    composition_ = std::make_unique<GameComposition>(*packs_);
+    composition_ = std::make_unique<GameComposition>(live_->packs, live_->options);
     games_ = &composition_->Games();
     composition_->UseApproved(*approved_mods_);
     std::vector<std::string> offered;
@@ -173,17 +223,19 @@ void Application::BuildGames() {
         if (!g.infinity.server_game.empty()) servers_->Servers(g.infinity.server_game);
 }
 
-// A newer game library downloaded (a game came, one became playable, a recomp moved on): put in place while the launcher
-// runs, the window as it is. Every page closes first (they hold what goes), then what the library made goes, the updater
-// first (it writes the next library), and comes again from the new one. Home opens anew, and announces what is new.
+// A newer game library downloaded (a game came, one became playable, a recomp moved on), other apps listed, or another online
+// mod chosen for a game: the games put together again while the launcher runs, the window as it is. Every page closes first
+// (they hold what goes), then what the library made goes, the updater first (it writes the next library), and comes again from
+// the new one. Home opens anew, and announces what is new.
 void Application::ReloadGames() {
     using Phase = core::games::SetupSnapshot::Phase;
     using Play = core::games::PlaySnapshot::Phase;
-    if (stack_.TopId() != ui::HomePage::kId) return; // when the player is back on Home
+    if (reload_page_.empty() && stack_.TopId() != ui::HomePage::kId) return; // when the player is back on Home
     const auto play = games_->Playing().phase;
     if (games_->Setup().phase == Phase::Running || play == Play::Preparing || play == Play::Running || composition_->Mods().Job().Busy()) return;
     reload_ = false;
     stack_.Clear();
+    library_news_.reset();
     pack_updates_.reset();
     profiles_.reset();
     profile_source_.reset();
@@ -193,16 +245,22 @@ void Application::ReloadGames() {
     new_games_.reset();
     games_ = nullptr;
     composition_.reset();
-    auto now = std::make_unique<core::games::PackSet>(core::games::ChoosePacks(data_dir_, EmbeddedPacks()));
-    reloaded_.swap(now); // the one before goes at the end, once nothing reads it
-    packs_ = reloaded_.get();
-    log::Info("game library: revision {} put in place", packs_->Revision());
-    localization_->UseGameTexts(packs_->Texts());
-    if (art_) art_->Use(*packs_);
+    std::unique_ptr<core::games::PackSet> now;
+    if (options_.library.empty()) { // else the developer's own, as it is
+        now = std::make_unique<core::games::PackSet>(core::games::ChoosePacks(data_dir_, EmbeddedPacks()));
+        reloaded_.swap(now); // the one before goes at the end, once nothing reads it
+        packs_ = reloaded_.get();
+    }
+    auto live = PutTogether();
+    live_.swap(live); // the same
+    log::Info("game library: revision {} put in place, {} app(s)", packs_->Revision(), merged_ ? merged_->size() : 0);
+    localization_->UseGameTexts(live_->packs.Texts());
+    if (art_) art_->Use(live_->packs, live_->steamgriddb);
     BuildGames();
     StartPackUpdates();
     LanguageChanged(); // the new games' names in the fonts
     stack_.Reset(ui::HomePage::kId);
+    if (!reload_page_.empty()) stack_.Push(std::exchange(reload_page_, {}));
     stack_.Commit(&ui_, SDL_GetTicks());
 }
 
@@ -215,6 +273,7 @@ void Application::StartPackUpdates() {
     pack_updates_ = std::make_unique<core::games::GamePackUpdater>(*update_downloader_, published && *published ? published : core::games::GamePackUpdater::kPublished,
                                                                    data_dir_, packs_->Revision(), INFINITY_VERSION, std::move(offered));
     if (!shooting && options_.library.empty()) pack_updates_->Start();
+    library_news_ = std::make_unique<LibraryNews>(*pack_updates_, [this] { return OtherApps(); });
 }
 
 void Application::RegisterPages() {
@@ -224,7 +283,7 @@ void Application::RegisterPages() {
                                                 ui::WelcomeChoices{*localization_, *appearance_, *size_, *first_run_}, Text());
     });
     pages_.Register(std::string(ui::HomePage::kId),
-                    [this] { return std::make_unique<ui::HomePage>(stack_, *this, *signin_, *games_, *art_, ui::ShellServices{*art_, *pictures_, *device_, *online_, *endpoints_, *updates_, *pack_updates_, *new_games_, localization_->GameTexts(), *friends_}, selection_, *friends_, *home_layout_, Text()); });
+                    [this] { return std::make_unique<ui::HomePage>(stack_, *this, *signin_, *games_, *art_, ui::ShellServices{*art_, *pictures_, *device_, *online_, *endpoints_, *updates_, *library_news_, *new_games_, localization_->GameTexts(), *friends_}, selection_, *friends_, *home_layout_, Text()); });
     pages_.Register(std::string(ui::AddGamePage::kId),
                     [this] { return std::make_unique<ui::AddGamePage>(stack_, *this, *games_, composition_->ComingSoon(), *new_games_, *art_, localization_->GameTexts(), selection_, Text()); });
     pages_.Register(std::string(ui::GamePage::kId),
@@ -384,7 +443,8 @@ int Application::Run() {
         return 1;
     }
     input_ = std::make_unique<ui::SdlInput>();
-    art_ = std::make_unique<EmbeddedGameArt>(host_.Renderer(), *packs_);
+    art_ = std::make_unique<EmbeddedGameArt>(host_.Renderer(), live_->packs, live_->steamgriddb, core::games::ApproverIdentity() + "/api/v1/art",
+                                             data_dir_ / "cache" / "art");
     device_ = std::make_unique<DeviceStatusPoller>();
     online_ = std::make_unique<core::online::PortalStatusPoller>([this] { return portal_->Status(); });
     // a screenshot run asks GitHub nothing (INFINITY_SHOT_RELEASE: a made-up latest release of every repository), unless
@@ -435,6 +495,7 @@ int Application::Run() {
             else SDL_StopTextInput(host_.Window());
         }
         kit::Input in = input_->Take(ui_.KeyboardOpen(), text_input_);
+        if (!options_.screenshot.empty()) in.pressed |= ShotPress(frame);
         games_->LibraryMove(); // a library being moved: the list follows each game to its new folder
         ui_.SetPadFamily(input_->Family(), input_->Layout());
         float pw = 0, ph = 0;

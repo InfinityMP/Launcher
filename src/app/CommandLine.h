@@ -28,6 +28,7 @@ struct Options {
     bool drive_template = false;        // --drive-template: print a drive.json to fill, then quit
     std::filesystem::path library;      // --library <folder>: the game library read from there (its own checkout), never updated
     std::filesystem::path check_library; // --check-library <folder>: say what is wrong with one, then quit
+    std::filesystem::path check_manifest; // --check-manifest <infinity.json>: say what is wrong with an app's, then quit
     std::filesystem::path data_folder;  // --data-folder <folder>: the launcher's data there (infinity.ini aside)
     core::config::DataFolder data;      // where the data is (main resolves it; not a command line option)
     std::filesystem::path program_dir;  // the launcher's folder (an AppImage's: the folder it is in)

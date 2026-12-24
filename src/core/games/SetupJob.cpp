@@ -428,6 +428,15 @@ bool SetupJob::InstallMod(const SetupRequest &request) {
         if (!rel.empty() && *rel.begin() != "..") keep.push_back(platform::ToUtf8(rel));
     }
     std::string error;
+    if (ours) // the player is back from another mod: the copy put away then is the one brought up to date
+        if (const InstallFacts facts = InspectInstall(*request.game, request.install, request.paths); !facts.mod_installed) {
+            std::error_code ec;
+            const fs::path away = AwayFolder(facts), place = mods_dir / platform::FromUtf8(mod.id);
+            if (fs::is_directory(away, ec) && !config::MoveWhole(away, place, {}, &error)) {
+                Fail("unpack", error);
+                return false;
+            }
+        }
     mods::ApprovedCopy approved{kApprovedMarker, ApprovedRecordText({asset.sha256, update::TagVersion(asset.tag)}), {}};
     if (!ours && request.mod_taken_back) { // whatever becomes of the new one, that copy is not left in its place
         const InstallFacts facts = InspectInstall(*request.game, request.install, request.paths);

@@ -7,6 +7,7 @@
 #include <map>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <thread>
 
 #include <SDL3/SDL.h>
@@ -19,6 +20,11 @@ namespace infinity::app {
 std::string DiscordAvatarPng(const std::string &url, int size);
 // A preview picture's URL when it is GameBanana's image host's ("" otherwise).
 std::string GameBananaPicture(const std::string &url);
+
+// A picture from the disk when it was fetched before (dir, by its address), else from the network, and then kept; "" none.
+std::string FetchPicture(const std::string &url, const std::filesystem::path &dir, const char *extension);
+// A JPEG or PNG no larger than the launcher shows; null: it is not one. The caller's to destroy.
+SDL_Surface *DecodePicture(std::string_view bytes);
 
 // The avatars and the mods' preview pictures, fetched by a thread of their own and kept on disk (by their address: a
 // new picture has a new one), made into textures on the window's thread when a page asks for them. The previews not
@@ -44,7 +50,6 @@ class RemotePictures final : public ui::IRemotePictures {
     ui::Picture Get(const std::string &url, bool preview);
     void Forget();
     void Work();
-    std::string Fetch(const std::string &url, bool preview);
 
     SDL_Renderer *renderer_;
     std::filesystem::path avatars_dir_, previews_dir_;

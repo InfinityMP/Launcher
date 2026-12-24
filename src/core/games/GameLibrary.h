@@ -15,7 +15,7 @@ namespace infinity::core::games {
 struct LibraryGame {
     LibraryEntry entry;
     InstallFacts facts;
-    bool ReadyToPlay() const { return facts.game && facts.installed && facts.accepted && facts.set_up && !ModNeedsInstall(facts); }
+    bool ReadyToPlay() const { return facts.game && facts.installed && facts.accepted && facts.set_up && !entry.rebuild && !ModNeedsInstall(facts); }
 };
 
 // A game Recomp Launcher installed that Infinity supports and does not list yet.
@@ -48,6 +48,8 @@ class GameLibrary {
     bool Hide(std::string_view game_id);
     // Remembers a change to an entry (its copy, its runner).
     bool Update(const LibraryEntry &entry);
+    // The app the game is played with from now on (LiveLibrary.h describes the game with it the next time it is composed).
+    bool PlayWith(std::string_view game_id, const std::string &app);
     // The entry's folder is Recomp Launcher's own: adopted from it, or a folder its library.json names.
     bool FromRecompLauncher(const LibraryEntry &entry) const;
     const std::filesystem::path &RecompLauncherDir() const { return recomplauncher_dir_; }
@@ -74,6 +76,8 @@ class GameLibrary {
     std::filesystem::path recomplauncher_dir_;
     std::vector<LibraryEntry> entries_;
     std::vector<LibraryEntry> gone_; // LibraryEntry::gone: one for each game
+    GameApps apps_;
+    bool switched_ = false; // PlayWith said another than the games are described with: nothing is learnt from them until they are anew
     std::vector<LibraryGame> games_;
     std::vector<FoundInstall> found_;
     std::vector<std::string> adopted_;

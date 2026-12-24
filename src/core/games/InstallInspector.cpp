@@ -103,6 +103,8 @@ void Fill(InstallFacts &facts) {
             });
         };
         facts.set_up = all(false) || (in_place && all(true));
+    } else if (!manifest.prepare && !game.manifest.prepare && !(own && !own->done.empty())) {
+        facts.set_up = facts.installed; // a recomp that builds nothing: unpacked, it plays
     }
     if (!facts.set_up && own && own != layout && !own->done.empty())
         facts.set_up = std::all_of(own->done.begin(), own->done.end(), [&](const std::string &f) {

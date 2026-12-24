@@ -17,6 +17,7 @@
 #include "core/drive/FileDrive.h"
 #include "core/games/GamePackUpdates.h"
 #include "core/games/GameService.h"
+#include "core/games/LiveLibrary.h"
 #include "core/games/NewGames.h"
 #include "core/games/LaunchAdapter.h"
 #include "core/i18n/TextCatalog.h"
@@ -63,7 +64,7 @@ class Application final : public ui::IAppControl, public ui::IDataFolder {
     // ui::IAppControl
     void RequestQuit() override { quit_ = true; }
     void RequestRestart() override { quit_ = restart_ = true; }
-    void RequestReload() override { reload_ = true; }
+    void RequestReload(std::string_view page = {}) override { reload_ = true, reload_page_ = std::string(page); }
 
     // ui::IDataFolder
     core::config::DataFolder Data() const override { return options_.data; }
@@ -91,12 +92,17 @@ class Application final : public ui::IAppControl, public ui::IDataFolder {
     void BuildGames();
     void ReloadGames();
     void StartPackUpdates();
+    // packs_ and the apps Infinity lists, as the player plays them.
+    std::unique_ptr<core::games::LiveLibrary> PutTogether();
+    bool OtherApps() const; // the list has others now than those put together
     void HandleEvents();
     std::string_view FirstPage() const;
 
     Options options_;
     const core::games::PackSet *packs_;                     // main's, or reloaded_
     std::unique_ptr<core::games::PackSet> reloaded_;        // the library put in place while running (first: the last to go)
+    std::shared_ptr<const std::vector<core::games::DescribedApp>> merged_; // the apps live_ has
+    std::unique_ptr<core::games::LiveLibrary> live_;        // the library and the apps: what everything here reads its games from
     std::filesystem::path data_dir_; // the launcher's own files: settings.json, shares.txt
     std::unique_ptr<core::settings::ISettings> settings_; // settings.json
     std::unique_ptr<core::online::IEndpoints> endpoints_; // the Identity Provider and the Beholder
@@ -112,7 +118,7 @@ class Application final : public ui::IAppControl, public ui::IDataFolder {
     std::unique_ptr<core::identity::LauncherAccounts> accounts_;
     std::unique_ptr<core::identity::SignInService> signin_;
     std::unique_ptr<core::identity::FriendsService> friends_;
-    std::unique_ptr<core::games::IApprovedMods> approved_mods_; // other authors' online mods that Infinity approved
+    std::unique_ptr<core::games::IApprovedMods> approved_mods_; // the apps, and which files of theirs Infinity approved
     // the games: the built-in catalog, the player's library, the machine, and what sets up and starts them
     std::unique_ptr<GameComposition> composition_;
     std::unique_ptr<core::mods::IModSource> mod_source_;          // GameBanana's mods for the Mods page
@@ -150,11 +156,13 @@ class Application final : public ui::IAppControl, public ui::IDataFolder {
     std::unique_ptr<core::update::IUpdates> updates_;
     std::unique_ptr<core::games::INewGames> new_games_; // the library's games the player has not heard of
     std::unique_ptr<core::games::GamePackUpdater> pack_updates_; // a newer game library, for the next start
+    std::unique_ptr<core::games::IGamePackUpdates> library_news_; // that, or other apps than before: Home takes either
     std::unique_ptr<ui::SdlInput> input_;
     kit::Ui ui_;
     ui::PageRegistry pages_;
     ui::PageStack stack_{pages_};
     bool quit_ = false, restart_ = false, reload_ = false;
+    std::string reload_page_;           // RequestReload's
     bool text_input_ = false;           // the system's text input is on (a field edited in place)
     ui::SdlClipboard clipboard_;
 

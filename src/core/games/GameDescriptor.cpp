@@ -105,6 +105,8 @@ SetupProtocol ParseProtocol(std::string_view name) {
 
 } // namespace
 
+std::string InfinityProfile::App() const { return mod ? mod->app : app; }
+
 Credit CreditOf(const InfinityProfile &p) {
     Credit credit;
     credit.repo = p.fork && !p.known_repos.empty() ? p.known_repos.front() : p.repo;
@@ -127,6 +129,7 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
     p.credits = Str(root, "credits");
     p.version = Str(root, "version");
     p.server_game = Str(root, "server_game");
+    p.app = Str(root, "app");
     p.held = Bool(root, "held");
     if (const std::string stage = Str(root, "stage"); stage == "beta") p.stage = GameStage::Beta;
     else if (!stage.empty() && stage != "released") p.stage = GameStage::Soon;
@@ -236,7 +239,7 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
         auto asset = ReadAsset(Get(mod, "asset"), error);
         if (!asset || m.id.empty()) return std::nullopt;
         m.asset = std::move(*asset);
-        m.app = Str(mod, "app");
+        m.app = Str(mod, "app"), m.adopts = Bool(mod, "adopts");
         if (const std::string dir = Str(mod, "mods_dir"); !dir.empty()) m.mods_dir = dir;
         m.launch_args = Strings(mod, "launch_args");
         m.needs_rebuild = Bool(mod, "needs_rebuild");

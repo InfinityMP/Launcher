@@ -21,12 +21,54 @@ std::string_view OriginName(LibraryEntry::Origin o) {
     return "folder";
 }
 
-std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries, const fs::path &folder) {
+LibraryEntry::TakenMod LibraryEntry::Taken(const std::string &app) const {
+    if (mod_app.empty() || mod_app == app) return {mod_sha256, mod_version};
+    const auto it = other_mods.find(app);
+    return it == other_mods.end() ? TakenMod{} : it->second;
+}
+
+void LibraryEntry::Take(const std::string &app, TakenMod mod) {
+    if (!mod_app.empty() && mod_app != app) other_mods[mod_app] = {mod_sha256, mod_version};
+    other_mods.erase(app);
+    mod_app = app, mod_sha256 = std::move(mod.sha256), mod_version = std::move(mod.version);
+}
+
+namespace {
+
+void WriteTaken(yyjson_mut_doc *doc, yyjson_mut_val *g, const LibraryEntry &e) {
+    if (!e.mod_app.empty()) yyjson_mut_obj_add_strcpy(doc, g, "mod_app", e.mod_app.c_str());
+    if (e.other_mods.empty()) return;
+    yyjson_mut_val *others = yyjson_mut_obj(doc);
+    for (const auto &[app, mod] : e.other_mods) {
+        yyjson_mut_val *m = yyjson_mut_obj(doc);
+        yyjson_mut_obj_add_strcpy(doc, m, "sha256", mod.sha256.c_str());
+        yyjson_mut_obj_add_strcpy(doc, m, "version", mod.version.c_str());
+        yyjson_mut_obj_add(others, yyjson_mut_strcpy(doc, app.c_str()), m);
+    }
+    yyjson_mut_obj_add_val(doc, g, "other_mods", others);
+}
+
+void ReadTaken(yyjson_val *g, LibraryEntry &e) {
+    e.mod_app = Str(g, "mod_app");
+    yyjson_val *others = Get(g, "other_mods"), *app, *mod;
+    size_t i, n;
+    if (yyjson_is_obj(others))
+        yyjson_obj_foreach(others, i, n, app, mod) e.other_mods[Str(app)] = {Str(mod, "sha256"), Str(mod, "version")};
+}
+
+} // namespace
+
+std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries, const fs::path &folder, const GameApps &apps) {
     yyjson_mut_doc *doc = yyjson_mut_doc_new(nullptr);
     yyjson_mut_val *root = yyjson_mut_obj(doc);
     yyjson_mut_doc_set_root(doc, root);
     yyjson_mut_obj_add_int(doc, root, "format", 1);
     if (!folder.empty()) yyjson_mut_obj_add_strcpy(doc, root, "folder", platform::ToUtf8(folder).c_str());
+    if (!apps.empty()) {
+        yyjson_mut_val *in_use = yyjson_mut_obj(doc);
+        for (const auto &[game, app] : apps) yyjson_mut_obj_add(in_use, yyjson_mut_strcpy(doc, game.c_str()), yyjson_mut_strcpy(doc, app.c_str()));
+        yyjson_mut_obj_add_val(doc, root, "apps", in_use);
+    }
     yyjson_mut_val *games = yyjson_mut_arr(doc), *removed = yyjson_mut_arr(doc);
     for (const LibraryEntry &e : entries) {
         if (e.gone) { // apart from the games: a launcher that does not know them would show them
@@ -35,6 +77,7 @@ std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries, const fs:
             yyjson_mut_obj_add_strcpy(doc, g, "install", platform::ToUtf8(e.install).c_str());
             yyjson_mut_obj_add_strcpy(doc, g, "mod_sha256", e.mod_sha256.c_str());
             yyjson_mut_obj_add_strcpy(doc, g, "mod_version", e.mod_version.c_str());
+            WriteTaken(doc, g, e);
             yyjson_mut_arr_append(removed, g);
             continue;
         }
@@ -52,6 +95,8 @@ std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries, const fs:
         if (!e.mod_held.empty()) yyjson_mut_obj_add_strcpy(doc, g, "mod_held", e.mod_held.c_str());
         if (!e.mod_sha256.empty()) yyjson_mut_obj_add_strcpy(doc, g, "mod_sha256", e.mod_sha256.c_str());
         if (!e.mod_version.empty()) yyjson_mut_obj_add_strcpy(doc, g, "mod_version", e.mod_version.c_str());
+        WriteTaken(doc, g, e);
+        if (e.rebuild) yyjson_mut_obj_add_bool(doc, g, "rebuild", true);
         if (e.pre_releases) yyjson_mut_obj_add_bool(doc, g, "pre_releases", true);
         if (e.hidden) yyjson_mut_obj_add_bool(doc, g, "hidden", true);
         // the player's own places, only those set
@@ -108,6 +153,8 @@ std::vector<LibraryEntry> ReadLibraryJson(std::string_view text) {
         e.held = Bool(g, "held");
         e.mod_held = Str(g, "mod_held");
         e.mod_sha256 = Str(g, "mod_sha256"), e.mod_version = Str(g, "mod_version");
+        ReadTaken(g, e);
+        e.rebuild = Bool(g, "rebuild");
         e.pre_releases = Bool(g, "pre_releases");
         e.hidden = Bool(g, "hidden");
         e.paths.program = platform::FromUtf8(Str(g, "program"));
@@ -128,6 +175,7 @@ std::vector<LibraryEntry> ReadLibraryJson(std::string_view text) {
             e.gone = true;
             e.game_id = Str(g, "game"), e.install = platform::FromUtf8(Str(g, "install"));
             e.mod_sha256 = Str(g, "mod_sha256"), e.mod_version = Str(g, "mod_version");
+            ReadTaken(g, e);
             if (!e.game_id.empty() && !e.mod_version.empty()) out.push_back(std::move(e));
         }
     }
@@ -139,12 +187,19 @@ fs::path ReadLibraryFolder(std::string_view text) {
     return platform::FromUtf8(Str(doc.Root(), "folder"));
 }
 
+GameApps ReadLibraryApps(std::string_view text) {
+    const Doc doc(text);
+    GameApps out;
+    for (auto &[game, app] : Map(doc.Root(), "apps")) out.emplace(game, app);
+    return out;
+}
+
 JsonLibraryStore::JsonLibraryStore(fs::path file) : file_(std::move(file)) {
     std::ifstream in(file_, std::ios::binary);
     if (!in) return;
     std::ostringstream s;
     s << in.rdbuf();
-    folder_ = ReadLibraryFolder(s.str());
+    folder_ = ReadLibraryFolder(s.str()), apps_ = ReadLibraryApps(s.str());
 }
 
 bool JsonLibraryStore::SaveFolder(const fs::path &folder) {
@@ -153,12 +208,18 @@ bool JsonLibraryStore::SaveFolder(const fs::path &folder) {
     return Save(entries);
 }
 
+bool JsonLibraryStore::SaveApps(const GameApps &apps) {
+    const std::vector<LibraryEntry> entries = Load();
+    apps_ = apps;
+    return Save(entries);
+}
+
 std::vector<LibraryEntry> JsonLibraryStore::Load() {
     std::ifstream in(file_, std::ios::binary);
     if (!in) return {};
     std::ostringstream s;
     s << in.rdbuf();
-    folder_ = ReadLibraryFolder(s.str());
+    folder_ = ReadLibraryFolder(s.str()), apps_ = ReadLibraryApps(s.str());
     return ReadLibraryJson(s.str());
 }
 
@@ -169,7 +230,7 @@ bool JsonLibraryStore::Save(const std::vector<LibraryEntry> &entries) {
     temp += ".tmp";
     {
         std::ofstream out(temp, std::ios::binary | std::ios::trunc);
-        const std::string text = WriteLibraryJson(entries, folder_);
+        const std::string text = WriteLibraryJson(entries, folder_, apps_);
         out.write(text.data(), static_cast<std::streamsize>(text.size()));
         if (!out.flush()) return false;
     }

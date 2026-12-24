@@ -10,6 +10,7 @@
 #include "core/games/RecompSupport.h"
 #include "core/games/Uninstall.h"
 #include "core/log/Log.h"
+#include "core/mods/ModList.h"
 #include "core/platform/Paths.h"
 #include "core/system/FileTree.h"
 
@@ -165,10 +166,22 @@ SetupPlan GameService::Plan(std::string_view game_id) const {
     const auto chosen = chosen_.find(game_id);
     const auto chosen_mod = chosen_mods_.find(game_id);
     const ReleaseAsset *mod = chosen_mod == chosen_mods_.end() ? nullptr : &chosen_mod->second.asset;
+    const ReleaseAsset *package = chosen == chosen_.end() ? nullptr : &chosen->second.asset;
     std::optional<ReleaseAsset> approved;
     if (g->facts.game && g->facts.game->infinity.mod && !OwnMod(*g->facts.game->infinity.mod)) // as the list is now, not as it was chosen
-        approved = ApprovedToInstall(g->facts, mod != nullptr), mod = approved ? &*approved : nullptr;
-    SetupPlan plan = PlanSetup(g->facts, host_, fresh, chosen == chosen_.end() ? nullptr : &chosen->second.asset, mod);
+        approved = ApprovedToInstall(g->facts, &g->entry, mod != nullptr), mod = approved ? &*approved : nullptr;
+    const bool whole = g->facts.game && !g->facts.game->infinity.app.empty();
+    if (whole && !package) package = NewerApproved(g->facts, g->entry);
+    SetupPlan plan = PlanSetup(g->facts, host_, fresh, package, mod);
+    if (whole && !package && plan.package && !ApprovalOf(g->facts, &g->entry).asset) { // only a version the player chose goes unchecked
+        if (fresh || plan.swap) plan.blocker = "not-approved";
+        else plan.package = nullptr, plan.update = false;
+    }
+    if (g->entry.rebuild && g->facts.installed && g->facts.game) { // its code has another mod's in it
+        const auto &prepare = g->facts.Manifest().prepare;
+        plan.needs_copy = plan.needs_copy || !(prepare && prepare->keeps_copy);
+        plan.build = true;
+    }
     if (rebuilds_.contains(game_id) && g->facts.installed) plan.build = plan.needs_copy = true; // from the files given anew
     if (plan.blocker.empty() && plan.package && FreeBytes(g->facts.install) < DiskNeed(*g->facts.game, true)) plan.blocker = "disk-space";
     return plan;
@@ -180,17 +193,30 @@ SetupPlan GameService::PlanFresh(std::string_view game_id) const {
     InstallFacts facts;
     facts.game = game;
     facts.install = GameLibrary::DefaultInstallDir(game_id);
-    const std::optional<ReleaseAsset> approved = ApprovedToInstall(facts, false);
-    return PlanSetup(facts, host_, true, nullptr, approved ? &*approved : nullptr);
+    const std::optional<ReleaseAsset> approved = ApprovedToInstall(facts, nullptr, false);
+    SetupPlan plan = PlanSetup(facts, host_, true, nullptr, approved ? &*approved : nullptr);
+    if (!game->infinity.app.empty() && plan.package && !ApprovalOf(facts, nullptr).asset) plan.blocker = "not-approved";
+    return plan;
 }
 
-ModApproval GameService::ApprovalOf(const InstallFacts &facts) const {
+ModApproval GameService::ApprovalOf(const InstallFacts &facts, const LibraryEntry *entry) const {
     ModApproval out;
-    if (!approved_ || !facts.game || !facts.game->infinity.mod || OwnMod(*facts.game->infinity.mod)) return out;
-    const ModSpec &mod = *facts.game->infinity.mod;
+    if (!approved_ || !facts.game) return out;
+    const InfinityProfile &profile = facts.game->infinity;
+    if (profile.app.empty() && (!profile.mod || OwnMod(*profile.mod))) return out;
     const ApprovedSnapshot now = approved_->Snapshot();
     out.phase = now.phase;
     if (!now.list) return out;
+    if (!profile.app.empty()) { // a whole recomp: the package it is described with, as long as today's list has it
+        const ApprovedBuild *build = now.list->Of(profile.app);
+        const ReleaseAsset *package = ChoosePackage(profile, host_, nullptr);
+        const auto is_it = [&](const ApprovedFile &f) { return package && f.sha256 == package->sha256; };
+        if (build && std::any_of(build->files.begin(), build->files.end(), is_it) && !now.list->About(profile.app, package->sha256)) out.asset = *package;
+        if (entry && facts.installed && !entry->package_sha256.empty())
+            if (const TakenBack *t = now.list->About(profile.app, entry->package_sha256)) out.taken_back = *t;
+        return out;
+    }
+    const ModSpec &mod = *profile.mod;
     // the files for the build of the game that is there, or that would be
     Platform system = facts.windows_build ? Platform::WindowsX64 : host_.platform;
     if (!facts.installed) ChoosePackage(facts.game->infinity, host_, &system);
@@ -205,36 +231,103 @@ ModApproval GameService::ApprovalOf(const InstallFacts &facts) const {
     return out;
 }
 
-GameService::~GameService() { RememberMod(); }
+const ReleaseAsset *GameService::NewerApproved(const InstallFacts &facts, const LibraryEntry &entry) const {
+    if (!facts.installed) return nullptr;
+    const InfinityProfile &profile = facts.game->infinity;
+    const ModApproval a = ApprovalOf(facts, &entry);
+    if (!a.asset || a.asset->sha256 == entry.package_sha256 || tried_.contains(a.asset->sha256)) return nullptr;
+    if (entry.held && !a.taken_back) return nullptr;
+    // one this launcher did not install is the player's own, unless it is of a repository it always kept up to date
+    if (entry.package_sha256.empty() && !OwnRepo(facts.repo.empty() ? RecompRepo(profile) : facts.repo)) return nullptr;
+    const std::string &have = facts.version.empty() ? entry.package_version : facts.version;
+    return !have.empty() && VersionNewer(profile.version, have) ? ChoosePackage(profile, host_, nullptr) : nullptr;
+}
+
+GameService::~GameService() { RememberSetup(); }
 
 void GameService::Refresh() {
-    RememberMod();
+    RememberSetup();
     library_.Refresh();
 }
 
-void GameService::RememberMod() {
-    if (!due_mod_ || !setup_.Snapshot().mod_installed) return;
-    tried_mods_.erase(due_mod_->sha256); // it worked: a game added again gets it by itself
-    if (const LibraryGame *g = library_.Find(due_mod_->game_id)) {
-        LibraryEntry entry = g->entry;
-        entry.mod_sha256 = due_mod_->sha256, entry.mod_version = due_mod_->version;
-        library_.Update(entry);
+void GameService::RememberSetup() {
+    const SetupSnapshot setup = setup_.Snapshot();
+    if (due_mod_ && setup.mod_installed) {
+        tried_.erase(due_mod_->sha256); // it worked: a game added again gets it by itself
+        if (const LibraryGame *g = library_.Find(due_mod_->game_id)) {
+            LibraryEntry entry = g->entry;
+            entry.Take(due_mod_->app, {due_mod_->sha256, due_mod_->version});
+            library_.Update(entry);
+        }
+        due_mod_.reset();
     }
-    due_mod_.reset();
+    if (due_setup_ && setup.phase == SetupSnapshot::Phase::Done) {
+        tried_.erase(due_setup_->package_sha256);
+        if (const LibraryGame *g = library_.Find(due_setup_->game_id); g && g->entry.rebuild && due_setup_->build) {
+            LibraryEntry entry = g->entry;
+            entry.rebuild = false;
+            library_.Update(entry);
+        }
+        due_setup_.reset();
+    }
+}
+
+const std::vector<ModOption> &GameService::ModsOf(std::string_view game_id) const {
+    static const std::vector<ModOption> none;
+    const auto it = options_.find(game_id);
+    return it == options_.end() ? none : it->second;
+}
+
+const char *GameService::InUse(std::string_view game_id) const {
+    const PlaySnapshot play = play_.Snapshot();
+    if ((play.phase == PlaySnapshot::Phase::Preparing || play.phase == PlaySnapshot::Phase::Running) && play.game_id == game_id) return "playing";
+    return setup_.Snapshot().phase == SetupSnapshot::Phase::Running && setup_game_ == game_id ? "setting-up" : "";
+}
+
+bool GameService::UseMod(std::string_view game_id, const std::string &app, std::string *error) {
+    const std::string id(game_id);
+    const auto no = [&](const char *why) {
+        if (error) *error = why;
+        return false;
+    };
+    const std::vector<ModOption> &options = ModsOf(id);
+    if (std::none_of(options.begin(), options.end(), [&](const ModOption &o) { return o.app == app; })) return no("unknown game");
+    if (!library_.Find(id)) return library_.PlayWith(id, app) || no("disk"); // it is added with that one
+    if (const std::string why = InUse(id); !why.empty()) return no(why.c_str());
+    Refresh();
+    const LibraryGame *g = library_.Find(id);
+    if (!g || !g->facts.game) return no("unknown game");
+    LibraryEntry entry = g->entry;
+    if (const auto &mod = g->facts.game->infinity.mod; mod && g->facts.mod_installed) {
+        std::string why;
+        if (!PutModAway(g->facts, &why)) {
+            log::Warning("library: {}'s {} could not be put away ({})", id, mod->name, why);
+            return no("disk");
+        }
+        // what is not there cannot load, and a recomp that lists its mods is not asked for it
+        if (const auto &mods = g->facts.game->infinity.mods; mods)
+            if (const auto list = mods::MakeModList(mods->list, mods::ModListPath(g->facts))) list->Forget(mod->id);
+        if (mod->needs_rebuild && g->facts.Manifest().prepare) entry.rebuild = true;
+        log::Info("library: {}'s {} put away for another mod", id, mod->name);
+    }
+    entry.mod_held.clear();
+    ForgetRelease(id);
+    return (library_.Update(entry) && library_.PlayWith(id, app)) || no("disk");
 }
 
 ModApproval GameService::Approval(std::string_view game_id) const {
     const LibraryGame *g = library_.Find(game_id);
-    return g ? ApprovalOf(g->facts) : ModApproval{};
+    return g ? ApprovalOf(g->facts, &g->entry) : ModApproval{};
 }
 
 void GameService::AskApproved(bool again) {
     if (approved_) approved_->Ask(again);
 }
 
-std::optional<ReleaseAsset> GameService::ApprovedToInstall(const InstallFacts &facts, bool asked) const {
-    ModApproval a = ApprovalOf(facts);
-    const bool tried = facts.installed && a.asset && tried_mods_.contains(a.asset->sha256);
+std::optional<ReleaseAsset> GameService::ApprovedToInstall(const InstallFacts &facts, const LibraryEntry *entry, bool asked) const {
+    if (!facts.game || !facts.game->infinity.app.empty()) return std::nullopt; // the whole recomp's is a package
+    ModApproval a = ApprovalOf(facts, entry);
+    const bool tried = facts.installed && a.asset && tried_.contains(a.asset->sha256);
     if (a.asset && !asked && (tried || !TakesApproved(facts, *a.asset))) a.asset.reset();
     return a.asset;
 }
@@ -298,11 +391,7 @@ UninstallPreview GameService::PreviewUninstall(std::string_view game_id) const {
     const LibraryGame *g = library_.Find(game_id);
     if (!g) return {};
     UninstallPreview preview = games::PreviewUninstall(*g, library_.FromRecompLauncher(g->entry), Guarded(game_id));
-    const PlaySnapshot play = play_.Snapshot();
-    if ((play.phase == PlaySnapshot::Phase::Preparing || play.phase == PlaySnapshot::Phase::Running) && play.game_id == game_id)
-        preview.blocker = "playing";
-    else if (setup_.Snapshot().phase == SetupSnapshot::Phase::Running && setup_game_ == game_id)
-        preview.blocker = "setting-up";
+    if (const std::string why = InUse(game_id); !why.empty()) preview.blocker = why;
     return preview;
 }
 
@@ -381,7 +470,7 @@ std::string GameService::PrefixDir(std::string_view game_id) const {
 
 bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, const InputPaths &others, bool in_place,
                              std::string *error) {
-    RememberMod();
+    RememberSetup();
     const LibraryGame *g = library_.Find(game_id);
     if (!g) {
         if (error) *error = "unknown game";
@@ -482,7 +571,7 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
     if (plan.mod) { // the chosen mod release: kept here while the job installs it
         installing_mod_ = *plan.mod;
         if (!OwnMod(*g->facts.game->infinity.mod)) {
-            req.mod_taken_back = ApprovalOf(g->facts).taken_back || (g->facts.mod_away && !g->facts.mod_installed);
+            req.mod_taken_back = ApprovalOf(g->facts, &g->entry).taken_back || (g->facts.mod_away && !g->facts.mod_installed);
         }
     }
     req.package = plan.package;
@@ -506,9 +595,11 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
     setup_game_ = std::string(game_id);
     due_mod_.reset();
     if (req.mod && !OwnMod(*g->facts.game->infinity.mod)) {
-        tried_mods_.insert(req.mod->sha256);
-        due_mod_ = DueMod{setup_game_, req.mod->sha256, update::TagVersion(req.mod->tag)};
+        tried_.insert(req.mod->sha256);
+        due_mod_ = DueMod{setup_game_, g->facts.game->infinity.mod->app, req.mod->sha256, update::TagVersion(req.mod->tag)};
     }
+    due_setup_ = DueSetup{setup_game_, plan.package ? plan.package->sha256 : std::string(), plan.build};
+    if (plan.package && !g->facts.game->infinity.app.empty()) tried_.insert(plan.package->sha256);
     // remember the copy and the package: a later rebuild uses the same copy
     LibraryEntry entry = g->entry;
     // a copy kept in game-files is the one remembered; one copied from a share only for the setup is not: the share is
@@ -642,7 +733,12 @@ bool GameService::Play(std::string_view game_id, const LaunchContext &context, s
         if (error) *error = "busy";
         return false;
     }
-    if (const ModApproval a = ApprovalOf(g->facts); a.taken_back && g->facts.mod_installed) {
+    const ModApproval approval = ApprovalOf(g->facts, &g->entry);
+    if (approval.taken_back && !g->facts.game->infinity.app.empty()) { // its multiplayer is the recomp: there is nothing to go without
+        if (error) *error = "taken-back";
+        return false;
+    }
+    if (approval.taken_back && g->facts.mod_installed) {
         std::string why;
         if (!PutModAway(g->facts, &why)) { // never started with it
             log::Warning("play: {}'s mod was taken back and could not be put away ({})", game_id, why);
@@ -650,7 +746,7 @@ bool GameService::Play(std::string_view game_id, const LaunchContext &context, s
             return false;
         }
         log::Info("play: {}'s mod was taken back: put away", game_id);
-        tried_mods_.clear(); // offered again, it comes back by itself
+        tried_.clear(); // offered again, it comes back by itself
         library_.Refresh();
         g = library_.Find(game_id);
     }
