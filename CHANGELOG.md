@@ -11,6 +11,7 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 - A Beholder of your own can be an http:// address, for one on your home network.
 - A game's leaderboards come from the server you play it on, when that server keeps its own: pick any of them, for all time, this month or this week, and see your place. While that server is away, the page keeps what it last showed and says so.
 - A player's profile shows their career in those games: their place on each leaderboard, and what else the game's server tells.
+- A new version of an online mod made by somebody else comes once Infinity has checked that very file. The game's page says when one is waiting.
 
 ## 0.1.16 (2026-12-22)
 

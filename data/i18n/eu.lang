@@ -375,6 +375,7 @@ game.update.modal.install = Instalatu
 game.update.modal.page = Kaleratzearen orria
 game.mod.modal.body = Lineako moda bakarrik aldatzen da. Recomp-a, zure gordetako partidak eta ezarpenak dauden bezala geratzen dira.
 game.mod.modal.older = Duzuna baino zaharragoa da. Lineako zerbitzari batek baztertu dezake eguneratu arte.
+game.mod.unchecked = Infinityk ez du bertsio hau oraindik egiaztatu. Hemen izango duzu egiten duenean.
 game.mod.pre = Eskaini probako bertsioak
 game.mod.pre.caption = Alfa, beta eta behin-behineko bertsioak ere bai. Akatsak izan ditzakete.
 game.mod.versions.title = {mod}: bertsioak

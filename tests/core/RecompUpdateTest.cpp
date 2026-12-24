@@ -176,6 +176,34 @@ TEST_CASE("mod policy: every newer release of the online mod is taken, before an
     CHECK(AutoModUpdate(facts, ReleaseOf("9.1.0", {{"mkwmp-mod-9.1.0.zip", "u", 12, "dd"}})));
 }
 
+TEST_CASE("mod policy: of another author's mod only the release Infinity checked is taken, by the library's SHA-256") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    GameDescriptor game = *catalog.Find("mkw");
+    ModSpec &mod = *game.infinity.mod;
+    mod.asset.repo = "somebody/theirmod";
+    InstallFacts facts = Installed(game, "0.1.26");
+    facts.mod_installed = true, facts.mod_version = "1.0.0";
+    const update::Release newer = ReleaseOf("9.0.1", {{"mkwmp-mod-9.0.1.zip", "u", 12, "dd"}});
+    CHECK_FALSE(ModUpdateAsset(mod, newer));
+    CHECK_FALSE(AutoModUpdate(facts, newer));
+    CHECK(ModNeedsInstall(facts)); // the pinned one, as the library has it
+    CHECK(PlanSetup(facts, HostFacts{}, false).install_mod);
+
+    // the pinned release, its file changed behind it: what the library says of it counts
+    update::Release same = ReleaseOf(mod.version, {{mod.asset.name, "u", 12, "dd"}});
+    same.tag = mod.asset.tag;
+    REQUIRE(AutoModUpdate(facts, same));
+    CHECK(AutoModUpdate(facts, same)->sha256 == mod.asset.sha256);
+    CHECK(AutoModUpdate(facts, same)->size == mod.asset.size);
+
+    for (const char *near : {"infinitympx/mod", "x/infinitymp/mod", "infinitymp/", ""}) {
+        mod.asset.repo = near;
+        CHECK_FALSE(ModUpdateAsset(mod, newer));
+    }
+    mod.asset.repo = "InfinityMP/theirmod";
+    CHECK(ModUpdateAsset(mod, newer));
+}
+
 TEST_CASE("mod policy: an older version the player chose stays, under the pin too") {
     const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
     const GameDescriptor &mkw = *catalog.Find("mkw");

@@ -375,6 +375,7 @@ game.update.modal.install = 安裝
 game.update.modal.page = 發行頁面
 game.mod.modal.body = 只會變更線上模組。重編譯版本、你的存檔和設定維持不變。
 game.mod.modal.older = 它比你現有的版本舊。在你更新之前，線上伺服器可能會拒絕它。
+game.mod.unchecked = Infinity 尚未檢查此版本。檢查後，你就能在這裡取得。
 game.mod.pre = 提供預先發行版本
 game.mod.pre.caption = 也包括 Alpha、Beta 和候選版本。可能有問題。
 game.mod.versions.title = {mod}：各個版本

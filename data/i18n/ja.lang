@@ -375,6 +375,7 @@ game.update.modal.install = インストール
 game.update.modal.page = リリースページ
 game.mod.modal.body = 変わるのはオンラインMODだけです。recomp、セーブデータ、設定はそのままです。
 game.mod.modal.older = 今のバージョンより古いものです。更新するまでオンラインサーバーに拒否されることがあります。
+game.mod.unchecked = このバージョンは Infinity の確認がまだ済んでいません。確認が済むと、ここで入手できます。
 game.mod.pre = プレリリースも表示
 game.mod.pre.caption = アルファ版、ベータ版、リリース候補も対象です。不具合があるかもしれません。
 game.mod.versions.title = {mod}のバージョン

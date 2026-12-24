@@ -375,6 +375,7 @@ game.update.modal.install = 安装
 game.update.modal.page = 发行页面
 game.mod.modal.body = 只更改联机模组。重编译版本、你的存档和设置保持不变。
 game.mod.modal.older = 它比你现有的版本旧。在你更新之前，联机服务器可能会拒绝它。
+game.mod.unchecked = Infinity 尚未检查此版本。检查后，你就能在这里获取。
 game.mod.pre = 提供预发布版本
 game.mod.pre.caption = 也包括 Alpha、Beta 和候选版本。可能有问题。
 game.mod.versions.title = {mod}：各个版本

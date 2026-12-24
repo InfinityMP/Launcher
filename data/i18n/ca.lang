@@ -375,6 +375,7 @@ game.update.modal.install = Instal·la
 game.update.modal.page = Pàgina de la versió
 game.mod.modal.body = Només canvia el mod en línia. El recomp, les teves partides desades i la teva configuració queden com estan.
 game.mod.modal.older = És més antiga que la que tens. Un servidor en línia la pot rebutjar fins que actualitzis.
+game.mod.unchecked = Infinity encara no ha comprovat aquesta versió. La tindràs aquí quan ho hagi fet.
 game.mod.pre = Versions preliminars
 game.mod.pre.caption = També versions alfa, beta i candidates. Poden tenir errors.
 game.mod.versions.title = {mod}: les seves versions

@@ -374,6 +374,7 @@ game.update.modal.install = ติดตั้ง
 game.update.modal.page = หน้ารุ่น
 game.mod.modal.body = เปลี่ยนเฉพาะม็อดออนไลน์ ตัว recomp เซฟ และการตั้งค่าของคุณยังคงเดิม
 game.mod.modal.older = เก่ากว่าเวอร์ชันที่คุณมี เซิร์ฟเวอร์ออนไลน์อาจไม่รับจนกว่าคุณจะอัปเดต
+game.mod.unchecked = Infinity ยังไม่ได้ตรวจสอบเวอร์ชันนี้ คุณจะได้รับที่นี่เมื่อตรวจสอบเสร็จ
 game.mod.pre = เสนอรุ่นทดลองด้วย
 game.mod.pre.caption = รวมรุ่นอัลฟา เบตา และรุ่นก่อนตัวจริง อาจมีข้อผิดพลาด
 game.mod.versions.title = {mod}: เวอร์ชันทั้งหมด

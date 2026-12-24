@@ -375,6 +375,7 @@ game.update.modal.install = تثبيت
 game.update.modal.page = صفحة الإصدار
 game.mod.modal.body = يتغيّر مود اللعب عبر الإنترنت فقط. يبقى الـ recomp وحفظك وإعداداتك كما هي.
 game.mod.modal.older = هذا أقدم من الإصدار الذي لديك. قد يرفضه خادم اللعب عبر الإنترنت حتى تحدّثه.
+game.mod.unchecked = لم تتحقق Infinity من هذا الإصدار بعد. ستحصل عليه هنا عندما تنتهي.
 game.mod.pre = عرض الإصدارات التجريبية
 game.mod.pre.caption = إصدارات ألفا وبيتا والإصدارات المرشحة أيضًا. قد تكون فيها أخطاء.
 game.mod.versions.title = {mod}: إصداراته

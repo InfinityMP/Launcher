@@ -699,7 +699,8 @@ std::string GamePage::StageText(const core::update::Release &release) const {
 }
 
 // The online mod: the version installed and its updates, the latest release of its repository (checked against
-// GitHub's SHA-256), installed alone when the player says so.
+// GitHub's SHA-256), installed alone when the player says so. A newer one of another author's is said, and comes once
+// the library pins it.
 float GamePage::OnlineMod(kit::Ui &ui, const core::games::LibraryGame &g, float x0, float y, float x1) {
     using Phase = core::update::LatestSnapshot::Phase;
     const auto &pal = ui.theme.pal;
@@ -735,6 +736,7 @@ float GamePage::OnlineMod(kit::Ui &ui, const core::games::LibraryGame &g, float 
     else if (newer) {
         update.value = Fill(text_, asset ? "game.update.install" : "game.update.nofile", {{"version", newer->version}});
         if (const std::string stage = StageText(*newer); !stage.empty()) update.value += " · " + stage, update.value_colour = pal.warn;
+        if (!asset && !core::games::OwnRepo(mod.asset.repo)) update.captions.push_back({Fill(text_, "game.mod.unchecked"), pal.text_muted});
     }
     else if (latest.phase == Phase::Known) update.value = Fill(text_, "game.update.latest"), update.value_colour = pal.good;
     else update.value = Fill(text_, "game.update.check");
@@ -991,7 +993,10 @@ void GamePage::OfferMod(kit::Ui &ui, const core::games::LibraryGame &g, const co
     if (release.prerelease) modal.paras.push_back({Fill(text_, "game.update.modal.pre"), kit::ModalPara::Warning});
     if (!g.facts.mod_version.empty() && core::update::CompareVersions(release.version, g.facts.mod_version) < 0)
         modal.paras.push_back({Fill(text_, "game.mod.modal.older"), kit::ModalPara::Warning});
-    modal.paras.push_back({Fill(text_, mod_offered_ ? "game.mod.modal.body" : "game.update.modal.nofile"), kit::ModalPara::Plain});
+    modal.paras.push_back({Fill(text_, mod_offered_                             ? "game.mod.modal.body"
+                                       : core::games::OwnRepo(mod.asset.repo) ? "game.update.modal.nofile"
+                                                                              : "game.mod.unchecked"),
+                           kit::ModalPara::Plain});
     AskInstall(ui, std::move(modal), mod_offered_.has_value());
 }
 

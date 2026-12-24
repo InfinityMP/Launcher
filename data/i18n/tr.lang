@@ -374,6 +374,7 @@ game.update.modal.install = Yükle
 game.update.modal.page = Sürüm sayfası
 game.mod.modal.body = Yalnızca çevrimiçi mod değişir. Recomp, kayıtların ve ayarların olduğu gibi kalır.
 game.mod.modal.older = Sendekinden daha eski. Çevrimiçi sunucu, güncelleyene kadar bunu reddedebilir.
+game.mod.unchecked = Infinity bu sürümü henüz kontrol etmedi. Kontrol edildiğinde buradan alabilirsin.
 game.mod.pre = Ön sürümleri de öner
 game.mod.pre.caption = Alfa, beta ve aday sürümler de. Hataları olabilir.
 game.mod.versions.title = {mod}: sürümleri
