@@ -164,8 +164,11 @@ SetupPlan GameService::Plan(std::string_view game_id) const {
     const bool fresh = !g->facts.installed;
     const auto chosen = chosen_.find(game_id);
     const auto chosen_mod = chosen_mods_.find(game_id);
-    SetupPlan plan = PlanSetup(g->facts, host_, fresh, chosen == chosen_.end() ? nullptr : &chosen->second.asset,
-                               chosen_mod == chosen_mods_.end() ? nullptr : &chosen_mod->second.asset);
+    const ReleaseAsset *mod = chosen_mod == chosen_mods_.end() ? nullptr : &chosen_mod->second.asset;
+    std::optional<ReleaseAsset> approved;
+    if (g->facts.game && g->facts.game->infinity.mod && !OwnMod(*g->facts.game->infinity.mod)) // as the list is now, not as it was chosen
+        approved = ApprovedToInstall(g->facts, mod != nullptr), mod = approved ? &*approved : nullptr;
+    SetupPlan plan = PlanSetup(g->facts, host_, fresh, chosen == chosen_.end() ? nullptr : &chosen->second.asset, mod);
     if (rebuilds_.contains(game_id) && g->facts.installed) plan.build = plan.needs_copy = true; // from the files given anew
     if (plan.blocker.empty() && plan.package && FreeBytes(g->facts.install) < DiskNeed(*g->facts.game, true)) plan.blocker = "disk-space";
     return plan;
@@ -177,7 +180,40 @@ SetupPlan GameService::PlanFresh(std::string_view game_id) const {
     InstallFacts facts;
     facts.game = game;
     facts.install = GameLibrary::DefaultInstallDir(game_id);
-    return PlanSetup(facts, host_, true);
+    const std::optional<ReleaseAsset> approved = ApprovedToInstall(facts, false);
+    return PlanSetup(facts, host_, true, nullptr, approved ? &*approved : nullptr);
+}
+
+ModApproval GameService::ApprovalOf(const InstallFacts &facts) const {
+    ModApproval out;
+    if (!approved_ || !facts.game || !facts.game->infinity.mod || OwnMod(*facts.game->infinity.mod)) return out;
+    const ModSpec &mod = *facts.game->infinity.mod;
+    const ApprovedSnapshot now = approved_->Snapshot();
+    out.phase = now.phase;
+    if (!now.list) return out;
+    // the files for the build of the game that is there, or that would be
+    Platform system = facts.windows_build ? Platform::WindowsX64 : host_.platform;
+    if (!facts.installed) ChoosePackage(facts.game->infinity, host_, &system);
+    out.asset = ApprovedAsset(mod, *now.list, system);
+    const std::string &have = facts.mod_installed ? facts.mod_sha256 : facts.mod_away_sha256;
+    if (const TakenBack *t = have.empty() ? nullptr : now.list->About(mod.app, have)) out.taken_back = *t;
+    return out;
+}
+
+ModApproval GameService::Approval(std::string_view game_id) const {
+    const LibraryGame *g = library_.Find(game_id);
+    return g ? ApprovalOf(g->facts) : ModApproval{};
+}
+
+void GameService::AskApproved(bool again) {
+    if (approved_) approved_->Ask(again);
+}
+
+std::optional<ReleaseAsset> GameService::ApprovedToInstall(const InstallFacts &facts, bool asked) const {
+    ModApproval a = ApprovalOf(facts);
+    const bool tried = facts.installed && a.asset && tried_mods_.contains(a.asset->sha256);
+    if (a.asset && !asked && (tried || !TakesApproved(facts, a.taken_back.has_value(), *a.asset))) a.asset.reset();
+    return a.asset;
 }
 
 bool GameService::AddNew(std::string_view game_id, const fs::path &folder, std::string *error) {
@@ -421,12 +457,12 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
     }
     if (plan.mod) { // the chosen mod release: kept here while the job installs it
         installing_mod_ = *plan.mod;
-        plan.mod = &*installing_mod_;
+        if (!OwnMod(*g->facts.game->infinity.mod)) BringModBack(g->facts); // one taken back: the player's settings of it stay
     }
     req.package = plan.package;
     req.choices.version = plan.package ? update::TagVersion(plan.package->tag) : g->facts.version.empty() ? RecordedVersion(g->entry, g->facts.game->infinity) : g->facts.version;
     req.install_mod = plan.install_mod;
-    req.mod = plan.mod;
+    req.mod = plan.mod ? &*installing_mod_ : nullptr;
     req.build = plan.build;
     req.downloads = data_dir_ / "downloads";
     req.tools = data_dir_ / "tools";
@@ -442,6 +478,7 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
         return false;
     }
     setup_game_ = std::string(game_id);
+    if (req.mod && !OwnMod(*g->facts.game->infinity.mod)) tried_mods_.insert(req.mod->sha256);
     // remember the copy and the package: a later rebuild uses the same copy
     LibraryEntry entry = g->entry;
     // a copy kept in game-files is the one remembered; one copied from a share only for the setup is not: the share is
@@ -575,10 +612,22 @@ bool GameService::Play(std::string_view game_id, const LaunchContext &context, s
         if (error) *error = "busy";
         return false;
     }
+    if (const ModApproval a = ApprovalOf(g->facts); a.taken_back && g->facts.mod_installed) {
+        std::string why;
+        if (!PutModAway(g->facts, &why)) { // never started with it
+            log::Warning("play: {}'s mod was taken back and could not be put away ({})", game_id, why);
+            if (error) *error = "disk";
+            return false;
+        }
+        log::Info("play: {}'s mod was taken back: put away", game_id);
+        library_.Refresh();
+        g = library_.Find(game_id);
+    }
     InstallFacts facts = g->facts;
     if (runner) facts.windows_appdata = platform::FromUtf8(runner->AppData(PrefixDir(game_id)));
-    if (preparation_) preparation_->BeforePlay(facts, context);
     LaunchContext told = context;
+    if (const auto &mod = facts.game->infinity.mod; mod && !facts.mod_installed && !OwnMod(*mod)) told.with_mod = false;
+    if (preparation_) preparation_->BeforePlay(facts, told);
     told.env = Network(facts.game->infinity, platform);
     if (!play_.Play(facts, told, runner, PrefixDir(game_id))) {
         if (error) *error = "busy";

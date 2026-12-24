@@ -26,7 +26,7 @@ const char *kManifest = R"({"format":1,"name":"Test","repo":"test/recomp",
 const char *kInfinity = R"({"id":"test","name":"Test","repo":"test/recomp",
   "packages":{"windows-x64":[{"repo":"test/recomp","tag":"v1","name":"pkg.zip","size":1,"sha256":
      "0000000000000000000000000000000000000000000000000000000000000000","strip":"*/"}]},
-  "mod":{"id":"testmp","name":"TestMP","version":"1","asset":{"repo":"test/mod","tag":"v1","name":"mod.zip","size":1,
+  "mod":{"id":"testmp","name":"TestMP","version":"1","asset":{"repo":"InfinityMP/mod","tag":"v1","name":"mod.zip","size":1,
      "sha256":"0000000000000000000000000000000000000000000000000000000000000000"},"mods_dir":"{data}/mods",
      "launch_args":["--mod","testmp"]}})";
 

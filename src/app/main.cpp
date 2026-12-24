@@ -1,5 +1,6 @@
 #include <SDL3/SDL_main.h>
 
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
@@ -114,6 +115,9 @@ int main(int argc, char *argv[]) {
             composition.UseAdapters(adapters);
             composition.UseNetwork([e = endpoints.get()] { return infinity::core::online::SdkEnvironment(*e); });
         }
+        games::ApprovedMods approved([] { return games::FetchApproved(games::ApproverIdentity()); });
+        composition.UseApproved(approved);
+        approved.Wait(std::chrono::seconds(15));
         const int code = infinity::app::RunHeadlessSetup(composition.Games(), o.setup, o.install, o.copy, o.inputs, o.accept, o.in_place, o.play, drive, o.room);
         log::Info("Infinity Launcher ends ({})", code);
         return code;

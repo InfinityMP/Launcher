@@ -25,13 +25,13 @@ RecompSupport SupportOf(const InstallFacts &facts, const LibraryEntry &entry);
 // unknown support.
 bool OwnRepo(std::string_view repo);
 bool OwnRecomp(const InstallFacts &facts); // the folder's recomp (its manifest's repo; else the game's)
+bool OwnMod(const ModSpec &mod);           // the game's online mod; another author's comes as Infinity approves it (ApprovedMods.h)
 
 // The update the launcher takes by itself: Infinity's own recomp's latest release when newer than the folder's (or, not
 // installed yet, than the pinned one), with a file for this computer, and no version the player chose held.
 std::optional<ReleaseAsset> AutoUpdate(const InstallFacts &facts, const LibraryEntry &entry, const HostFacts &host, const update::Release &latest);
-// The online mod's: every release of Infinity's own is supported, so its latest when newer than the one installed (or,
-// before it is, than the pinned one); never over a version the player chose. Another author's: only the pinned one
-// (ModUpdateAsset). Neither update is ever a pre-release.
+// Infinity's own online mod's: every release is supported, so its latest when newer than the one installed (or, before it
+// is, than the pinned one); never over a version the player chose. Neither update is ever a pre-release.
 std::optional<ReleaseAsset> AutoModUpdate(const InstallFacts &facts, const update::Release &latest);
 
 // Whether a version the player chose stays, no automatic update replacing it: one older than the latest (or the latest
@@ -51,10 +51,9 @@ std::optional<ReleaseAsset> UpdateAsset(const InfinityProfile &profile, const Ho
 // recorded with its package, else the pinned one when the package is a pinned build. "" when it is not known.
 std::string RecordedVersion(const LibraryEntry &entry, const InfinityProfile &profile);
 
-// The online mod's file in `release` of its repository, as the pinned one names it with the release's version in place
-// of the pinned one ("mkwmp-mod-2.0.15.zip" in 2.0.17: "mkwmp-mod-2.0.17.zip"). Nothing without such a file or its
-// SHA-256 from GitHub. Of another author's mod only the release the library pins, by the library's SHA-256: Infinity
-// looks at each before players get it, and GitHub tells the hash of whatever file its author put there last.
+// Infinity's own online mod's file in `release` of its repository, as the pinned one names it with the release's version in
+// place of the pinned one ("mkwmp-mod-2.0.15.zip" in 2.0.17: "mkwmp-mod-2.0.17.zip"). Nothing without such a file or its
+// SHA-256 from GitHub, and nothing of another author's mod: GitHub tells the hash of whatever file they put there last.
 std::optional<ReleaseAsset> ModUpdateAsset(const ModSpec &mod, const update::Release &release);
 
 // Whether `latest` is newer than the folder's recomp (one that does not say its version: than the pinned one).

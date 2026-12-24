@@ -236,6 +236,7 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
         auto asset = ReadAsset(Get(mod, "asset"), error);
         if (!asset || m.id.empty()) return std::nullopt;
         m.asset = std::move(*asset);
+        m.app = Str(mod, "app");
         if (const std::string dir = Str(mod, "mods_dir"); !dir.empty()) m.mods_dir = dir;
         m.launch_args = Strings(mod, "launch_args");
         m.needs_rebuild = Bool(mod, "needs_rebuild");

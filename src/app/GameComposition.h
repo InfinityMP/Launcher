@@ -33,6 +33,8 @@ class GameComposition {
     void UsePreparation(core::games::IPlayPreparation &preparation) { service_->SetPreparation(&preparation); }
     void UseNetwork(std::function<std::map<std::string, std::string>()> network) { service_->SetNetwork(std::move(network)); }
     void UseAdapters(const core::games::LaunchAdapters &adapters) { service_->SetAdapters(adapters); }
+    // The list of other authors' mods that Infinity approved, asked for at once when a game has such a mod.
+    void UseApproved(core::games::IApprovedMods &approved);
 
   private:
     std::unique_ptr<core::games::IGameCatalog> catalog_, soon_;

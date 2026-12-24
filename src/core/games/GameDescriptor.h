@@ -78,6 +78,9 @@ struct ModSpec {
     std::string name;                        // "MKWMP"
     std::string version;
     ReleaseAsset asset;
+    // Another author's mod: its app on the network ("starblazer"). Its files are then those Infinity approved of that app
+    // (ApprovedMods.h), never `asset`, which only says whose it is; without an app it is not installed at all.
+    std::string app;
     std::string mods_dir = "{data}/mods";
     std::vector<std::string> launch_args;    // added to start.args ("--mod", "mkwmp")
     bool needs_rebuild = false;              // it changes the game's code (a hooks.txt): set up again after

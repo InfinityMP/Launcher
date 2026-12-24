@@ -112,6 +112,7 @@ class Application final : public ui::IAppControl, public ui::IDataFolder {
     std::unique_ptr<core::identity::LauncherAccounts> accounts_;
     std::unique_ptr<core::identity::SignInService> signin_;
     std::unique_ptr<core::identity::FriendsService> friends_;
+    std::unique_ptr<core::games::IApprovedMods> approved_mods_; // other authors' online mods that Infinity approved
     // the games: the built-in catalog, the player's library, the machine, and what sets up and starts them
     std::unique_ptr<GameComposition> composition_;
     std::unique_ptr<core::mods::IModSource> mod_source_;          // GameBanana's mods for the Mods page

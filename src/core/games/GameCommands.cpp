@@ -6,6 +6,7 @@
 
 #include "core/games/Placeholders.h"
 #include "core/games/PlayerFiles.h"
+#include "core/games/RecompSupport.h"
 #include "core/platform/Paths.h"
 #include "core/system/FileTree.h"
 
@@ -145,8 +146,9 @@ std::optional<ProcessSpec> BuildStartCommand(const InstallFacts &facts, const La
     }
     spec.args = places.Expand(context.front_end ? facts.game->infinity.front_end.args : direct.args);
     for (const std::string &arg : manifest.start.args) spec.args.push_back(places.Expand(arg));
-    if (context.with_mod && !context.front_end && facts.game->infinity.mod) // its own front end reads its own list of mods
-        for (const std::string &arg : facts.game->infinity.mod->launch_args) spec.args.push_back(places.Expand(arg));
+    // its own front end reads its own list of mods; another author's mod may not be there (not approved, or taken back)
+    if (const auto &mod = facts.game->infinity.mod; context.with_mod && !context.front_end && mod && (facts.mod_installed || OwnMod(*mod)))
+        for (const std::string &arg : mod->launch_args) spec.args.push_back(places.Expand(arg));
     for (const auto &[k, v] : manifest.start.env) spec.env[k] = places.Expand(v);
     for (const auto &[k, v] : direct.env) {
         if (!context.front_end) {

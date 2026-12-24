@@ -367,6 +367,7 @@ float GetModsView::Files(kit::Ui &ui, const ModDetail &d, const core::mods::Game
             modal.id = kConfirm;
             modal.title = Fill(text_, "mods.get.confirm.title", {{"name", d.name}});
             modal.body = Fill(text_, "mods.get.confirm.body", {{"file", f.name}, {"size", SizeText(f.size)}, {"game", game_name_}});
+            modal.paras.push_back({Fill(text_, "mods.get.confirm.unchecked"), kit::ModalPara::Plain});
             modal.paras.push_back({Fill(text_, "mods.get.confirm.note"), kit::ModalPara::Muted});
             kit::ModalAction yes;
             yes.label = Fill(text_, "mods.get.confirm");

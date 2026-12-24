@@ -115,7 +115,7 @@ std::string FolderNameFor(const InstallOptions &options, const std::string &root
 }
 
 bool InstallModFolder(const fs::path &archive, const fs::path &mods_dir, const std::string &id, std::vector<std::string> keep,
-                      const std::atomic<bool> &cancel, std::string *error) {
+                      const std::atomic<bool> &cancel, std::string *error, bool ask_old) {
     const fs::path target = mods_dir / platform::FromUtf8(id);
     const fs::path staging = mods_dir / platform::FromUtf8(".infinity-new-" + id);
     const fs::path aside = mods_dir / platform::FromUtf8(".infinity-old-" + id);
@@ -140,7 +140,8 @@ bool InstallModFolder(const fs::path &archive, const fs::path &mods_dir, const s
 
     // the old copy's files the mod keeps (the player's settings, logs) go into the new one
     for (const fs::path &own : {target / "mod.json", staging / "mod.json"})
-        for (std::string &pattern : KeepOf(own)) keep.push_back(std::move(pattern));
+        if (ask_old || own != target / "mod.json")
+            for (std::string &pattern : KeepOf(own)) keep.push_back(std::move(pattern));
     for (auto it = fs::recursive_directory_iterator(target, ec); !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
         std::error_code file_ec;
         if (!it->is_regular_file(file_ec)) continue;

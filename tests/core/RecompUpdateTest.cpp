@@ -176,7 +176,7 @@ TEST_CASE("mod policy: every newer release of the online mod is taken, before an
     CHECK(AutoModUpdate(facts, ReleaseOf("9.1.0", {{"mkwmp-mod-9.1.0.zip", "u", 12, "dd"}})));
 }
 
-TEST_CASE("mod policy: of another author's mod only the release Infinity checked is taken, by the library's SHA-256") {
+TEST_CASE("mod policy: nothing of another author's mod is taken from its repository, nor the pinned one from the library") {
     const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
     GameDescriptor game = *catalog.Find("mkw");
     ModSpec &mod = *game.infinity.mod;
@@ -186,15 +186,13 @@ TEST_CASE("mod policy: of another author's mod only the release Infinity checked
     const update::Release newer = ReleaseOf("9.0.1", {{"mkwmp-mod-9.0.1.zip", "u", 12, "dd"}});
     CHECK_FALSE(ModUpdateAsset(mod, newer));
     CHECK_FALSE(AutoModUpdate(facts, newer));
-    CHECK(ModNeedsInstall(facts)); // the pinned one, as the library has it
-    CHECK(PlanSetup(facts, HostFacts{}, false).install_mod);
-
-    // the pinned release, its file changed behind it: what the library says of it counts
+    CHECK_FALSE(ModNeedsInstall(facts));
+    CHECK_FALSE(PlanSetup(facts, HostFacts{}, false).install_mod);
+    CHECK_FALSE(PlanSetup(facts, HostFacts{}, true).install_mod);
+    CHECK(PlanSetup(facts, HostFacts{}, true, nullptr, &mod.asset).install_mod); // the approved file, given to it
     update::Release same = ReleaseOf(mod.version, {{mod.asset.name, "u", 12, "dd"}});
     same.tag = mod.asset.tag;
-    REQUIRE(AutoModUpdate(facts, same));
-    CHECK(AutoModUpdate(facts, same)->sha256 == mod.asset.sha256);
-    CHECK(AutoModUpdate(facts, same)->size == mod.asset.size);
+    CHECK_FALSE(AutoModUpdate(facts, same));
 
     for (const char *near : {"infinitympx/mod", "x/infinitymp/mod", "infinitymp/", ""}) {
         mod.asset.repo = near;
@@ -258,7 +256,8 @@ TEST_CASE("mod update: the release's file is the pinned one's name with its vers
     CHECK_FALSE(PlanSetup(facts, HostFacts{}, false).install_mod);
     const SetupPlan plan = PlanSetup(facts, HostFacts{}, false, nullptr, &*asset);
     CHECK(plan.install_mod);
-    CHECK(plan.mod == &*asset);
+    REQUIRE(plan.mod);
+    CHECK(plan.mod->sha256 == asset->sha256);
     CHECK_FALSE(plan.package);
     CHECK_FALSE(plan.build);
     CHECK_FALSE(plan.needs_copy);

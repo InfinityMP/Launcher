@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "core/games/ApprovedMods.h"
 #include "core/games/GameLibrary.h"
 #include "core/games/LibraryMove.h"
 #include "core/games/PlayPreparation.h"
@@ -23,6 +24,13 @@ namespace infinity::core::games {
 // Who chose the release a setup installs. Launcher: an automatic update, which never replaces a choice of the player's.
 // Player: theirs, updates go on after it. PlayerHeld: theirs, and it stays until they take the latest (Holds).
 enum class ChosenBy { Launcher, Player, PlayerHeld };
+
+// What Infinity's list says of a game's online mod by another author.
+struct ModApproval {
+    update::AskPhase phase = update::AskPhase::Idle; // the list, asked for
+    std::optional<ReleaseAsset> asset;               // the approved file for this game's build (none: nothing is approved)
+    std::optional<TakenBack> taken_back;             // the one the player has, installed or put away, was taken back
+};
 
 // What the game pages ask of the launcher: the player's games, what each one needs, setting them up and playing.
 // Every call returns at once; long work runs on the setup and play threads and is read back by snapshot.
@@ -81,6 +89,11 @@ class IGameService {
     virtual void ForgetRelease(std::string_view game_id) = 0; // and the chosen mod release
     // A release of the online mod for the next setup (it installs only the mod, unless more is needed).
     virtual void ChooseModRelease(std::string_view game_id, const ReleaseAsset &asset, ChosenBy by) = 0;
+    // Another author's online mod: what is approved of it. AskApproved asks for the list (again: also when it is fresh). A
+    // newly approved one is in Plan by itself; ChooseModRelease with it takes it over a copy the player put there. One
+    // taken back is put away as the game starts, which then plays without it.
+    virtual ModApproval Approval(std::string_view game_id) const = 0;
+    virtual void AskApproved(bool again) = 0;
     // Whether the online mod's pre-releases are offered to the player too (LibraryEntry::pre_releases), remembered.
     virtual void OfferPreReleases(std::string_view game_id, bool offered) = 0;
     // The recomp's setup again for the next setup, from the files the player gives anew (forgotten as ForgetRelease's).
@@ -139,6 +152,8 @@ class GameService final : public IGameService {
     void ChooseRelease(std::string_view game_id, const ReleaseAsset &asset, ChosenBy by) override;
     void ForgetRelease(std::string_view game_id) override;
     void ChooseModRelease(std::string_view game_id, const ReleaseAsset &asset, ChosenBy by) override;
+    ModApproval Approval(std::string_view game_id) const override;
+    void AskApproved(bool again) override;
     void OfferPreReleases(std::string_view game_id, bool offered) override;
     void RequestRebuild(std::string_view game_id) override;
     void ClearShareCopies() override;
@@ -157,6 +172,8 @@ class GameService final : public IGameService {
 
     // What runs right before each start (the mod's settings); none by default.
     void SetPreparation(IPlayPreparation *preparation) { preparation_ = preparation; }
+    // The list of other authors' mods that Infinity approved; without it none is installed.
+    void SetApproved(IApprovedMods *approved) { approved_ = approved; }
     // What a game on the Infinity SDK is told of the network at each start, as its environment; nothing by default.
     void SetNetwork(std::function<std::map<std::string, std::string>()> network) { network_ = std::move(network); }
     // The recomps' additional setups for Play (launch adapters).
@@ -168,6 +185,10 @@ class GameService final : public IGameService {
     std::string PrefixDir(std::string_view game_id) const;
     // What this start of the game is told of the network ("" of a game not on the SDK). program: what runs is of this platform.
     std::map<std::string, std::string> Network(const InfinityProfile &game, Platform program) const;
+    ModApproval ApprovalOf(const InstallFacts &facts) const;
+    // The approved file the next setup installs; asked: the player did, for one that would not come by itself. One that did
+    // not come when the launcher tried is not in the way of playing: the player may ask for it again.
+    std::optional<ReleaseAsset> ApprovedToInstall(const InstallFacts &facts, bool asked) const;
     // The folders no uninstall of game_id may remove: GuardedFolders and every other game's install.
     std::vector<std::filesystem::path> Guarded(std::string_view game_id) const;
 
@@ -179,6 +200,8 @@ class GameService final : public IGameService {
     SetupJob setup_;
     PlaySession play_;
     IPlayPreparation *preparation_ = nullptr;
+    IApprovedMods *approved_ = nullptr;
+    std::set<std::string> tried_mods_; // the approved files (SHA-256) a setup of this run was started for
     std::function<std::map<std::string, std::string>()> network_;
     std::string setup_game_;
     struct Chosen {

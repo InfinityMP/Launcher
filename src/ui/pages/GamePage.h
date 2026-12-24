@@ -59,7 +59,8 @@ class GamePage final : public IPage {
     float Install(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1);
     float Recomp(kit::Ui &ui, const core::games::LibraryGame &g, float x0, float y, float x1);
     float OnlineMod(kit::Ui &ui, const core::games::LibraryGame &g, float x0, float y, float x1);
-    // Infinity's own recomp's latest release and the online mod's, queued by themselves for the next setup (the main
+    float ApprovedMod(kit::Ui &ui, const core::games::LibraryGame &g, bool busy, float x0, float y, float x1);
+    // Infinity's own recomp's latest release and its own online mod's, queued by themselves for the next setup (the main
     // button then updates).
     void AutoQueue(const core::games::LibraryGame &g);
     float Files(kit::Ui &ui, const core::games::LibraryGame &g, float x0, float y, float x1);

@@ -8,6 +8,7 @@
 #include "core/games/GameCatalog.h"
 #include "core/games/NspExtractor.h"
 #include "core/games/RecompLauncherLibrary.h"
+#include "core/games/RecompSupport.h"
 #include "core/log/Log.h"
 #include "core/platform/Paths.h"
 #include "core/system/HttpDownloader.h"
@@ -36,6 +37,12 @@ GameComposition::GameComposition(const core::games::PackSet &packs) {
     auto service = std::make_unique<core::games::GameService>(*library_, *probe_, *downloader_, *processes_, data_dir);
     service_ = service.get();
     games_ = std::move(service);
+}
+
+void GameComposition::UseApproved(core::games::IApprovedMods &approved) {
+    service_->SetApproved(&approved);
+    for (const core::games::GameDescriptor &g : catalog_->All())
+        if (g.infinity.mod && !core::games::OwnMod(*g.infinity.mod)) return approved.Ask();
 }
 
 namespace {

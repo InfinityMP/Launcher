@@ -9,12 +9,14 @@
 #include <system_error>
 
 #include "core/config/DataLocation.h"
+#include "core/games/ApprovedMods.h"
 #include "core/games/GameCatalog.h"
 #include "core/games/GameCommands.h"
 #include "core/games/InstallInspector.h"
 #include "core/games/NspExtractor.h"
 #include "core/games/Placeholders.h"
 #include "core/games/PlayerFiles.h"
+#include "core/games/RecompSupport.h"
 #include "core/games/SetupEvents.h"
 #include "core/log/Log.h"
 #include "core/mods/ModInstall.h"
@@ -396,9 +398,14 @@ bool SetupJob::UnpackPackage(const SetupRequest &request, const fs::path &file) 
 
 bool SetupJob::InstallMod(const SetupRequest &request) {
     const ModSpec &mod = *request.game->infinity.mod;
-    const ReleaseAsset &asset = request.mod ? *request.mod : mod.asset;
+    const bool ours = OwnMod(mod);
     Update([](SetupSnapshot &s) { s.stage = Stage::Mod; });
     Progress(0);
+    if (!ours && !request.mod) { // never what the library pins of another author's
+        Fail("hash", mod.name + ": no approved file");
+        return false;
+    }
+    const ReleaseAsset &asset = request.mod ? *request.mod : mod.asset;
     const fs::path file = request.downloads / asset.name;
     system::DownloadRequest req;
     req.url = asset.Url();
@@ -420,8 +427,12 @@ bool SetupJob::InstallMod(const SetupRequest &request) {
         if (!rel.empty() && *rel.begin() != "..") keep.push_back(platform::ToUtf8(rel));
     }
     std::string error;
-    if (!mods::InstallModFolder(file, mods_dir, mod.id, std::move(keep), cancel_, &error)) {
+    if (!mods::InstallModFolder(file, mods_dir, mod.id, std::move(keep), cancel_, &error, ours)) {
         Fail("unpack", error);
+        return false;
+    }
+    if (const fs::path dir = mods_dir / platform::FromUtf8(mod.id); !ours && !WriteApprovedRecord(dir, {asset.sha256, update::TagVersion(asset.tag)})) {
+        Fail("disk", platform::ToUtf8(dir / kApprovedMarker));
         return false;
     }
     std::error_code ec;

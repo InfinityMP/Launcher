@@ -1,10 +1,12 @@
 # The npln mod core's portable C (github.com/anarqz/mkwmp, npln/mod-core/src at f743dc2, GPL-3.0, same author): the
 # Identity Provider's API (seatapi), HTTP, secrets, files, threads and the shared Infinity account store
-# (%APPDATA%\Infinity\accounts.dat, ~/.config/infinity/accounts.dat) that every Infinity mod reads.
+# (%APPDATA%\Infinity\accounts.dat, ~/.config/infinity/accounts.dat) that every Infinity mod reads, and the check of an
+# Ed25519 signature (updater/upd_crypto).
 # Unchanged: the product names are given here, as a mod gives them.
 add_library(npln STATIC
     seatapi.c
     online/store.c
+    updater/upd_crypto.c
     third_party/qrcodegen.c)
 if(WIN32)
     target_sources(npln PRIVATE plat_win.c plat_http_win.c plat_secret_win.c plat_files_win.c)

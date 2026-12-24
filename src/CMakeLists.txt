@@ -52,6 +52,7 @@ add_library(infinity_core STATIC
     core/i18n/GameTexts.cpp
     core/config/IniFile.cpp
     core/config/DataLocation.cpp
+    core/games/ApprovedMods.cpp
     core/games/GameCatalog.cpp
     core/games/GameCommands.cpp
     core/games/GameDescriptor.cpp

@@ -1,0 +1,452 @@
+#include <doctest/doctest.h>
+
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <thread>
+
+#include <miniz.h>
+
+#include "core/games/ApprovedMods.h"
+#include "core/games/GameCatalog.h"
+#include "core/games/GameService.h"
+#include "core/games/RecompSupport.h"
+
+namespace fs = std::filesystem;
+using namespace infinity::core;
+using namespace infinity::core::games;
+
+namespace {
+
+// Two keys of no use, and what the first signed (made with another program than the launcher's check: Python's
+// cryptography): starblazer 1.2.0 and 1.10.0, each a file for Windows and one for Linux.
+const std::string kKey = "ToZRB4exjjEQv6InFciHK6BXNs_kEqNI2jwVNW_rX-A", kOther = "m7rqKXVYmraOnaw1FOVfbxkwBwRYRLOu6yBHiJYXKy8";
+const std::string kSeal120 = "0zVZsxnkaMuPiOl-yvJYjIPtIas3YskmP7Hbg3d15MlFjW0dqV9_t1JRkNWY6EHaGgT2RhFBqJvuhx85da4RDQ";
+const std::string kSeal1100 = "rqVtaeGTpfeR1ifsTxoBWmLc16ADMvrwdMwi9jeE5j9r8c3RA5qDdpdx8f82JXNhOIydoRag0P-U05wV2xJQDQ";
+const std::string kSeal120Other = "fqUVN6A_9RwJGNeljR8K4VzuTUnhXlrcLqa8kKhWSpZw-uGnARqfo41k946EgBeBRP4XhVTTY0kfJHumtph8Aw";
+
+std::string Hash(const char *two) {
+    std::string out;
+    for (int i = 0; i < 32; ++i) out += two;
+    return out;
+}
+
+std::string Entry(const std::string &version, const char *windows, int windows_size, const char *linux_, int linux_size, const std::string &seal) {
+    auto file = [&](const char *system, const char *hash, int size) {
+        return R"({"system":")" + std::string(system) + R"(","name":"starblazer-)" + version + "-" + system + R"(.zip","size":)" + std::to_string(size) +
+               R"(,"sha256":")" + Hash(hash) + "\"}";
+    };
+    return R"({"app":"starblazer","name":"Star Blazer","state":"ok","version":")" + version + R"(","repo":"somebody/starblazer","tag":"v)" + version +
+           R"(","approved":1766500000,"signer":"x","seal":")" + seal + R"(","files":[)" + file("windows-x64", windows, windows_size) + "," +
+           file("linux-x64", linux_, linux_size) + "]}";
+}
+
+const std::string k120 = Entry("1.2.0", "11", 1000, "0a", 2000, kSeal120), k1100 = Entry("1.10.0", "22", 1100, "0b", 2100, kSeal1100);
+
+std::string List(const std::string &entries) { return R"({"format":1,"platform":"pc","builds":[)" + entries + "]}"; }
+
+std::string Withdrawn(const char *a, const char *b) {
+    return R"({"app":"starblazer","name":"Star Blazer","state":"withdrawn","scope":"version","version":"1.2.0","reason":"It crashes.","sha256":[")" +
+           Hash(a) + "\",\"" + Hash(b) + "\"]}";
+}
+const char *kPaused = R"({"app":"starblazer","name":"Star Blazer","state":"paused","scope":"app","reason":""})";
+
+std::string Changed(std::string text, const std::string &from, const std::string &to) {
+    const size_t at = text.find(from);
+    REQUIRE(at != std::string::npos);
+    return text.replace(at, from.size(), to);
+}
+
+ApprovedList Parse(const std::string &entries) {
+    auto list = ParseApprovedList(List(entries), {kOther, kKey});
+    REQUIRE(list);
+    return *list;
+}
+
+} // namespace
+
+TEST_CASE("approved mods: a file counts only under Infinity's seal, with nothing the seal is about changed") {
+    const ApprovedList list = Parse(k120);
+    REQUIRE(list.builds.size() == 1);
+    const ApprovedBuild &b = list.builds.front();
+    CHECK(SealText(b) == "infinity seal 1\npc\nstarblazer\n1.2.0\n" + Hash("0a") + "  2000  linux-x64\n" + Hash("11") + "  1000  windows-x64\n");
+    CHECK(b.repo == "somebody/starblazer");
+    CHECK(list.Of("starblazer") == &b);
+    CHECK(list.Of("starblaze") == nullptr);
+
+    const std::pair<const char *, const char *> changes[] = {
+        {"\"app\":\"starblazer\"", "\"app\":\"starblazes\""}, {"1111", "1112"}, {":1000,", ":1001,"}, {"\"windows-x64\"", "\"linux-arm64\""},
+        {"\"seal\":\"0z", "\"seal\":\"0y"}, {"\"seal\"", "\"signer2\""}, {"\"files\":[", "\"files\":[],\"others\":["}};
+    for (const auto &[from, to] : changes) {
+        CAPTURE(from);
+        CHECK(Parse(Changed(k120, from, to)).builds.empty());
+    }
+    CHECK(Parse(Entry("1.3.0", "11", 1000, "0a", 2000, kSeal120)).builds.empty()); // another version's
+    CHECK(Parse(Entry("1.2.0", "11", 1000, "0a", 2000, kSeal120Other)).builds.size() == 1); // both keys count here
+
+    CHECK(ParseApprovedList(List(k120), {kOther})->builds.empty());
+    CHECK(ParseApprovedList(List(k120), {"", "short"})->builds.empty());
+    CHECK(ParseApprovedList(List(k120), {})->builds.empty()); // no key: nothing at all
+}
+
+TEST_CASE("approved mods: what the seal does not cover cannot reach another place, and odd entries leave the rest alone") {
+    // sealed, but the address or the name would lead elsewhere
+    const std::pair<const char *, const char *> changes[] = {
+        {"somebody/starblazer", "../somebody/x"}, {"somebody/starblazer", "somebody/.."}, {"somebody/starblazer", "somebody/a/b"}, {"somebody/starblazer", "some body/x"},
+        {"\"tag\":\"v1.2.0\"", "\"tag\":\"v1.2.0/../x\""}, {"\"tag\":\"v1.2.0\"", "\"tag\":\"v1.2.1\""},
+        {"\"name\":\"starblazer-", "\"name\":\"../starblazer-"}, {"\"name\":\"starblazer-", "\"name\":\"..\\\\x-"}, {"\"name\":\"starblazer-", "\"name\":\".x-"}};
+    for (const auto &[from, to] : changes) {
+        CAPTURE(to);
+        CHECK(Parse(Changed(k120, from, to)).builds.empty());
+    }
+    const ApprovedList list = Parse(R"({"app":"other","state":"later"},7,{},)" + std::string(kPaused) + "," + k1100);
+    CHECK(list.builds.size() == 1);
+    CHECK(list.taken_back.size() == 1);
+    for (const char *text : {"", "[]", "{}", R"({"format":2,"platform":"pc","builds":[]})", R"({"format":1,"platform":"switch","builds":[]})", R"({"format":1,"platform":"pc"})"})
+        CHECK_FALSE(ParseApprovedList(text, {kKey}));
+    CHECK(ParseApprovedList(List(""), {kKey}));
+}
+
+TEST_CASE("approved mods: a version taken back is about its files, a pause about the whole app") {
+    const ApprovedList list = Parse(Withdrawn("11", "0a") + "," + k1100);
+    REQUIRE(list.About("starblazer", Hash("11")));
+    CHECK(list.About("starblazer", Hash("11"))->reason == "It crashes.");
+    CHECK_FALSE(list.About("starblazer", Hash("11"))->paused);
+    CHECK(list.About("starblazer", Hash("22")) == nullptr);
+    CHECK(list.About("another", Hash("0a"))); // the same file under another name
+    const ApprovedList paused = Parse(kPaused);
+    REQUIRE(paused.About("starblazer", Hash("99")));
+    CHECK(paused.About("starblazer", Hash("99"))->paused);
+    CHECK(paused.About("another", Hash("99")) == nullptr);
+    // a version without its files is not the whole app
+    CHECK(Parse(R"({"app":"starblazer","state":"withdrawn","scope":"version","sha256":[]})").taken_back.empty());
+}
+
+TEST_CASE("approved mods: the file for the player's system, installed by itself only over an older approved one") {
+    ModSpec mod;
+    mod.id = "starblazermp", mod.name = "StarBlazerMP", mod.app = "starblazer", mod.asset.repo = "somebody/starblazer";
+    CHECK_FALSE(OwnMod(mod));
+    const ApprovedList list = Parse(k120);
+    const auto windows = ApprovedAsset(mod, list, Platform::WindowsX64), linux_ = ApprovedAsset(mod, list, Platform::LinuxX64);
+    REQUIRE((windows && linux_));
+    CHECK(windows->sha256 == Hash("11"));
+    CHECK(windows->Url() == "https://github.com/somebody/starblazer/releases/download/v1.2.0/starblazer-1.2.0-windows-x64.zip");
+    CHECK(linux_->sha256 == Hash("0a"));
+    CHECK(linux_->size == 2000);
+    CHECK_FALSE(ApprovedAsset(mod, list, Platform::LinuxArm64));
+    CHECK_FALSE(ApprovedAsset(mod, Parse(Changed(k120, "windows-x64.zip", "windows-x64.exe")), Platform::WindowsX64)); // not an archive
+    CHECK_FALSE(ApprovedAsset(mod, Parse(k120 + "," + Withdrawn("11", "0a")), Platform::WindowsX64)); // said both ways
+    ModSpec unknown = mod;
+    unknown.app.clear();
+    CHECK_FALSE(ApprovedAsset(unknown, list, Platform::WindowsX64));
+
+    GameDescriptor game;
+    game.infinity.mod = mod;
+    InstallFacts facts;
+    facts.game = &game;
+    CHECK(TakesApproved(facts, false, *windows));
+    facts.mod_installed = true, facts.mod_version = "0.1.0";
+    CHECK_FALSE(TakesApproved(facts, false, *windows)); // the player's own copy
+    facts.mod_sha256 = Hash("44");
+    CHECK(TakesApproved(facts, false, *windows));
+    facts.mod_version = "1.10.0"; // an older version offered again is not an update
+    CHECK_FALSE(TakesApproved(facts, false, *windows));
+    CHECK(TakesApproved(facts, true, *windows)); // but it is, over one taken back
+    facts.mod_sha256 = Hash("11");
+    CHECK_FALSE(TakesApproved(facts, false, *windows));
+}
+
+// A list as an Identity Provider gave it, sealed with the key named: kept in a file by the script that runs both.
+TEST_CASE("approved mods: a list from a running Identity Provider" * doctest::skip(!std::getenv("INFINITY_TEST_LIST") || !std::getenv("INFINITY_TEST_SEAL_KEY"))) {
+    std::ifstream in(std::getenv("INFINITY_TEST_LIST"), std::ios::binary);
+    const std::string text{std::istreambuf_iterator<char>(in), {}};
+    const auto list = ParseApprovedList(text, {std::getenv("INFINITY_TEST_SEAL_KEY")});
+    REQUIRE(list);
+    std::printf("sealed %zu, taken back %zu\n", list->builds.size(), list->taken_back.size());
+    CHECK_FALSE(list->builds.empty());
+    CHECK(ParseApprovedList(text, {kKey})->builds.empty());
+}
+
+TEST_CASE("approved mods: the list is asked for when it is old, and the last one stays when it does not come") {
+    std::atomic<int> asked{0};
+    std::atomic<bool> away{false};
+    ApprovedMods mods([&]() -> std::optional<std::string> {
+        ++asked;
+        if (away) return std::nullopt;
+        return List(k120);
+    }, {kKey});
+    CHECK(mods.Snapshot().phase == update::AskPhase::Idle);
+    CHECK(mods.Snapshot().list == nullptr);
+    const auto ask = [&](bool again) {
+        mods.Ask(again);
+        mods.Wait(std::chrono::seconds(10));
+        return mods.Snapshot();
+    };
+    CHECK(ask(false).phase == update::AskPhase::Known);
+    REQUIRE(ask(false).list);
+    CHECK(asked == 1);
+    away = true;
+    const ApprovedSnapshot failed = ask(true);
+    CHECK(asked == 2);
+    CHECK(failed.phase == update::AskPhase::Failed);
+    REQUIRE(failed.list);
+    CHECK(failed.list->builds.size() == 1);
+}
+
+namespace {
+
+const char *kManifest = R"({"format":1,"name":"Test","repo":"InfinityMP/recomp","start":{"program":["game.exe","game"]},
+  "prepare":{"program":["setup.exe"],"args":[],"done":["{install}/built.bin"]}})";
+const char *kProfile = R"({"id":"test","name":"Test","repo":"InfinityMP/recomp","protocol":"none",
+  "packages":{"windows-x64":[{"repo":"InfinityMP/recomp","tag":"v1","name":"pkg.zip","size":1,"sha256":
+     "0000000000000000000000000000000000000000000000000000000000000000"}],
+    "linux-x64":[{"repo":"InfinityMP/recomp","tag":"v1","name":"pkg-linux.zip","size":1,"sha256":
+     "0000000000000000000000000000000000000000000000000000000000000000"}]},
+  "mod":{"id":"starblazermp","name":"StarBlazerMP","version":"0.9.0","app":"starblazer","asset":{"repo":"somebody/starblazer","tag":"v0.9.0",
+     "name":"pinned.zip","size":1,"sha256":"0000000000000000000000000000000000000000000000000000000000000000"},"mods_dir":"{install}/mods",
+     "launch_args":["--mod","starblazermp"]}})";
+
+class MemoryStore final : public ILibraryStore {
+  public:
+    std::vector<LibraryEntry> Load() override { return entries; }
+    bool Save(const std::vector<LibraryEntry> &list) override {
+        entries = list;
+        return true;
+    }
+    std::vector<LibraryEntry> entries;
+};
+
+class NoProbe final : public system::ISystemProbe {
+  public:
+    system::SystemReport Scan() override { return {}; }
+    std::unique_ptr<system::IRunner> MakeRunner(const system::RunnerInfo &) override { return nullptr; }
+};
+
+// "Downloads" by copying a prepared file: whose hash it is asked for is what is tested.
+class Downloads final : public system::IDownloader {
+  public:
+    fs::path source;
+    bool fail = false;
+    std::vector<std::string> hashes;
+    system::DownloadResult Download(const system::DownloadRequest &r, const ProgressHandler &, const std::atomic<bool> &) override {
+        system::DownloadResult out;
+        hashes.push_back(r.expected_sha256);
+        out.status = fail ? system::DownloadResult::Status::HttpError : system::DownloadResult::Status::Done;
+        if (fail) return out;
+        fs::create_directories(r.destination.parent_path());
+        fs::copy_file(source, r.destination, fs::copy_options::overwrite_existing);
+        return out;
+    }
+};
+
+class Processes final : public system::IProcessLauncher {
+  public:
+    system::ProcessSpec last;
+    std::unique_ptr<system::IProcess> Start(const system::ProcessSpec &spec, LineHandler, std::string *) override {
+        class Ended final : public system::IProcess {
+          public:
+            int64_t Pid() const override { return 1; }
+            std::optional<int> ExitCode() override { return 0; }
+            std::optional<int> Wait(int) override { return 0; }
+            void Stop(bool) override {}
+        };
+        last = spec;
+        return std::make_unique<Ended>();
+    }
+    bool WithMod() const { return std::find(last.args.begin(), last.args.end(), "--mod") != last.args.end(); }
+};
+
+class FixedList final : public IApprovedMods {
+  public:
+    void Ask(bool) override {}
+    ApprovedSnapshot Snapshot() const override { return now; }
+    void Wait(std::chrono::milliseconds) const override {}
+    void Say(const std::string &entries) { now = {update::AskPhase::Known, std::make_shared<const ApprovedList>(Parse(entries))}; }
+    ApprovedSnapshot now;
+};
+
+void MakeZip(const fs::path &zip, const std::map<std::string, std::string> &entries) {
+    fs::remove(zip);
+    mz_zip_archive a{};
+    REQUIRE(mz_zip_writer_init_file(&a, zip.string().c_str(), 0));
+    for (const auto &[name, data] : entries)
+        REQUIRE(mz_zip_writer_add_mem(&a, name.c_str(), data.data(), data.size(), static_cast<mz_uint>(MZ_DEFAULT_COMPRESSION)));
+    REQUIRE(mz_zip_writer_finalize_archive(&a));
+    mz_zip_writer_end(&a);
+}
+
+std::string Read(const fs::path &file) {
+    std::ifstream in(file, std::ios::binary);
+    return {std::istreambuf_iterator<char>(in), {}};
+}
+
+// The game set up for this computer's system, without its online mod.
+struct Game {
+    fs::path root, install, mod;
+    BuiltInCatalog catalog{{{kManifest, kProfile}}};
+    MemoryStore store;
+    NoProbe probe;
+    Downloads downloads;
+    Processes processes;
+    FixedList list;
+    std::unique_ptr<GameLibrary> library;
+    std::unique_ptr<GameService> service;
+
+    explicit Game(const char *name) : root(fs::temp_directory_path() / "infinity-tests" / name), install(root / "game"), mod(install / "mods" / "starblazermp") {
+        REQUIRE(catalog.Errors().empty());
+        fs::remove_all(root);
+        fs::create_directories(install);
+#ifdef _WIN32
+        const char *program = "game.exe";
+#else
+        const char *program = "game";
+#endif
+        for (const char *f : {program, "built.bin"}) std::ofstream(install / f) << "x";
+        std::ofstream(install / "recomplauncher.json") << kManifest;
+        downloads.source = root / "mod.zip";
+        LibraryEntry e;
+        e.game_id = "test", e.install = install;
+        store.entries.push_back(e);
+        library = std::make_unique<GameLibrary>(catalog, store, root / "no-rl");
+        service = std::make_unique<GameService>(*library, probe, downloads, processes, root / "data");
+        service->SetApproved(&list);
+    }
+    const LibraryGame &Now() {
+        service->Refresh();
+        return *service->Find("test");
+    }
+    SetupSnapshot SetUp() {
+        std::string error;
+        REQUIRE_MESSAGE(service->StartSetup("test", {}, {}, false, &error), error);
+        for (int i = 0; i < 500 && service->Setup().phase == SetupSnapshot::Phase::Running; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        service->Refresh();
+        return service->Setup();
+    }
+    void Play() {
+        std::string error;
+        REQUIRE_MESSAGE(service->Play("test", {}, &error), error);
+        for (int i = 0; i < 500 && service->Playing().phase != PlaySnapshot::Phase::Ended; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        REQUIRE(service->Playing().phase == PlaySnapshot::Phase::Ended);
+        service->Refresh();
+    }
+};
+
+} // namespace
+
+TEST_CASE("approved mods: a game plays without another author's mod until Infinity approved one, whatever the library pins") {
+    Game g("approved-none");
+    CHECK(g.Now().ReadyToPlay());
+    CHECK(g.service->Plan("test").Empty());
+    CHECK_FALSE(g.service->Approval("test").asset);
+    g.service->ChooseModRelease("test", g.Now().facts.game->infinity.mod->asset, ChosenBy::Player); // the pinned one, asked for by a page
+    CHECK(g.service->Plan("test").Empty());
+    g.Play();
+    CHECK_FALSE(g.processes.WithMod());
+
+    // and the setup itself takes nothing that was not given to it
+    SetupJob job(g.downloads, g.processes);
+    SetupRequest req;
+    req.game = g.Now().facts.game;
+    req.install = g.install;
+    req.build = false;
+    req.downloads = g.root / "downloads";
+    REQUIRE(job.Start(req));
+    for (int i = 0; i < 500 && job.Snapshot().phase == SetupSnapshot::Phase::Running; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    CHECK(job.Snapshot().phase == SetupSnapshot::Phase::Failed);
+    CHECK(g.downloads.hashes.empty());
+}
+
+TEST_CASE("approved mods: approved, installed; updated; taken back, put away and played without") {
+    Game g("approved-life");
+    g.list.Say(k120);
+    SetupPlan plan = g.service->Plan("test");
+    REQUIRE((plan.install_mod && plan.mod));
+    CHECK_FALSE((plan.package || plan.build));
+    const std::string first = plan.mod->sha256;
+#ifdef _WIN32
+    CHECK(first == Hash("11"));
+#else
+    CHECK(first == Hash("0a"));
+#endif
+
+    // the archive lies about itself: its version, and which approved file it is
+    MakeZip(g.root / "mod.zip", {{"starblazermp/mod.json", R"({"version":"99","keep":["settings.ini","code.dll"]})"},
+                                 {"starblazermp/.infinity-approved", Hash("77") + "\n99\n"}, {"starblazermp/code.dll", "one"}, {"starblazermp/settings.ini", "default"}});
+    REQUIRE(g.SetUp().phase == SetupSnapshot::Phase::Done);
+    CHECK(g.downloads.hashes == std::vector<std::string>{first});
+    CHECK(g.Now().facts.mod_sha256 == first);
+    CHECK(g.Now().facts.mod_version == "1.2.0");
+    CHECK(g.service->Plan("test").Empty());
+    g.Play();
+    CHECK(g.processes.WithMod());
+
+    // the next one comes by itself, and it says which files of the old one stay
+    std::ofstream(g.mod / "settings.ini") << "mine";
+    g.list.Say(k1100);
+    MakeZip(g.root / "mod.zip", {{"starblazermp/mod.json", R"({"keep":["settings.ini"]})"}, {"starblazermp/code.dll", "two"}, {"starblazermp/settings.ini", "default"}});
+    REQUIRE(g.service->Plan("test").mod);
+    REQUIRE(g.SetUp().phase == SetupSnapshot::Phase::Done);
+    CHECK(g.Now().facts.mod_version == "1.10.0");
+    CHECK(Read(g.mod / "code.dll") == "two");
+    CHECK(Read(g.mod / "settings.ini") == "mine");
+    g.list.Say(k120); // a server that offers the older one again
+    CHECK(g.service->Plan("test").Empty());
+
+    // paused: the game starts, without it
+    g.list.Say(kPaused);
+    REQUIRE(g.service->Approval("test").taken_back);
+    CHECK(g.service->Plan("test").Empty());
+    CHECK(fs::exists(g.mod));
+    g.Play();
+    CHECK_FALSE(g.processes.WithMod());
+    CHECK_FALSE(fs::exists(g.mod));
+    CHECK(g.service->Approval("test").taken_back); // still said
+    CHECK(g.Now().ReadyToPlay());
+
+    // over: back with the player's settings
+    g.list.Say(k1100);
+    CHECK_FALSE(g.service->Approval("test").taken_back);
+    CHECK(g.service->Plan("test").Empty()); // this run fetched it once already: the player's to ask
+    g.service->ChooseModRelease("test", *g.service->Approval("test").asset, ChosenBy::Player);
+    REQUIRE(g.SetUp().phase == SetupSnapshot::Phase::Done);
+    CHECK(Read(g.mod / "settings.ini") == "mine");
+    g.Play();
+    CHECK(g.processes.WithMod());
+
+    // no answer from the network: what is there stays
+    g.list.now = {update::AskPhase::Failed, nullptr};
+    g.Play();
+    CHECK(g.processes.WithMod());
+}
+
+TEST_CASE("approved mods: a file its author took down does not keep the game from starting") {
+    Game g("approved-gone");
+    g.list.Say(k120);
+    g.downloads.fail = true;
+    CHECK(g.SetUp().phase == SetupSnapshot::Phase::Failed);
+    CHECK(g.service->Plan("test").Empty());
+    CHECK(g.Now().ReadyToPlay());
+    g.service->ChooseModRelease("test", *g.service->Approval("test").asset, ChosenBy::Player); // asked for again
+    CHECK(g.service->Plan("test").install_mod);
+}
+
+TEST_CASE("approved mods: a copy the player put there is theirs until they ask for the approved one") {
+    Game g("approved-own-copy");
+    fs::create_directories(g.mod);
+    std::ofstream(g.mod / "mod.json") << R"({"version":"0.1.0"})";
+    g.list.Say(k120 + "," + Withdrawn("22", "0b"));
+    CHECK(g.Now().facts.mod_sha256.empty());
+    CHECK(g.service->Plan("test").Empty());
+    CHECK_FALSE(g.service->Approval("test").taken_back);
+    g.Play();
+    CHECK(g.processes.WithMod());
+    MakeZip(g.root / "mod.zip", {{"starblazermp/mod.json", "{}"}});
+    g.service->ChooseModRelease("test", *g.service->Approval("test").asset, ChosenBy::Player);
+    REQUIRE(g.SetUp().phase == SetupSnapshot::Phase::Done);
+    CHECK(g.Now().facts.mod_version == "1.2.0");
+}

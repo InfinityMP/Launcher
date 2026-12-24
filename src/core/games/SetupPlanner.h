@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -15,7 +16,7 @@ struct SetupPlan {
     bool swap = false;                     // the folder holds another build of the recomp: ours replaces its program
     bool update = false;                   // the package is a release the player chose (an update of the recomp)
     bool install_mod = false;
-    const ReleaseAsset *mod = nullptr;     // the online mod's release the player chose (null: the pinned one)
+    std::optional<ReleaseAsset> mod;       // the online mod's release chosen, or another author's approved file (none: the pinned one)
     bool build = false;                    // the recomp's setup must run (not set up, or the mod changes its code)
     bool needs_copy = false;               // the build needs the player's copy of the game
     Platform platform = Platform::WindowsX64; // the package's platform (Windows on Linux: through Proton/Wine)
@@ -38,7 +39,8 @@ HostFacts CurrentHost(const system::SystemReport &report);
 const ReleaseAsset *ChoosePackage(const InfinityProfile &profile, const HostFacts &host, Platform *platform);
 
 // fresh: the folder is new (Install it for me). chosen: a release of the recomp the player chose to install over it
-// (null: the pinned package, when one is needed).
+// (null: the pinned package, when one is needed). chosen_mod: the same of the online mod; another author's is installed
+// from it alone.
 SetupPlan PlanSetup(const InstallFacts &facts, const HostFacts &host, bool fresh, const ReleaseAsset *chosen = nullptr,
                     const ReleaseAsset *chosen_mod = nullptr);
 

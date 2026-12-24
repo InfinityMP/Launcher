@@ -6,9 +6,11 @@
 #include <sstream>
 #include <system_error>
 
+#include "core/games/ApprovedMods.h"
 #include "core/games/JsonRead.h"
 #include "core/games/Placeholders.h"
 #include "core/games/PlayerFiles.h"
+#include "core/games/RecompSupport.h"
 #include "core/platform/Paths.h"
 #include "core/settings/Ini.h"
 #include "core/update/Releases.h"
@@ -111,11 +113,16 @@ void Fill(InstallFacts &facts) {
         std::error_code ec;
         const fs::path dir = facts.ModsDir() / game.infinity.mod->id;
         facts.mod_installed = fs::is_directory(dir, ec);
+        if (!OwnMod(*game.infinity.mod))
+            if (auto record = ReadApprovedRecord(AwayFolder(facts))) facts.mod_away_sha256 = std::move(record->sha256);
         if (facts.mod_installed) {
             if (const std::string text = ReadText(dir / "mod.json"); !text.empty()) {
                 const json::Doc doc(text);
                 facts.mod_version = json::Str(doc.Root(), "version");
             }
+            // what another author's mod says of its own version is only their word
+            if (!OwnMod(*game.infinity.mod))
+                if (auto record = ReadApprovedRecord(dir)) facts.mod_sha256 = std::move(record->sha256), facts.mod_version = std::move(record->version);
         }
     }
 }
@@ -130,7 +137,7 @@ bool VersionNewer(const std::string &a, const std::string &b) {
     return update::CompareVersions(numbers(a), numbers(b)) > 0;
 }
 bool ModNeedsInstall(const InstallFacts &facts) {
-    if (!facts.game || !facts.game->infinity.mod) return false;
+    if (!facts.game || !facts.game->infinity.mod || !OwnMod(*facts.game->infinity.mod)) return false;
     if (!facts.mod_installed) return true;
     if (facts.mod_held) return false;
     const std::string &pinned = facts.game->infinity.mod->version;

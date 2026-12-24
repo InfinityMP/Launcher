@@ -37,6 +37,8 @@ bool OwnRecomp(const InstallFacts &facts) {
     return OwnRepo(repo) || (profile.fork && SameRepo(repo, RecompRepo(profile)));
 }
 
+bool OwnMod(const ModSpec &mod) { return OwnRepo(mod.asset.repo); }
+
 RecompSupport SupportOf(const InstallFacts &facts, const LibraryEntry &entry) {
     if (!facts.game) return RecompSupport::Untold;
     if (OwnRecomp(facts)) return RecompSupport::Supported; // every release of Infinity's own
@@ -90,8 +92,7 @@ std::string RecordedVersion(const LibraryEntry &entry, const InfinityProfile &pr
 }
 
 std::optional<ReleaseAsset> ModUpdateAsset(const ModSpec &mod, const update::Release &release) {
-    if (!OwnRepo(mod.asset.repo)) return release.tag == mod.asset.tag ? std::optional(mod.asset) : std::nullopt;
-    if (mod.version.empty() || release.version.empty() || mod.asset.name.find(mod.version) == std::string::npos) return std::nullopt;
+    if (!OwnMod(mod) || mod.version.empty() || release.version.empty() || mod.asset.name.find(mod.version) == std::string::npos) return std::nullopt;
     const std::string name = Replace(mod.asset.name, mod.version, release.version);
     for (const update::ReleaseAsset &a : release.assets) {
         if (a.name != name) continue;

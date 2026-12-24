@@ -105,6 +105,10 @@ Application::Application(Options options, const core::games::PackSet &packs) : o
     adapters_->Add("mk8-online", std::make_unique<core::games::Mk8OnlineStart>(*online_choice_, *seats_, player,
                                                                                 [this] { return localization_->Current(); }));
     adapters_->Add("opensmash", std::make_unique<core::games::OpenSmashStart>(*friends_, player));
+    // a screenshot run asks for no list either
+    approved_mods_ = std::make_unique<core::games::ApprovedMods>([quiet = !options_.screenshot.empty() && !SDL_getenv("INFINITY_SHOT_ONLINE")] {
+        return quiet ? std::nullopt : core::games::FetchApproved(core::games::ApproverIdentity());
+    });
     BuildGames();
     // a screenshot run asks GameBanana nothing either (unless INFINITY_SHOT_ONLINE)
     if (options_.screenshot.empty() || SDL_getenv("INFINITY_SHOT_ONLINE")) mod_source_ = std::make_unique<core::mods::GameBananaSource>();
@@ -124,6 +128,7 @@ Application::Application(Options options, const core::games::PackSet &packs) : o
 void Application::BuildGames() {
     composition_ = std::make_unique<GameComposition>(*packs_);
     games_ = &composition_->Games();
+    composition_->UseApproved(*approved_mods_);
     std::vector<std::string> offered;
     for (const auto &g : games_->Catalog().All()) offered.push_back(g.Id());
     new_games_ = std::make_unique<core::games::NewGames>(*settings_, std::move(offered), static_cast<int64_t>(std::time(nullptr)));
