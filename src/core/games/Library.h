@@ -41,9 +41,10 @@ struct LibraryEntry {
     TakenMod Taken(const std::string &app) const;
     void Take(const std::string &app, TakenMod mod);
     bool rebuild = false;                 // its code was built with another online mod's in it: its setup runs again
-    // Another install of a game on Home, of another recomp of it: the app it was last played with ("": the game's own entry), and
-    // that recomp (ModOption::recomp). It comes back when the player chooses one of its apps again.
-    std::string aside, recomp;
+    std::string recomp;                   // the recomp that is installed (ModOption::recomp; "" not known yet)
+    // Another install of a game on Home, of another recomp of it: the app it was last played with ("": the game's own entry). It
+    // comes back when the player chooses one of its apps again.
+    std::string aside;
     bool gone = false;                    // the player removed the game: kept for those two alone, and in no list
     bool pre_releases = false;            // the online mod's pre-releases are offered too
     bool hidden = false;                  // a Recomp Launcher install the player took off Home: not listed again

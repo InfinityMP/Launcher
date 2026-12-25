@@ -1687,7 +1687,7 @@ void GamePage::Modals(kit::Ui &ui, const core::games::LibraryGame &g) {
     }
     if (const auto r = ui.PollModal("game.remove.modal"); r.state == kit::ModalResult::Action && r.index == 0) {
         games_.Remove(g.entry.game_id);
-        if (games_.Switched()) app_.RequestReload(); // another recomp of it is there
+        if (games_.Switched({})) app_.RequestReload(); // another recomp of it is there
         navigator_.Pop();
     }
 }

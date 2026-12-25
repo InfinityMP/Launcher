@@ -339,6 +339,7 @@ bool GameService::UseApp(std::string_view game_id, const std::string &app, std::
     const auto wanted = std::find_if(options.begin(), options.end(), [&](const ModOption &o) { return o.app == app; });
     const auto now = std::find_if(options.begin(), options.end(), [](const ModOption &o) { return o.in_use; });
     if (wanted == options.end() || now == options.end()) return no("unknown game");
+    if (Switching(id, error)) return false;
     if (!library_.Find(id)) return library_.PlayWith(id, app) || no("disk"); // it is added with that one
     if (const std::string why = InUse(id); !why.empty()) return no(why.c_str());
     Refresh();
@@ -361,21 +362,28 @@ bool GameService::UseApp(std::string_view game_id, const std::string &app, std::
     }
     // another recomp: an install of its own, the one it had when it was played before
     LibraryEntry next;
-    if (const LibraryEntry *had = library_.AsideOf(id, wanted->recomp)) {
+    const LibraryEntry *had = nullptr;
+    AsideInstall there;
+    for (const LibraryEntry &e : library_.Aside()) {
+        if (had || e.game_id != id || e.recomp != wanted->recomp || e.hidden) continue;
+        there = InspectAside(e);
+        if (e.aside == app || there.facts.game) had = &e; // whose mod is not known cannot make room for another
+    }
+    if (had) {
         next = *had;
-        if (const AsideInstall there = InspectAside(*had); had->aside != app && there.facts.game && !away(there.facts, next)) return no("disk");
+        if (had->aside != app && !away(there.facts, next)) return no("disk");
     } else {
         const BuiltInCatalog described(std::vector<GameFiles>{wanted->files});
         const GameDescriptor *game = described.Find(id);
         if (!game) return no("unknown game");
-        next.game_id = id, next.install = library_.NewInstallDir(*game, true), next.origin = LibraryEntry::Origin::Infinity;
+        next.game_id = id, next.install = library_.NewInstallDir(*game, true), next.origin = LibraryEntry::Origin::Infinity, next.recomp = wanted->recomp;
     }
     // one that was only looked at leaves nothing
     std::error_code ec;
     const bool keep = g->facts.installed || g->entry.origin != LibraryEntry::Origin::Infinity || fs::exists(g->entry.install, ec);
     ForgetRelease(id);
     log::Info("library: {} is played with {} from now on, in {}", id, app, platform::ToUtf8(next.install));
-    return library_.Exchange(std::move(next), app, now->app, now->recomp, keep) || no("disk");
+    return library_.Exchange(std::move(next), app, now->app, keep) || no("disk");
 }
 
 ModApproval GameService::Approval(std::string_view game_id) const {
@@ -400,6 +408,7 @@ bool GameService::AddNew(std::string_view game_id, const fs::path &folder, std::
         if (error) *error = "unknown game";
         return false;
     }
+    if (Switching(game_id, error)) return false;
     LibraryEntry e;
     e.game_id = std::string(game_id);
     e.install = folder.empty() ? NewInstallDir(game_id) : folder;
@@ -411,7 +420,14 @@ bool GameService::AddNew(std::string_view game_id, const fs::path &folder, std::
     return true;
 }
 
+bool GameService::Switching(std::string_view game_id, std::string *error) const {
+    if (!library_.Switched(game_id)) return false;
+    if (error) *error = "setting-up";
+    return true;
+}
+
 bool GameService::AddFound(const FoundInstall &found, std::string *error) {
+    if (Switching(found.game->Id(), error)) return false;
     LibraryEntry e;
     e.game_id = found.game->Id();
     e.install = found.facts.install;
@@ -429,6 +445,7 @@ bool GameService::AddFolder(const fs::path &folder, std::string *game_id, std::s
         if (error) *error = "not-a-game";
         return false;
     }
+    if (Switching(facts.game->Id(), error)) return false;
     if (game_id) *game_id = facts.game->Id();
     LibraryEntry e;
     e.game_id = facts.game->Id();
@@ -449,7 +466,10 @@ std::vector<fs::path> GameService::Guarded(std::string_view game_id) const {
         if (f.game->Id() != game_id) guarded.push_back(f.facts.install);
     for (const LibraryEntry &e : library_.Aside()) { // the game's own too, and the copy that one was set up from
         guarded.push_back(e.install);
-        if (e.game_id == game_id && !e.copy.empty()) guarded.push_back(e.copy);
+        if (e.game_id != game_id) continue;
+        if (!e.copy.empty()) guarded.push_back(e.copy);
+        if (const AsideInstall there = InspectAside(e); there.facts.game) // two builds of one recomp may have their saves in one place
+            for (const fs::path &saves : FindSaves(there.facts)) guarded.push_back(saves);
     }
     return guarded;
 }

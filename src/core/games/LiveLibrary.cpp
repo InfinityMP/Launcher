@@ -18,7 +18,7 @@ namespace infinity::core::games {
 namespace {
 
 // What the launcher says of a game itself, whatever a manifest has there.
-constexpr std::string_view kLaunchers[] = {"id", "format", "game", "recomp", "files", "texts", "min_launcher", "app", "server_game", "folder", "held", "fixed"};
+constexpr std::string_view kLaunchers[] = {"id", "format", "game", "recomp", "files", "texts", "min_launcher", "app", "server_game", "folder", "installed_as", "held", "fixed"};
 
 bool Blank(std::string_view text) { return text.find_first_not_of(" \t\r\n") == std::string_view::npos; }
 bool Among(const auto &list, std::string_view key) { return std::find(std::begin(list), std::end(list), key) != std::end(list); }
@@ -191,11 +191,11 @@ std::optional<Composed> Compose(const ApprovedBuild &build, const std::string &m
         if (!yyjson_mut_is_arr(accepted)) to.Put("accepted_repos", accepted = to.List());
         yyjson_mut_arr_append(accepted, to.New(of));
     }
-    out.recomplauncher_json = TextOf(recomp), out.infinity_json = to.Text();
+    out.recomplauncher_json = TextOf(recomp);
 
     // read as a game library's own files are
     std::string error;
-    const auto profile = ParseInfinityProfile(out.infinity_json, &error);
+    const auto profile = ParseInfinityProfile(to.Text(), &error);
     if (!profile && is_mod) return no("it describes the game too, which needs \"name\", \"repo\", \"version\" and \"packages\" (" + error + ")");
     if (!profile) return no(error.empty() ? "it does not describe a game" : error);
     const auto start = ParseRecompManifest(out.recomplauncher_json, &error);
@@ -204,13 +204,17 @@ std::optional<Composed> Compose(const ApprovedBuild &build, const std::string &m
     if (Blank(profile->version)) return no("no \"version\": the recomp's, whose files \"packages\" names");
     out.repo = RecompRepo(*profile);
     out.recomp = is_mod ? Lower(out.repo) : "app:" + build.app;
+    to.Put("installed_as", out.recomp), out.infinity_json = to.Text();
     return out;
 }
 
 } // namespace
 
-LiveLibrary MergeLive(const PackSet &library, const std::vector<DescribedApp> &apps, const GameApps &mine, const FirstApps &first, const std::set<std::string> &aside) {
+LiveLibrary MergeLive(const PackSet &library, const std::vector<DescribedApp> &apps, const GameApps &mine, const FirstApps &first, const std::vector<LibraryEntry> &entries) {
     LiveLibrary out;
+    std::set<std::string> aside;
+    for (const LibraryEntry &e : entries)
+        if (!e.aside.empty()) aside.insert(e.aside);
     out.packs.SetRevision(library.Revision());
     for (const GamePack &pack : library.Games()) out.packs.Add(pack);
     const auto leave_out = [&](const DescribedApp &a, const std::string &why) {
@@ -247,12 +251,17 @@ LiveLibrary MergeLive(const PackSet &library, const std::vector<DescribedApp> &a
         for (size_t i = 0; i < found.size(); ++i)
             if (wanted != mine.end() && found[i].app->build.app == wanted->second) use = i;
         if (use == found.size()) {
-            // a player's game from before waits for the app it was played with: another one does not come over it
-            if (const FirstApp *f = wanted == mine.end() ? nullptr : FirstOf(first, wanted->second); f && f->game == game) {
-                log::Info("game library: {} is played with {}, which is not here yet", game, wanted->second);
+            // a player's game from before waits for the app it was played with, and so does one with another recomp installed: no other
+            // app comes over it
+            const FirstApp *f = wanted == mine.end() ? nullptr : FirstOf(first, wanted->second);
+            const auto has = std::find_if(entries.begin(), entries.end(), [&](const LibraryEntry &e) { return e.game_id == game && e.aside.empty() && !e.gone; });
+            const auto fits = [&](const Candidate &c) { return has == entries.end() || (has->recomp.empty() ? wanted == mine.end() : c.composed.recomp == has->recomp); };
+            const auto it = std::find_if(found.begin(), found.end(), fits);
+            if ((f && f->game == game) || it == found.end()) {
+                log::Info("game library: {} is played with {}, which is not here now", game, wanted == mine.end() ? "an app" : wanted->second);
                 continue;
             }
-            use = 0;
+            use = static_cast<size_t>(it - found.begin());
         }
         for (size_t i = found.size(); i-- > 0;) {
             const Composed &c = found[i].composed;
@@ -280,13 +289,6 @@ LiveLibrary MergeLive(const PackSet &library, const std::vector<DescribedApp> &a
         if (build.steamgriddb) out.steamgriddb.emplace(game, build.steamgriddb);
         out.described_by.emplace(game, build.app);
     }
-    return out;
-}
-
-std::set<std::string> AppsAside(const std::vector<LibraryEntry> &entries) {
-    std::set<std::string> out;
-    for (const LibraryEntry &e : entries)
-        if (!e.aside.empty()) out.insert(e.aside);
     return out;
 }
 

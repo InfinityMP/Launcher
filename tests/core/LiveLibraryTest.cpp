@@ -117,7 +117,7 @@ TEST_CASE("live library: the mods of one recomp are one game to choose from") {
     const std::vector<DescribedApp> apps = {App("kartmp", "2.0.0", kKart), App("racersmp", "1.2.0", kRacers)};
     LiveLibrary live = Merge(apps);
     REQUIRE(live.packs.Games().size() == 1);
-    CHECK(Profile(live, "kart").mod->app == "kartmp"); // whose the game is: the first on the list
+    CHECK(Profile(live, "kart").mod->app == "kartmp"); // a new player's: the first on the list
     REQUIRE(live.options.at("kart").size() == 2);
     CHECK((live.options.at("kart")[1].app == "racersmp" && live.options.at("kart")[1].name == "Racers" && !live.options.at("kart")[1].in_use));
 
@@ -181,7 +181,18 @@ TEST_CASE("live library: the apps of one number on SteamGridDB are one game, wha
     DescribedApp gone = numbered(App("annmp", "1.0.0", elsewhere, false), 77);
     const PackSet none;
     CHECK(MergeLive(none, {App("kartmp", "2.0.0", kKart), gone}, {}, kFirst).options.at("kart").size() == 1);
-    CHECK(MergeLive(none, {App("kartmp", "2.0.0", kKart), gone}, {}, kFirst, {"annmp"}).options.at("kart").size() == 2);
+    LibraryEntry mine, other;
+    mine.game_id = other.game_id = "kart", other.aside = "annmp", other.recomp = "ann/kart";
+    CHECK(MergeLive(none, {App("kartmp", "2.0.0", kKart), gone}, {}, kFirst, {other}).options.at("kart").size() == 2);
+    // the app a game is played with is not there at all: another one for the recomp that is installed, else the game waits
+    mine.game_id = "sgdb-5", mine.recomp = "ann/kart";
+    const GameApps lost = {{"sgdb-5", "lostmp"}};
+    CHECK(MergeLive(none, apps, lost, kFirst, {mine}).described_by.at("sgdb-5") == "annmp");
+    mine.recomp = "app:lostmp";
+    CHECK(MergeLive(none, apps, lost, kFirst, {mine}).packs.Find("sgdb-5") == nullptr);
+    mine.recomp.clear();
+    CHECK(MergeLive(none, apps, lost, kFirst, {mine}).packs.Find("sgdb-5") == nullptr); // nobody can tell which
+    CHECK(MergeLive(none, apps, lost, kFirst, {}).described_by.at("sgdb-5") == "smashmp"); // nothing is installed
 }
 
 TEST_CASE("live library: what the launcher does for the apps it had before, it does for no other") {
@@ -551,7 +562,7 @@ struct Launcher {
         for (const DescribedApp &a : apps)
             if (a.listed) list.list.builds.push_back(a.build);
         service.reset(), games.reset();
-        live = std::make_unique<LiveLibrary>(MergeLive(library, apps, PlayedWith(store.apps, store.entries, first), first, AppsAside(store.entries)));
+        live = std::make_unique<LiveLibrary>(MergeLive(library, apps, PlayedWith(store.apps, store.entries, first), first, store.entries));
         catalog = std::make_unique<BuiltInCatalog>(live->packs.Files());
         REQUIRE(catalog->Errors().empty());
         games = std::make_unique<GameLibrary>(*catalog, store, root / "no-rl");
@@ -874,12 +885,15 @@ TEST_CASE("live library: a game goes from one recomp to another and back, each i
     l.store.entries.front().copy = l.root / "copy.iso", l.store.entries.front().runner = "mine";
     l.Compose();
     REQUIRE(l.Now("kart").ReadyToPlay());
-    CHECK_FALSE(l.service->Switched());
+    CHECK_FALSE(l.service->Switched("kart"));
 
     std::string error;
     REQUIRE_MESSAGE(l.service->UseApp("kart", "racersmp", &error), error);
-    CHECK(l.service->Switched());
+    CHECK(l.service->Switched("kart"));
     CHECK(l.service->Find("kart") == nullptr); // its folder is not what the game is described as, until that is anew
+    CHECK_FALSE(l.service->AddNew("kart", {}, &error)); // nor does anything come over it meanwhile
+    CHECK(error == "setting-up");
+    CHECK_FALSE(l.service->UseApp("kart", "rallymp", &error));
     CHECK(l.store.apps.at("kart") == "racersmp");
     CHECK(fs::exists(first / "mods" / "kartmp" / "mod.json")); // as it is
     l.Compose();
@@ -914,16 +928,20 @@ TEST_CASE("live library: a game goes from one recomp to another and back, each i
     CHECK(fs::exists(first / "mods" / "kartmp"));
     l.Compose();
     CHECK((l.Now("kart").entry.install == second && l.Now("kart").facts.game->infinity.mod->app == "rallymp" && l.store.entries.size() == 2));
-    // no uninstall of one takes the other's folder, and the library moves whole
+    // no uninstall of one takes what is the other's, and the library moves whole
+    std::ofstream(l.root / "copy.iso") << "x";
+    for (LibraryEntry &e : l.store.entries) e.copy = l.root / "copy.iso";
+    REQUIRE(l.Now("kart").entry.copy == l.root / "copy.iso");
+    CHECK(l.service->PreviewUninstall("kart").copy_blocker == "unsafe"); // both were set up from it
     uint64_t bytes = 0;
     CHECK(l.service->LibraryMovePlan(l.root / "elsewhere", &bytes).size() == 1); // the first is in a folder of the player's
     // taken off Home, the other one is there
     CHECK(l.service->Remove("kart"));
-    CHECK((l.service->Switched() && l.store.apps.at("kart") == "kartmp"));
+    CHECK((l.service->Switched("kart") && l.store.apps.at("kart") == "kartmp"));
     l.Compose();
     CHECK((l.Now("kart").ReadyToPlay() && l.Now("kart").entry.install == first));
     CHECK(l.service->Remove("kart"));
-    CHECK((!l.service->Switched() && l.store.apps.empty() && l.service->Find("kart") == nullptr));
+    CHECK((!l.service->Switched("kart") && l.store.apps.empty() && l.service->Find("kart") == nullptr));
     GameLibrary::UseLibraryRoot({});
 }
 

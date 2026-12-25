@@ -40,7 +40,6 @@ class GameLibrary {
     const std::vector<LibraryEntry> &Entries() const { return entries_; }
     // The other installs of games on it (LibraryEntry::aside).
     const std::vector<LibraryEntry> &Aside() const { return aside_; }
-    const LibraryEntry *AsideOf(std::string_view game_id, std::string_view recomp) const; // null: none the player can go back to
     // Recomp Launcher's installs of supported games the list has from another folder, or that the player took off Home
     // (read only from its library.json; one of a game the list does not have yet is added to it by Refresh).
     const std::vector<FoundInstall> &Found() const { return found_; }
@@ -57,12 +56,13 @@ class GameLibrary {
     bool Update(const LibraryEntry &entry);
     // The app the game is played with from now on (LiveLibrary.h describes the game with it the next time it is composed).
     bool PlayWith(std::string_view game_id, const std::string &app);
-    // The same, with another install of the game: next is its entry from now on, and the one there now goes aside, as recomp last
-    // played with that app (forgotten when keep is false).
-    bool Exchange(LibraryEntry next, const std::string &app, const std::string &now_app, const std::string &now_recomp, bool keep);
+    // The same, with another install of the game: next is its entry from now on, and the one there now goes aside, last played with
+    // now_app (forgotten when keep is false).
+    bool Exchange(LibraryEntry next, const std::string &app, const std::string &now_app, bool keep);
     bool UpdateAside(const std::filesystem::path &install, const LibraryEntry &entry); // the one aside that is in that folder
-    // Some game is to be described with another app than it is now: it is in no list until the library is put together again.
-    bool Switched() const { return !switched_.empty(); }
+    // The game ("": any) is to be described with another app than it is now: it is in no list until the library is put together
+    // again.
+    bool Switched(std::string_view game_id) const { return game_id.empty() ? !switched_.empty() : switched_.contains(game_id); }
     // The entry's folder is Recomp Launcher's own: adopted from it, or a folder its library.json names.
     bool FromRecompLauncher(const LibraryEntry &entry) const;
     const std::filesystem::path &RecompLauncherDir() const { return recomplauncher_dir_; }

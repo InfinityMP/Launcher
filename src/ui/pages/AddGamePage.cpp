@@ -71,7 +71,7 @@ void AddGamePage::Frame(kit::Ui &ui) {
     std::vector<kit::Hint> hints;
     if (uninstall_.Frame(ui, hints)) {
         games_.Refresh();
-        if (games_.Switched()) app_.RequestReload(kId); // another recomp of it is there
+        if (games_.Switched({})) app_.RequestReload(kId); // another recomp of it is there
     }
     Answer(ui);
     if (!uninstall_.IsOpen()) hints = {{kit::Pad::Back, Fill(text_, "hint.back")}, {kit::Pad::Accept, Fill(text_, "hint.select")}};
@@ -162,10 +162,15 @@ void AddGamePage::TellSoon(kit::Ui &ui, const core::games::GameDescriptor &game)
 }
 
 void AddGamePage::Pick(kit::Ui &ui, const ShelfItem &item) {
-    if (!item.listed && games_.ModsOf(item.game->Id()).size() > 1) AskMod(ui, *item.game);
+    if (games_.Switched(item.game->Id())) ShowError(ui, "other", WhyBusy()); // it comes back as another install once nothing runs
+    else if (!item.listed && games_.ModsOf(item.game->Id()).size() > 1) AskMod(ui, *item.game);
     else if (!item.listed) AskHow(ui, *item.game);                                       // add it
     else if (item.state == ShelfState::FromRecompLauncher) AskSetUp(ui, *item.game); // set it up, or uninstall it
     else uninstall_.Open(item.game->Id());                                            // installed: uninstall it
+}
+
+std::string AddGamePage::WhyBusy() const {
+    return Fill(text_, games_.Playing().phase == core::games::PlaySnapshot::Phase::Running ? "launcher.settings.library.why.playing" : "setup.error.busy");
 }
 
 void AddGamePage::AskMod(kit::Ui &ui, const core::games::GameDescriptor &game) {
@@ -220,7 +225,7 @@ void AddGamePage::Answer(kit::Ui &ui) {
         const auto *chosen = static_cast<size_t>(mod.index) < mods.size() ? &mods[static_cast<size_t>(mod.index)] : nullptr;
         std::string error;
         if (game && chosen && chosen->in_use) AskHow(ui, *game);
-        else if (chosen && !app_.CanReload()) ShowError(ui, "other", Fill(text_, games_.Playing().phase == core::games::PlaySnapshot::Phase::Running ? "launcher.settings.library.why.playing" : "setup.error.busy"));
+        else if (chosen && !app_.CanReload()) ShowError(ui, "other", WhyBusy());
         else if (chosen && games_.UseApp(asking_, chosen->app, &error)) selection_.add_game = asking_, selection_.add_now = true, app_.RequestReload(kId); // here again, with that one
         else if (chosen) ShowError(ui, "other", error);
     }

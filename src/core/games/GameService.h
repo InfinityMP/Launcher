@@ -104,8 +104,9 @@ class IGameService {
     // place of its mod, which is put away whole; another recomp has an install of its own, and the one there stays as it is.
     // false with error set: "playing", "setting-up", "unknown game", or "disk" (a file of the mod there is in use).
     virtual bool UseApp(std::string_view game_id, const std::string &app, std::string *error) = 0;
-    // A game went back to another install of it (one was removed): the library is to be put together again.
-    virtual bool Switched() const = 0;
+    // The game ("": any) went to another recomp or mod, or back to another install as one was removed: until the library is put
+    // together again it is in no list, and nothing can be done with it ("setting-up").
+    virtual bool Switched(std::string_view game_id) const = 0;
     // Whether the online mod's pre-releases are offered to the player too (LibraryEntry::pre_releases), remembered.
     virtual void OfferPreReleases(std::string_view game_id, bool offered) = 0;
     // The recomp's setup again for the next setup, from the files the player gives anew (forgotten as ForgetRelease's).
@@ -169,7 +170,7 @@ class GameService final : public IGameService {
     void AskApproved(bool again) override;
     const std::vector<ModOption> &ModsOf(std::string_view game_id) const override;
     bool UseApp(std::string_view game_id, const std::string &app, std::string *error) override;
-    bool Switched() const override { return library_.Switched(); }
+    bool Switched(std::string_view game_id) const override { return library_.Switched(game_id); }
     std::filesystem::path NewInstallDir(std::string_view game_id) const override;
     void OfferPreReleases(std::string_view game_id, bool offered) override;
     void RequestRebuild(std::string_view game_id) override;
@@ -217,6 +218,7 @@ class GameService final : public IGameService {
         InstallFacts facts;
     };
     AsideInstall InspectAside(const LibraryEntry &entry) const;
+    bool Switching(std::string_view game_id, std::string *error) const; // Switched: refused, with why
     // The online mod of an install put away for another one, entry told what follows from it. false with why.
     static bool PutAwayFor(const InstallFacts &facts, LibraryEntry &entry, std::string *why);
     // Why the game cannot be changed now: "playing", "setting-up", "" nothing.

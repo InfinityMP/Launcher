@@ -42,6 +42,7 @@ class AddGamePage final : public IPage {
     void Pick(kit::Ui &ui, const core::games::ShelfItem &item);
     void TellSoon(kit::Ui &ui, const core::games::GameDescriptor &game);
     void AskMod(kit::Ui &ui, const core::games::GameDescriptor &game); // which of its online mods, when it has several
+    std::string WhyBusy() const; // why the library cannot be put together again now
     void AskHow(kit::Ui &ui, const core::games::GameDescriptor &game);
     void AskSetUp(kit::Ui &ui, const core::games::GameDescriptor &game);
     void Answer(kit::Ui &ui);

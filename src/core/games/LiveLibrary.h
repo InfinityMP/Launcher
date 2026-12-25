@@ -1,7 +1,6 @@
 #pragma once
 
 #include <map>
-#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -42,11 +41,10 @@ struct LiveLibrary {
 };
 
 // The library's games as they are, then those of the apps: each described whole by the one it is played with. `library` must
-// outlive the answer. mine: what each of the player's games is played with. aside: the apps of the other installs the player has
-// (LibraryEntry::aside). One that is no longer listed is taken for those alone.
+// outlive the answer. mine: what each of the player's games is played with; entries: the library's, those aside too. An app that is no
+// longer listed is taken for those alone. A game whose app is not there at all goes to another one for the same recomp, or waits.
 LiveLibrary MergeLive(const PackSet &library, const std::vector<DescribedApp> &apps, const GameApps &mine, const FirstApps &first = AppsFromBefore(),
-                      const std::set<std::string> &aside = {});
-std::set<std::string> AppsAside(const std::vector<LibraryEntry> &entries);
+                      const std::vector<LibraryEntry> &entries = {});
 
 // What each of the player's games is played with: as their library has it, and for one from before a game came as an app, the
 // app of the mod it had then.

@@ -85,6 +85,16 @@ void GameLibrary::Refresh() {
         if (const std::string app = g.facts.game->infinity.App(); !app.empty())
             if (std::string &known = apps_[g.entry.game_id]; known.empty()) known = app, learnt = true;
     if (learnt) store_.SaveApps(apps_);
+    // and the recomp that is installed is known when that app is not there one day
+    bool noted = false;
+    for (LibraryGame &g : games_) {
+        const InfinityProfile &profile = g.facts.game->infinity;
+        const auto app = apps_.find(g.entry.game_id);
+        if (profile.recomp.empty() || profile.recomp == g.entry.recomp || app == apps_.end() || app->second != profile.App()) continue;
+        for (LibraryEntry &e : entries_)
+            if (e.game_id == g.entry.game_id) e.recomp = g.entry.recomp = profile.recomp, noted = true;
+    }
+    if (noted) Save();
     // the catalog's order on Home, as Add a game lists them
     std::stable_sort(games_.begin(), games_.end(), [this](const LibraryGame &a, const LibraryGame &b) {
         auto index = [this](const std::string &id) {
@@ -132,6 +142,7 @@ void GameLibrary::Recall(LibraryEntry &entry) const {
     for (const auto *list : {&entries_, &aside_, &gone_}) {
         for (const LibraryEntry &had : *list) {
             if (had.game_id != entry.game_id || had.mod_version.empty()) continue;
+            if (had.mod_app.empty() && !entry.recomp.empty() && !had.recomp.empty() && had.recomp != entry.recomp) continue; // some mod's, of another recomp
             // the file itself was in that folder; another one says for itself what it has
             std::error_code ec;
             const bool there = had.install == entry.install || fs::equivalent(had.install, entry.install, ec);
@@ -147,15 +158,11 @@ void GameLibrary::Recall(LibraryEntry &entry) const {
     }
 }
 
-const LibraryEntry *GameLibrary::AsideOf(std::string_view game_id, std::string_view recomp) const {
-    for (const LibraryEntry &e : aside_)
-        if (e.game_id == game_id && e.recomp == recomp && !e.hidden) return &e;
-    return nullptr;
-}
-
 bool GameLibrary::Add(LibraryEntry entry) {
+    if (const GameDescriptor *game = catalog_.Find(entry.game_id)) entry.recomp = game->infinity.recomp;
     Recall(entry);
     for (auto *list : {&entries_, &gone_}) std::erase_if(*list, [&](const LibraryEntry &e) { return e.game_id == entry.game_id; });
+    std::erase_if(aside_, [&](const LibraryEntry &e) { return e.game_id == entry.game_id && e.install == entry.install; });
     entries_.push_back(std::move(entry));
     const bool ok = Save();
     Refresh();
@@ -170,7 +177,7 @@ bool GameLibrary::Remove(std::string_view game_id) {
         if (e.game_id != game_id || e.hidden || e.mod_version.empty()) continue;
         LibraryEntry kept;
         kept.gone = true, kept.game_id = e.game_id, kept.install = e.install, kept.mod_sha256 = e.mod_sha256, kept.mod_version = e.mod_version;
-        kept.mod_app = e.mod_app, kept.other_mods = e.other_mods;
+        kept.mod_app = e.mod_app, kept.other_mods = e.other_mods, kept.recomp = e.recomp;
         Recall(kept);
         std::erase_if(gone_, [&](const LibraryEntry &g) { return g.game_id == game_id; });
         gone_.push_back(std::move(kept));
@@ -195,7 +202,7 @@ void GameLibrary::BringBack(std::string_view game_id) {
     if (back != aside_.rend()) {
         LibraryEntry entry = std::move(*back);
         aside_.erase(std::next(back).base());
-        entry.aside.clear(), entry.recomp.clear();
+        entry.aside.clear();
         if (now != entries_.end()) { // off Home, and Recomp Launcher's: known on
             const auto played = apps_.find(id);
             now->aside = played == apps_.end() || played->second.empty() ? app : played->second;
@@ -226,15 +233,15 @@ bool GameLibrary::PlayWith(std::string_view game_id, const std::string &app) {
     return store_.SaveApps(apps_);
 }
 
-bool GameLibrary::Exchange(LibraryEntry next, const std::string &app, const std::string &now_app, const std::string &now_recomp, bool keep) {
+bool GameLibrary::Exchange(LibraryEntry next, const std::string &app, const std::string &now_app, bool keep) {
     const std::string id = next.game_id;
-    next.aside.clear(), next.recomp.clear();
+    next.aside.clear();
     Recall(next);
     std::error_code ec;
     std::erase_if(aside_, [&](const LibraryEntry &e) { return e.game_id == id && (e.install == next.install || fs::equivalent(e.install, next.install, ec)); });
     for (LibraryEntry &e : entries_) {
         if (e.game_id != id || !keep) continue;
-        e.aside = now_app, e.recomp = now_recomp;
+        e.aside = now_app;
         aside_.push_back(e);
     }
     std::erase_if(entries_, [&](const LibraryEntry &e) { return e.game_id == id; });

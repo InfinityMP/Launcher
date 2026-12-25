@@ -200,6 +200,7 @@ struct InfinityProfile {
     std::string credits;                     // who made the recomp, as they are named ("" the owner of its repo)
     std::string version;                     // the recomp's pinned version ("0.1.26")
     std::string server_game;                 // the network's id for it ("mkwmp")
+    std::string recomp;                      // what it is installed as (ModOption::recomp; "": the library's own game)
     std::string folder;                      // the folder of the library a new install goes in ("": the game's id)
     // The whole recomp is an app of the network, its multiplayer built in: its files are those Infinity approved of that app
     // (ApprovedMods.h), as a mod's with ModSpec::app are.

@@ -77,6 +77,7 @@ std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries, const fs:
             yyjson_mut_obj_add_strcpy(doc, g, "install", platform::ToUtf8(e.install).c_str());
             yyjson_mut_obj_add_strcpy(doc, g, "mod_sha256", e.mod_sha256.c_str());
             yyjson_mut_obj_add_strcpy(doc, g, "mod_version", e.mod_version.c_str());
+            if (!e.recomp.empty()) yyjson_mut_obj_add_strcpy(doc, g, "recomp", e.recomp.c_str());
             WriteTaken(doc, g, e);
             yyjson_mut_arr_append(removed, g);
             continue;
@@ -117,10 +118,8 @@ std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries, const fs:
             for (const auto &[id, url] : e.accepted) yyjson_mut_obj_add(accepted, yyjson_mut_strcpy(doc, id.c_str()), yyjson_mut_strcpy(doc, url.c_str()));
             yyjson_mut_obj_add_val(doc, g, "accepted", accepted);
         }
-        if (!e.aside.empty()) { // apart too: a game has one entry among the games
-            yyjson_mut_obj_add_strcpy(doc, g, "app", e.aside.c_str());
-            yyjson_mut_obj_add_strcpy(doc, g, "recomp", e.recomp.c_str());
-        }
+        if (!e.recomp.empty()) yyjson_mut_obj_add_strcpy(doc, g, "recomp", e.recomp.c_str());
+        if (!e.aside.empty()) yyjson_mut_obj_add_strcpy(doc, g, "app", e.aside.c_str()); // apart too: a game has one entry among the games
         yyjson_mut_arr_append(e.aside.empty() ? games : aside, g);
     }
     yyjson_mut_obj_add_val(doc, root, "games", games);
@@ -143,8 +142,9 @@ std::vector<LibraryEntry> ReadLibraryJson(std::string_view text) {
     yyjson_val *g;
     const auto read = [&out](yyjson_val *g, bool aside) {
         LibraryEntry e;
-        if (aside) e.aside = Str(g, "app"), e.recomp = Str(g, "recomp");
+        if (aside) e.aside = Str(g, "app");
         if (aside && e.aside.empty()) return;
+        e.recomp = Str(g, "recomp");
         e.game_id = Str(g, "game");
         e.install = platform::FromUtf8(Str(g, "install"));
         const std::string origin = Str(g, "origin");
@@ -183,7 +183,7 @@ std::vector<LibraryEntry> ReadLibraryJson(std::string_view text) {
             LibraryEntry e;
             e.gone = true;
             e.game_id = Str(g, "game"), e.install = platform::FromUtf8(Str(g, "install"));
-            e.mod_sha256 = Str(g, "mod_sha256"), e.mod_version = Str(g, "mod_version");
+            e.mod_sha256 = Str(g, "mod_sha256"), e.mod_version = Str(g, "mod_version"), e.recomp = Str(g, "recomp");
             ReadTaken(g, e);
             if (!e.game_id.empty() && !e.mod_version.empty()) out.push_back(std::move(e));
         }
