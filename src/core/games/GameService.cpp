@@ -103,21 +103,13 @@ uint64_t CopyBytes(const fs::path &copy) {
     return ec ? 0 : size;
 }
 
-// The copies from a share an earlier run left: what a setup that never finished was given stays for its next try (it
-// may be tens of GB over the network), the rest goes.
-void ClearShareCopies(const fs::path &shares, const GameLibrary &library) {
-    std::error_code ec;
-    std::vector<fs::path> left;
-    for (auto it = fs::directory_iterator(shares, ec); !ec && it != fs::directory_iterator(); it.increment(ec)) left.push_back(it->path());
-    for (const fs::path &copy : left) {
-        const bool wanted = std::any_of(library.Entries().begin(), library.Entries().end(), [&](const LibraryEntry &e) {
-            const LibraryGame *game = library.Find(e.game_id);
-            if (e.hidden || (game && game->facts.set_up)) return false; // of a game that is not described now, nobody can tell
-            return (!e.copy.empty() && system::PathWithin(e.copy, copy)) ||
-                   std::any_of(e.inputs.begin(), e.inputs.end(), [&](const auto &in) { return system::PathWithin(in.second, copy); });
-        });
-        if (!wanted) fs::remove_all(copy, ec), ec.clear();
-    }
+// A game's folder moved: its entry, and the player's places that were inside it, follow.
+void Rebase(LibraryEntry &e, const fs::path &from, const fs::path &to) {
+    e.install = to;
+    e.copy = Rebased(e.copy, from, to);
+    e.paths.program = Rebased(e.paths.program, from, to);
+    e.paths.mods = Rebased(e.paths.mods, from, to);
+    e.paths.data = Rebased(e.paths.data, from, to);
 }
 
 // A game's folder moved, its copy of the game in it: the files its setup wrote that copy's place in follow it.
@@ -157,7 +149,41 @@ GameService::GameService(GameLibrary &library, system::ISystemProbe &probe, syst
     }
 }
 
-void GameService::ClearShareCopies() { games::ClearShareCopies(data_dir_ / "cache" / "shares", library_); }
+// The copies from a share an earlier run left: what a setup that never finished was given stays for its next try (it
+// may be tens of GB over the network), the rest goes.
+void GameService::ClearShareCopies() {
+    std::error_code ec;
+    std::vector<fs::path> left;
+    for (auto it = fs::directory_iterator(data_dir_ / "cache" / "shares", ec); !ec && it != fs::directory_iterator(); it.increment(ec)) left.push_back(it->path());
+    if (left.empty()) return;
+    std::vector<const LibraryEntry *> unfinished; // or of a game that is not described now: nobody can tell
+    for (const LibraryEntry &e : library_.Entries())
+        if (const LibraryGame *game = library_.Find(e.game_id); !e.hidden && !(game && game->facts.set_up)) unfinished.push_back(&e);
+    for (const LibraryEntry &e : library_.Aside())
+        if (!e.hidden && !InspectAside(e).facts.set_up) unfinished.push_back(&e);
+    for (const fs::path &copy : left) {
+        const bool wanted = std::any_of(unfinished.begin(), unfinished.end(), [&](const LibraryEntry *e) {
+            return (!e->copy.empty() && system::PathWithin(e->copy, copy)) ||
+                   std::any_of(e->inputs.begin(), e->inputs.end(), [&](const auto &in) { return system::PathWithin(in.second, copy); });
+        });
+        if (!wanted) fs::remove_all(copy, ec), ec.clear();
+    }
+}
+
+GameService::AsideInstall GameService::InspectAside(const LibraryEntry &entry) const {
+    AsideInstall out;
+    for (const ModOption &o : ModsOf(entry.game_id)) {
+        if (o.app != entry.aside) continue;
+        out.catalog = std::make_unique<BuiltInCatalog>(std::vector<GameFiles>{o.files});
+        if (const GameDescriptor *game = out.catalog->Find(entry.game_id)) out.facts = InspectInstall(*game, entry.install, entry.paths);
+    }
+    return out;
+}
+
+fs::path GameService::NewInstallDir(std::string_view game_id) const {
+    const GameDescriptor *game = Catalog().Find(game_id);
+    return game ? library_.NewInstallDir(*game) : fs::path();
+}
 
 SetupPlan GameService::Plan(std::string_view game_id) const {
     const LibraryGame *g = library_.Find(game_id);
@@ -193,7 +219,7 @@ SetupPlan GameService::PlanFresh(std::string_view game_id) const {
     if (!game) return {};
     InstallFacts facts;
     facts.game = game;
-    facts.install = GameLibrary::DefaultInstallDir(game_id);
+    facts.install = library_.NewInstallDir(*game);
     const std::optional<ReleaseAsset> approved = ApprovedToInstall(facts, nullptr, false);
     SetupPlan plan = PlanSetup(facts, host_, true, nullptr, approved ? &*approved : nullptr);
     if (!game->infinity.app.empty() && plan.package && !ApprovalOf(facts, nullptr).asset) plan.blocker = "not-approved";
@@ -291,35 +317,65 @@ const char *GameService::InUse(std::string_view game_id) const {
     return setup_.Snapshot().phase == SetupSnapshot::Phase::Running && setup_game_ == game_id ? "setting-up" : "";
 }
 
-bool GameService::UseMod(std::string_view game_id, const std::string &app, std::string *error) {
+bool GameService::PutAwayFor(const InstallFacts &facts, LibraryEntry &entry, std::string *why) {
+    const auto &mod = facts.game->infinity.mod;
+    if (!mod || !facts.mod_installed) return true;
+    if (!PutModAway(facts, why)) return false;
+    // what is not there cannot load, and a recomp that lists its mods is not asked for it
+    if (const auto &mods = facts.game->infinity.mods; mods)
+        if (const auto list = mods::MakeModList(mods->list, mods::ModListPath(facts))) list->Forget(mod->id);
+    if (mod->needs_rebuild && facts.Manifest().prepare) entry.rebuild = true;
+    log::Info("library: {}'s {} put away for another mod", entry.game_id, mod->name);
+    return true;
+}
+
+bool GameService::UseApp(std::string_view game_id, const std::string &app, std::string *error) {
     const std::string id(game_id);
     const auto no = [&](const char *why) {
         if (error) *error = why;
         return false;
     };
     const std::vector<ModOption> &options = ModsOf(id);
-    if (std::none_of(options.begin(), options.end(), [&](const ModOption &o) { return o.app == app; })) return no("unknown game");
+    const auto wanted = std::find_if(options.begin(), options.end(), [&](const ModOption &o) { return o.app == app; });
+    const auto now = std::find_if(options.begin(), options.end(), [](const ModOption &o) { return o.in_use; });
+    if (wanted == options.end() || now == options.end()) return no("unknown game");
     if (!library_.Find(id)) return library_.PlayWith(id, app) || no("disk"); // it is added with that one
     if (const std::string why = InUse(id); !why.empty()) return no(why.c_str());
     Refresh();
     const LibraryGame *g = library_.Find(id);
     if (!g || !g->facts.game) return no("unknown game");
-    LibraryEntry entry = g->entry;
-    if (const auto &mod = g->facts.game->infinity.mod; mod && g->facts.mod_installed) {
+    const auto away = [&](const InstallFacts &facts, LibraryEntry &entry) { // the mod there makes room for the other
         std::string why;
-        if (!PutModAway(g->facts, &why)) {
-            log::Warning("library: {}'s {} could not be put away ({})", id, mod->name, why);
-            return no("disk");
+        if (!PutAwayFor(facts, entry, &why)) {
+            log::Warning("library: {}'s mod could not be put away ({})", id, why);
+            return false;
         }
-        // what is not there cannot load, and a recomp that lists its mods is not asked for it
-        if (const auto &mods = g->facts.game->infinity.mods; mods)
-            if (const auto list = mods::MakeModList(mods->list, mods::ModListPath(g->facts))) list->Forget(mod->id);
-        if (mod->needs_rebuild && g->facts.Manifest().prepare) entry.rebuild = true;
-        log::Info("library: {}'s {} put away for another mod", id, mod->name);
+        entry.mod_held.clear();
+        return true;
+    };
+    if (wanted->recomp == now->recomp) {
+        LibraryEntry entry = g->entry;
+        if (!away(g->facts, entry)) return no("disk");
+        ForgetRelease(id);
+        return (library_.Update(entry) && library_.PlayWith(id, app)) || no("disk");
     }
-    entry.mod_held.clear();
+    // another recomp: an install of its own, the one it had when it was played before
+    LibraryEntry next;
+    if (const LibraryEntry *had = library_.AsideOf(id, wanted->recomp)) {
+        next = *had;
+        if (const AsideInstall there = InspectAside(*had); had->aside != app && there.facts.game && !away(there.facts, next)) return no("disk");
+    } else {
+        const BuiltInCatalog described(std::vector<GameFiles>{wanted->files});
+        const GameDescriptor *game = described.Find(id);
+        if (!game) return no("unknown game");
+        next.game_id = id, next.install = library_.NewInstallDir(*game, true), next.origin = LibraryEntry::Origin::Infinity;
+    }
+    // one that was only looked at leaves nothing
+    std::error_code ec;
+    const bool keep = g->facts.installed || g->entry.origin != LibraryEntry::Origin::Infinity || fs::exists(g->entry.install, ec);
     ForgetRelease(id);
-    return (library_.Update(entry) && library_.PlayWith(id, app)) || no("disk");
+    log::Info("library: {} is played with {} from now on, in {}", id, app, platform::ToUtf8(next.install));
+    return library_.Exchange(std::move(next), app, now->app, now->recomp, keep) || no("disk");
 }
 
 ModApproval GameService::Approval(std::string_view game_id) const {
@@ -346,7 +402,7 @@ bool GameService::AddNew(std::string_view game_id, const fs::path &folder, std::
     }
     LibraryEntry e;
     e.game_id = std::string(game_id);
-    e.install = folder.empty() ? GameLibrary::DefaultInstallDir(game_id) : folder;
+    e.install = folder.empty() ? NewInstallDir(game_id) : folder;
     e.origin = LibraryEntry::Origin::Infinity;
     if (!library_.Add(std::move(e))) {
         if (error) *error = "the library cannot be saved";
@@ -391,6 +447,10 @@ std::vector<fs::path> GameService::Guarded(std::string_view game_id) const {
         if (g.entry.game_id != game_id) guarded.push_back(g.entry.install);
     for (const FoundInstall &f : library_.Found())
         if (f.game->Id() != game_id) guarded.push_back(f.facts.install);
+    for (const LibraryEntry &e : library_.Aside()) { // the game's own too, and the copy that one was set up from
+        guarded.push_back(e.install);
+        if (e.game_id == game_id && !e.copy.empty()) guarded.push_back(e.copy);
+    }
     return guarded;
 }
 
@@ -776,11 +836,14 @@ std::vector<LibraryMoveItem> GameService::LibraryMovePlan(const fs::path &to, ui
     uint64_t total = 0;
     const fs::path root = GameLibrary::LibraryRoot();
     std::error_code ec;
-    for (const LibraryGame &g : library_.Games()) {
-        if (!Inside(g.entry.install, root) || Normal(g.entry.install) == Normal(root) || !fs::is_directory(g.entry.install, ec)) continue;
-        items.push_back({g.entry.game_id, Normal(g.entry.install), Normal(to) / Normal(g.entry.install).filename()});
-        total += FolderBytes(g.entry.install);
-    }
+    const auto add = [&](const LibraryEntry &e) {
+        if (!Inside(e.install, root) || Normal(e.install) == Normal(root) || !fs::is_directory(e.install, ec)) return;
+        items.push_back({e.game_id, Normal(e.install), Normal(to) / Normal(e.install).filename()});
+        total += FolderBytes(e.install);
+    };
+    for (const LibraryGame &g : library_.Games()) add(g.entry);
+    for (const LibraryEntry &e : library_.Aside())
+        if (!e.hidden) add(e);
     if (bytes) *bytes = total;
     return items;
 }
@@ -815,16 +878,21 @@ bool GameService::MoveLibrary(const fs::path &to, std::string *error) {
 LibraryMoveSnapshot GameService::LibraryMove() {
     // each game moved: the list follows it (its install, and the player's places that were inside it)
     for (const LibraryMoveItem &item : library_move_.TakeMoved()) {
-        const LibraryGame *g = library_.Find(item.game_id);
-        if (!g) continue;
-        LibraryEntry e = g->entry;
-        e.install = item.to;
-        e.copy = Rebased(e.copy, item.from, item.to);
-        e.paths.program = Rebased(e.paths.program, item.from, item.to);
-        e.paths.mods = Rebased(e.paths.mods, item.from, item.to);
-        e.paths.data = Rebased(e.paths.data, item.from, item.to);
-        library_.Update(e);
-        if (const LibraryGame *moved = library_.Find(item.game_id); moved && moved->facts.game) RepointCopy(moved->facts, item.from, item.to);
+        if (const LibraryGame *g = library_.Find(item.game_id); g && Normal(g->entry.install) == item.from) {
+            LibraryEntry e = g->entry;
+            Rebase(e, item.from, item.to);
+            library_.Update(e);
+            if (const LibraryGame *moved = library_.Find(item.game_id); moved && moved->facts.game) RepointCopy(moved->facts, item.from, item.to);
+            continue;
+        }
+        const auto &aside = library_.Aside();
+        const auto it = std::find_if(aside.begin(), aside.end(), [&](const LibraryEntry &e) { return Normal(e.install) == item.from; });
+        if (it == aside.end()) continue;
+        LibraryEntry e = *it;
+        const fs::path was = e.install;
+        Rebase(e, item.from, item.to);
+        library_.UpdateAside(was, e);
+        if (const AsideInstall moved = InspectAside(e); moved.facts.game) RepointCopy(moved.facts, item.from, item.to);
     }
     LibraryMoveSnapshot s = library_move_.Snapshot();
     if (s.phase == LibraryMoveSnapshot::Phase::Done && !library_move_applied_) {

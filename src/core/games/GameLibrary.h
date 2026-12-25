@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -37,6 +38,9 @@ class GameLibrary {
     const LibraryGame *Find(std::string_view game_id) const;
     // Every entry on the list, those of games the launcher does not have now too.
     const std::vector<LibraryEntry> &Entries() const { return entries_; }
+    // The other installs of games on it (LibraryEntry::aside).
+    const std::vector<LibraryEntry> &Aside() const { return aside_; }
+    const LibraryEntry *AsideOf(std::string_view game_id, std::string_view recomp) const; // null: none the player can go back to
     // Recomp Launcher's installs of supported games the list has from another folder, or that the player took off Home
     // (read only from its library.json; one of a game the list does not have yet is added to it by Refresh).
     const std::vector<FoundInstall> &Found() const { return found_; }
@@ -45,13 +49,20 @@ class GameLibrary {
 
     // Adds a folder (replacing the game's earlier entry: one install per game) and saves the list.
     bool Add(LibraryEntry entry);
-    bool Remove(std::string_view game_id); // only from the list: the folder stays, and what LibraryEntry::gone says
+    // Only from the list: the folder stays, and what LibraryEntry::gone says. Another install of the game takes its place.
+    bool Remove(std::string_view game_id);
     // Takes the game off Home and keeps its entry, hidden: its folder (Recomp Launcher's) is not listed again by itself.
     bool Hide(std::string_view game_id);
     // Remembers a change to an entry (its copy, its runner).
     bool Update(const LibraryEntry &entry);
     // The app the game is played with from now on (LiveLibrary.h describes the game with it the next time it is composed).
     bool PlayWith(std::string_view game_id, const std::string &app);
+    // The same, with another install of the game: next is its entry from now on, and the one there now goes aside, as recomp last
+    // played with that app (forgotten when keep is false).
+    bool Exchange(LibraryEntry next, const std::string &app, const std::string &now_app, const std::string &now_recomp, bool keep);
+    bool UpdateAside(const std::filesystem::path &install, const LibraryEntry &entry); // the one aside that is in that folder
+    // Some game is to be described with another app than it is now: it is in no list until the library is put together again.
+    bool Switched() const { return !switched_.empty(); }
     // The entry's folder is Recomp Launcher's own: adopted from it, or a folder its library.json names.
     bool FromRecompLauncher(const LibraryEntry &entry) const;
     const std::filesystem::path &RecompLauncherDir() const { return recomplauncher_dir_; }
@@ -59,6 +70,8 @@ class GameLibrary {
     // Where Infinity installs a game when the player has no preference: a short path, as Recomp Launcher's library
     // (recomps limit their path length): C:\Infinity Library\<id>, ~/Games/Infinity Library/<id>.
     static std::filesystem::path DefaultInstallDir(std::string_view game_id); // <LibraryRoot()>/<game_id>
+    // The same for a game as it is described now: a folder that no other install of the list has. beside: nor the one the game has.
+    std::filesystem::path NewInstallDir(const GameDescriptor &game, bool beside = false) const;
     // The library's folder, where new games go: the one library.json names, else
     //   Windows "%SystemDrive%\Infinity Library", Linux "~/Games/Infinity Library".
     static std::filesystem::path LibraryRoot();
@@ -70,16 +83,18 @@ class GameLibrary {
     const IGameCatalog &Catalog() const { return catalog_; }
 
   private:
-    bool Save(); // the entries, and those of removed games
-    void Recall(LibraryEntry &entry) const; // the approved mod an earlier entry of the game had
+    bool Save(); // the entries, those aside, and those of removed games
+    void Recall(LibraryEntry &entry) const; // the approved mods the game's other entries, and earlier ones, had
+    void BringBack(std::string_view game_id); // another install of a game whose entry went
 
     const IGameCatalog &catalog_;
     ILibraryStore &store_;
     std::filesystem::path recomplauncher_dir_;
     std::vector<LibraryEntry> entries_;
+    std::vector<LibraryEntry> aside_; // LibraryEntry::aside
     std::vector<LibraryEntry> gone_; // LibraryEntry::gone: one for each game
     GameApps apps_;
-    bool switched_ = false; // PlayWith said another than the games are described with: nothing is learnt from them until they are anew
+    std::set<std::string, std::less<>> switched_; // the games to be described with another app than they are: nothing is learnt from them until then
     std::vector<LibraryGame> games_;
     std::vector<FoundInstall> found_;
     std::vector<std::string> adopted_;

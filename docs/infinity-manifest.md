@@ -1,7 +1,8 @@
 # infinity.json: your game or mod in the Infinity Launcher
 
 The launcher has no games of its own. Its games are the apps that developers publish on Infinity: a release of an app
-carries a file named `infinity.json`, which says which game it is for and what the launcher needs to install and start it.
+carries a file named `infinity.json`, which says what the launcher needs to install and start it. Which game it is for is the
+SteamGridDB number that you give with the app on Infinity's site.
 Once Infinity has approved that version, the launcher shows it by itself, within a few hours or at its next start. Without a
 connection it shows the last list it had.
 
@@ -25,7 +26,7 @@ Check your file before you publish it:
 infinity-launcher --check-manifest infinity.json --app yourapp
 ```
 
-It says `good:` and what the launcher sees in the file, or what is wrong with it, against the games that are on Infinity's list
+It says `good:` and what the launcher sees in the file, or what is wrong with it, against the apps that are on Infinity's list
 now. `--app` is your app's id on Infinity. The file of `texts`, if there is one, is looked at too, beside `infinity.json`. On
 Windows, add ` | more`: without it, the terminal doesn't wait for the answer.
 
@@ -34,7 +35,6 @@ Windows, add ` | more`: without it, the terminal doesn't wait for the answer.
 ```json
 {
   "format": 1,
-  "game": "mygame",
   "name": "My Game",
   "about": "What the project is, in a sentence or two.",
   "repo": "somebody/mygame-recomp",
@@ -63,7 +63,6 @@ Windows, add ` | more`: without it, the terminal doesn't wait for the answer.
 | | |
 | --- | --- |
 | `format` | `1` |
-| `game` | The game's id: lower-case letters, digits, `-` and `_` |
 | `name` | The game's name, as players see it |
 | `min_launcher` | The oldest launcher that understands this file. An older one keeps the version it has |
 | `repo` | The recomp's repository on GitHub |
@@ -85,7 +84,7 @@ so. A player can still pick another version, and is told that nobody checked it.
 
 | | |
 | --- | --- |
-| `id` | The mod's folder. The archive is that folder, or holds it. Each mod of a game has another one |
+| `id` | The mod's folder. The archive is that folder, or holds it. Each mod of a recomp has another one |
 | `name` | Its name, as players see it |
 | `repo` | The mod's own repository on GitHub. It has to be the one your release is from |
 | `mods_dir` | Where the folder goes: a folder inside `{install}/` or `{data}/` |
@@ -103,7 +102,6 @@ is unpacked, when that is not the usual way. Here `avx2` is `true` for a file th
 ```json
 {
   "format": 1,
-  "game": "mygame",
   "name": "My Game",
   "version_file": "VERSION",
   "files": { "windows-x64": { "strip": "*/", "avx2": true } },
@@ -173,11 +171,17 @@ keys of `online_options` go in the same file.
 
 ## Several apps for one game
 
-Apps with the same `game` and the same recomp (the `repo` of its `packages`) are one game in the launcher, with several online mods. The player has it
-installed once and chooses the mod. The first that Infinity approved has the game: it is the one a new player gets. A recomp
-with its multiplayer built in has its game alone: it gets no mods, and no such recomp joins a game that has mods.
+Any number of apps can be for one game: mods, recomps, or recomps with a mod. Those with the same SteamGridDB number are one game in
+the launcher, and its page lets the player choose which to play with. None of them has the game before the others. A new player is
+offered the one that Infinity approved first, and picks another when adding the game or later on its page.
 
-Another recomp of the same game needs a `game` of its own.
+- **Mods for the same recomp** (the `repo` that each names) share one installation. The mod a player leaves is put away with its
+  settings, and comes back when it is chosen again. As they are in one place, each has another folder, the `id` in `mod`: of two
+  with the same one, only the first on the list is taken.
+- **Another recomp** is installed beside the one the player has, in a folder of its own, and each keeps what it had. A recomp with
+  its multiplayer built in always has its own.
+
+The game's name, colours and texts are those of the app it is played with.
 
 When an app is no longer listed, whoever plays with it keeps it as it is, and nobody new gets it.
 

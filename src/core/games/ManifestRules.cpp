@@ -170,7 +170,6 @@ bool Shallow(yyjson_val *value) {
 
 std::string BrokenRule(yyjson_val *m) {
     if (auto wrong = Walk(m, "", 0); !wrong.empty()) return wrong;
-    if (!ValidPackId(json::Str(m, "game"))) return "\"game\" is not a game's id: at most 40 of a-z, 0-9, - and _";
     if (const std::string stage = json::Str(m, "stage"); !stage.empty() && stage != "beta" && stage != "released") return "\"stage\" is \"beta\" or \"released\"";
     if (json::Get(m, "name") && Blank(json::Str(m, "name"))) return "\"name\" is empty";
     if (const std::string repo = json::Str(m, "repo"); !repo.empty() && !IsRepo(repo)) return "\"repo\" is a repository on GitHub, as owner/name";

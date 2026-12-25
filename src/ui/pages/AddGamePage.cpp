@@ -69,7 +69,10 @@ void AddGamePage::Frame(kit::Ui &ui) {
     ui.EndScroll(h + top + 32);
 
     std::vector<kit::Hint> hints;
-    if (uninstall_.Frame(ui, hints)) games_.Refresh();
+    if (uninstall_.Frame(ui, hints)) {
+        games_.Refresh();
+        if (games_.Switched()) app_.RequestReload(kId); // another recomp of it is there
+    }
     Answer(ui);
     if (!uninstall_.IsOpen()) hints = {{kit::Pad::Back, Fill(text_, "hint.back")}, {kit::Pad::Accept, Fill(text_, "hint.select")}};
     ui.HintBar(hints);
@@ -184,7 +187,7 @@ void AddGamePage::AskHow(kit::Ui &ui, const core::games::GameDescriptor &game) {
     }
     const auto plan = games_.PlanFresh(game.Id());
     if (plan.blocker != "no-package") {
-        const std::string path = core::platform::ToUtf8(core::games::GameLibrary::DefaultInstallDir(game.Id()));
+        const std::string path = core::platform::ToUtf8(games_.NewInstallDir(game.Id()));
         const bool plain = !game.manifest.prepare || !game.infinity.disk_bytes; // it takes no copy, or does not say how much it needs
         modal.choices.push_back({Fill(text_, "add.how.install"),
                                  Fill(text_, plain ? "add.how.install.plain" : "add.how.install.caption", {{"path", path}, {"size", BytesText(game.infinity.disk_bytes)}}),
@@ -218,7 +221,7 @@ void AddGamePage::Answer(kit::Ui &ui) {
         std::string error;
         if (game && chosen && chosen->in_use) AskHow(ui, *game);
         else if (chosen && !app_.CanReload()) ShowError(ui, "other", Fill(text_, games_.Playing().phase == core::games::PlaySnapshot::Phase::Running ? "launcher.settings.library.why.playing" : "setup.error.busy"));
-        else if (chosen && games_.UseMod(asking_, chosen->app, &error)) selection_.add_game = asking_, selection_.add_now = true, app_.RequestReload(kId); // here again, with that one
+        else if (chosen && games_.UseApp(asking_, chosen->app, &error)) selection_.add_game = asking_, selection_.add_now = true, app_.RequestReload(kId); // here again, with that one
         else if (chosen) ShowError(ui, "other", error);
     }
     const kit::ModalResult how = ui.PollModal("addgame.how");

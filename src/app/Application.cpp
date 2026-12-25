@@ -145,8 +145,9 @@ std::unique_ptr<core::games::LiveLibrary> Application::PutTogether() {
     core::games::JsonLibraryStore store(data_dir_ / "library.json");
     const std::vector<core::games::LibraryEntry> entries = store.Load();
     auto live = std::make_unique<core::games::LiveLibrary>(
-        core::games::MergeLive(packs_, merged_ ? *merged_ : std::vector<core::games::DescribedApp>(), core::games::PlayedWith(store.Apps(), entries)));
-    missing_ = static_cast<size_t>(std::count_if(entries.begin(), entries.end(), [&](const auto &e) { return !e.gone && !e.hidden && !live->packs.Find(e.game_id); }));
+        core::games::MergeLive(packs_, merged_ ? *merged_ : std::vector<core::games::DescribedApp>(), core::games::PlayedWith(store.Apps(), entries),
+                               core::games::AppsFromBefore(), core::games::AppsAside(entries)));
+    missing_ = static_cast<size_t>(std::count_if(entries.begin(), entries.end(), [&](const auto &e) { return !e.gone && !e.hidden && e.aside.empty() && !live->packs.Find(e.game_id); }));
     return live;
 }
 

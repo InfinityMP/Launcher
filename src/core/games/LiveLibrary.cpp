@@ -18,7 +18,7 @@ namespace infinity::core::games {
 namespace {
 
 // What the launcher says of a game itself, whatever a manifest has there.
-constexpr std::string_view kLaunchers[] = {"id", "format", "game", "recomp", "files", "texts", "min_launcher", "app", "server_game", "held", "fixed"};
+constexpr std::string_view kLaunchers[] = {"id", "format", "game", "recomp", "files", "texts", "min_launcher", "app", "server_game", "folder", "held", "fixed"};
 
 bool Blank(std::string_view text) { return text.find_first_not_of(" \t\r\n") == std::string_view::npos; }
 bool Among(const auto &list, std::string_view key) { return std::find(std::begin(list), std::end(list), key) != std::end(list); }
@@ -76,23 +76,65 @@ yyjson_mut_val *Asset(Description &to, const ApprovedBuild &build, const Approve
     return a;
 }
 
-std::string GameOf(const DescribedApp &a) { return json::Str(json::Doc(a.manifest).Root(), "game"); }
-
-const FirstApp *FirstOf(const FirstApps &first, std::string_view app, std::string_view game) {
-    const auto it = std::find_if(first.begin(), first.end(), [&](const FirstApp &f) { return f.app == app && f.game == game; });
+const FirstApp *FirstOf(const FirstApps &first, std::string_view app) {
+    const auto it = std::find_if(first.begin(), first.end(), [&](const FirstApp &f) { return f.app == app; });
     return it == first.end() ? nullptr : &*it;
 }
+
+std::string Lower(std::string text) {
+    std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return text;
+}
+
+// The name each app's game has in the library: from before where it is one of those, else of its number. An app without a number is
+// a game by itself.
+class GameNames {
+  public:
+    GameNames(const std::vector<DescribedApp> &apps, const GameApps &mine, const FirstApps &first) : first_(first) {
+        for (const FirstApp &f : first)
+            if (f.steamgriddb) by_number_.emplace(f.steamgriddb, f.game);
+        // a number that was put right: the player's games go on under the name they have
+        for (const DescribedApp &a : apps)
+            if (const FirstApp *f = FirstOf(first, a.build.app); f && a.build.steamgriddb && !by_number_.contains(a.build.steamgriddb)) by_number_.emplace(a.build.steamgriddb, f->game);
+        std::set<std::string> taken;
+        for (const DescribedApp &a : apps) taken.insert(Of(a.build));
+        for (const auto &[game, app] : mine)
+            for (const DescribedApp &a : apps)
+                if (a.build.app == app && !taken.contains(game) && a.build.steamgriddb && !by_number_.contains(a.build.steamgriddb)) by_number_.emplace(a.build.steamgriddb, game);
+    }
+    std::string Of(const ApprovedBuild &build) const {
+        if (const auto it = by_number_.find(build.steamgriddb); build.steamgriddb && it != by_number_.end()) return it->second;
+        if (build.steamgriddb) return "sgdb-" + std::to_string(build.steamgriddb);
+        if (const FirstApp *f = FirstOf(first_, build.app)) return std::string(f->game);
+        return "app-" + build.app;
+    }
+
+  private:
+    const FirstApps &first_;
+    std::map<uint64_t, std::string> by_number_;
+};
+
+// Where a new install of the app's recomp goes: a folder of its own, but for the games that had one before.
+std::string FolderOf(const std::string &app, const FirstApps &first) {
+    if (const FirstApp *f = FirstOf(first, app)) return std::string(f->game);
+    const bool taken = std::any_of(first.begin(), first.end(), [&](const FirstApp &f) { return f.game == app; });
+    return taken ? app + "-app" : app;
+}
+
+std::string FolderTaken(const std::string &folder) { return "the folder \"" + folder + "\" is another mod's of this recomp: \"id\" in \"mod\" is each mod's own"; }
 
 struct Composed {
     std::string recomplauncher_json, infinity_json;
     std::string mod;    // the online mod's name ("" it is built in)
     std::string folder; // and its folder
     std::string repo;   // the recomp's
+    std::string recomp; // ModOption::recomp
 };
 
-// The game as that version of an app describes it, or nothing, with why. first: what this launcher does for the app from before
-// the games came as apps (null: nothing).
-std::optional<Composed> Compose(const ApprovedBuild &build, const std::string &manifest, const FirstApp *first, std::string *why) {
+// The game as that version of an app describes it, or nothing, with why. game: its name in the library. firsts: what this launcher
+// does for the apps from before the games came as apps.
+std::optional<Composed> Compose(const ApprovedBuild &build, const std::string &manifest, const std::string &game, const FirstApps &firsts, std::string *why) {
+    const FirstApp *first = FirstOf(firsts, build.app);
     const auto no = [&](std::string said) {
         if (why) *why = std::move(said);
         return std::nullopt;
@@ -108,7 +150,7 @@ std::optional<Composed> Compose(const ApprovedBuild &build, const std::string &m
     yyjson_val *key, *value;
     yyjson_obj_foreach(m, i, n, key, value)
         if (const std::string name = json::Str(key); !Among(kLaunchers, name) && !yyjson_is_null(value)) to.Take(name, value);
-    to.Put("id", json::Str(m, "game")), to.Put("server_game", build.app);
+    to.Put("id", game), to.Put("server_game", build.app), to.Put("folder", FolderOf(build.app, firsts));
     to.Put("fixed", yyjson_mut_bool(to.Doc(), true)); // the recomp is the one that was approved with it, until the next version
 
     Composed out;
@@ -161,12 +203,13 @@ std::optional<Composed> Compose(const ApprovedBuild &build, const std::string &m
     if (profile->PackageFor(Platform::WindowsX64) == nullptr && profile->PackageFor(Platform::LinuxX64) == nullptr) return no("no \"packages\" for Windows or Linux");
     if (Blank(profile->version)) return no("no \"version\": the recomp's, whose files \"packages\" names");
     out.repo = RecompRepo(*profile);
+    out.recomp = is_mod ? Lower(out.repo) : "app:" + build.app;
     return out;
 }
 
 } // namespace
 
-LiveLibrary MergeLive(const PackSet &library, const std::vector<DescribedApp> &apps, const GameApps &mine, const FirstApps &first) {
+LiveLibrary MergeLive(const PackSet &library, const std::vector<DescribedApp> &apps, const GameApps &mine, const FirstApps &first, const std::set<std::string> &aside) {
     LiveLibrary out;
     out.packs.SetRevision(library.Revision());
     for (const GamePack &pack : library.Games()) out.packs.Add(pack);
@@ -179,14 +222,15 @@ LiveLibrary MergeLive(const PackSet &library, const std::vector<DescribedApp> &a
         const DescribedApp *app;
         Composed composed;
     };
+    const GameNames names(apps, mine, first);
     std::vector<std::pair<std::string, std::vector<Candidate>>> games; // as the list has them
     for (const DescribedApp &a : apps) {
-        const std::string game = GameOf(a);
+        const std::string game = names.Of(a.build);
         const auto in_use = mine.find(game);
-        if (!a.listed && (in_use == mine.end() || in_use->second != a.build.app)) continue;
+        if (!a.listed && !aside.contains(a.build.app) && (in_use == mine.end() || in_use->second != a.build.app)) continue;
         std::string why;
         if (library.Find(game)) why = "the game library in the folder has the game \"" + game + "\"";
-        auto composed = why.empty() ? Compose(a.build, a.manifest, FirstOf(first, a.build.app, game), &why) : std::nullopt;
+        auto composed = why.empty() ? Compose(a.build, a.manifest, game, first, &why) : std::nullopt;
         if (!composed) {
             leave_out(a, why);
             continue;
@@ -197,56 +241,59 @@ LiveLibrary MergeLive(const PackSet &library, const std::vector<DescribedApp> &a
     }
 
     for (auto &[game, found] : games) {
-        // the one the player has, else whose the game is: the first on the list
+        // the one the player has, else the first on the list
         const auto wanted = mine.find(game);
         size_t use = found.size();
         for (size_t i = 0; i < found.size(); ++i)
             if (wanted != mine.end() && found[i].app->build.app == wanted->second) use = i;
         if (use == found.size()) {
-            // a game from before is its own app's, and waits for it: another author's mod does not come over the player's
-            if (wanted != mine.end() && FirstOf(first, wanted->second, game)) {
+            // a player's game from before waits for the app it was played with: another one does not come over it
+            if (const FirstApp *f = wanted == mine.end() ? nullptr : FirstOf(first, wanted->second); f && f->game == game) {
                 log::Info("game library: {} is played with {}, which is not here yet", game, wanted->second);
                 continue;
             }
             use = 0;
         }
-        const bool alone = found.front().composed.folder.empty(); // its multiplayer is the recomp's own
         for (size_t i = found.size(); i-- > 0;) {
-            if (i == use) continue;
             const Composed &c = found[i].composed;
-            // two mods in one folder would be one with the files of both: the one the player has stays, else the first
-            bool taken = c.folder == found[use].composed.folder;
-            for (size_t j = 0; j < i; ++j) taken = taken || c.folder == found[j].composed.folder;
-            std::string why;
-            if (!SameRepo(c.repo, found[use].composed.repo)) why = "the game \"" + game + "\" is another one here, of " + found[use].composed.repo + ": it needs a \"game\" of its own";
-            else if ((c.folder.empty() || alone) && i > 0) why = "the launcher has the game \"" + game + "\" from somebody else";
-            else if (taken && !c.folder.empty()) why = "the folder \"" + c.folder + "\" is another mod's of this game: \"id\" in \"mod\" is each mod's own";
-            if (why.empty()) continue;
-            leave_out(*found[i].app, why);
+            if (i == use || c.folder.empty()) continue;
+            // two mods in one folder of one install would be one with the files of both: the one the player has stays, else the first
+            const auto same = [&](size_t j) { return c.folder == found[j].composed.folder && c.recomp == found[j].composed.recomp; };
+            bool taken = same(use);
+            for (size_t j = 0; j < i; ++j) taken = taken || same(j);
+            if (!taken) continue;
+            leave_out(*found[i].app, FolderTaken(c.folder));
             found.erase(found.begin() + static_cast<std::ptrdiff_t>(i));
             if (i < use) --use;
         }
+        auto &options = out.options[game];
+        for (size_t i = 0; i < found.size(); ++i) {
+            const ApprovedBuild &b = found[i].app->build;
+            Composed &c = found[i].composed;
+            options.push_back({b.app, c.mod.empty() ? b.name : c.mod, b.authors, i == use, c.repo, c.recomp,
+                               {out.packs.Keep(std::move(c.recomplauncher_json)), out.packs.Keep(std::move(c.infinity_json))}});
+        }
         GamePack now;
-        now.id = game;
-        Composed &used = found[use].composed;
-        now.files = {out.packs.Keep(std::move(used.recomplauncher_json)), out.packs.Keep(std::move(used.infinity_json))};
+        now.id = game, now.files = options[use].files;
         out.packs.Add(std::move(now));
         const ApprovedBuild &build = found[use].app->build;
         if (build.steamgriddb) out.steamgriddb.emplace(game, build.steamgriddb);
         out.described_by.emplace(game, build.app);
-        auto &options = out.options[game];
-        for (size_t i = 0; i < found.size(); ++i) {
-            const ApprovedBuild &b = found[i].app->build;
-            options.push_back({b.app, found[i].composed.mod.empty() ? b.name : found[i].composed.mod, b.authors, i == use});
-        }
     }
+    return out;
+}
+
+std::set<std::string> AppsAside(const std::vector<LibraryEntry> &entries) {
+    std::set<std::string> out;
+    for (const LibraryEntry &e : entries)
+        if (!e.aside.empty()) out.insert(e.aside);
     return out;
 }
 
 GameApps PlayedWith(GameApps apps, const std::vector<LibraryEntry> &entries, const FirstApps &first) {
     for (const LibraryEntry &e : entries) {
         const auto it = std::find_if(first.begin(), first.end(), [&](const FirstApp &f) { return f.game == e.game_id; });
-        if (e.gone || it == first.end()) continue;
+        if (e.gone || !e.aside.empty() || it == first.end()) continue;
         if (std::string &app = apps[e.game_id]; app.empty()) app = it->app;
     }
     return apps;
@@ -264,32 +311,22 @@ bool ReadableManifest(const ApprovedBuild &build, const std::string &manifest, s
         return no("it needs launcher " + oldest);
     if (json::U64(m, "format") != 1) return no("a \"format\" this launcher does not know");
     if (const std::string wrong = BrokenRule(m); !wrong.empty()) return no(wrong);
-    return Compose(build, manifest, FirstOf(AppsFromBefore(), build.app, json::Str(m, "game")), why).has_value();
+    return Compose(build, manifest, "game", AppsFromBefore(), why).has_value();
 }
-
-namespace {
-
-// The apps of the list for that one's game, with it in its place, or after them.
-std::vector<DescribedApp> Beside(const DescribedApp &app, const std::vector<DescribedApp> &others) {
-    const std::string game = GameOf(app);
-    std::vector<DescribedApp> all;
-    const auto put = [&] { all.push_back(app), all.back().listed = true; };
-    bool there = false;
-    for (const DescribedApp &o : others) {
-        if (o.build.app == app.build.app) put(), there = true;
-        else if (o.listed && GameOf(o) == game) all.push_back(o);
-    }
-    if (!there) put();
-    return all;
-}
-
-} // namespace
 
 bool JoinsLibrary(const DescribedApp &app, const std::vector<DescribedApp> &others, const PackSet &library, std::string *why, const FirstApps &first) {
-    for (const auto &[left, reason] : MergeLive(library, Beside(app, others), {}, first).left_out) {
-        if (left != app.build.app) continue;
-        if (why) *why = reason;
+    const auto no = [&](const std::string &said) {
+        if (why) *why = said;
         return false;
+    };
+    if (const std::string game = GameNames(others, {}, first).Of(app.build); library.Find(game)) return no("the game library in the folder has the game \"" + game + "\"");
+    const auto its = Compose(app.build, app.manifest, "game", first, why);
+    if (!its) return false;
+    if (its->folder.empty()) return true;
+    for (const DescribedApp &o : others) { // those before it on the list
+        if (o.build.app == app.build.app) break;
+        const auto other = o.listed ? Compose(o.build, o.manifest, "game", first, nullptr) : std::nullopt;
+        if (other && other->folder == its->folder && other->recomp == its->recomp) return no(FolderTaken(its->folder));
     }
     return true;
 }
@@ -307,15 +344,12 @@ std::string CheckManifest(const std::string &manifest, const std::vector<Describ
     if (yyjson_doc *read = yyjson_read_opts(text.data(), text.size(), 0, nullptr, &wrong)) yyjson_doc_free(read);
     else return "it is not JSON: " + std::string(wrong.msg ? wrong.msg : "") + ", line " + std::to_string(1 + std::count(manifest.begin(), manifest.begin() + static_cast<std::ptrdiff_t>(std::min(wrong.pos, manifest.size())), '\n'));
     const json::Doc doc(manifest);
-    const std::string game = GameOf(app), adapter = json::Str(doc.Root(), "launch_adapter");
+    const std::string adapter = json::Str(doc.Root(), "launch_adapter");
     const bool is_mod = yyjson_is_obj(json::Get(doc.Root(), "mod"));
-    const auto has = std::find_if(others.begin(), others.end(), [&](const DescribedApp &o) { return o.listed && GameOf(o) == game; });
-    std::string only; // a game that is there, or that the launcher has a part for, goes to the app it is of
-    if (app_id.empty()) {
-        if (!is_mod && has != others.end()) only = has->build.app;
+    std::string only; // what the launcher has a part of its own for goes to the app it is of
+    if (app_id.empty())
         for (const FirstApp &f : AppsFromBefore())
-            if (!adapter.empty() && f.game == game && f.adapter == adapter) only = f.app;
-    }
+            if (!adapter.empty() && f.adapter == adapter) only = f.app;
     if (!only.empty()) b.app = only;
     // a whole recomp that names its files comes in a release without any
     b.files.push_back({"manifest", "infinity.json", manifest.size(), std::string(64, 'c')});
@@ -327,8 +361,7 @@ std::string CheckManifest(const std::string &manifest, const std::vector<Describ
     if (said) {
         const std::string name = json::Str(doc.Root(), "name");
         *said = is_mod ? json::Str(json::Get(doc.Root(), "mod"), "name") + ", a mod for " + name : name + ", with its multiplayer built in";
-        *said += has != others.end() ? " (the launcher has this game)" : " (a new game for the launcher)";
-        if (!only.empty()) *said += ". From the app \"" + only + "\" alone: any other needs a \"game\" of its own";
+        if (!only.empty()) *said += ". Its \"launch_adapter\" is for the app \"" + only + "\" alone";
     }
     return {};
 }

@@ -724,20 +724,19 @@ bool GamePage::Busy(const core::games::LibraryGame &g) const {
            (games_.Playing().phase == PlaySnapshot::Phase::Running && games_.Playing().game_id == g.entry.game_id);
 }
 
-// The online mod the game is played with, whose it is, and the others there are for it.
+// The recomp or mod the game is played with, whose it is, and the others there are for it.
 float GamePage::ModChoice(kit::Ui &ui, const core::games::LibraryGame &g, bool busy, float x0, float y, float x1) {
     const std::vector<core::games::ModOption> &mods = games_.ModsOf(g.entry.game_id);
     kit::RowSpec row;
     row.id = "game.mod.choose";
-    row.label = Fill(text_, "game.check.mod");
     for (const core::games::ModOption &m : mods)
-        if (m.in_use) row.label = m.name, row.subtitle = m.authors.empty() ? "" : Fill(text_, "game.mod.by", {{"authors", m.authors}});
+        if (m.in_use) row.label = m.name, row.subtitle = ModWhose(text_, m);
     row.icon = "friends";
     row.kind = kit::RowKind::Value;
     row.value = Fill(text_, "game.mod.choose");
     row.enabled = !busy && app_.CanReload(); // the page comes again with the other one
     const float top = y;
-    y += ui.Section(Fill(text_, "game.check.mod"), x0, y, x1, 0);
+    y += ui.Section(Fill(text_, "game.mod.choose.section"), x0, y, x1, 0);
     const kit::Reply r = ui.Row(row, x0, y, x1);
     if (r.activated && row.enabled) ui.OpenModal(ModPicker(text_, "game.mod.choose", g.facts.game->Name(), Fill(text_, "game.mod.choose.body"), mods));
     return y + r.h - top;
@@ -1655,7 +1654,7 @@ void GamePage::Modals(kit::Ui &ui, const core::games::LibraryGame &g) {
         std::string error;
         if (r.index >= 0 && static_cast<size_t>(r.index) < mods.size() && !mods[static_cast<size_t>(r.index)].in_use) {
             if (!app_.CanReload()) Refused("busy");
-            else if (games_.UseMod(g.entry.game_id, mods[static_cast<size_t>(r.index)].app, &error)) app_.RequestReload(kId), selection_.tab = "install"; // the page anew, with that one
+            else if (games_.UseApp(g.entry.game_id, mods[static_cast<size_t>(r.index)].app, &error)) app_.RequestReload(kId), selection_.tab = "install"; // the page anew, with that one
             else Refused(error);
         }
     }
@@ -1688,6 +1687,7 @@ void GamePage::Modals(kit::Ui &ui, const core::games::LibraryGame &g) {
     }
     if (const auto r = ui.PollModal("game.remove.modal"); r.state == kit::ModalResult::Action && r.index == 0) {
         games_.Remove(g.entry.game_id);
+        if (games_.Switched()) app_.RequestReload(); // another recomp of it is there
         navigator_.Pop();
     }
 }

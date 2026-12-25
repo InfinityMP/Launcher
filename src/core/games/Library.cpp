@@ -69,7 +69,7 @@ std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries, const fs:
         for (const auto &[game, app] : apps) yyjson_mut_obj_add(in_use, yyjson_mut_strcpy(doc, game.c_str()), yyjson_mut_strcpy(doc, app.c_str()));
         yyjson_mut_obj_add_val(doc, root, "apps", in_use);
     }
-    yyjson_mut_val *games = yyjson_mut_arr(doc), *removed = yyjson_mut_arr(doc);
+    yyjson_mut_val *games = yyjson_mut_arr(doc), *removed = yyjson_mut_arr(doc), *aside = yyjson_mut_arr(doc);
     for (const LibraryEntry &e : entries) {
         if (e.gone) { // apart from the games: a launcher that does not know them would show them
             yyjson_mut_val *g = yyjson_mut_obj(doc);
@@ -87,7 +87,7 @@ std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries, const fs:
         yyjson_mut_obj_add_strcpy(doc, g, "origin", std::string(OriginName(e.origin)).c_str());
         yyjson_mut_obj_add_strcpy(doc, g, "copy", platform::ToUtf8(e.copy).c_str());
         yyjson_mut_obj_add_strcpy(doc, g, "package", e.package.c_str());
-    if (!e.package_sha256.empty()) yyjson_mut_obj_add_strcpy(doc, g, "package_sha256", e.package_sha256.c_str());
+        if (!e.package_sha256.empty()) yyjson_mut_obj_add_strcpy(doc, g, "package_sha256", e.package_sha256.c_str());
         if (!e.package_version.empty()) yyjson_mut_obj_add_strcpy(doc, g, "package_version", e.package_version.c_str());
         yyjson_mut_obj_add_strcpy(doc, g, "runner", e.runner.c_str());
         if (e.in_place) yyjson_mut_obj_add_bool(doc, g, "in_place", true);
@@ -117,9 +117,14 @@ std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries, const fs:
             for (const auto &[id, url] : e.accepted) yyjson_mut_obj_add(accepted, yyjson_mut_strcpy(doc, id.c_str()), yyjson_mut_strcpy(doc, url.c_str()));
             yyjson_mut_obj_add_val(doc, g, "accepted", accepted);
         }
-        yyjson_mut_arr_append(games, g);
+        if (!e.aside.empty()) { // apart too: a game has one entry among the games
+            yyjson_mut_obj_add_strcpy(doc, g, "app", e.aside.c_str());
+            yyjson_mut_obj_add_strcpy(doc, g, "recomp", e.recomp.c_str());
+        }
+        yyjson_mut_arr_append(e.aside.empty() ? games : aside, g);
     }
     yyjson_mut_obj_add_val(doc, root, "games", games);
+    if (yyjson_mut_arr_size(aside) > 0) yyjson_mut_obj_add_val(doc, root, "aside", aside);
     if (yyjson_mut_arr_size(removed) > 0) yyjson_mut_obj_add_val(doc, root, "removed", removed);
     size_t len = 0;
     char *text = yyjson_mut_write(doc, YYJSON_WRITE_PRETTY_TWO_SPACES, &len);
@@ -136,8 +141,10 @@ std::vector<LibraryEntry> ReadLibraryJson(std::string_view text) {
     if (!yyjson_is_arr(games)) return out;
     size_t i, n;
     yyjson_val *g;
-    yyjson_arr_foreach(games, i, n, g) {
+    const auto read = [&out](yyjson_val *g, bool aside) {
         LibraryEntry e;
+        if (aside) e.aside = Str(g, "app"), e.recomp = Str(g, "recomp");
+        if (aside && e.aside.empty()) return;
         e.game_id = Str(g, "game");
         e.install = platform::FromUtf8(Str(g, "install"));
         const std::string origin = Str(g, "origin");
@@ -168,7 +175,9 @@ std::vector<LibraryEntry> ReadLibraryJson(std::string_view text) {
         }
         e.accepted = Map(g, "accepted");
         if (!e.game_id.empty() && !e.install.empty()) out.push_back(std::move(e));
-    }
+    };
+    yyjson_arr_foreach(games, i, n, g) read(g, false);
+    if (yyjson_val *aside = Get(doc.Root(), "aside"); yyjson_is_arr(aside)) yyjson_arr_foreach(aside, i, n, g) read(g, true);
     if (yyjson_val *removed = Get(doc.Root(), "removed"); yyjson_is_arr(removed)) {
         yyjson_arr_foreach(removed, i, n, g) {
             LibraryEntry e;

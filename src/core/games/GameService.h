@@ -50,7 +50,8 @@ class IGameService {
 
     // What the game needs before it plays online (its folder as it is now).
     virtual SetupPlan Plan(std::string_view game_id) const = 0;
-    // The plan of a new install in folder (default: GameLibrary::DefaultInstallDir).
+    // The folder a new install of the game goes in, and the plan of one.
+    virtual std::filesystem::path NewInstallDir(std::string_view game_id) const = 0;
     virtual SetupPlan PlanFresh(std::string_view game_id) const = 0;
 
     // Lists a game: a new install (in folder), a Recomp Launcher install, or a folder the player picked. The folder of
@@ -96,12 +97,15 @@ class IGameService {
     // back does not start ("taken-back"), and one nothing is approved of is not installed ("not-approved").
     virtual ModApproval Approval(std::string_view game_id) const = 0;
     virtual void AskApproved(bool again) = 0;
-    // The online mods the game can be played with (LiveLibrary.h); empty: only the one the game library has.
+    // The recomps and mods the game can be played with (LiveLibrary.h); empty: only the one the game library has.
     virtual const std::vector<ModOption> &ModsOf(std::string_view game_id) const = 0;
-    // Another of them from now on: the one there is put away, whole, and the game is described with the other once the library
-    // is put together again (IAppControl::RequestReload), which its setup then installs. false with error set: "playing",
-    // "setting-up", "unknown game", or "disk" (a file of the one there is in use).
-    virtual bool UseMod(std::string_view game_id, const std::string &app, std::string *error) = 0;
+    // Another of them from now on: the game is described with it once the library is put together again
+    // (IAppControl::RequestReload), and its setup then installs what is missing. A mod for the recomp that is there takes the
+    // place of its mod, which is put away whole; another recomp has an install of its own, and the one there stays as it is.
+    // false with error set: "playing", "setting-up", "unknown game", or "disk" (a file of the mod there is in use).
+    virtual bool UseApp(std::string_view game_id, const std::string &app, std::string *error) = 0;
+    // A game went back to another install of it (one was removed): the library is to be put together again.
+    virtual bool Switched() const = 0;
     // Whether the online mod's pre-releases are offered to the player too (LibraryEntry::pre_releases), remembered.
     virtual void OfferPreReleases(std::string_view game_id, bool offered) = 0;
     // The recomp's setup again for the next setup, from the files the player gives anew (forgotten as ForgetRelease's).
@@ -164,7 +168,9 @@ class GameService final : public IGameService {
     ModApproval Approval(std::string_view game_id) const override;
     void AskApproved(bool again) override;
     const std::vector<ModOption> &ModsOf(std::string_view game_id) const override;
-    bool UseMod(std::string_view game_id, const std::string &app, std::string *error) override;
+    bool UseApp(std::string_view game_id, const std::string &app, std::string *error) override;
+    bool Switched() const override { return library_.Switched(); }
+    std::filesystem::path NewInstallDir(std::string_view game_id) const override;
     void OfferPreReleases(std::string_view game_id, bool offered) override;
     void RequestRebuild(std::string_view game_id) override;
     void ClearShareCopies() override;
@@ -185,7 +191,7 @@ class GameService final : public IGameService {
     void SetPreparation(IPlayPreparation *preparation) { preparation_ = preparation; }
     // The list of the apps' versions that Infinity approved; without it none is installed.
     void SetApproved(IApprovedMods *approved) { approved_ = approved; }
-    // The online mods each game can be played with.
+    // The recomps and mods each game can be played with.
     void SetMods(ModOptions options) { options_ = std::move(options); }
     // What a game on the Infinity SDK is told of the network at each start, as its environment; nothing by default.
     void SetNetwork(std::function<std::map<std::string, std::string>()> network) { network_ = std::move(network); }
@@ -205,6 +211,14 @@ class GameService final : public IGameService {
     // The approved file the next setup installs; asked: the player did, for one that would not come by itself. One that did
     // not come when the launcher tried is not in the way of playing: the player may ask for it again.
     std::optional<ReleaseAsset> ApprovedToInstall(const InstallFacts &facts, const LibraryEntry *entry, bool asked) const;
+    // An install aside (LibraryEntry::aside) as its own app describes it; without a game when that app is not known now.
+    struct AsideInstall {
+        std::unique_ptr<BuiltInCatalog> catalog; // facts points into it
+        InstallFacts facts;
+    };
+    AsideInstall InspectAside(const LibraryEntry &entry) const;
+    // The online mod of an install put away for another one, entry told what follows from it. false with why.
+    static bool PutAwayFor(const InstallFacts &facts, LibraryEntry &entry, std::string *why);
     // Why the game cannot be changed now: "playing", "setting-up", "" nothing.
     const char *InUse(std::string_view game_id) const;
     // The folders no uninstall of game_id may remove: GuardedFolders and every other game's install.

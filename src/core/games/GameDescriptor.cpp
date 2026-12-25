@@ -129,6 +129,7 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
     p.credits = Str(root, "credits");
     p.version = Str(root, "version");
     p.server_game = Str(root, "server_game");
+    p.folder = Str(root, "folder");
     p.app = Str(root, "app");
     p.held = Bool(root, "held");
     if (const std::string stage = Str(root, "stage"); stage == "beta") p.stage = GameStage::Beta;

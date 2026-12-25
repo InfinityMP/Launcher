@@ -135,7 +135,8 @@ int main(int argc, char *argv[]) {
     if (parsed.options.drive_template || !parsed.options.setup.empty()) {
         const Listed listed = AskForGames(options.data.folder, packs);
         games::JsonLibraryStore store(options.data.folder / "library.json");
-        const games::LiveLibrary live = games::MergeLive(packs, listed.apps, games::PlayedWith(store.Apps(), store.Load()));
+        const std::vector<games::LibraryEntry> entries = store.Load();
+        const games::LiveLibrary live = games::MergeLive(packs, listed.apps, games::PlayedWith(store.Apps(), entries), games::AppsFromBefore(), games::AppsAside(entries));
         infinity::app::GameComposition composition(live.packs, live.options);
         if (parsed.options.drive_template) {
             std::fputs(infinity::app::DriveTemplateFor(composition.Playable()).c_str(), stdout);
