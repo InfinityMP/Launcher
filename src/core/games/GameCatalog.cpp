@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 
+#include "core/games/RecompSupport.h"
 #include "core/log/Log.h"
 
 namespace infinity::core::games {
@@ -20,6 +21,9 @@ const GameDescriptor *IGameCatalog::Find(std::string_view id) const {
 }
 
 const GameDescriptor *IGameCatalog::FindByRepo(std::string_view repo) const {
+    // the recomp a game is installed with is that game's, whoever else says that theirs came from it
+    for (const GameDescriptor &g : All())
+        if (SameRepo(RecompRepo(g.infinity), repo)) return &g;
     for (const GameDescriptor &g : All()) {
         for (const std::string &r : g.infinity.accepted_repos)
             if (SameRepo(r, repo)) return &g;

@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "OurGames.h"
 #include "app/EmbeddedData.h"
 #include "core/games/GameCatalog.h"
 #include "core/games/SettingText.h"

@@ -468,7 +468,7 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         } else if (!facts.game->infinity.app.empty()) { // what is approved of it, not what its repository has
             if (plan.update && plan.package) version.chip.text = Fill(text_, "game.update.chip", {{"version", core::update::TagVersion(plan.package->tag)}});
             version.chip.fill = WithAlpha(accent, 0.2f), version.chip.fg = Mix(accent, pal.text, 0.3f);
-        } else if (const auto latest = releases_.Snapshot(core::games::RecompRepo(facts.game->infinity)).release; latest && core::games::IsNewer(*latest, facts)) {
+        } else if (const auto latest = (facts.game->infinity.fixed ? NamedRecomp(g) : releases_.Snapshot(core::games::RecompRepo(facts.game->infinity))).release; latest && core::games::IsNewer(*latest, facts)) {
             version.chip.text = Fill(text_, "game.update.chip", {{"version", latest->version}});
             version.chip.fill = WithAlpha(accent, 0.2f), version.chip.fg = Mix(accent, pal.text, 0.3f);
         }
@@ -853,6 +853,19 @@ float GamePage::OnlineMod(kit::Ui &ui, const core::games::LibraryGame &g, float 
     }
     return y - top;
 }
+
+// The version of the recomp that the game's app names, as an answer about the latest one.
+core::update::LatestSnapshot GamePage::NamedRecomp(const core::games::LibraryGame &g) const {
+    core::update::LatestSnapshot out;
+    out.phase = games_.Approval(g.entry.game_id).phase;
+    const core::games::InfinityProfile &profile = g.facts.game->infinity;
+    if (const auto *package = core::games::ChoosePackage(profile, core::games::CurrentHost(games_.System()), nullptr)) {
+        core::update::Release &named = out.release.emplace();
+        named.version = profile.version, named.tag = package->tag;
+    }
+    return out;
+}
+
 // Which build of the recomp the folder holds, whether Infinity vouches for it with its online mod, and its updates: the
 // latest release of its repository, installed (checked against GitHub's SHA-256) when the player says so. Any build
 // plays; one Infinity has not pinned is marked, not refused.
@@ -891,10 +904,12 @@ float GamePage::Recomp(kit::Ui &ui, const core::games::LibraryGame &g, float x0,
         y += VersionsRow(ui, g, Part::Recomp, busy, x0, y, x1);
         return y - top + Rebuild(ui, g, busy, x0, y, x1);
     }
-    const core::update::LatestSnapshot latest = releases_.Snapshot(repo);
+    // what a mod's app was approved with is the version there is, whatever the recomp's repository has meanwhile
+    const core::update::LatestSnapshot latest = profile.fixed ? NamedRecomp(g) : releases_.Snapshot(repo);
     const bool newer = latest.phase == Phase::Known && latest.release && core::games::IsNewer(*latest.release, facts);
     std::optional<core::games::ReleaseAsset> asset;
-    if (newer) asset = core::games::UpdateAsset(profile, host, *latest.release);
+    if (const auto *named = profile.fixed ? core::games::ChoosePackage(profile, host, nullptr) : nullptr; named && newer) asset = *named;
+    else if (newer) asset = core::games::UpdateAsset(profile, host, *latest.release);
     kit::RowSpec update;
     update.id = "game.recomp.update";
     update.label = Fill(text_, "game.update.title");
@@ -910,6 +925,7 @@ float GamePage::Recomp(kit::Ui &ui, const core::games::LibraryGame &g, float x0,
     if (g.entry.held && core::games::OwnRecomp(facts)) update.captions.push_back({Fill(text_, "game.update.held"), pal.text_muted});
     if (const kit::Reply r = ui.Row(update, x0, y, x1); y += r.h, r.activated && !busy) {
         if (newer) Offer(ui, g, *latest.release, asset);
+        else if (latest.phase != Phase::Checking && profile.fixed) games_.AskApproved(true);
         else if (latest.phase != Phase::Checking) releases_.Ask(repo, true); // the player asks: GitHub again
     }
 

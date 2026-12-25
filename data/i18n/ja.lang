@@ -13,6 +13,11 @@ home.adopted.title = Recomp Launcher で {game} が見つかりました
 home.adopted.body = ホームに追加されました。開いてオンラインプレイの設定をしましょう。
 
 home.your_games = マイゲーム
+home.games.asking = Infinity からゲームを取得しています…
+home.games.offline = ゲームの提供元である Infinity に接続できません。接続を確認して、もう一度お試しください。
+home.games.none = 今はこのランチャー向けのゲームが Infinity にありません。あとでもう一度お試しください。
+home.games.kept = インストールしたゲームは、このコンピューターに残っています。
+home.games.missing = 今は一覧になく、このコンピューターに残っているゲーム: {count}
 home.mode.desktop = デスクトップモード
 home.mode.bigscreen = ビッグスクリーンモード
 home.add_game = ゲームを追加

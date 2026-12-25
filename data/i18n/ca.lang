@@ -13,6 +13,11 @@ home.adopted.title = {game} trobat a Recomp Launcher
 home.adopted.body = Ja és a Inici. Obre'l per configurar-lo per al joc en línia.
 
 home.your_games = Els teus jocs
+home.games.asking = S'estan obtenint els jocs d'Infinity…
+home.games.offline = No es pot arribar a Infinity, d'on venen els jocs. Comprova la connexió i torna-ho a provar.
+home.games.none = Infinity no té ara cap joc per a aquest llançador. Torna-ho a provar més tard.
+home.games.kept = Els jocs que has instal·lat continuen en aquest ordinador.
+home.games.missing = Ara no surten a la llista, però continuen en aquest ordinador: {count}
 home.mode.desktop = Mode d'escriptori
 home.mode.bigscreen = Mode pantalla gran
 home.add_game = Afegeix un joc

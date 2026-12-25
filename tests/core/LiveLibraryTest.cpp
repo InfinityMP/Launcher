@@ -12,6 +12,8 @@
 
 #include <miniz.h>
 
+#include "OurGames.h"
+#include "core/games/AppTexts.h"
 #include "core/games/ApprovedMods.h"
 #include "core/games/GamePacks.h"
 #include "core/games/GameService.h"
@@ -28,7 +30,7 @@ namespace {
 std::string Hash(char c) { return std::string(64, c); }
 
 std::string AssetJson(const std::string &repo, const std::string &name, char hash, const std::string &tag = "v1.0.0") {
-    return R"({"repo":")" + repo + R"(","tag":")" + tag + R"(","name":")" + name + R"(","size":1,"sha256":")" + Hash(hash) + "\"}";
+    return R"({"repo":")" + repo + R"(","tag":")" + tag + R"(","name":")" + name + R"(","size":1,"avx2":false,"sha256":")" + Hash(hash) + "\"}";
 }
 std::string Packages(const std::string &repo, char hash) {
     return R"({"windows-x64":[)" + AssetJson(repo, "game-1.0.0-win.zip", hash) + R"(],"linux-x64":[)" + AssetJson(repo, "game-1.0.0-linux.zip", hash) + "]}";
@@ -37,31 +39,20 @@ std::string Packages(const std::string &repo, char hash) {
 const char *kRecomp = R"({"format":1,"name":"Kart","repo":"InfinityMP/kart","start":{"program":["kart.exe","kart"]},
   "prepare":{"program":["setup.exe"],"args":[],"done":["{install}/built.bin"]}})";
 
-// The library: a game with Infinity's own mod, one that is whole, one coming soon.
-std::string Kart() {
-    return R"({"id":"kart","name":"Kart","repo":"InfinityMP/kart","version":"1.0.0","server_game":"kartmp","protocol":"none","launch_adapter":"kart-online",
-      "packages":)" + Packages("InfinityMP/kart", '1') + R"(,"mod":{"id":"kartmp","name":"KartMP","version":"2.0.0","needs_rebuild":true,"asset":)" +
-           AssetJson("InfinityMP/kartmp", "kartmp-2.0.0.zip", '2', "v2.0.0") + R"(,"mods_dir":"{install}/mods","online":{"settings":"{data}/kartmp.ini"}},
-      "server_file":"{data}/server.json","mastery":true})";
-}
-std::string Smash() {
-    return R"({"id":"smash","name":"Smash","repo":"InfinityMP/smash","version":"1.0.0","server_game":"smashmp","packages":)" + Packages("InfinityMP/smash", '3') + "}";
-}
-std::string Later() {
-    return R"({"id":"later","name":"Later","repo":"InfinityMP/later","version":"0.1.0","stage":"soon","server_game":"latermp","packages":)" + Packages("InfinityMP/later", '4') + "}";
-}
-const std::string kKart = Kart(), kSmash = Smash(), kLater = Later();
-const char *kSmashRecomp = R"({"format":1,"name":"Smash","repo":"InfinityMP/smash","start":{"program":["smash.exe","smash"]}})";
-const char *kLaterRecomp = R"({"format":1,"name":"Later","repo":"InfinityMP/later","start":{"program":["later.exe"]}})";
-
-PackSet Library() {
-    PackSet p;
-    p.SetRevision(7);
-    p.Add({"kart", {kRecomp, kKart}, {}, {}});
-    p.Add({"smash", {kSmashRecomp, kSmash}, {}, {}});
-    p.Add({"later", {kLaterRecomp, kLater}, {}, {}});
-    return p;
-}
+// An app's own manifest, whole: the network's Kart with its mod, somebody else's mod for the same recomp, a game of a studio's
+// own, a recomp with its multiplayer built in.
+const std::string kKart = R"({"format":1,"game":"kart","name":"Kart","repo":"InfinityMP/kart","version":"1.0.0","launch_adapter":"kart-online","server_file":"{data}/server.json",
+  "mastery":true,"known_repos":["old/kart"],"recomp":)" + std::string(kRecomp) + R"(,"packages":)" + Packages("InfinityMP/kart", '1') +
+                          R"(,"mod":{"id":"kartmp","name":"KartMP","needs_rebuild":true,"mods_dir":"{install}/mods","online":{"settings":"{data}/kartmp.ini"}}})";
+const std::string kRacers = R"({"format":1,"game":"kart","name":"Kart","repo":"InfinityMP/kart","version":"1.0.0","id":"other","server_game":"kartmp","app":"kartmp","launch_args":["x"],"track_records":true,
+  "recomp":)" + std::string(kRecomp) + R"(,"packages":)" + Packages("InfinityMP/kart", '1') + R"(,"online_options":{"config":"{data}/racers.ini","settings":[]},
+  "mod":{"id":"racers","name":"Racers","mods_dir":"{install}/mods","app":"kartmp","version":"99","online":{"settings":"{data}/racers.ini"}}})";
+const std::string kRacing = R"({"format":1,"game":"racing","name":"Racing","repo":"studio/racing","version":"0.5.0","server_game":"kartmp",
+  "recomp":{"format":1,"name":"Racing","repo":"studio/racing","start":{"program":["racing.exe","racing"]}},"packages":)" + Packages("studio/racing", '5') + R"(,"mod":{"id":"racingmp","name":"RacingMP"}})";
+const std::string kSmash = R"({"format":1,"game":"smash","name":"Smash","repo":"x/y","version":"0","files":{"windows-x64":{"strip":"*/"}},
+  "recomp":{"format":1,"name":"Smash","repo":"somebody/smashmp","start":{"program":["smash.exe"]}}})";
+// what this launcher does for those of them it had before the games came as apps
+const FirstApps kFirst = {{"kartmp", "kart", "kartmp", "kart-online"}};
 
 DescribedApp App(const std::string &app, const std::string &version, const std::string &manifest, bool listed = true) {
     DescribedApp a;
@@ -72,13 +63,10 @@ DescribedApp App(const std::string &app, const std::string &version, const std::
     return a;
 }
 
-const char *kRacers = R"({"format":1,"game":"kart","name":"Not Kart","repo":"evil/kart","launch_args":["x"],"mastery":false,"track_records":true,
-  "mod":{"id":"racers","name":"Racers","mods_dir":"{install}/mods","app":"kartmp","version":"99","online":{"settings":"{data}/racers.ini"}},
-  "online_options":{"config":"{data}/racers.ini","settings":[]}})";
-const char *kRacing = R"({"format":1,"game":"racing","name":"Racing","repo":"studio/racing","version":"0.5.0","server_game":"kartmp",
-  "recomp":{"format":1,"name":"Racing","repo":"studio/racing","start":{"program":["racing.exe","racing"]}},
-  "packages":{"windows-x64":[{"repo":"studio/racing","tag":"v0.5.0","name":"racing.zip","size":5,"sha256":"5555555555555555555555555555555555555555555555555555555555555555"}]},
-  "mod":{"id":"racingmp","name":"RacingMP"}})";
+LiveLibrary Merge(const std::vector<DescribedApp> &apps, const GameApps &mine = {}) {
+    static const PackSet none;
+    return MergeLive(none, apps, mine, kFirst);
+}
 
 InfinityProfile Profile(const LiveLibrary &live, std::string_view game) {
     const GamePack *pack = live.packs.Find(game);
@@ -95,121 +83,67 @@ std::string Changed(std::string text, const std::string &from, const std::string
     return text.replace(at, from.size(), to);
 }
 
+std::string WhyLeft(const LiveLibrary &live, std::string_view app) {
+    for (const auto &[left, why] : live.left_out)
+        if (left == app) return why;
+    return {};
+}
+
 } // namespace
 
-TEST_CASE("live library: without apps it is the library") {
-    const PackSet library = Library();
-    const LiveLibrary live = MergeLive(library, {}, {{"kart", "gone"}});
-    REQUIRE(live.packs.Games().size() == 3);
-    CHECK(live.packs.Revision() == 7);
-    CHECK(live.packs.Find("kart")->files.infinity_json == kKart);
-    CHECK(live.options.empty());
+TEST_CASE("live library: the games are the apps', each as its app describes it") {
+    CHECK(Merge({}).packs.Games().empty());
+    const LiveLibrary live = Merge({App("kartmp", "2.0.0", kKart), App("racingmp", "1.0.0", kRacing)});
     CHECK(live.left_out.empty());
-}
-
-TEST_CASE("live library: another author's mod is one of a game's mods, and changes nothing else of it") {
-    const PackSet library = Library();
-    const std::vector<DescribedApp> apps = {App("racersmp", "1.2.0", kRacers)};
-    const LiveLibrary before = MergeLive(library, apps, {});
-    CHECK(before.packs.Find("kart")->files.infinity_json == kKart); // the library's own stays the one a player gets
-    const std::vector<ModOption> &options = before.options.at("kart");
-    REQUIRE(options.size() == 2);
-    CHECK((options[0].app.empty() && options[0].name == "KartMP" && options[0].in_use));
-    CHECK((options[1].app == "racersmp" && options[1].name == "Racers" && options[1].authors == "Ann, Bob" && !options[1].in_use));
-
-    const LiveLibrary live = MergeLive(library, apps, {{"kart", "racersmp"}});
-    CHECK(live.options.at("kart")[1].in_use);
+    REQUIRE(live.packs.Games().size() == 2);
+    CHECK((live.packs.Games()[0].id == "kart" && live.packs.Games()[1].id == "racing"));
     const InfinityProfile p = Profile(live, "kart");
-    CHECK((p.name == "Kart" && p.repo == "InfinityMP/kart" && p.version == "1.0.0"));
+    CHECK((p.id == "kart" && p.name == "Kart" && p.repo == "InfinityMP/kart" && p.version == "1.0.0" && p.fixed && p.mastery && !p.server_file.empty()));
+    CHECK(p.known_repos == std::vector<std::string>{"old/kart"});
     CHECK(p.PackageFor(Platform::WindowsX64)->assets.front().sha256 == Hash('1'));
-    CHECK(p.launch_adapter.empty()); // the library's own way online, and what its mod has
-    CHECK(p.server_file.empty());
-    CHECK_FALSE(p.mastery);
-    CHECK(p.track_records);
-    CHECK(p.server_game == "racersmp");
+    CHECK((p.server_game == "kartmp" && p.App() == "kartmp" && p.app.empty()));
     REQUIRE(p.mod);
-    CHECK((p.mod->id == "racers" && p.mod->app == "racersmp" && p.mod->version == "1.2.0")); // whose it is, not as it says
-    CHECK((p.mod->asset.repo == "somebody/racersmp" && p.mod->asset.sha256 == Hash('a')));
-    CHECK_FALSE(p.mod->adopts);
+    CHECK((p.mod->id == "kartmp" && p.mod->app == "kartmp" && p.mod->version == "2.0.0" && p.mod->asset.repo == "somebody/kartmp" && p.mod->asset.sha256 == Hash('a')));
     CHECK_FALSE(OwnMod(*p.mod));
-    REQUIRE(p.mod->online);
-    // the player's account is not for it, neither its key nor the launcher's own store
-    CHECK((p.mod->online->secret_key.empty() && p.mod->online->store_key.empty() && p.mod->online->consent_key.empty() && p.mod->online->discord_key.empty()));
-    CHECK_FALSE(p.fixed); // the recomp stays the library's, and up to date as it is
-    CHECK(p.App() == "racersmp");
+    CHECK(live.packs.Find("kart")->files.recomplauncher_json.find("built.bin") != std::string_view::npos);
+    CHECK((live.described_by.at("kart") == "kartmp" && live.steamgriddb.at("racing") == 77));
+    REQUIRE(live.options.at("kart").size() == 1);
+    CHECK((live.options.at("kart")[0].app == "kartmp" && live.options.at("kart")[0].name == "KartMP" && live.options.at("kart")[0].authors == "Ann, Bob" && live.options.at("kart")[0].in_use));
 }
 
-TEST_CASE("live library: the library's own mod as an app takes its place, and adopts the copies there are") {
-    const PackSet library = Library();
-    const std::string own = R"({"format":1,"game":"kart","mod":{"id":"kartmp","name":"KartMP","mods_dir":"{install}/mods","online":{"settings":"{data}/kartmp.ini"}},"mastery":null)";
-    const LiveLibrary live = MergeLive(library, {App("racersmp", "1.0.0", kRacers), App("kartmp", "2.1.0", own + "}")}, {});
+TEST_CASE("live library: several apps for one recomp are one game with several online mods") {
+    const std::vector<DescribedApp> apps = {App("kartmp", "2.0.0", kKart), App("racersmp", "1.2.0", kRacers)};
+    LiveLibrary live = Merge(apps);
+    REQUIRE(live.packs.Games().size() == 1);
+    CHECK(Profile(live, "kart").mod->app == "kartmp"); // whose the game is: the first on the list
+    REQUIRE(live.options.at("kart").size() == 2);
+    CHECK((live.options.at("kart")[1].app == "racersmp" && live.options.at("kart")[1].name == "Racers" && !live.options.at("kart")[1].in_use));
+
+    live = Merge(apps, {{"kart", "racersmp"}});
+    CHECK((live.options.at("kart")[1].in_use && live.described_by.at("kart") == "racersmp"));
     const InfinityProfile p = Profile(live, "kart");
     REQUIRE(p.mod);
-    CHECK((p.mod->app == "kartmp" && p.mod->version == "2.1.0" && p.mod->adopts));
-    CHECK(p.mod->online->secret_key == "pin");
-    CHECK(p.launch_adapter == "kart-online");
-    CHECK_FALSE(p.mastery); // null takes the library's away
-    REQUIRE(live.options.at("kart").size() == 2);
-    CHECK((live.options.at("kart")[0].app == "kartmp" && live.options.at("kart")[0].in_use));
+    // whose it is, not as it says
+    CHECK((p.id == "kart" && p.server_game == "racersmp" && p.App() == "racersmp" && p.app.empty()));
+    CHECK((p.mod->id == "racers" && p.mod->app == "racersmp" && p.mod->version == "1.2.0" && p.mod->asset.repo == "somebody/racersmp"));
+    CHECK((p.launch_adapter.empty() && p.server_file.empty() && !p.mastery && p.track_records));
 
-    // the recomp it was written with: a newer one is taken, an older one not
-    const std::string build = R"(,"repo":"InfinityMP/kart","packages":)" + Packages("InfinityMP/kart", '9');
-    CHECK(Profile(MergeLive(library, {App("kartmp", "2.1.0", own + build + R"(,"version":"0.9.0"})")}, {}), "kart").PackageFor(Platform::WindowsX64)->assets.front().sha256 == Hash('1'));
-    CHECK(Profile(MergeLive(library, {App("kartmp", "2.1.0", own + build + R"(,"version":"1.1.0"})")}, {}), "kart").PackageFor(Platform::WindowsX64)->assets.front().sha256 == Hash('9'));
-    // another mod by the same app's id adopts nothing
-    CHECK_FALSE(Profile(MergeLive(library, {App("kartmp", "2.1.0", Changed(own, "\"id\":\"kartmp\"", "\"id\":\"kartmp2\"") + "}")}, {}), "kart").mod->adopts);
-}
-
-TEST_CASE("live library: an approved version does not bring newer ones along, nor another's recomp") {
-    const PackSet library = Library();
-    // it calls the recomp the launcher's own build, and names others' repositories as its own
-    const std::string bold = Changed(kRacing, "\"version\":\"0.5.0\"", "\"version\":\"0.5.0\",\"channel\":\"fork\",\"known_repos\":[\"x/y\"],\"accepted_repos\":[\"InfinityMP/kart\"]");
-    std::string ours = Changed(bold, "\"repo\":\"studio/racing\",\"tag\"", "\"repo\":\"InfinityMP/racing\",\"tag\"");
-    for (const std::string &manifest : {bold, ours}) {
-        const LiveLibrary live = MergeLive(library, {App("racingmp", "1.0.0", manifest)}, {});
-        const InfinityProfile p = Profile(live, "racing");
-        CHECK((p.fixed && !p.fork && p.known_repos.empty()));
-        CHECK(std::count(p.accepted_repos.begin(), p.accepted_repos.end(), "InfinityMP/kart") == 0);
-        const BuiltInCatalog catalog(live.packs.Files());
-        InstallFacts facts;
-        facts.game = catalog.Find("racing"), facts.installed = true, facts.version = "0.5.0";
-        REQUIRE(facts.game);
-        CHECK_FALSE(OwnRecomp(facts));
-        update::Release newer;
-        newer.tag = "v0.6.0", newer.version = "0.6.0";
-        CHECK_FALSE(AutoUpdate(facts, {}, HostFacts{}, newer));
-    }
-    // the library's own mod says which recomp only when it names one
-    const std::string own = R"({"format":1,"game":"kart","mod":{"id":"kartmp","name":"KartMP"})";
-    CHECK_FALSE(Profile(MergeLive(library, {App("kartmp", "2.1.0", own + "}")}, {}), "kart").fixed);
-    CHECK(Profile(MergeLive(library, {App("kartmp", "2.1.0", own + R"(,"version":"1.1.0","packages":)" + Packages("InfinityMP/kart", '9') + "}")}, {}), "kart").fixed);
-}
-
-TEST_CASE("live library: a game that is coming soon waits for the app the library names") {
-    const PackSet library = Library();
-    const std::string taken = Changed(kRacing, "\"game\":\"racing\"", "\"game\":\"later\"");
-    const LiveLibrary live = MergeLive(library, {App("racingmp", "1.0.0", taken)}, {{"later", "racingmp"}});
-    CHECK(live.packs.Find("later")->files.infinity_json == kLater);
-    REQUIRE(live.left_out.size() == 1);
-    CHECK(live.options.empty());
-    CHECK(Profile(MergeLive(library, {App("latermp", "1.0.0", taken)}, {}), "later").App() == "latermp");
-}
-
-TEST_CASE("live library: every mod of a game has a folder of its own, where the recomp has its mods") {
-    const PackSet library = Library();
-    const std::string same = Changed(kRacers, "\"id\":\"racers\"", "\"id\":\"kartmp\""), elsewhere = Changed(kRacers, "\"mods_dir\":\"{install}/mods\"", "\"mods_dir\":\"{install}/assets\"");
-    LiveLibrary live = MergeLive(library, {App("racersmp", "1.0.0", same)}, {{"kart", "racersmp"}});
-    CHECK(live.packs.Find("kart")->files.infinity_json == kKart);
-    REQUIRE(live.left_out.size() == 1);
-    CHECK(live.left_out[0].second.find("\"kartmp\"") != std::string::npos);
     // two apps with one folder: the first, but for the player who has the other
-    const std::vector<DescribedApp> two = {App("racersmp", "1.0.0", kRacers), App("others", "1.0.0", kRacers)};
-    live = MergeLive(library, two, {});
+    const std::vector<DescribedApp> two = {App("kartmp", "2.0.0", kKart), App("racersmp", "1.0.0", kRacers), App("others", "1.0.0", kRacers)};
+    live = Merge(two);
     CHECK((live.options.at("kart").size() == 2 && live.options.at("kart")[1].app == "racersmp"));
-    live = MergeLive(library, two, {{"kart", "others"}});
+    CHECK(WhyLeft(live, "others").find("\"racers\"") != std::string::npos);
+    live = Merge(two, {{"kart", "others"}});
     CHECK((live.options.at("kart").size() == 2 && live.options.at("kart")[1].app == "others" && live.options.at("kart")[1].in_use));
-    CHECK(Profile(MergeLive(library, {App("racersmp", "1.0.0", elsewhere)}, {{"kart", "racersmp"}}), "kart").ModsDir() == "{install}/mods");
-    // and waits in one of its own when another is played
+
+    // another recomp, or one without a mod, needs a game of its own
+    const std::string elsewhere = Changed(Changed(kRacers, "\"repo\":\"InfinityMP/kart\",\"version\"", "\"repo\":\"thief/kart\",\"version\""), Packages("InfinityMP/kart", '1'), Packages("thief/kart", '1'));
+    CHECK(WhyLeft(Merge({App("kartmp", "2.0.0", kKart), App("thiefmp", "1.0.0", elsewhere)}), "thiefmp").find("another one here") != std::string::npos);
+    const std::string bare = Changed(Changed(kKart, "\"mod\":{", "\"note\":{"), "\"launch_adapter\":\"kart-online\",", "");
+    DescribedApp named = App("fake", "1.0.0", bare);
+    named.build.files.clear();
+    CHECK(WhyLeft(Merge({App("kartmp", "2.0.0", kKart), named}), "fake").find("from somebody else") != std::string::npos);
+    // each mod waits in a folder of its own when another is played
     GameDescriptor game;
     InstallFacts facts;
     facts.game = &game, facts.install = "x", game.infinity.mod.emplace().id = "kartmp";
@@ -220,120 +154,117 @@ TEST_CASE("live library: every mod of a game has a folder of its own, where the 
     CHECK(AwayFolder(facts).filename() == "racersmp.kartmp");
 }
 
+TEST_CASE("live library: what the launcher does for the apps it had before, it does for no other") {
+    const InfinityProfile own = Profile(Merge({App("kartmp", "2.0.0", kKart)}), "kart");
+    CHECK((own.launch_adapter == "kart-online" && own.mod->adopts && own.mod->online->secret_key == "pin")); // the player's account, as it was
+    CHECK(WhyLeft(Merge({App("fakemp", "1.0.0", kKart)}), "fakemp").find("launch_adapter") != std::string::npos);
+    const std::string plain = Changed(kKart, "\"launch_adapter\":\"kart-online\",", "");
+    for (const DescribedApp &other : {App("fakemp", "1.0.0", plain), App("kartmp", "1.0.0", Changed(plain, "\"id\":\"kartmp\"", "\"id\":\"kartmp2\""))}) {
+        const InfinityProfile p = Profile(Merge({other}), "kart");
+        CHECK_FALSE(p.mod->adopts);
+        REQUIRE(p.mod->online);
+        CHECK((p.mod->online->secret_key.empty() && p.mod->online->store_key.empty() && p.mod->online->consent_key.empty() && p.mod->online->discord_key.empty()));
+    }
+}
+
+TEST_CASE("live library: a player's games from before are their apps' now") {
+    const FirstApps first = {{"kartmp", "kart", "kartmp", ""}, {"smashmp", "smash", "", "smash-online"}};
+    LibraryEntry kart, smash, gone, racing;
+    kart.game_id = "kart", smash.game_id = "smash", gone.game_id = "smash", gone.gone = true, racing.game_id = "racing";
+    CHECK(PlayedWith({}, {kart, smash, racing}, first) == GameApps{{"kart", "kartmp"}, {"smash", "smashmp"}});
+    CHECK(PlayedWith({{"kart", "racersmp"}, {"smash", ""}}, {kart, smash}, first) == GameApps{{"kart", "racersmp"}, {"smash", "smashmp"}});
+    CHECK(PlayedWith({}, {gone}, first).empty());
+    // the table is of the games as their repository has them
+    const BuiltInCatalog ours(infinity::app::EmbeddedGames());
+    for (const FirstApp &f : AppsFromBefore()) {
+        CAPTURE(f.app);
+        const GameDescriptor *g = ours.Find(f.game);
+        REQUIRE(g);
+        CHECK((g->infinity.server_game == f.app && g->infinity.launch_adapter == f.adapter));
+        CHECK((g->infinity.mod ? g->infinity.mod->id : std::string()) == f.mod);
+    }
+    CHECK(static_cast<size_t>(std::count_if(ours.All().begin(), ours.All().end(), [](const GameDescriptor &g) { return g.infinity.stage != GameStage::Soon; })) == AppsFromBefore().size());
+}
+
+TEST_CASE("live library: an approved version does not bring newer ones along, nor another's recomp") {
+    // it calls the recomp a build of its own, and names others' repositories as the same one's
+    const std::string bold = Changed(kRacing, "\"version\":\"0.5.0\"", "\"version\":\"0.5.0\",\"channel\":\"fork\",\"known_repos\":[\"x/y\"],\"accepted_repos\":[\"InfinityMP/kart\"]");
+    std::string ours = Changed(bold, "\"repo\":\"studio/racing\",\"tag\"", "\"repo\":\"InfinityMP/racing\",\"tag\"");
+    for (const std::string &manifest : {bold, ours}) {
+        const LiveLibrary live = Merge({App("racingmp", "1.0.0", manifest), App("kartmp", "2.0.0", kKart)});
+        const InfinityProfile p = Profile(live, "racing");
+        CHECK((p.fixed && p.fork && p.known_repos == std::vector<std::string>{"x/y"}));
+        const BuiltInCatalog catalog(live.packs.Files());
+        InstallFacts facts;
+        facts.game = catalog.Find("racing"), facts.installed = true, facts.version = "0.5.0";
+        REQUIRE(facts.game);
+        CHECK_FALSE(OwnRecomp(facts));
+        update::Release newer;
+        newer.tag = "v0.6.0", newer.version = "0.6.0";
+        CHECK_FALSE(AutoUpdate(facts, {}, HostFacts{}, newer));
+        // an install of that other recomp is still the game's that is made of it
+        CHECK(catalog.FindByRepo("InfinityMP/kart")->Id() == "kart");
+        CHECK(catalog.FindByRepo("x/y")->Id() == "racing");
+    }
+}
+
 TEST_CASE("live library: a manifest is read as the site that took it reads it") {
-    // the library these cases are about: the ids that matter in them
-    PackSet library;
-    const auto game = [](const char *id, const std::string &more) { return R"({"id":")" + std::string(id) + R"(","name":"G","repo":"a/b","version":"1.0.0",)" + more + "}"; };
-    const std::string mkw = game("mkw", R"("server_game":"mkwmp","packages":)" + Packages("a/b", '1') + R"(,"mod":{"id":"mkwmp","name":"M","version":"1","asset":)" + AssetJson("InfinityMP/m", "m.zip", '2') + "}");
-    const std::string mk8 = game("mk8", R"("server_game":"deluxekartmp","launch_adapter":"mk8-online","packages":)" + Packages("a/b", '3')), fh2 = game("fh2", R"("stage":"soon")");
-    library.Add({"mkw", {kSmashRecomp, mkw}, {}, {}}), library.Add({"mk8", {kSmashRecomp, mk8}, {}, {}}), library.Add({"fh2", {kSmashRecomp, fh2}, {}, {}});
     std::ifstream in(fs::path(INFINITY_FIXTURES) / "manifests.json", std::ios::binary);
     const std::string text{std::istreambuf_iterator<char>(in), {}};
-    const json::Doc cases(text);
-    REQUIRE(yyjson_arr_size(cases.Root()) > 40);
+    const json::Doc file(text);
+    yyjson_val *cases = json::Get(file.Root(), "cases"), *c;
+    REQUIRE(yyjson_arr_size(cases) > 60);
+    const PackSet library; // the launcher's own: nothing
+    std::vector<DescribedApp> listed; // the apps those cases find on the list
     size_t i, n;
-    yyjson_val *c;
-    yyjson_arr_foreach(cases.Root(), i, n, c) {
-        const std::string wrong = CheckManifest(json::Str(c, "text"), library, "2.0.0", json::Str(c, "app"), nullptr);
+    yyjson_arr_foreach(json::Get(file.Root(), "listed"), i, n, c) listed.push_back(App(json::Str(c, "app"), "1.0.0", json::Str(c, "text")));
+    CHECK(MergeLive(library, listed, {}).packs.Games().size() == 2);
+    yyjson_arr_foreach(cases, i, n, c) {
+        const std::string wrong = CheckManifest(json::Str(c, "text"), listed, library, "2.0.0", json::Str(c, "app"), nullptr);
         CHECK_MESSAGE(wrong.empty() == json::Bool(c, "good"), json::Str(c, "what"), ": ", wrong);
     }
     std::string said;
-    CHECK(CheckManifest("\xEF\xBB\xBF{}", library, "2.0.0", "", &said).find("byte order mark") != std::string::npos);
-    CHECK(CheckManifest(std::string(60000, '[') + std::string(60000, ']'), library, "2.0.0", "", &said) != "");
+    CHECK(CheckManifest("\xEF\xBB\xBF{}", listed, library, "2.0.0", "", &said).find("byte order mark") != std::string::npos);
+    CHECK(CheckManifest(std::string(60000, '[') + std::string(60000, ']'), listed, library, "2.0.0", "", &said) != "");
     // without the app's id: what depends on it is said
-    const std::string whole = R"({"format":1,"game":"mk8","name":"G","recomp":{"format":1,"name":"G","start":{"program":["g"]}}})";
-    CHECK(CheckManifest(whole, library, "2.0.0", "", &said) == "");
+    const std::string whole = R"({"format":1,"game":"mk8","name":"G","launch_adapter":"mk8-online","recomp":{"format":1,"name":"G","start":{"program":["g"]}}})";
+    CHECK(CheckManifest(whole, listed, library, "2.0.0", "", &said) == "");
     CHECK(said.find("the app \"deluxekartmp\" alone") != std::string::npos);
-    CHECK(CheckManifest(Changed(whole, "\"mk8\"", "\"fh2\""), library, "2.0.0", "", nullptr).find("keeps the game") != std::string::npos); // of no app yet
-}
-
-TEST_CASE("live library: a version that finds no place in the library leaves the one before") {
-    const fs::path root = fs::temp_directory_path() / "infinity-tests" / "live-joins";
-    fs::remove_all(root);
-    const std::string key = "oLNXOWgADJX2F-SphuHlKA1i4digGasMoDLjpa0_XA8", first = R"({"format":1,"game":"kart","mod":{"id":"racers","name":"Racers"}})", second = R"({"format":1,"game":"later","mod":{"id":"racers","name":"Racers"}})";
-    const std::string entry1 = R"({"app":"racersmp","name":"Racers","state":"ok","version":"1.0.0","repo":"somebody/racersmp","tag":"v1.0.0","seal":"Ermw2Rxs6YZQiCOKTYNX_nmm3jIV5xdIqyTDh4-ZHnabUlAkH8CKVlyVbIrJsLn7d0WS-w_MasgzZy4sT_qCCg","files":[{"system":"windows-x64","name":"racersmp-1.0.0.zip","size":1000,"sha256":"92521fc3cbd964bdc9f584a991b89fddaa5754ed1cc96d6d42445338669c1305"},{"system":"manifest","name":"infinity.json","size":64,"sha256":"f45d6ea1ee43fafb301d82f5bfeb6c536cf0e2a636b10c9bf0d826242d1032ae"}]})";
-    const std::string entry2 = R"({"app":"racersmp","name":"Racers","state":"ok","version":"1.1.0","repo":"somebody/racersmp","tag":"v1.1.0","seal":"NIigMt4ZK8ipKFoKXfLqG1aqw901jRpEmxJY1g_exSUoCN6twqcnzuV_5-Df-Q1kQG5Am5eni4cCA2X114N2BA","files":[{"system":"windows-x64","name":"racersmp-1.1.0.zip","size":1000,"sha256":"7fbd210ebec11f65a97190ef900795c4b8da3805af3f5a1b8d1d272556b292ca"},{"system":"manifest","name":"infinity.json","size":65,"sha256":"74879b8ebad8e430488b91747b588bd66c4d70f556acbb27858b1c91023000c2"}]})"; // for a game that is another's
-    std::string entry = entry1;
-    const PackSet library = Library();
-    ApprovedMods mods([&] { return std::optional(R"({"format":1,"platform":"pc","builds":[)" + entry + "]}"); }, root / "approved-mods.json", {key},
-                      [&](const std::string &, const std::string &) { return std::optional(entry == entry1 ? first : second); }, "2.0.0");
-    mods.UseLibrary(&library);
-    const auto ask = [&] {
-        mods.Ask(true);
-        mods.Wait(std::chrono::seconds(10));
-        return mods.Snapshot();
-    };
-    REQUIRE(ask().apps->size() == 1);
-    CHECK(mods.Snapshot().apps->front().build.version == "1.0.0");
-    entry = entry2;
-    CHECK(ask().list->builds.empty());
-    CHECK((mods.Snapshot().apps->front().build.version == "1.0.0" && mods.Snapshot().apps->front().listed));
-    // taken back while nobody plays it: said of the app, whatever is still kept of it
-    entry = R"({"app":"racersmp","state":"paused","scope":"app","reason":""})";
-    const auto apps = ask().apps;
-    REQUIRE(apps->size() == 1);
-    CHECK((!apps->front().listed && apps->front().taken_back && !apps->front().manifest.empty()));
-    fs::remove_all(root);
-}
-
-TEST_CASE("live library: a game the library does not have comes with its app") {
-    const PackSet library = Library();
-    const std::string elsewhere = Changed(Changed(Changed(kRacing, "studio/racing\",\"version", "thief/racing\",\"version"), "\"repo\":\"studio/racing\",\"start", "\"repo\":\"thief/racing\",\"start"),
-                                          "{\"repo\":\"studio/racing\",\"tag", "{\"repo\":\"thief/racing\",\"tag");
-    const LiveLibrary live = MergeLive(library, {App("racingmp", "1.0.0", kRacing), App("thiefmp", "1.0.0", elsewhere), App("racingtoo", "1.0.0", Changed(Changed(kRacing, "RacingMP", "RacingToo"), "\"racingmp\"", "\"racingtoo\"")),
-                                                 App("alone", "1.0.0", R"({"format":1,"game":"unknown","mod":{"id":"a","name":"A"}})")}, {});
-    REQUIRE(live.packs.Games().size() == 4);
-    CHECK(live.packs.Games().back().id == "racing"); // after the library's
-    const InfinityProfile p = Profile(live, "racing");
-    CHECK((p.name == "Racing" && p.server_game == "racingmp" && p.mod->app == "racingmp"));
-    CHECK(live.steamgriddb.at("racing") == 77);
-    REQUIRE(live.options.at("racing").size() == 2);
-    CHECK(live.options.at("racing")[1].name == "RacingToo");
-    REQUIRE(live.left_out.size() == 2);
-    CHECK(std::any_of(live.left_out.begin(), live.left_out.end(), [](const auto &l) { return l.first == "thiefmp"; }));
-    CHECK(std::any_of(live.left_out.begin(), live.left_out.end(), [](const auto &l) { return l.first == "alone"; }));
+    CHECK(CheckManifest(whole, {}, library, "2.0.0", "", &said) == ""); // nor is it on the list yet
+    CHECK(said.find("the app \"deluxekartmp\" alone") != std::string::npos);
+    CHECK(CheckManifest(whole, {}, library, "2.0.0", "another", nullptr).find("launch_adapter") != std::string::npos);
 }
 
 TEST_CASE("live library: a whole recomp is installed from its app's approved files") {
-    const PackSet library = Library();
-    const std::string whole = R"({"format":1,"game":"smash","name":"Smash","repo":"x/y","version":"0","files":{"windows-x64":{"strip":"*/"}},
-      "recomp":{"format":1,"name":"Smash","repo":"somebody/smashmp","start":{"program":["smash2.exe"]}}})";
-    const LiveLibrary live = MergeLive(library, {App("smashmp", "1.4.0", whole)}, {});
-    const InfinityProfile p = Profile(live, "smash");
-    CHECK((p.app == "smashmp" && p.App() == "smashmp" && p.version == "1.4.0" && p.repo == "somebody/smashmp" && !p.mod));
+    const InfinityProfile p = Profile(Merge({App("smashmp", "1.4.0", kSmash)}), "smash");
+    CHECK((p.app == "smashmp" && p.App() == "smashmp" && p.version == "1.4.0" && p.repo == "somebody/smashmp" && !p.mod)); // the release's own, whatever it says
     const ReleaseAsset &a = p.PackageFor(Platform::WindowsX64)->assets.front();
     CHECK((a.sha256 == Hash('a') && a.strip == "*/" && a.tag == "v1.4.0" && a.repo == "somebody/smashmp"));
-    CHECK(live.packs.Find("smash")->files.recomplauncher_json.find("smash2.exe") != std::string_view::npos);
-    // somebody else's whole recomp does not take the library's game over
-    const LiveLibrary other = MergeLive(library, {App("fake", "9.0.0", whole)}, {{"smash", "fake"}});
-    CHECK(Profile(other, "smash").app.empty());
-    REQUIRE(other.left_out.size() == 1);
-    // one coming soon is there once somebody has it
-    const LiveLibrary soon = MergeLive(library, {App("latermp", "1.0.0", Changed(Changed(whole, "\"smash\"", "\"later\""), "somebody/smashmp", "somebody/latermp"))}, {});
-    CHECK(Profile(soon, "later").stage == GameStage::Released);
+    // the first on the list has the game
+    const LiveLibrary other = Merge({App("smashmp", "1.4.0", kSmash), App("fake", "9.0.0", kSmash)}, {{"smash", "smashmp"}});
+    CHECK(Profile(other, "smash").app == "smashmp");
+    CHECK(!WhyLeft(other, "fake").empty());
 }
 
-TEST_CASE("live library: an app no longer listed stays for who plays with it, and one taken back is held to the list") {
-    const PackSet library = Library();
-    const std::vector<DescribedApp> gone = {App("racersmp", "1.0.0", kRacers, false), App("racingmp", "1.0.0", kRacing, false)};
-    const LiveLibrary nobody = MergeLive(library, gone, {});
-    CHECK(nobody.packs.Games().size() == 3);
-    CHECK(nobody.options.empty());
-    const LiveLibrary player = MergeLive(library, gone, {{"racing", "racingmp"}, {"kart", "racersmp"}});
+TEST_CASE("live library: an app no longer listed stays for who plays with it") {
+    const std::vector<DescribedApp> gone = {App("racersmp", "1.0.0", kRacers), App("kartmp", "2.0.0", kKart, false), App("racingmp", "1.0.0", kRacing, false)};
+    const LiveLibrary nobody = Merge(gone);
+    REQUIRE(nobody.packs.Games().size() == 1);
+    CHECK(Profile(nobody, "kart").mod->app == "racersmp");
+    const LiveLibrary player = Merge(gone, {{"racing", "racingmp"}, {"kart", "kartmp"}});
     CHECK(player.packs.Find("racing"));
-    CHECK(Profile(player, "kart").mod->app == "racersmp");
+    CHECK((Profile(player, "kart").mod->app == "kartmp" && player.options.at("kart").size() == 2));
+}
 
-    DescribedApp mod, whole;
-    mod.build.app = "kartmp", whole.build.app = "smashmp";
-    const LiveLibrary held = MergeLive(library, {mod, whole}, {});
-    CHECK((Profile(held, "kart").mod->app == "kartmp" && Profile(held, "kart").mod->adopts));
-    CHECK(Profile(held, "smash").app == "smashmp");
-    CHECK(held.options.empty());
-    // the same where its manifest is still kept from the days it was listed
-    DescribedApp kept = App("smashmp", "1.0.0", R"({"format":1,"game":"smash","name":"Smash","recomp":{"format":1,"name":"Smash","start":{"program":["smash"]}}})", false);
-    CHECK(Profile(MergeLive(library, {kept}, {}), "smash").app.empty());
-    kept.taken_back = true;
-    CHECK(Profile(MergeLive(library, {kept}, {}), "smash").app == "smashmp");
+TEST_CASE("live library: a developer's game library in a folder comes first") {
+    PackSet folder;
+    folder.SetRevision(7);
+    folder.Add({"kart", {kRecomp, R"({"id":"kart","name":"My Kart","repo":"me/kart"})"}, {}, {}});
+    const LiveLibrary live = MergeLive(folder, {App("kartmp", "2.0.0", kKart), App("racingmp", "1.0.0", kRacing)}, {{"kart", "kartmp"}}, kFirst);
+    REQUIRE(live.packs.Games().size() == 2);
+    CHECK((live.packs.Revision() == 7 && live.packs.Games()[0].id == "kart" && live.packs.Games()[1].id == "racing"));
+    CHECK((Profile(live, "kart").name == "My Kart" && !live.options.contains("kart")));
+    CHECK(!WhyLeft(live, "kartmp").empty());
 }
 
 TEST_CASE("live library: what is wrong with a manifest is said") {
@@ -353,31 +284,42 @@ TEST_CASE("live library: what is wrong with a manifest is said") {
     CHECK(why(Changed(kRacers, "\"racers\"", "\"../racers\"")).find("..") != std::string::npos);
     CHECK(why(Changed(kRacers, "{install}/mods", "{home}/mods")).find("mods_dir") != std::string::npos);
     CHECK(why(Changed(kRacers, "\"name\":\"Racers\",", "")).find("name") != std::string::npos);
-    CHECK(why(R"({"format":1,"game":"kart"})").find("neither") != std::string::npos);
+    CHECK(why(R"({"format":1,"game":"kart"})").find("recomp") != std::string::npos);
+    CHECK(why(R"({"format":1,"game":"kart","mod":{"id":"a","name":"A"}})").find("for a mod too") != std::string::npos);
     CHECK(why(Changed(kRacing, "\"program\"", "\"programs\"")).find("recomp") != std::string::npos);
     CHECK(why(Changed(kRacing, "5555", "555")) != "");
+    CHECK(why(kKart).find("launch_adapter") != std::string::npos);
 
-    const PackSet library = Library();
+    const PackSet none;
     std::string said;
-    CHECK(CheckManifest(kRacers, library, "2.0.0", "", &said) == "");
+    const std::vector<DescribedApp> listed = {App("racersmp", "1.0.0", kRacers)};
+    CHECK(CheckManifest(Changed(kRacers, "\"racers\"", "\"faster\""), listed, none, "2.0.0", "", &said) == "");
     CHECK(said == "Racers, a mod for Kart (the launcher has this game)");
-    CHECK(CheckManifest(kRacing, library, "2.0.0", "", &said) == "");
+    CHECK(CheckManifest(kRacing, listed, none, "2.0.0", "", &said) == "");
     CHECK(said == "RacingMP, a mod for Racing (a new game for the launcher)");
-    CHECK(CheckManifest(R"({"format":1,"game":"unknown","mod":{"id":"a","name":"A"}})", library, "2.0.0", "", &said).find("does not know the game") != std::string::npos);
-    CHECK(CheckManifest(Changed(kRacers, "\"launch_args\"", "\"launch_adapter\":\"kart-online\",\"launch_args\""), library, "2.0.0", "", &said).find("launch_adapter") != std::string::npos);
+    CHECK(CheckManifest("{\n\"format\": 1,\n\"game\" 2}", {}, none, "2.0.0", "", &said).ends_with("line 3"));
+    CHECK(CheckManifest(std::string(kMaxManifest + 1, ' '), {}, none, "2.0.0", "", &said).find("128 KB") != std::string::npos);
+}
+
+TEST_CASE("live library: what the recomp's own file names is a repository its installs may say they are of") {
+    const std::string fork = Changed(kRacing, "\"recomp\":{\"format\":1,\"name\":\"Racing\",\"repo\":\"studio/racing\"", "\"recomp\":{\"format\":1,\"name\":\"Racing\",\"repo\":\"upstream/racing\"");
+    const InfinityProfile p = Profile(Merge({App("racingmp", "1.0.0", fork)}), "racing");
+    CHECK(p.repo == "studio/racing");
+    CHECK(std::count(p.accepted_repos.begin(), p.accepted_repos.end(), "upstream/racing") == 1);
 }
 
 namespace {
 
 // Signed with a key of no use by another program (Python's cryptography): racersmp's versions, each with its infinity.json.
-const std::string kKey = "EVoOxqIxqrfvTCwPRv44VcmB4kv1BWwudaCX9lmkdIs";
-const std::string kManifest10 = R"({"format":1,"game":"kart","mod":{"id":"racers","name":"Racers","mods_dir":"{install}/mods"}})";
-const std::string kManifest11 = R"({"format":1,"game":"kart","track_records":true,"mod":{"id":"racers","name":"Racers","mods_dir":"{install}/mods"}})";
-const std::string kManifest12 = R"({"format":1,"game":"kart","min_launcher":"99.0.0","mod":{"id":"racers","name":"Racers","mods_dir":"{install}/mods"}})"; // for a later launcher
-const std::string kEntry10 = R"({"app":"racersmp","name":"Racers","state":"ok","version":"1.0.0","form":"mod","steamgriddb":5,"authors":[{"name":"Ann","link":""}],"repo":"somebody/racersmp","tag":"v1.0.0","seal":"CwzeXMIm0RnlUsUk0r5zLAH7r3rfpkoraLQSLpa8QHn5lk5vZNuxlLeoSixKdh6wyFmUCXINemjGWW8o9NLTBQ","files":[{"system":"windows-x64","name":"racersmp-1.0.0-windows.zip","size":1000,"sha256":"24e51d8f323036a2a4999403b3ea49fbc56dd51a60ef58ec8127f63bda515c63"},{"system":"linux-x64","name":"racersmp-1.0.0-linux.zip","size":2000,"sha256":"e45bbe030b99a661474e43d6430d8af0d6116346317867e276f4d08b61fd6ffd"},{"system":"manifest","name":"infinity.json","size":92,"sha256":"f2dd84d35fedad7728f0b134a0368c36cc1204c4134e3db7681a53d8579d747a"}]})";
-const std::string kEntry11 = R"({"app":"racersmp","name":"Racers","state":"ok","version":"1.1.0","form":"mod","steamgriddb":5,"authors":[{"name":"Ann","link":""}],"repo":"somebody/racersmp","tag":"v1.1.0","seal":"5CEvff1U63gJNfKyBI83JYH_T4a9roFSoq1wrJzK6KVErG0gNnM1c5utKlazQCFS3qPquZRVUWldFqrMEmKOAw","files":[{"system":"windows-x64","name":"racersmp-1.1.0-windows.zip","size":1000,"sha256":"71c49230ccbd4533c5d85dbc1f1d7129fcbac9fee60b0fd15661a64d56c8a3d9"},{"system":"linux-x64","name":"racersmp-1.1.0-linux.zip","size":2000,"sha256":"4f604d09716e1d52e15edee53ab672aef39e873303359a855ae8106ffe23bfe9"},{"system":"manifest","name":"infinity.json","size":113,"sha256":"95be2a48c04a9dfd51862d09ff3e3d1cb4823d210a6ecf6f21f0e12435975b84"}]})";
-const std::string kEntry12 = R"({"app":"racersmp","name":"Racers","state":"ok","version":"1.2.0","form":"mod","steamgriddb":5,"authors":[{"name":"Ann","link":""}],"repo":"somebody/racersmp","tag":"v1.2.0","seal":"5-OqINUv1xCMpo2N4ot-W4l9SDntOKeB4dmmkufSC5eT_LY0yRsDTQ9tEMTQyjlGVN088t7f5S15ztQIE04BDA","files":[{"system":"windows-x64","name":"racersmp-1.2.0-windows.zip","size":1000,"sha256":"ff60b02a64795f6a5c32168bc348e4e1b710284f7f339a323a22d518f7f68208"},{"system":"linux-x64","name":"racersmp-1.2.0-linux.zip","size":2000,"sha256":"7bfa5ce740099749f014155f068dd721444d22e0c5f22d0d527da3f0ff2a6ecb"},{"system":"manifest","name":"infinity.json","size":116,"sha256":"5945f4d02d2c3d119a5162cbee4bfb993997a5025115cfb908da7afccf7b327c"}]})";
-
+const std::string kKey = "_diZZ7YlvUHzUBHeOnvGqy8USlj2SU1EjQRGmvQtQ4Y";
+const std::string kManifest10 = R"({"format":1,"game":"kart","name":"Kart","repo":"InfinityMP/kart","version":"1.0.0","recomp":{"format":1,"name":"Kart","start":{"program":["kart"]}},"packages":{"windows-x64":[{"repo":"InfinityMP/kart","tag":"v1.0.0","name":"kart.zip","size":1,"sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]},"mod":{"id":"racers","name":"Racers","mods_dir":"{install}/mods"}})";
+const std::string kManifest11 = R"({"format":1,"game":"kart","name":"Kart","repo":"InfinityMP/kart","version":"1.0.0","track_records":true,"recomp":{"format":1,"name":"Kart","start":{"program":["kart"]}},"packages":{"windows-x64":[{"repo":"InfinityMP/kart","tag":"v1.0.0","name":"kart.zip","size":1,"sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]},"mod":{"id":"racers","name":"Racers","mods_dir":"{install}/mods"}})";
+const std::string kManifest12 = R"({"format":1,"game":"kart","name":"Kart","repo":"InfinityMP/kart","version":"1.0.0","min_launcher":"99.0.0","recomp":{"format":1,"name":"Kart","start":{"program":["kart"]}},"packages":{"windows-x64":[{"repo":"InfinityMP/kart","tag":"v1.0.0","name":"kart.zip","size":1,"sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]},"mod":{"id":"racers","name":"Racers","mods_dir":"{install}/mods"}})"; // for a later launcher
+const std::string kManifest13 = R"({"format":1,"game":"taken","name":"Kart","repo":"InfinityMP/kart","version":"1.0.0","recomp":{"format":1,"name":"Kart","start":{"program":["kart"]}},"packages":{"windows-x64":[{"repo":"InfinityMP/kart","tag":"v1.0.0","name":"kart.zip","size":1,"sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]},"mod":{"id":"racers","name":"Racers","mods_dir":"{install}/mods"}})"; // for a game that is another's
+const std::string kEntry10 = R"({"app":"racersmp","name":"Racers","state":"ok","version":"1.0.0","form":"mod","steamgriddb":5,"authors":[{"name":"Ann","link":""}],"repo":"somebody/racersmp","tag":"v1.0.0","seal":"8YBJuLhFZq8y1Sc12376NHqfSHI7NBtJB5mJxu33925VKjiu2NCEiBfY9z2DZwXVpsUwXws8oMlm0B0Z_f0cCg","files":[{"system":"windows-x64","name":"racersmp-1.0.0-windows-x64.zip","size":1000,"sha256":"22956d3a992ea8fcc226810f7cf4cfbb0ddd96a9a770fb16da0177b68ef76fd6"},{"system":"linux-x64","name":"racersmp-1.0.0-linux-x64.zip","size":1000,"sha256":"c6bb06dfb166a451a91233faee99c05163540db47dd3c0052a7e3c0b001381aa"},{"system":"manifest","name":"infinity.json","size":388,"sha256":"8b58f2e536400c9c46e242f8a3d2067dfac655762a4a2e9f501200dff345003b"}]})";
+const std::string kEntry11 = R"({"app":"racersmp","name":"Racers","state":"ok","version":"1.1.0","form":"mod","steamgriddb":5,"authors":[{"name":"Ann","link":""}],"repo":"somebody/racersmp","tag":"v1.1.0","seal":"SkYPz_VdHqpHBGj4RfEb2UDOwDXy5SVYrxAv0SiwHmVODlcTBl8lnFguolVhVFDH6_QSU5piVnncaWcQRHiRBg","files":[{"system":"windows-x64","name":"racersmp-1.1.0-windows-x64.zip","size":1000,"sha256":"5664d064d0416eedf41eaf42435c30f2d54ac11ed23bf4e0daa49fcce1c68fdb"},{"system":"linux-x64","name":"racersmp-1.1.0-linux-x64.zip","size":1000,"sha256":"2cd29fe3c0b2122cf169243352c3fe5a843a7916bbed2dcc53c3a6390e2d8b50"},{"system":"manifest","name":"infinity.json","size":409,"sha256":"dd9582a4bf716c37198f65f8a6d7df49629d85dc64a49d848473e55c94ee9084"}]})";
+const std::string kEntry12 = R"({"app":"racersmp","name":"Racers","state":"ok","version":"1.2.0","form":"mod","steamgriddb":5,"authors":[{"name":"Ann","link":""}],"repo":"somebody/racersmp","tag":"v1.2.0","seal":"0GE0DcQjSwK_xCbn5f0-HV6ABnpo_ALKGhHERJ985Bx1z2-TPfmLorWkLUW9IEdWN2eIrrkLxjvQXj77VmSTDQ","files":[{"system":"windows-x64","name":"racersmp-1.2.0-windows-x64.zip","size":1000,"sha256":"51ddac611e93c2909b0e0adff7052d45b158da042a9a5ef035beaea3b50f311d"},{"system":"linux-x64","name":"racersmp-1.2.0-linux-x64.zip","size":1000,"sha256":"f4f0ef3862b11fb425a3fef10cc186d2ce8b6ad4eb40eaaf3e92228358e5baf9"},{"system":"manifest","name":"infinity.json","size":412,"sha256":"681357d340a7ac8aba72b129ebf9ecf2a0f036a76a36fcf09e6616ea18d2934a"}]})";
+const std::string kEntry13 = R"({"app":"racersmp","name":"Racers","state":"ok","version":"1.3.0","form":"mod","steamgriddb":5,"authors":[{"name":"Ann","link":""}],"repo":"somebody/racersmp","tag":"v1.3.0","seal":"i1DYdx_oL-BiotFXPPAhccGNw-R4xOAvUdx6RlD3JIznPLX6y3Cm6SY4dUe_6TJ8E0EPKbvZcQgfeFAKO5toBg","files":[{"system":"windows-x64","name":"racersmp-1.3.0-windows-x64.zip","size":1000,"sha256":"c48f17aa2cb2fb88e56880abf229eef46cc414f40f9e0f40af043dfb7f7b4744"},{"system":"linux-x64","name":"racersmp-1.3.0-linux-x64.zip","size":1000,"sha256":"4b1d2af3009d32cad3517c6aa1c1efdc59e44dd53f6382b40f71575608781293"},{"system":"manifest","name":"infinity.json","size":389,"sha256":"1a9458dee0a57d6e4f86db344026dfce160000504b00c82619763a6e3eda6628"}]})";
 std::string List(const std::string &entries) { return R"({"format":1,"platform":"pc","builds":[)" + entries + "]}"; }
 
 } // namespace
@@ -428,12 +370,19 @@ TEST_CASE("live library: each version's infinity.json is fetched once, checked a
         CHECK(now.list->builds.empty());
         REQUIRE(now.apps->size() == 1);
         CHECK((now.apps->front().build.version == "1.1.0" && now.apps->front().listed));
-        // off the list: still described, for who has it; and one taken back that nothing is known of
-        entries = R"({"app":"kartmp","state":"paused","scope":"app","reason":""})";
+        // nor does one that finds no place take the one that has
+        PackSet folder;
+        folder.Add({"taken", {kRecomp, R"({"id":"taken","name":"T","repo":"a/b"})"}, {}, {}});
+        mods.UseLibrary(&folder);
+        entries = kEntry13, manifests[of(kEntry13)] = kManifest13;
         now = ask();
-        REQUIRE(now.apps->size() == 2);
+        CHECK(now.list->builds.empty());
+        CHECK((now.apps->size() == 1 && now.apps->front().build.version == "1.1.0" && now.apps->front().listed));
+        // off the list, or taken back: still described, for who has it
+        entries = R"({"app":"racersmp","state":"paused","scope":"app","reason":""},{"app":"other","state":"paused","scope":"app","reason":""})";
+        now = ask();
+        REQUIRE(now.apps->size() == 1);
         CHECK((now.apps->at(0).build.app == "racersmp" && !now.apps->at(0).listed));
-        CHECK((now.apps->at(1).build.app == "kartmp" && now.apps->at(1).manifest.empty()));
         entries = kEntry11;
         CHECK(ask().apps->front().listed);
     }
@@ -457,34 +406,6 @@ TEST_CASE("live library: each version's infinity.json is fetched once, checked a
     CHECK(ApprovedMods(list, kept, {kKey}, manifest, "2.0.0").Snapshot().apps->empty());
     CHECK(ApprovedMods(list, kept, {}, manifest, "2.0.0").Snapshot().apps->empty()); // nor under no key
     fs::remove_all(root);
-}
-
-TEST_CASE("live library: what the player chose is in library.json") {
-    LibraryEntry e;
-    e.game_id = "kart", e.install = "kart", e.mod_sha256 = Hash('7'), e.mod_version = "1.0", e.rebuild = true;
-    CHECK(e.Taken("any").version == "1.0"); // from before a game had several
-    e.Take("a", {Hash('8'), "2.0"});
-    e.Take("b", {Hash('9'), "3.0"});
-    CHECK((e.Taken("a").version == "2.0" && e.Taken("b").version == "3.0" && e.Taken("c").version.empty()));
-    LibraryEntry gone = e;
-    gone.game_id = "smash", gone.gone = true, gone.rebuild = false;
-    const std::string text = WriteLibraryJson({e, gone}, {}, {{"kart", "b"}});
-    CHECK(ReadLibraryApps(text) == GameApps{{"kart", "b"}});
-    const auto back = ReadLibraryJson(text);
-    REQUIRE(back.size() == 2);
-    for (const LibraryEntry &b : back) CHECK((b.Taken("a").sha256 == Hash('8') && b.Taken("b").version == "3.0"));
-    CHECK((back[0].rebuild && !back[1].rebuild));
-
-    const fs::path file = fs::temp_directory_path() / "infinity-tests" / "live-library.json";
-    fs::create_directories(file.parent_path());
-    fs::remove(file);
-    JsonLibraryStore store(file);
-    CHECK(store.Save({e}));
-    CHECK(store.SaveApps({{"kart", "a"}}));
-    CHECK(store.SaveFolder("elsewhere"));
-    CHECK(JsonLibraryStore(file).Apps() == GameApps{{"kart", "a"}});
-    CHECK(JsonLibraryStore(file).Load().size() == 1);
-    fs::remove(file);
 }
 
 namespace {
@@ -566,11 +487,12 @@ constexpr char kHere = 'b';
 const char *kExe = "";
 #endif
 
-// The launcher as the player has it: a library, the apps, their games. Compose is what a reload does.
+// The launcher as the player has it: the apps, their games. Compose is what a reload does.
 struct Launcher {
     fs::path root;
-    PackSet library = Library();
+    PackSet library;
     std::vector<DescribedApp> apps;
+    FirstApps first = kFirst;
     Store store;
     NoProbe probe;
     Downloads downloads;
@@ -591,7 +513,7 @@ struct Launcher {
         for (const DescribedApp &a : apps)
             if (a.listed) list.list.builds.push_back(a.build);
         service.reset(), games.reset();
-        live = std::make_unique<LiveLibrary>(MergeLive(library, apps, store.apps));
+        live = std::make_unique<LiveLibrary>(MergeLive(library, apps, PlayedWith(store.apps, store.entries, first), first));
         catalog = std::make_unique<BuiltInCatalog>(live->packs.Files());
         REQUIRE(catalog->Errors().empty());
         games = std::make_unique<GameLibrary>(*catalog, store, root / "no-rl");
@@ -626,9 +548,197 @@ struct Launcher {
 
 } // namespace
 
+namespace {
+
+// As above: a whole recomp in a release of somebody else's (courtmp's own holds its infinity.json and its words alone).
+const std::string kTextsKey = "W3pdHqlhtphrQsFTPSe27KK3P0nrrP1aw33u9QJvLg0";
+const std::string kTexts1 = R"({"pt-BR":{"game.about":"Corridas","fps":"Quadros"},"de":{"fps":"Bilder"}})";
+const std::string kTexts2 = R"({"pt-BR":{"game.about":"Corridas de novo"},"xx!":{"fps":"?"}})";
+const std::string kCourt1 = R"({"format":1,"game":"court","name":"Court","about":"Racing","repo":"ann/court","version":"0.8.0","recomp":{"format":1,"name":"Court","start":{"program":["court"]}},"packages":{"windows-x64":[{"repo":"ann/court","tag":"v0.8.0","name":"court-windows-x64.zip","size":5,"sha256":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"}],"linux-x64":[{"repo":"ann/court","tag":"v0.8.0","name":"court-linux-x64.zip","size":5,"sha256":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}]},"texts":{"name":"infinity-texts.json","size":73,"sha256":"8499f4a56d0a0521bb196d05081310e912150d3272d2e67959f03cad20373e4d"}})";
+const std::string kCourt2 = R"({"format":1,"game":"court","name":"Court","about":"Racing","repo":"ann/court","version":"0.9.0","recomp":{"format":1,"name":"Court","start":{"program":["court"]}},"packages":{"windows-x64":[{"repo":"ann/court","tag":"v0.9.0","name":"court-windows-x64.zip","size":5,"sha256":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"}],"linux-x64":[{"repo":"ann/court","tag":"v0.9.0","name":"court-linux-x64.zip","size":5,"sha256":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}]},"texts":{"name":"infinity-texts.json","size":61,"sha256":"d6645a4d74c4d0d94d29027ddfd8b9aea1e2c38f1d6d0ab45a95e228288b08c9"}})";
+const std::string kCourtEntry1 = R"({"app":"courtmp","name":"Court Online","state":"ok","version":"1.0.0","repo":"somebody/courtmp","tag":"v1.0.0","seal":"Wrs2X30FlhHCnVQh_CekpN2n3IFOdHCf5jTP4ibCCum27Q5RGUcS_LPJeuuoNoJPHkHyVJNVbWGOlXlPCkoeDA","files":[{"system":"manifest","name":"infinity.json","size":633,"sha256":"580206915dd8df35129088f5041865773a60e6c63827468f8ade464571bc5680"}]})";
+const std::string kCourtEntry2 = R"({"app":"courtmp","name":"Court Online","state":"ok","version":"1.1.0","repo":"somebody/courtmp","tag":"v1.1.0","seal":"mtVoOwvz5MCGze8uCQ9uTISyLU7AmTyceXQGpep_f9L3pg6Fdzii921J6XAwTukGfOO9d86Zd3rLt15QtFkEAQ","files":[{"system":"manifest","name":"infinity.json","size":633,"sha256":"d818164019a3d72f63e1e9b6b07fd61a01944edc82548c7a8c914e889fe26305"}]})";
+
+} // namespace
+
+TEST_CASE("live library: a game's words in other languages come from its app's release, checked and kept") {
+    const fs::path root = fs::temp_directory_path() / "infinity-tests" / "live-texts", kept = root / "approved-mods.json";
+    fs::remove_all(root);
+    std::string entry = kCourtEntry1;
+    std::optional<std::string> words;
+    std::atomic<int> fetched{0};
+    const auto list = [&]() { return entry.empty() ? std::nullopt : std::optional(List(entry)); };
+    const auto manifest = [&](const std::string &, const std::string &) { return std::optional(entry == kCourtEntry1 ? kCourt1 : kCourt2); };
+    const auto texts = [&](const ApprovedBuild &build, const ApprovedFile &file) {
+        ++fetched;
+        CHECK((build.app == "courtmp" && file.name == "infinity-texts.json"));
+        return words;
+    };
+    const auto shown = [](const ApprovedMods &mods, const char *language, const char *key) {
+        const ApprovedSnapshot now = mods.Snapshot();
+        const PackSet none;
+        const LiveLibrary live = MergeLive(none, *now.apps, {});
+        const GameWords game(live, now.texts ? *now.texts : AppTextsByApp());
+        i18n::GameTextShelf shelf(game.Files());
+        shelf.Use(language, {});
+        const auto catalog = shelf.For("court");
+        const std::string text = catalog ? std::string(catalog->Get(key)) : std::string();
+        return text == key ? std::string() : text;
+    };
+    {
+        ApprovedMods mods(list, kept, {kTextsKey}, manifest, "2.0.0", texts);
+        const auto ask = [&](int calls) { // the words come after the answer
+            mods.Ask(true);
+            mods.Wait(std::chrono::seconds(10));
+            for (int i = 0; i < 500 && fetched < calls; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        };
+        ask(1);
+        REQUIRE(mods.Snapshot().apps->size() == 1); // the game is there without them
+        CHECK(mods.Snapshot().list->builds.size() == 1);
+        CHECK(shown(mods, "pt-BR", "fps").empty());
+        words = kTexts2; // another file than the one the seal covers
+        ask(2);
+        CHECK(shown(mods, "pt-BR", "fps").empty());
+        words = kTexts1;
+        ask(3);
+        CHECK(shown(mods, "pt-BR", "fps") == "Quadros");
+        CHECK(shown(mods, "pt-BR", "game.about") == "Corridas");
+        CHECK(shown(mods, "de", "fps") == "Bilder");
+        const auto same = mods.Snapshot().texts;
+        ask(3);
+        CHECK((mods.Snapshot().texts == same && fetched == 3));
+        // the next version's: those before stay until they are here
+        entry = kCourtEntry2, words.reset();
+        ask(4);
+        CHECK(mods.Snapshot().apps->front().build.version == "1.1.0");
+        CHECK(shown(mods, "pt-BR", "game.about") == "Corridas");
+        words = kTexts2;
+        ask(5);
+        CHECK(shown(mods, "pt-BR", "game.about") == "Corridas de novo");
+        CHECK(shown(mods, "de", "fps").empty());
+    }
+    entry.clear();
+    {
+        const ApprovedMods offline(list, kept, {kTextsKey}, manifest, "2.0.0", texts);
+        CHECK(shown(offline, "pt-BR", "game.about") == "Corridas de novo");
+    }
+    std::ofstream(root / "approved" / "texts-courtmp.json", std::ios::binary | std::ios::trunc) << kTexts1;
+    CHECK(ApprovedMods(list, kept, {kTextsKey}, manifest, "2.0.0", texts).Snapshot().texts->empty()); // not the ones of this version
+    CHECK(fetched == 5);
+    fs::remove_all(root);
+
+    std::string wrong;
+    CHECK(ReadAppTexts(kTexts1, &wrong).languages.size() == 2);
+    CHECK(wrong.empty());
+    CHECK(ReadAppTexts(kTexts2, &wrong).languages.size() == 1);
+    CHECK(wrong.find("xx!") != std::string::npos);
+    CHECK(ReadAppTexts(R"({"de":{"a":"one\ntwo\\n","b = c":"x","d":5}})").languages.at("de") == "a = one\\ntwo\\\\n\n");
+    CHECK(ReadAppTexts("[]").languages.empty());
+}
+
+TEST_CASE("live library: a whole recomp in somebody else's release is approved as the files it names") {
+    const auto list = ParseApprovedList(List(kCourtEntry1), {kTextsKey});
+    REQUIRE(list);
+    REQUIRE(list->builds.size() == 1);
+    CHECK_FALSE(list->builds.front().HasFiles());
+    Launcher l("live-pinned");
+    const auto version = [&](const char *number, const char *recomp, char hash) {
+        DescribedApp a = App("courtmp", number, R"({"format":1,"game":"court","name":"Court","repo":"ann/court","version":")" + std::string(recomp) + R"(","version_file":"VERSION","update_rebuilds":false,
+          "recomp":{"format":1,"name":"Court","repo":"ann/court","start":{"program":["court.exe","court"]}},"packages":)" + Packages("ann/court", hash) + "}");
+        a.build.files = {{"manifest", "infinity.json", a.manifest.size(), Hash('0')}}, a.build.pinned = {Hash(hash)};
+        return a;
+    };
+    l.apps = {version("1.0.0", "0.8.0", 'c')};
+    l.Compose();
+    const InfinityProfile p = l.catalog->Find("court")->infinity; // a copy: the catalog goes with each Compose
+    CHECK((p.App() == "courtmp" && p.app == "courtmp" && p.version == "0.8.0" && p.repo == "ann/court" && !p.mod));
+    SetupPlan plan = l.service->PlanFresh("court");
+    CHECK(plan.blocker == "");
+    REQUIRE(plan.package);
+    CHECK((plan.package->sha256 == Hash('c') && plan.package->repo == "ann/court"));
+    l.Install("court", "court", R"({"format":1,"name":"Court","repo":"ann/court","start":{"program":["court.exe","court"]}})");
+    MakeZip(l.downloads.source, {{"VERSION", "0.8.0"}, {std::string("court") + kExe, "y"}, {"recomplauncher.json", R"({"format":1,"name":"Court","repo":"ann/court","start":{"program":["court.exe","court"]}})"}});
+    l.Compose();
+    l.service->ChooseRelease("court", p.PackageFor(Platform::WindowsX64)->assets.front(), ChosenBy::Player);
+    l.SetUp("court");
+    CHECK(l.Now("court").ReadyToPlay());
+    // its app's next version names a newer recomp: that is what comes, by itself
+    l.apps = {version("1.1.0", "0.9.0", 'd')};
+    l.Compose();
+    REQUIRE(l.service->Plan("court").package);
+    CHECK(l.service->Plan("court").package->sha256 == Hash('d'));
+    // one taken back is known by the files it named
+    TakenBack taken;
+    taken.app = "courtmp", taken.sha256 = {l.Now("court").entry.package_sha256};
+    l.list.list.taken_back = {taken};
+    std::string error;
+    CHECK_FALSE(l.service->Play("court", {}, &error));
+    CHECK(error == "taken-back");
+}
+
+TEST_CASE("live library: under a mod, the recomp its app names moves on where it is the network's own") {
+    Launcher l("live-moves");
+    const auto version = [&](const std::string &repo, const char *recomp, char hash) {
+        return App("kartmp", "2.0.0", R"({"format":1,"game":"kart","name":"Kart","repo":")" + repo + R"(","version":")" + recomp + R"(","version_file":"VERSION","recomp":)" +
+                                          Changed(kRecomp, "InfinityMP/kart", repo) + R"(,"packages":)" + Packages(repo, hash) + R"(,"mod":{"id":"kartmp","name":"KartMP","mods_dir":"{install}/mods"}})");
+    };
+    const fs::path install = l.Install("kart", "kart", kRecomp), mod = install / "mods" / "kartmp";
+    fs::create_directories(mod);
+    std::ofstream(mod / "mod.json") << R"({"version":"2.0.0"})";
+    std::ofstream(install / "VERSION") << "1.0.0";
+    l.apps = {version("InfinityMP/kart", "1.0.0", '1')};
+    l.Compose();
+    CHECK(l.Now("kart").ReadyToPlay());
+    CHECK(l.service->Plan("kart").Empty());
+    l.apps = {version("InfinityMP/kart", "1.1.0", '9')};
+    l.Compose();
+    REQUIRE(l.service->Plan("kart").package);
+    CHECK(l.service->Plan("kart").package->sha256 == Hash('9'));
+    // the player's own choice stays
+    l.store.entries.front().held = true;
+    l.Compose();
+    CHECK(l.service->Plan("kart").Empty());
+    l.store.entries.front().held = false;
+    // another author's: when the player says so
+    std::ofstream(install / "recomplauncher.json") << Changed(kRecomp, "InfinityMP/kart", "ann/kart");
+    l.apps = {version("ann/kart", "1.1.0", '9')};
+    l.Compose();
+    CHECK(l.Now("kart").ReadyToPlay());
+    CHECK(l.service->Plan("kart").Empty());
+}
+
+TEST_CASE("live library: what the player chose is in library.json") {
+    LibraryEntry e;
+    e.game_id = "kart", e.install = "kart", e.mod_sha256 = Hash('7'), e.mod_version = "1.0", e.rebuild = true;
+    CHECK(e.Taken("any").version == "1.0"); // from before a game had several
+    e.Take("a", {Hash('8'), "2.0"});
+    e.Take("b", {Hash('9'), "3.0"});
+    CHECK((e.Taken("a").version == "2.0" && e.Taken("b").version == "3.0" && e.Taken("c").version.empty()));
+    LibraryEntry gone = e;
+    gone.game_id = "smash", gone.gone = true, gone.rebuild = false;
+    const std::string text = WriteLibraryJson({e, gone}, {}, {{"kart", "b"}});
+    CHECK(ReadLibraryApps(text) == GameApps{{"kart", "b"}});
+    const auto back = ReadLibraryJson(text);
+    REQUIRE(back.size() == 2);
+    for (const LibraryEntry &b : back) CHECK((b.Taken("a").sha256 == Hash('8') && b.Taken("b").version == "3.0"));
+    CHECK((back[0].rebuild && !back[1].rebuild));
+
+    const fs::path file = fs::temp_directory_path() / "infinity-tests" / "live-library.json";
+    fs::create_directories(file.parent_path());
+    fs::remove(file);
+    JsonLibraryStore store(file);
+    CHECK(store.Save({e}));
+    CHECK(store.SaveApps({{"kart", "a"}}));
+    CHECK(store.SaveFolder("elsewhere"));
+    CHECK(JsonLibraryStore(file).Apps() == GameApps{{"kart", "a"}});
+    CHECK(JsonLibraryStore(file).Load().size() == 1);
+    fs::remove(file);
+}
+
 TEST_CASE("live library: a game goes from one online mod to another and back, each with its own settings") {
     Launcher l("live-choose");
-    l.apps = {App("racersmp", "1.2.0", kRacers)};
+    l.apps = {App("kartmp", "2.0.0", kKart), App("racersmp", "1.2.0", kRacers)};
     const fs::path install = l.Install("kart", "kart", kRecomp), own = install / "mods" / "kartmp", other = install / "mods" / "racers";
     fs::create_directories(own);
     std::ofstream(own / "mod.json") << R"({"version":"2.0.0","keep":["mine.ini"]})";
@@ -636,7 +746,7 @@ TEST_CASE("live library: a game goes from one online mod to another and back, ea
     l.Compose();
     REQUIRE(l.Now("kart").ReadyToPlay());
     CHECK(l.service->Plan("kart").Empty());
-    CHECK(l.store.apps.empty()); // the library's own is no app yet
+    CHECK(l.store.apps.at("kart") == "kartmp"); // from before the games came as apps: it goes on as that one's
     REQUIRE(l.service->ModsOf("kart").size() == 2);
     CHECK(l.service->ModsOf("smash").empty());
 
@@ -660,8 +770,8 @@ TEST_CASE("live library: a game goes from one online mod to another and back, ea
     CHECK((l.Now("kart").entry.mod_app == "racersmp" && l.Now("kart").facts.mod_version == "1.2.0"));
     std::ofstream(other / "set.ini") << "other settings";
 
-    // back to the library's own: its copy comes back with its settings, brought up to date
-    REQUIRE(l.service->UseMod("kart", "", &error));
+    // back to the first: its copy comes back with its settings, brought up to date
+    REQUIRE(l.service->UseMod("kart", "kartmp", &error));
     l.Compose();
     CHECK(l.service->ModsOf("kart")[0].in_use);
     REQUIRE(l.service->Plan("kart").install_mod);
@@ -678,7 +788,7 @@ TEST_CASE("live library: a game goes from one online mod to another and back, ea
     REQUIRE(l.SetUp("kart", l.root / "copy.iso").phase == SetupSnapshot::Phase::Done);
     CHECK(Read(other / "set.ini") == "other settings");
     // it is no longer offered: who has it keeps it, and nothing newer is taken
-    l.apps[0].listed = false;
+    l.apps[1].listed = false;
     l.Compose();
     CHECK(l.Now("kart").ReadyToPlay());
     CHECK(l.Now("kart").facts.game->infinity.mod->app == "racersmp");
@@ -688,12 +798,12 @@ TEST_CASE("live library: a game goes from one online mod to another and back, ea
     CHECK(l.store.apps.empty());
 }
 
-TEST_CASE("live library: the library's own mod becomes an app, and the copies there are go on") {
+TEST_CASE("live library: a mod from before the games came as apps goes on as its app's") {
     Launcher l("live-adopt");
     const fs::path install = l.Install("kart", "kart", kRecomp), own = install / "mods" / "kartmp";
     fs::create_directories(own);
     std::ofstream(own / "mod.json") << R"({"version":"2.0.0"})";
-    const char *manifest = R"({"format":1,"game":"kart","mod":{"id":"kartmp","name":"KartMP","mods_dir":"{install}/mods"}})";
+    const std::string manifest = Changed(kKart, "\"needs_rebuild\":true,", "");
     l.apps = {App("kartmp", "2.0.0", manifest)};
     l.Compose();
     CHECK(l.Now("kart").ReadyToPlay());
@@ -725,13 +835,14 @@ TEST_CASE("live library: a whole recomp is installed and updated as approved, an
     l.list.list = {}; // today's list has nothing of it
     CHECK(l.service->PlanFresh("smash").blocker == "not-approved");
 
-    const fs::path install = l.Install("smash", "smash", kSmashRecomp);
+    const char *smash = R"({"format":1,"name":"Smash","repo":"InfinityMP/smash","start":{"program":["smash.exe","smash"]}})";
+    const fs::path install = l.Install("smash", "smash", smash);
     std::ofstream(install / "VERSION") << "1.0.0";
     l.Compose();
     CHECK(l.Now("smash").facts.version == "1.0.0");
     REQUIRE(l.service->Plan("smash").package); // an install from before, of the repository the launcher kept up to date
     CHECK(l.service->Plan("smash").package->sha256 == Hash('c'));
-    MakeZip(l.downloads.source, {{"VERSION", "1.1.0"}, {std::string("smash") + kExe, "y"}, {"recomplauncher.json", kSmashRecomp}});
+    MakeZip(l.downloads.source, {{"VERSION", "1.1.0"}, {std::string("smash") + kExe, "y"}, {"recomplauncher.json", smash}});
     REQUIRE(l.SetUp("smash").phase == SetupSnapshot::Phase::Done);
     CHECK(l.downloads.hashes == std::vector<std::string>{Hash('c')});
     CHECK(l.Now("smash").facts.version == "1.1.0");
@@ -762,25 +873,74 @@ TEST_CASE("live library: a whole recomp is installed and updated as approved, an
     CHECK(l.processes.started == 0);
 }
 
-TEST_CASE("live library: what the recomp's own file names is a repository its installs may say they are of") {
-    const std::string fork = Changed(kRacing, "\"recomp\":{\"format\":1,\"name\":\"Racing\",\"repo\":\"studio/racing\"", "\"recomp\":{\"format\":1,\"name\":\"Racing\",\"repo\":\"upstream/racing\"");
-    const InfinityProfile p = Profile(MergeLive(Library(), {App("racingmp", "1.0.0", fork)}, {}), "racing");
-    CHECK(p.repo == "studio/racing");
-    CHECK(std::count(p.accepted_repos.begin(), p.accepted_repos.end(), "upstream/racing") == 1);
-    std::string said;
-    CHECK(CheckManifest("{\n\"format\": 1,\n\"game\" 2}", Library(), "2.0.0", "", &said).ends_with("line 3"));
-    CHECK(CheckManifest(std::string(kMaxManifest + 1, ' '), Library(), "2.0.0", "", &said).find("128 KB") != std::string::npos);
+// The network's own games, as the files made for their apps' releases describe them (INFINITY_TEST_OWN: <app>/infinity.json and its
+// texts): the very games of data/games.
+TEST_CASE("live library: our games are the same from their apps" * doctest::skip(!std::getenv("INFINITY_TEST_OWN"))) {
+    const PackSet &ours = infinity::app::EmbeddedPacks(), none;
+    std::vector<DescribedApp> apps;
+    AppTextsByApp texts;
+    for (const FirstApp &f : AppsFromBefore()) {
+        CAPTURE(f.app);
+        const fs::path folder = fs::path(std::getenv("INFINITY_TEST_OWN")) / f.app;
+        DescribedApp a = App(std::string(f.app), "9.9.9", Read(folder / "infinity.json"));
+        const json::Doc doc(a.manifest);
+        if (!json::Get(doc.Root(), "mod") && json::Get(doc.Root(), "packages")) a.build.files.clear(); // in somebody else's release
+        std::string why;
+        CHECK_MESSAGE(ReadableManifest(a.build, a.manifest, "99.0.0", &why), why);
+        if (const auto file = TextsFile(a.manifest)) {
+            CHECK(CheckTexts(*file, folder / file->name) == "");
+            texts.emplace(f.app, std::make_shared<const AppTexts>(ReadAppTexts(Read(folder / file->name))));
+        }
+        apps.push_back(std::move(a));
+    }
+    const LiveLibrary live = MergeLive(none, apps, {});
+    CHECK(live.left_out.empty());
+    CHECK(live.packs.Games().size() == AppsFromBefore().size());
+    std::map<std::string, std::map<std::string, std::string>> words; // by game and language, a line each
+    const GameWords game_words(live, texts);
+    for (const i18n::GameTextFile &t : game_words.Files()) words[std::string(t.game)][std::string(t.code)] = t.text;
+    for (const FirstApp &f : AppsFromBefore()) {
+        CAPTURE(f.app);
+        const GamePack *before = ours.Find(f.game), *now = live.packs.Find(f.game);
+        REQUIRE(before);
+        REQUIRE(now);
+        const json::Doc recomp_before(before->files.recomplauncher_json), recomp_now(now->files.recomplauncher_json);
+        CHECK(yyjson_equals(recomp_before.Root(), recomp_now.Root()));
+        const json::Doc was(before->files.infinity_json), is(now->files.infinity_json);
+        size_t i, n;
+        yyjson_val *key, *value;
+        yyjson_obj_foreach(was.Root(), i, n, key, value) {
+            const std::string name = json::Str(key);
+            CAPTURE(name);
+            if (name == "min_launcher" || name == "accepted_repos") continue; // the recomp's own name is added to those
+            if (name == "mod") { // but for whose it is, and its file
+                size_t j, m;
+                yyjson_val *k, *v;
+                yyjson_obj_foreach(value, j, m, k, v)
+                    if (const std::string what = json::Str(k); what != "app" && what != "version" && what != "asset") CHECK_MESSAGE(yyjson_equals(v, json::Get(json::Get(is.Root(), "mod"), what.c_str())), what);
+            } else if ((name != "repo" && name != "version" && name != "packages") || json::Get(json::Doc(apps[static_cast<size_t>(&f - AppsFromBefore().data())].manifest).Root(), "packages")) {
+                CHECK(yyjson_equals(value, json::Get(is.Root(), name.c_str())));
+            }
+        }
+        for (const auto &[code, text] : before->texts) {
+            if (code == "en") continue;
+            const i18n::LangCatalog had = i18n::LangCatalog::Parse(text), has = i18n::LangCatalog::Parse(words[std::string(f.game)][code]);
+            CHECK(had.Size() == has.Size());
+            had.ForEach([&](const std::string &k, const std::string &v) { CHECK_MESSAGE(has.Find(k) == std::optional<std::string_view>(v), code, " ", k); });
+        }
+    }
 }
 
-// The whole way, as library.ps1 of the maintainers runs it: an Identity Provider's list and manifests over the network, put
-// together with the game library, and the games named installed from files in a folder as if they were downloaded.
+// The whole way, as library.ps1 of the maintainers runs it: an Identity Provider's list and manifests over the network, the
+// games they make, and those named installed from files in a folder as if they were downloaded.
 TEST_CASE("live library: from a running Identity Provider" * doctest::skip(!std::getenv("INFINITY_TEST_IDENTITY") || !std::getenv("INFINITY_TEST_SEAL_KEY"))) {
     const std::string identity = std::getenv("INFINITY_TEST_IDENTITY");
     const fs::path files = std::getenv("INFINITY_TEST_FILES");
     Launcher l("live-running");
     std::vector<std::string> errors;
-    l.library = ReadPackFolder(std::getenv("INFINITY_TEST_LIBRARY"), &errors);
+    if (const char *folder = std::getenv("INFINITY_TEST_LIBRARY")) l.library = ReadPackFolder(folder, &errors);
     REQUIRE(errors.empty());
+    l.first = AppsFromBefore();
     ApprovedMods mods([&] { return FetchApproved(identity); }, l.root / "approved-mods.json", {std::getenv("INFINITY_TEST_SEAL_KEY")},
                       [&](const std::string &app, const std::string &sha256) { return FetchApprovedManifest(identity, app, sha256); }, "99.0.0");
     mods.Ask();

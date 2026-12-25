@@ -12,6 +12,11 @@ home.adopted.title = {game}, Recomp Launcher'da bulundu
 home.adopted.body = Artık Ana Sayfa'da. Çevrimiçi oyun için ayarlamak üzere aç.
 
 home.your_games = Oyunların
+home.games.asking = Oyunlar Infinity'den alınıyor…
+home.games.offline = Oyunların geldiği Infinity'ye ulaşılamıyor. Bağlantını kontrol edip tekrar dene.
+home.games.none = Infinity'de şu anda bu başlatıcı için oyun yok. Daha sonra yeniden dene.
+home.games.kept = Kurduğun oyunlar hâlâ bu bilgisayarda.
+home.games.missing = Şu anda listede değil, hâlâ bu bilgisayarda: {count}
 home.mode.desktop = Masaüstü modu
 home.mode.bigscreen = Büyük ekran modu
 home.add_game = Oyun ekle

@@ -6,7 +6,6 @@
 #include <system_error>
 
 #include "core/games/JsonRead.h"
-#include "core/log/Log.h"
 #include "core/platform/Paths.h"
 
 namespace infinity::core::games {
@@ -36,38 +35,7 @@ std::optional<PackIndex> ReadIndex(const fs::path &folder, std::string *error) {
     return ParsePackIndex(*text, error);
 }
 
-// A library downloaded in an earlier run takes the place of the one before.
-void PutNextInPlace(const fs::path &data_dir) {
-    const fs::path now = PackFolder(data_dir), next = NextPackFolder(data_dir), old = fs::path(now.native() + fs::path(".old").native());
-    std::error_code ec;
-    if (!fs::exists(next, ec)) {
-        if (!fs::exists(now, ec) && fs::exists(old, ec)) fs::rename(old, now, ec); // stopped between the two renames
-        return;
-    }
-    if (!fs::exists(next / kIndex, ec)) { // its download was cut short
-        fs::remove_all(next, ec);
-        return;
-    }
-    fs::remove_all(old, ec);
-    ec.clear();
-    if (fs::exists(now, ec)) fs::rename(now, old, ec);
-    if (!ec) fs::rename(next, now, ec);
-    if (ec) {
-        log::Warning("game library: the new one could not be put in place: {}", ec.message());
-        std::error_code back;
-        if (!fs::exists(now, back)) fs::rename(old, now, back);
-        return;
-    }
-    fs::remove_all(old, ec);
-}
-
 } // namespace
-
-const PackIndex::Entry *PackIndex::Find(std::string_view id) const {
-    for (const Entry &e : games)
-        if (e.id == id) return &e;
-    return nullptr;
-}
 
 bool ValidPackId(std::string_view id) {
     return !id.empty() && id.size() <= 40 && std::all_of(id.begin(), id.end(), [](char c) {
@@ -92,41 +60,13 @@ std::optional<PackIndex> ParsePackIndex(std::string_view text, std::string *erro
     size_t i, n;
     yyjson_val *item;
     yyjson_arr_foreach(games, i, n, item) {
-        PackIndex::Entry e;
-        if (yyjson_is_str(item)) e.id = json::Str(item);
-        else {
-            e.id = json::Str(item, "id"), e.url = json::Str(item, "url"), e.sha256 = json::Str(item, "sha256");
-            e.size = json::U64(item, "size"), e.min_launcher = json::Str(item, "min_launcher");
-        }
-        if (!ValidPackId(e.id)) return fail("\"" + e.id + "\" is not a game's id");
-        if (index.Find(e.id)) return fail(e.id + " is listed twice");
-        index.games.push_back(std::move(e));
+        std::string id = yyjson_is_str(item) ? json::Str(item) : json::Str(item, "id");
+        if (!ValidPackId(id)) return fail("\"" + id + "\" is not a game's id");
+        if (std::find(index.games.begin(), index.games.end(), id) != index.games.end()) return fail(id + " is listed twice");
+        index.games.push_back(std::move(id));
     }
     if (index.games.empty()) return fail("no games");
     return index;
-}
-
-std::string WritePackIndex(const PackIndex &index) {
-    yyjson_mut_doc *doc = yyjson_mut_doc_new(nullptr);
-    yyjson_mut_val *root = yyjson_mut_obj(doc), *games = yyjson_mut_arr(doc);
-    yyjson_mut_doc_set_root(doc, root);
-    yyjson_mut_obj_add_int(doc, root, "format", 1);
-    yyjson_mut_obj_add_sint(doc, root, "revision", index.revision);
-    yyjson_mut_obj_add_val(doc, root, "games", games);
-    for (const PackIndex::Entry &e : index.games) {
-        yyjson_mut_val *g = yyjson_mut_arr_add_obj(doc, games);
-        yyjson_mut_obj_add_strcpy(doc, g, "id", e.id.c_str());
-        yyjson_mut_obj_add_strcpy(doc, g, "url", e.url.c_str());
-        yyjson_mut_obj_add_uint(doc, g, "size", e.size);
-        yyjson_mut_obj_add_strcpy(doc, g, "sha256", e.sha256.c_str());
-        if (!e.min_launcher.empty()) yyjson_mut_obj_add_strcpy(doc, g, "min_launcher", e.min_launcher.c_str());
-    }
-    size_t size = 0;
-    char *text = yyjson_mut_write(doc, YYJSON_WRITE_PRETTY, &size);
-    std::string out = text ? std::string(text, size) + "\n" : std::string();
-    free(text);
-    yyjson_mut_doc_free(doc);
-    return out;
 }
 
 const GamePack *PackSet::Find(std::string_view id) const {
@@ -188,38 +128,9 @@ PackSet ReadPackFolder(const fs::path &folder, std::vector<std::string> *errors)
         return out;
     }
     out.SetRevision(index->revision);
-    for (const PackIndex::Entry &e : index->games)
-        if (!out.Read(folder, e.id, &error) && errors) errors->push_back(error);
+    for (const std::string &id : index->games)
+        if (!out.Read(folder, id, &error) && errors) errors->push_back(error);
     return out;
 }
-
-PackSet ChoosePacks(const fs::path &data_dir, const PackSet &builtin) {
-    auto built_in = [&] { return PackSet(builtin.Revision(), builtin.Games()); };
-    if (data_dir.empty()) return built_in();
-    PutNextInPlace(data_dir);
-    const fs::path folder = PackFolder(data_dir);
-    std::error_code ec;
-    if (!fs::exists(folder, ec)) return built_in();
-    std::string error;
-    const auto index = ReadIndex(folder, &error);
-    if (!index) {
-        log::Warning("game library: {}; the built-in one is used", error);
-        return built_in();
-    }
-    if (index->revision <= builtin.Revision()) return built_in(); // a newer launcher came with a newer one
-    PackSet out;
-    out.SetRevision(index->revision);
-    for (const PackIndex::Entry &e : index->games) {
-        if (out.Read(folder, e.id, &error)) continue;
-        log::Warning("game library: {}", error);
-        if (const GamePack *own = builtin.Find(e.id)) out.Add(*own);
-    }
-    if (out.Games().empty()) return built_in();
-    log::Info("game library: revision {} ({} games)", out.Revision(), out.Games().size());
-    return out;
-}
-
-fs::path PackFolder(const fs::path &data_dir) { return data_dir / "game-library"; }
-fs::path NextPackFolder(const fs::path &data_dir) { return data_dir / "game-library.next"; }
 
 } // namespace infinity::core::games

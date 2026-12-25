@@ -13,6 +13,11 @@ home.adopted.title = {game} ditemukan di Recomp Launcher
 home.adopted.body = Sekarang sudah ada di Beranda. Buka untuk menyiapkannya bermain online.
 
 home.your_games = Game kamu
+home.games.asking = Mengambil daftar game dari Infinity…
+home.games.offline = Tidak bisa terhubung ke Infinity, tempat asal semua game. Periksa koneksimu lalu coba lagi.
+home.games.none = Saat ini Infinity tidak punya game untuk launcher ini. Coba lagi nanti.
+home.games.kept = Game yang sudah kamu pasang masih ada di komputer ini.
+home.games.missing = Sedang tidak ada di daftar, tetapi masih ada di komputer ini: {count}
 home.mode.desktop = Mode desktop
 home.mode.bigscreen = Mode layar besar
 home.add_game = Tambah game

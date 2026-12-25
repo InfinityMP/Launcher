@@ -13,6 +13,11 @@ home.adopted.title = Đã tìm thấy {game} trong Recomp Launcher
 home.adopted.body = Giờ nó đã có ở Trang chủ. Hãy mở để thiết lập chơi trực tuyến.
 
 home.your_games = Game của bạn
+home.games.asking = Đang lấy game từ Infinity…
+home.games.offline = Không kết nối được tới Infinity, nơi cung cấp game. Kiểm tra mạng rồi thử lại.
+home.games.none = Hiện Infinity chưa có game nào cho launcher này. Hãy thử lại sau.
+home.games.kept = Các game bạn đã cài vẫn còn trên máy tính này.
+home.games.missing = Hiện không có trong danh sách, vẫn còn trên máy tính này: {count}
 home.mode.desktop = Chế độ máy tính
 home.mode.bigscreen = Chế độ màn hình lớn
 home.add_game = Thêm game

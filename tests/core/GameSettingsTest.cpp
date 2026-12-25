@@ -5,7 +5,7 @@
 #include <fstream>
 #include <sstream>
 
-#include "app/EmbeddedData.h"
+#include "OurGames.h"
 #include "core/games/GameCatalog.h"
 #include "core/games/GameSettings.h"
 

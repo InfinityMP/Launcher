@@ -65,6 +65,7 @@ class GamePage final : public IPage {
     float Files(kit::Ui &ui, const core::games::LibraryGame &g, float x0, float y, float x1);
     // The online mod's release offered (a pre-release too when the player wants them), when newer than the one installed.
     std::optional<core::update::Release> NewerMod(const core::games::LibraryGame &g) const;
+    core::update::LatestSnapshot NamedRecomp(const core::games::LibraryGame &g) const;
     // The releases to choose from are the recomp's, or its online mod's.
     enum class Part { Recomp, Mod };
     std::string RepoOf(const core::games::LibraryGame &g, Part part) const;

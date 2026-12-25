@@ -118,6 +118,32 @@ std::string OfPackages(yyjson_val *packages) {
     return {};
 }
 
+// Repositories that installs from before may say they are of.
+std::string OfRepos(yyjson_val *repos, const char *name) {
+    const std::string wrong = "\"" + std::string(name) + "\" is a list of repositories on GitHub, each as owner/name";
+    if (!repos) return {};
+    if (!yyjson_is_arr(repos)) return wrong;
+    size_t i, n;
+    yyjson_val *repo;
+    yyjson_arr_foreach(repos, i, n, repo) if (!IsRepo(json::Str(repo))) return wrong;
+    return {};
+}
+
+// The release's file with its words in other languages.
+std::string OfTexts(yyjson_val *texts) {
+    if (!texts) return {};
+    if (!yyjson_is_obj(texts)) return "\"texts\" is an object with \"name\", \"size\" and \"sha256\", of a file of the release";
+    const std::string name = json::Str(texts, "name"), hash = json::Str(texts, "sha256");
+    const bool plain = !name.empty() && name.size() <= 200 && name.front() != '.' &&
+                       std::all_of(name.begin(), name.end(), [](unsigned char c) { return std::isalnum(c) || c == '-' || c == '_' || c == '.'; });
+    if (!plain || !name.ends_with(".json") || name == "infinity.json") return "\"texts\": \"name\" is a .json file of the release, beside infinity.json";
+    if (hash.size() != 64 || !std::all_of(hash.begin(), hash.end(), [](char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'); }))
+        return "\"texts\" has no \"sha256\" of its file, in small letters";
+    if (!yyjson_is_uint(json::Get(texts, "size")) || !json::U64(texts, "size")) return "\"texts\" has no \"size\" of its file";
+    if (json::U64(texts, "size") > kMaxTexts) return "the file of \"texts\" is larger than 2 MB";
+    return {};
+}
+
 } // namespace
 
 bool Shallow(yyjson_val *value) {
@@ -141,6 +167,11 @@ std::string BrokenRule(yyjson_val *m) {
     if (const std::string stage = json::Str(m, "stage"); !stage.empty() && stage != "beta" && stage != "released") return "\"stage\" is \"beta\" or \"released\"";
     if (json::Get(m, "name") && Blank(json::Str(m, "name"))) return "\"name\" is empty";
     if (const std::string repo = json::Str(m, "repo"); !repo.empty() && !IsRepo(repo)) return "\"repo\" is a repository on GitHub, as owner/name";
+    if (const std::string channel = json::Str(m, "channel"); json::Get(m, "channel") && channel != "fork" && channel != "official")
+        return "\"channel\" is \"fork\", for a build of your own of somebody's recomp, or \"official\"";
+    for (const char *key : {"known_repos", "accepted_repos"})
+        if (auto wrong = OfRepos(json::Get(m, key), key); !wrong.empty()) return wrong;
+    if (auto wrong = OfTexts(json::Get(m, "texts")); !wrong.empty()) return wrong;
     if (yyjson_val *mod = json::Get(m, "mod")) {
         if (!yyjson_is_obj(mod)) return "\"mod\" is not an object";
         if (!ValidPackId(json::Str(mod, "id"))) return "\"id\" in \"mod\" is not a folder's name: at most 40 of a-z, 0-9, - and _";

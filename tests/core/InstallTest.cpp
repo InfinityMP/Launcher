@@ -4,7 +4,7 @@
 #include <filesystem>
 #include <fstream>
 
-#include "app/EmbeddedData.h"
+#include "OurGames.h"
 #include "core/games/GameCatalog.h"
 #include "core/games/GameCommands.h"
 #include "core/games/InstallInspector.h"

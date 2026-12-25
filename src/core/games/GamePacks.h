@@ -13,8 +13,9 @@
 #include "core/i18n/GameTexts.h"
 
 // The game library's data: a folder with library.json (the games, in the order Home's Add a game lists them) and each
-// game's own (<id>/recomplauncher.json, infinity.json, art/*.png, i18n/*.lang). The launcher carries one built in
-// (data/games), downloads a newer one (GamePackUpdates.h), and --library gives it a folder of the developer's.
+// game's own (<id>/recomplauncher.json, infinity.json, art/*.png, i18n/*.lang). The launcher's games are the apps Infinity lists
+// (LiveLibrary.h), put into one of these; --library gives it a folder of the developer's under them. InfinityMP/GameLibrary
+// publishes one for the launchers up to 0.1.x, which had theirs from it.
 namespace infinity::core::games {
 
 // One game's files.
@@ -25,20 +26,12 @@ struct GamePack {
     std::map<std::string, std::string_view, std::less<>> art;   // PNG bytes by kind: "square", "hero", "logo", "cover"
 };
 
-// library.json. A library's own names its games by id; a published one says where each game's archive is too.
+// library.json: the games, by id (the published one has an object for each, with its "id").
 struct PackIndex {
-    struct Entry {
-        std::string id;
-        std::string url, sha256;      // its archive ("" in a library's own)
-        uint64_t size = 0;
-        std::string min_launcher;     // the oldest launcher that understands it ("" any)
-    };
-    int64_t revision = 0;             // raised by each publication
-    std::vector<Entry> games;
-    const Entry *Find(std::string_view id) const;
+    int64_t revision = 0; // raised by each publication
+    std::vector<std::string> games;
 };
 std::optional<PackIndex> ParsePackIndex(std::string_view json, std::string *error);
-std::string WritePackIndex(const PackIndex &index);
 // A name that is safe as the game's folder: lower-case letters, digits, '-' and '_'.
 bool ValidPackId(std::string_view id);
 
@@ -75,14 +68,5 @@ class PackSet {
 
 // A library's folder read whole (a developer's, --library and --check-library): each game left out is in errors.
 PackSet ReadPackFolder(const std::filesystem::path &folder, std::vector<std::string> *errors);
-
-// What the launcher starts with: the downloaded library in <data>/game-library when it is newer than the built-in one,
-// each game it lacks (or whose files are broken) taken from the built-in. One downloaded in an earlier run is put in
-// place first. builtin's bytes must outlive the answer.
-PackSet ChoosePacks(const std::filesystem::path &data_dir, const PackSet &builtin);
-
-// Where the library downloaded is, and where the next one waits for a start (whole once it has its library.json).
-std::filesystem::path PackFolder(const std::filesystem::path &data_dir);
-std::filesystem::path NextPackFolder(const std::filesystem::path &data_dir);
 
 } // namespace infinity::core::games

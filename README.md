@@ -115,8 +115,8 @@ copied whole and only then removed.
 ## Building
 
 C++20 with Clang, CMake 3.25+ and Ninja. SDL3 is fetched and checked against its pinned SHA-256 when you configure.
-Clone with `--recurse-submodules` (or run `git submodule update --init` after): `data/games` is the
-[game library](https://github.com/InfinityMP/GameLibrary).
+Clone with `--recurse-submodules` (or run `git submodule update --init` after): the tests read `data/games`, the
+[game library](https://github.com/InfinityMP/GameLibrary) of the launchers before this one.
 
 **Windows:** [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) (20261020, UCRT). Set `LLVM_MINGW` to its folder.
 
@@ -141,16 +141,17 @@ saves a picture of a page, which is how CI checks the UI.
 
 ### The games
 
-The games are data, in a repository of their own: [InfinityMP/GameLibrary](https://github.com/InfinityMP/GameLibrary).
-The launcher carries a copy and asks for the published one as it starts. The games that changed are downloaded in the
-background and checked against their SHA-256, and used from the next start. Without a connection, or when something in
-the new library is wrong, the launcher keeps the games it has. `--library <folder>` runs it with a checkout of the
-library, and `--check-library <folder>` says what is wrong with one.
+The launcher has no games built in. They are the apps that developers publish on Infinity: it asks for the list as it starts
+and every few hours, takes only versions Infinity has approved (each file by its SHA-256, under a seal it checks itself), and
+reads what each says of its game. [docs/infinity-manifest.md](docs/infinity-manifest.md) is that format, and
+`--check-manifest <infinity.json>` says what is wrong with one.
 
-Games and online mods also come from the apps that developers publish on Infinity. The launcher asks for that list as it
-starts and every few hours, takes only versions Infinity has approved (each file by its SHA-256, under a seal it checks
-itself), and puts them together with the library. [docs/infinity-manifest.md](docs/infinity-manifest.md) says how a
-release describes itself to the launcher.
+The last list is kept, with everything the games need from it. Without a connection the launcher has the games of that one, and
+on a new computer none until it has asked once.
+
+`--library <folder>` adds the games of a folder, for whoever is making one, in the form of
+[InfinityMP/GameLibrary](https://github.com/InfinityMP/GameLibrary), and `--check-library <folder>` says what is wrong with it. The
+launchers before this one still take their games from that repository.
 
 ### Launcher updates
 

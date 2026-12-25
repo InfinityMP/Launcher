@@ -26,7 +26,7 @@ struct Options {
     std::string room;                   // --room <place>: the room or server --play (or --page game:<id>) starts the game straight into
     std::string drive;                  // --drive <address>: the file drive --setup takes the files from first
     bool drive_template = false;        // --drive-template: print a drive.json to fill, then quit
-    std::filesystem::path library;      // --library <folder>: the game library read from there (its own checkout), never updated
+    std::filesystem::path library;      // --library <folder>: a game library, whose games come before the apps'
     std::filesystem::path check_library; // --check-library <folder>: say what is wrong with one, then quit
     std::filesystem::path check_manifest; // --check-manifest <infinity.json>: say what is wrong with an app's, then quit
     std::string app;                    // --app <id>: the app it is of

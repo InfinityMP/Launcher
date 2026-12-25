@@ -13,6 +13,11 @@ home.adopted.title = {game} gevonden in Recomp Launcher
 home.adopted.body = Het staat nu op Home. Open het om het in te stellen voor online spelen.
 
 home.your_games = Je spellen
+home.games.asking = Games ophalen bij Infinity…
+home.games.offline = Infinity is niet bereikbaar, en daar komen de games vandaan. Controleer je verbinding en probeer het opnieuw.
+home.games.none = Infinity heeft nu geen games voor deze launcher. Probeer het later opnieuw.
+home.games.kept = De games die je hebt geïnstalleerd staan nog op deze computer.
+home.games.missing = Nu niet in de lijst, nog wel op deze computer: {count}
 home.mode.desktop = Bureaubladmodus
 home.mode.bigscreen = Grootbeeldmodus
 home.add_game = Een spel toevoegen

@@ -258,10 +258,10 @@ void HomePage::Offer(kit::Ui &ui, const core::update::UpdateSnapshot &u) {
     else if (m.state == kit::ModalResult::Dismissed) shell_.updates.Dismiss();
 }
 
-// A newer game library came while the launcher runs: put in place at once, without a restart, the next time Home is idle
-// (no game, setup or download running, nothing open over it). Home opens again with it, and announces what is new.
+// Other games came while the launcher runs: put in place at once, without a restart, the next time Home is idle (no game, setup
+// or download running, nothing open over it). Home opens again with them, and announces what is new.
 void HomePage::TakeLibrary(kit::Ui &ui) {
-    if (shell_.game_packs.News().ready && !ui.AnyModal() && !new_game_.IsOpen() && !show_friends_) app_.RequestReload();
+    if (shell_.library.Others() && !ui.AnyModal() && !new_game_.IsOpen() && !show_friends_) app_.RequestReload();
 }
 void HomePage::Account(kit::Ui &ui, float x1, float cy) {
     const auto &pal = ui.theme.pal;
@@ -419,12 +419,34 @@ void HomePage::Open(const Shelved &s) {
 
 void HomePage::Library(kit::Ui &ui, float top, float bottom) {
     const float m = ui.theme.m.margin;
-    ui.Text(kit::Weight::Regular, 36, m + 4, top - 70, ui.theme.pal.accent, Str(text_.Get("home.your_games")));
+    const std::string title = Str(text_.Get("home.your_games"));
+    ui.Text(kit::Weight::Regular, 36, m + 4, top - 70, ui.theme.pal.accent, title);
+    if (shell_.library.State() != core::games::LibraryState::Here) return NoGames(ui, top);
+    if (const size_t missing = shell_.library.Missing()) { // beside the title: games of the player's that the list does not have
+        const float x = m + 4 + ui.TextWidth(kit::Weight::Regular, 36, title) + 32;
+        ui.TextFit(kit::Weight::Regular, 24, x, top - 61, ui.theme.pal.text_muted, Fill(text_, "home.games.missing", {{"count", std::to_string(missing)}}), ui.W() - m - x);
+    }
     const std::vector<Shelved> shelf = Shelf();
     ui.BeginGroup("home.library");
     if (layout_.Desktop()) Grid(ui, shelf, top, bottom);
     else Row(ui, shelf, top, bottom);
     ui.EndGroup();
+}
+
+// The launcher has no game yet: the list of them is on its way, or did not come.
+void HomePage::NoGames(kit::Ui &ui, float top) {
+    using State = core::games::LibraryState;
+    const State state = shell_.library.State();
+    const float x = ui.theme.m.margin + 4, w = std::min(1300.0f, ui.W() - 2 * x);
+    float y = top;
+    std::string words = Fill(text_, state == State::Asking ? "home.games.asking" : state == State::NoAnswer ? "home.games.offline" : "home.games.none");
+    if (shell_.library.Missing()) words += " " + Fill(text_, "home.games.kept");
+    if (state == State::Asking) ui.Spinner(x + 18, y + 22, 36);
+    y += ui.TextWrap(kit::Weight::Regular, 30, state == State::Asking ? x + 60 : x, y, ui.theme.pal.text, words, w, 44) + 28;
+    if (state == State::Asking) return;
+    kit::ButtonSpec again;
+    again.id = "home.games.again", again.label = Fill(text_, "setup.retry"), again.kind = kit::ButtonKind::Primary, again.is_default = true;
+    if (ui.Button(again, x, y).activated) shell_.library.AskAgain();
 }
 
 // Big screen: one row of tiles as tall as the room above the dock lets the focused one be. The focused tile grows from its left edge and the others make room; the row slides so

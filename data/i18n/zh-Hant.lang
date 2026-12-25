@@ -13,6 +13,11 @@ home.adopted.title = 在 Recomp Launcher 中找到了 {game}
 home.adopted.body = 它現在已在首頁。開啟它，即可設定為連線遊玩。
 
 home.your_games = 你的遊戲
+home.games.asking = 正在從 Infinity 取得遊戲…
+home.games.offline = 無法連線到 Infinity，而遊戲都來自那裡。請檢查網路連線後再試一次。
+home.games.none = Infinity 目前沒有適用於此啟動器的遊戲。請稍後再試。
+home.games.kept = 你安裝的遊戲仍在這台電腦上。
+home.games.missing = 目前不在清單中，但仍在這台電腦上：{count}
 home.mode.desktop = 桌面模式
 home.mode.bigscreen = 大螢幕模式
 home.add_game = 新增遊戲

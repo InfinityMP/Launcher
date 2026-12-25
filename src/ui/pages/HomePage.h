@@ -45,6 +45,7 @@ class HomePage final : public IPage {
     bool Busy() const;          // a setup or a game runs
     void Open(const Shelved &s);
     void Library(kit::Ui &ui, float top, float bottom);
+    void NoGames(kit::Ui &ui, float top);
     void Row(kit::Ui &ui, const std::vector<Shelved> &shelf, float top, float bottom);
     void Grid(kit::Ui &ui, const std::vector<Shelved> &shelf, float top, float bottom);
     void Dock(kit::Ui &ui, float y);

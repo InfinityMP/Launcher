@@ -15,8 +15,9 @@
 #include "app/InterfaceSize.h"
 #include "app/Localization.h"
 #include "core/drive/FileDrive.h"
-#include "core/games/GamePackUpdates.h"
+#include "core/games/AppTexts.h"
 #include "core/games/GameService.h"
+#include "core/games/LibraryNews.h"
 #include "core/games/LiveLibrary.h"
 #include "core/games/NewGames.h"
 #include "core/games/LaunchAdapter.h"
@@ -54,9 +55,9 @@
 namespace infinity::app {
 
 // The composition root: builds the services, registers the pages, opens the window and runs the frame loop.
-class Application final : public ui::IAppControl, public ui::IDataFolder {
+class Application final : public ui::IAppControl, public ui::IDataFolder, public core::games::ILibraryNews {
   public:
-    // packs: the game library it runs with; it outlives this.
+    // packs: the game library under the apps Infinity lists (--library; else empty); it outlives this.
     Application(Options options, const core::games::PackSet &packs);
     // The process's exit code.
     int Run();
@@ -91,22 +92,30 @@ class Application final : public ui::IAppControl, public ui::IDataFolder {
     std::optional<std::string> TakePicked(const std::string &id) override;
     bool IsShareCopy(const std::string &path) const override;
 
+    // core::games::ILibraryNews
+    bool Others() const override;
+    core::games::LibraryState State() const override;
+    size_t Missing() const override { return missing_; }
+    void AskAgain() override { approved_mods_->Ask(true); }
+
   private:
     void RegisterPages();
     void BuildGames();
     void ReloadGames();
-    void StartPackUpdates();
     // packs_ and the apps Infinity lists, as the player plays them.
     std::unique_ptr<core::games::LiveLibrary> PutTogether();
-    bool OtherApps() const; // the list has others now than those put together
+    std::unique_ptr<core::games::GameWords> TheirWords(); // live_'s, as far as they are here
+    void TakeWords();
     void HandleEvents();
     std::string_view FirstPage() const;
 
     Options options_;
-    const core::games::PackSet *packs_;                     // main's, or reloaded_
-    std::unique_ptr<core::games::PackSet> reloaded_;        // the library put in place while running (first: the last to go)
+    const core::games::PackSet &packs_;                     // main's
     std::shared_ptr<const std::vector<core::games::DescribedApp>> merged_; // the apps live_ has
-    std::unique_ptr<core::games::LiveLibrary> live_;        // the library and the apps: what everything here reads its games from
+    std::unique_ptr<core::games::LiveLibrary> live_;        // the apps' games: what everything here reads its games from
+    std::shared_ptr<const core::games::AppTextsByApp> worded_; // the texts words_ has
+    std::unique_ptr<core::games::GameWords> words_;         // the games' words in other languages
+    size_t missing_ = 0;                                    // the player's games that are not in live_
     std::filesystem::path data_dir_; // the launcher's own files: settings.json, shares.txt
     std::unique_ptr<core::settings::ISettings> settings_; // settings.json
     std::unique_ptr<core::online::IEndpoints> endpoints_; // the Identity Provider and the Beholder
@@ -158,9 +167,7 @@ class Application final : public ui::IAppControl, public ui::IDataFolder {
     std::unique_ptr<core::system::IDownloader> drive_downloader_;
     std::unique_ptr<core::drive::FileDriveFetch> drive_; // the player's file drive: a game's files for its setup
     std::unique_ptr<core::update::IUpdates> updates_;
-    std::unique_ptr<core::games::INewGames> new_games_; // the library's games the player has not heard of
-    std::unique_ptr<core::games::GamePackUpdater> pack_updates_; // a newer game library, for the next start
-    std::unique_ptr<core::games::IGamePackUpdates> library_news_; // that, or other apps than before: Home takes either
+    std::unique_ptr<core::games::INewGames> new_games_; // the games the player has not heard of
     std::unique_ptr<ui::SdlInput> input_;
     kit::Ui ui_;
     ui::PageRegistry pages_;

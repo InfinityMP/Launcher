@@ -13,6 +13,11 @@ home.adopted.title = Znaleziono {game} w Recomp Launcher
 home.adopted.body = Jest już na stronie głównej. Otwórz ją, aby skonfigurować grę online.
 
 home.your_games = Twoje gry
+home.games.asking = Pobieranie gier z Infinity…
+home.games.offline = Nie można połączyć się z Infinity, skąd pochodzą gry. Sprawdź połączenie i spróbuj ponownie.
+home.games.none = Infinity nie ma teraz gier dla tego launchera. Spróbuj ponownie później.
+home.games.kept = Zainstalowane gry nadal są na tym komputerze.
+home.games.missing = Teraz poza listą, ale nadal na tym komputerze: {count}
 home.mode.desktop = Tryb pulpitu
 home.mode.bigscreen = Tryb dużego ekranu
 home.add_game = Dodaj grę

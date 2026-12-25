@@ -13,6 +13,11 @@ home.adopted.title = Recomp Launcher에서 {game}을(를) 찾았습니다
 home.adopted.body = 이제 홈에 있습니다. 열어서 온라인 플레이용으로 설정하세요.
 
 home.your_games = 내 게임
+home.games.asking = Infinity에서 게임을 가져오는 중…
+home.games.offline = 게임을 제공하는 Infinity에 연결할 수 없습니다. 연결 상태를 확인하고 다시 시도하세요.
+home.games.none = 지금은 Infinity에 이 런처용 게임이 없습니다. 나중에 다시 시도하세요.
+home.games.kept = 설치한 게임은 이 컴퓨터에 그대로 있습니다.
+home.games.missing = 지금은 목록에 없지만 이 컴퓨터에 남아 있는 게임: {count}
 home.mode.desktop = 데스크톱 모드
 home.mode.bigscreen = 빅 스크린 모드
 home.add_game = 게임 추가

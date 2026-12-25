@@ -107,6 +107,14 @@ const ApprovedFile *ApprovedBuild::Manifest() const {
     return nullptr;
 }
 
+bool ApprovedBuild::HasFiles() const {
+    return std::any_of(files.begin(), files.end(), [](const ApprovedFile &f) { return ParsePlatform(f.system).has_value(); });
+}
+
+bool ApprovedBuild::Has(std::string_view sha256) const {
+    return std::any_of(files.begin(), files.end(), [&](const ApprovedFile &f) { return f.sha256 == sha256; }) || std::find(pinned.begin(), pinned.end(), sha256) != pinned.end();
+}
+
 const ApprovedBuild *ApprovedList::Of(std::string_view app) const {
     for (const ApprovedBuild &b : builds)
         if (b.app == app) return &b;
@@ -241,8 +249,8 @@ bool PutModAway(const InstallFacts &facts, std::string *error) {
     return true;
 }
 
-ApprovedMods::ApprovedMods(Fetch fetch, fs::path kept, std::vector<std::string> keys, FetchManifest manifest, std::string launcher_version)
-    : fetch_(std::move(fetch)), manifest_(std::move(manifest)), kept_(std::move(kept)), keys_(std::move(keys)), version_(std::move(launcher_version)) {
+ApprovedMods::ApprovedMods(Fetch fetch, fs::path kept, std::vector<std::string> keys, FetchManifest manifest, std::string launcher_version, FetchTexts texts)
+    : fetch_(std::move(fetch)), manifest_(std::move(manifest)), texts_(std::move(texts)), kept_(std::move(kept)), keys_(std::move(keys)), version_(std::move(launcher_version)) {
     if (!kept_.empty()) {
         std::ifstream in(kept_, std::ios::binary);
         if (auto last = ParseApprovedList(std::string{std::istreambuf_iterator<char>(in), {}}, keys_)) {
@@ -287,7 +295,37 @@ bool ApprovedMods::Stopping() const {
     return stop_;
 }
 
+bool ApprovedMods::Wanted() const {
+    std::lock_guard lock(mutex_);
+    return stop_ || now_.phase == update::AskPhase::Checking;
+}
+
 fs::path ApprovedMods::KeptApp(const std::string &app) const { return kept_.parent_path() / "approved" / ("app-" + app + ".json"); }
+fs::path ApprovedMods::KeptTexts(const std::string &app) const { return kept_.parent_path() / "approved" / ("texts-" + app + ".json"); }
+
+namespace {
+
+// Written beside its place first: it is there whole, or as it was.
+bool WriteWhole(const fs::path &file, std::string_view text) {
+    fs::path fresh = file;
+    fresh += ".new";
+    std::error_code ec;
+    fs::create_directories(file.parent_path(), ec);
+    std::ofstream out(fresh, std::ios::binary | std::ios::trunc);
+    out.write(text.data(), static_cast<std::streamsize>(text.size()));
+    out.close();
+    if (!out.fail()) fs::rename(fresh, file, ec);
+    if (!out.fail() && !ec) return true;
+    log::Warning("approved mods: {} could not be written", platform::ToUtf8(file));
+    return false;
+}
+
+std::string ReadWhole(const fs::path &file) {
+    std::ifstream in(file, std::ios::binary);
+    return {std::istreambuf_iterator<char>(in), {}};
+}
+
+} // namespace
 
 // A list of that one app, its manifest beside it: read back as a list is, under the same seal.
 void ApprovedMods::Keep(const DescribedApp &app) const {
@@ -305,40 +343,29 @@ void ApprovedMods::Keep(const DescribedApp &app) const {
     yyjson_mut_obj_add_strn(doc, root, "manifest", app.manifest.data(), app.manifest.size());
     size_t size = 0;
     char *text = yyjson_mut_write(doc, 0, &size);
-    const fs::path file = KeptApp(app.build.app);
-    fs::path fresh = file;
-    fresh += ".new";
-    std::error_code ec;
-    fs::create_directories(file.parent_path(), ec);
-    std::ofstream out(fresh, std::ios::binary | std::ios::trunc);
-    if (text) out.write(text, static_cast<std::streamsize>(size));
-    out.close();
-    if (text && !out.fail()) fs::rename(fresh, file, ec);
-    if (!text || out.fail() || ec) log::Warning("approved mods: {} could not be kept in {}", app.build.app, platform::ToUtf8(file));
+    if (text) WriteWhole(KeptApp(app.build.app), {text, size});
     std::free(text);
     yyjson_mut_doc_free(doc);
 }
 
 namespace {
 
-bool IsThat(const std::string &manifest, const ApprovedFile &file) {
-    if (manifest.size() != file.size) return false;
+bool IsThat(const std::string &text, const ApprovedFile &file) {
+    if (text.size() != file.size) return false;
     system::Sha256 sha;
-    sha.Update(manifest.data(), manifest.size());
+    sha.Update(text.data(), text.size());
     return sha.FinalHex() == file.sha256;
 }
 
-// The apps only known to be taken back: a game of the library that is one of them is held to that too.
-void AddTakenBack(const ApprovedList &list, std::vector<DescribedApp> &apps) {
-    for (const TakenBack &t : list.taken_back) {
-        if (const auto known = std::find_if(apps.begin(), apps.end(), [&](const DescribedApp &a) { return a.build.app == t.app; }); known != apps.end()) {
-            known->taken_back = !known->listed;
-            continue;
-        }
-        DescribedApp app;
-        app.build.app = t.app, app.taken_back = true;
-        apps.push_back(std::move(app));
-    }
+// The files a manifest names for its recomp.
+std::vector<std::string> PinnedFiles(const std::string &manifest) {
+    std::vector<std::string> out;
+    const json::Doc doc(manifest);
+    size_t i, n, j, m;
+    yyjson_val *system, *list, *file;
+    yyjson_obj_foreach(json::Get(doc.Root(), "packages"), i, n, system, list)
+        yyjson_arr_foreach(list, j, m, file) out.push_back(json::Str(file, "sha256"));
+    return out;
 }
 
 } // namespace
@@ -348,11 +375,10 @@ void ApprovedMods::ReadKept(const ApprovedList &last) {
     std::error_code ec;
     std::vector<fs::path> files;
     for (auto it = fs::directory_iterator(kept_.parent_path() / "approved", ec); !ec && it != fs::directory_iterator(); it.increment(ec))
-        if (it->path().extension() == ".json") files.push_back(it->path());
+        if (const std::string name = platform::ToUtf8(it->path().filename()); name.starts_with("app-") && name.ends_with(".json")) files.push_back(it->path());
     std::sort(files.begin(), files.end());
     for (const fs::path &file : files) {
-        std::ifstream in(file, std::ios::binary);
-        const std::string text{std::istreambuf_iterator<char>(in), {}};
+        const std::string text = ReadWhole(file);
         const auto kept = ParseApprovedList(text, keys_);
         if (!kept || kept->builds.size() != 1 || file != KeptApp(kept->builds.front().app)) continue;
         const json::Doc doc(text);
@@ -367,8 +393,45 @@ void ApprovedMods::ReadKept(const ApprovedList &last) {
         return at - last.builds.begin();
     };
     std::stable_sort(apps.begin(), apps.end(), [&](const DescribedApp &a, const DescribedApp &b) { return place(a) < place(b); });
-    AddTakenBack(last, apps);
+    AppTextsByApp texts;
+    for (const DescribedApp &a : apps)
+        if (const auto file = TextsFile(a.manifest))
+            if (const std::string text = ReadWhole(KeptTexts(a.build.app)); IsThat(text, *file)) texts.emplace(a.build.app, std::make_shared<const AppTexts>(AppTexts{file->sha256, ReadAppTexts(text).languages}));
     now_.apps = std::make_shared<const std::vector<DescribedApp>>(std::move(apps));
+    now_.texts = std::make_shared<const AppTextsByApp>(std::move(texts));
+}
+
+bool ApprovedMods::TakeTexts() {
+    const ApprovedSnapshot now = Snapshot();
+    if (!texts_ || !now.apps) return true;
+    AppTextsByApp texts;
+    bool whole = true;
+    for (const DescribedApp &a : *now.apps) {
+        const auto file = TextsFile(a.manifest);
+        if (!file) continue;
+        const auto had = now.texts ? now.texts->find(a.build.app) : AppTextsByApp::const_iterator();
+        const bool has = now.texts && had != now.texts->end();
+        if (has && had->second->sha256 == file->sha256) {
+            texts.insert(*had);
+            continue;
+        }
+        if (a.listed && whole && !Wanted()) { // one that does not come: neither would the others
+            const auto text = texts_(a.build, *file);
+            if (text && IsThat(*text, *file)) {
+                std::string wrong;
+                texts.emplace(a.build.app, std::make_shared<const AppTexts>(AppTexts{file->sha256, ReadAppTexts(*text, &wrong).languages}));
+                if (!wrong.empty()) log::Info("approved mods: the texts of {} {}: {}", a.build.app, a.build.version, wrong);
+                if (!kept_.empty()) WriteWhole(KeptTexts(a.build.app), *text);
+                continue;
+            }
+            log::Info("approved mods: the texts of {} {} {}", a.build.app, a.build.version, text ? "are another file" : "did not come");
+            if (!text) whole = false;
+        }
+        if (has) texts.insert(*had); // the version before said most of it too
+    }
+    std::lock_guard lock(mutex_);
+    if (!(now_.texts && *now_.texts == texts) && !(!now_.texts && texts.empty())) now_.texts = std::make_shared<const AppTextsByApp>(std::move(texts));
+    return whole;
 }
 
 void ApprovedMods::UseLibrary(const PackSet *library) {
@@ -377,9 +440,9 @@ void ApprovedMods::UseLibrary(const PackSet *library) {
 }
 
 // A version that finds no place in the library does not take the one that has: the player keeps the game as it is.
-bool ApprovedMods::Joins(const DescribedApp &now, const DescribedApp *old, std::string *why) const {
+bool ApprovedMods::Joins(const DescribedApp &now, const DescribedApp &old, const std::vector<DescribedApp> &apps, std::string *why) const {
     std::lock_guard lock(library_mutex_);
-    return !library_ || !old || JoinsLibrary(now, *library_, why) || !JoinsLibrary(*old, *library_, nullptr);
+    return !library_ || JoinsLibrary(now, apps, *library_, why) || !JoinsLibrary(old, apps, *library_, nullptr);
 }
 
 bool ApprovedMods::Describe(ApprovedList &list, std::vector<DescribedApp> &apps) {
@@ -387,7 +450,7 @@ bool ApprovedMods::Describe(ApprovedList &list, std::vector<DescribedApp> &apps)
     const auto had = [&](const std::string &app) -> const DescribedApp * {
         if (before)
             for (const DescribedApp &a : *before)
-                if (a.build.app == app && !a.manifest.empty()) return &a;
+                if (a.build.app == app) return &a;
         return nullptr;
     };
     bool whole = true;
@@ -404,20 +467,35 @@ bool ApprovedMods::Describe(ApprovedList &list, std::vector<DescribedApp> &apps)
             if (now.manifest.empty()) log::Info("approved mods: the infinity.json of {} {} {}", build.app, build.version, text ? "is another file" : "did not come");
         }
         std::string why;
-        if (!now.manifest.empty() && ReadableManifest(build, now.manifest, version_, &why) && Joins(now, old, &why)) {
-            if (!old || !(old->build.entry == build.entry && old->manifest == now.manifest)) Keep(now);
+        if (!now.manifest.empty() && ReadableManifest(build, now.manifest, version_, &why)) {
+            if (!build.HasFiles()) now.build.pinned = PinnedFiles(now.manifest);
             apps.push_back(std::move(now));
             return false;
         }
         if (!why.empty()) log::Info("approved mods: {} {} stays as it was: {}", build.app, build.version, why);
-        if (old) apps.push_back({old->build, old->manifest, true, false});
+        if (old) apps.push_back({old->build, old->manifest, true});
         return true;
     });
     if (before)
         for (const DescribedApp &a : *before)
-            if (!a.manifest.empty() && std::none_of(apps.begin(), apps.end(), [&](const DescribedApp &b) { return b.build.app == a.build.app; }))
-                apps.push_back({a.build, a.manifest, false, false});
-    AddTakenBack(list, apps);
+            if (std::none_of(apps.begin(), apps.end(), [&](const DescribedApp &b) { return b.build.app == a.build.app; }))
+                apps.push_back({a.build, a.manifest, false});
+    // each new version's place, among the others as they are now
+    for (DescribedApp &now : apps) {
+        const DescribedApp *old = now.listed ? had(now.build.app) : nullptr;
+        if (!now.listed || (old && old->build.entry == now.build.entry && old->manifest == now.manifest)) continue;
+        std::string why;
+        if (!old || Joins(now, *old, apps, &why)) {
+            Keep(now);
+            continue;
+        }
+        log::Info("approved mods: {} {} stays as it was: {}", now.build.app, now.build.version, why);
+        std::erase_if(list.builds, [&](const ApprovedBuild &b) { return b.app == now.build.app; });
+        now = {old->build, old->manifest, true};
+    }
+    for (ApprovedBuild &b : list.builds)
+        for (const DescribedApp &a : apps)
+            if (a.listed && a.build.app == b.app) b.pinned = a.build.pinned;
     return whole;
 }
 
@@ -434,20 +512,14 @@ void ApprovedMods::Work() {
         if (list) log::Info("approved mods: {} approved, {} taken back", list->builds.size(), list->taken_back.size());
         else log::Info("approved mods: {}", text ? "the answer is not a list" : "the list did not come");
         if (list && !kept_.empty()) {
-            fs::path fresh = kept_;
-            fresh += ".new";
-            std::ofstream out(fresh, std::ios::binary | std::ios::trunc);
-            out << *text;
-            out.close();
-            std::error_code ec;
-            if (!out.fail()) fs::rename(fresh, kept_, ec);
-            if (out.fail() || ec) log::Warning("approved mods: the list could not be kept in {}", platform::ToUtf8(kept_));
+            WriteWhole(kept_, *text);
         }
         std::vector<DescribedApp> apps;
         const bool whole = !list || !manifest_ || Describe(*list, apps);
         lock.lock();
         now_.phase = list ? update::AskPhase::Known : update::AskPhase::Failed; // the last list stays
         if (list) {
+            now_.whole = whole;
             now_.list = std::make_shared<const ApprovedList>(std::move(*list));
             if (manifest_ && !(now_.apps && *now_.apps == apps)) now_.apps = std::make_shared<const std::vector<DescribedApp>>(std::move(apps));
         }
@@ -455,6 +527,10 @@ void ApprovedMods::Work() {
         const auto now = std::chrono::steady_clock::now();
         next_ = now + (good ? kFresh : kRetry), due_ = now + (good ? kByItself : kSoon);
         answered_.notify_all();
+        lock.unlock();
+        const bool words = TakeTexts();
+        lock.lock();
+        if (!words) due_ = std::min(*due_, std::chrono::steady_clock::now() + kSoon);
     }
 }
 
@@ -465,12 +541,12 @@ std::string ApproverIdentity() {
 
 namespace {
 
-std::optional<std::string> Get(const std::string &identity, const std::string &path, size_t most) {
+std::optional<std::string> Get(const std::string &identity, const std::string &path, size_t most, int patience = 10) {
     std::string body;
     int status = 0;
     system::HttpStreamHandlers h;
     h.allow_http = identity.starts_with("http://"); // a test server's
-    h.patience = 10;
+    h.patience = patience;
     h.on_response = [&](int s, uint64_t length) {
         status = s;
         return s == 200 && length <= most;
@@ -491,6 +567,19 @@ std::optional<std::string> FetchApproved(const std::string &identity) { return G
 
 std::optional<std::string> FetchApprovedManifest(const std::string &identity, const std::string &app, const std::string &sha256) {
     return Get(identity, "/identity/v1/builds/pc/" + app + "/" + sha256 + ".json", kMaxManifest);
+}
+
+std::optional<std::string> FetchReleaseFile(const ApprovedBuild &build, const ApprovedFile &file) {
+    ReleaseAsset asset;
+    asset.repo = build.repo, asset.tag = build.tag, asset.name = file.name;
+    return Get(asset.Url(), "", static_cast<size_t>(std::min<uint64_t>(file.size, kMaxTexts)), 60);
+}
+
+std::unique_ptr<ApprovedMods> MakeApprovedMods(const fs::path &data_dir, std::string launcher_version, bool online, std::vector<std::string> keys) {
+    return std::make_unique<ApprovedMods>(
+        [online] { return online ? FetchApproved(ApproverIdentity()) : std::nullopt; }, data_dir.empty() ? fs::path() : data_dir / "approved-mods.json", std::move(keys),
+        [online](const std::string &app, const std::string &sha256) { return online ? FetchApprovedManifest(ApproverIdentity(), app, sha256) : std::nullopt; },
+        std::move(launcher_version), [online](const ApprovedBuild &build, const ApprovedFile &file) { return online ? FetchReleaseFile(build, file) : std::nullopt; });
 }
 
 } // namespace infinity::core::games

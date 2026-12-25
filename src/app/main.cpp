@@ -11,9 +11,9 @@
 
 #include "app/Application.h"
 #include "app/CommandLine.h"
-#include "app/EmbeddedData.h"
 #include "app/GameComposition.h"
 #include "core/config/DataLocation.h"
+#include "core/games/AppTexts.h"
 #include "core/games/LiveLibrary.h"
 #include "core/games/adapters/OpenSmash.h"
 #include "core/identity/NplnIdentity.h"
@@ -35,9 +35,35 @@ void SetUpLogging() {
     log::SetSink(std::move(sinks));
 }
 
-// --check-manifest: the launcher's word on an app's infinity.json, against the game library it would run with.
+namespace games = infinity::core::games;
+
+// The games as the window has them: the apps Infinity lists, over the folder --library names. The list is waited for, at most
+// 15 seconds; without a connection it is the last one that came.
+struct Listed {
+    std::unique_ptr<games::ApprovedMods> approved;
+    std::vector<games::DescribedApp> apps;
+    bool came = false;
+};
+
+Listed AskForGames(const std::filesystem::path &data_folder, const games::PackSet &library, std::vector<std::string> keys = games::SealKeys()) {
+    Listed out;
+    out.approved = games::MakeApprovedMods(data_folder, INFINITY_VERSION, true, std::move(keys));
+    out.approved->UseLibrary(&library);
+    out.approved->Ask();
+    out.approved->Wait(std::chrono::seconds(15));
+    const games::ApprovedSnapshot now = out.approved->Snapshot();
+    if (now.apps) out.apps = *now.apps;
+    out.came = now.phase == infinity::core::update::AskPhase::Known;
+    return out;
+}
+
+games::PackSet Library(const infinity::app::Options &options, std::vector<std::string> *errors) {
+    return options.library.empty() ? games::PackSet() : games::ReadPackFolder(options.library, errors);
+}
+
+// --check-manifest: the launcher's word on an app's infinity.json, against the games it would run with. Nothing is kept of the
+// list where the launcher never ran.
 int CheckManifest(const infinity::app::Options &options) {
-    namespace games = infinity::core::games;
     std::ifstream in(options.check_manifest, std::ios::binary);
     if (!in) {
         std::fprintf(stderr, "%s cannot be read\n", infinity::core::platform::ToUtf8(options.check_manifest).c_str());
@@ -46,10 +72,16 @@ int CheckManifest(const infinity::app::Options &options) {
     const std::string manifest{std::istreambuf_iterator<char>(in), {}};
     const auto data = infinity::core::config::ResolveDataFolder(options.data_folder, infinity::core::platform::ProgramFile().parent_path());
     std::vector<std::string> errors;
-    const games::PackSet library = options.library.empty() ? games::ChoosePacks(data.folder, infinity::app::EmbeddedPacks())
-                                                           : games::ReadPackFolder(options.library, &errors);
+    const games::PackSet library = Library(options, &errors);
+    std::error_code ec;
+    const bool ran = std::filesystem::exists(data.folder / "approved-mods.json", ec);
+    const char *key = std::getenv("INFINITY_SHOT_SEAL_KEY"); // a test's list: nothing of it is installed here
+    const Listed listed = AskForGames(ran && !key ? data.folder : std::filesystem::path(), library, key ? std::vector<std::string>{key} : games::SealKeys());
     std::string said;
-    const std::string wrong = games::CheckManifest(manifest, library, INFINITY_VERSION, options.app, &said);
+    std::string wrong = games::CheckManifest(manifest, listed.apps, library, INFINITY_VERSION, options.app, &said);
+    if (const auto texts = wrong.empty() ? games::TextsFile(manifest) : std::nullopt)
+        wrong = games::CheckTexts(*texts, options.check_manifest.parent_path() / infinity::core::platform::FromUtf8(texts->name));
+    if (!listed.came) std::fprintf(stderr, "Infinity's list of games did not come: checked against %s\n", listed.apps.empty() ? "no game at all" : "the last one that did");
     if (wrong.empty()) std::printf("good: %s\n", said.c_str());
     else std::fprintf(stderr, "not good: %s\n", wrong.c_str());
     return wrong.empty() ? 0 : 1;
@@ -96,29 +128,19 @@ int main(int argc, char *argv[]) {
     log::Info("Infinity Launcher {} starting", INFINITY_VERSION);
     log::Info("data: {}{}", infinity::core::platform::ToUtf8(options.data.folder), options.data.from.empty() ? "" : " (" + options.data.from + ")");
     if (!moved) log::Error("data: the move to its new place failed ({}); it stays where it was", move_error);
-    // the game library: the folder --library names, else the newest of the one downloaded and the one built in
-    namespace games = infinity::core::games;
+    // the games are the apps Infinity lists, over the folder --library names
     std::vector<std::string> library_errors;
-    const games::PackSet packs = options.library.empty() ? games::ChoosePacks(options.data.folder, infinity::app::EmbeddedPacks())
-                                                         : games::ReadPackFolder(options.library, &library_errors);
+    const games::PackSet packs = Library(options, &library_errors);
     for (const std::string &e : library_errors) log::Error("game library: {}", e);
-    if (parsed.options.drive_template) {
-        infinity::app::GameComposition composition(packs);
-        std::fputs(infinity::app::DriveTemplateFor(composition.Playable()).c_str(), stdout);
-        return 0;
-    }
-    if (!parsed.options.setup.empty()) {
-        // the games and mods Infinity lists as apps join the library, as in the window
-        games::ApprovedMods approved([] { return games::FetchApproved(games::ApproverIdentity()); }, options.data.folder / "approved-mods.json", games::SealKeys(),
-                                     [](const std::string &app, const std::string &sha256) { return games::FetchApprovedManifest(games::ApproverIdentity(), app, sha256); },
-                                     INFINITY_VERSION);
-        approved.UseLibrary(&packs);
-        approved.Ask();
-        approved.Wait(std::chrono::seconds(15));
-        const auto apps = approved.Snapshot().apps;
-        const games::LiveLibrary live = games::MergeLive(packs, apps ? *apps : std::vector<games::DescribedApp>(),
-                                                         games::JsonLibraryStore(options.data.folder / "library.json").Apps());
+    if (parsed.options.drive_template || !parsed.options.setup.empty()) {
+        const Listed listed = AskForGames(options.data.folder, packs);
+        games::JsonLibraryStore store(options.data.folder / "library.json");
+        const games::LiveLibrary live = games::MergeLive(packs, listed.apps, games::PlayedWith(store.Apps(), store.Load()));
         infinity::app::GameComposition composition(live.packs, live.options);
+        if (parsed.options.drive_template) {
+            std::fputs(infinity::app::DriveTemplateFor(composition.Playable()).c_str(), stdout);
+            return 0;
+        }
         const auto &o = parsed.options;
         // the file drive: the one named, else the one in the launcher's settings
         std::string drive = infinity::core::drive::DriveAddress(o.drive);
@@ -149,7 +171,7 @@ int main(int argc, char *argv[]) {
             composition.UseAdapters(adapters);
             composition.UseNetwork([e = endpoints.get()] { return infinity::core::online::SdkEnvironment(*e); });
         }
-        composition.UseApproved(approved);
+        composition.UseApproved(*listed.approved);
         const int code = infinity::app::RunHeadlessSetup(composition.Games(), o.setup, o.install, o.copy, o.inputs, o.accept, o.in_place, o.play, drive, o.room);
         log::Info("Infinity Launcher ends ({})", code);
         return code;

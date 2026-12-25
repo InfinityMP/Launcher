@@ -1,14 +1,20 @@
-# infinity.json: your multiplayer mod in the Infinity Launcher
+# infinity.json: your game or mod in the Infinity Launcher
 
-The launcher's games come from two places: the [game library](https://github.com/InfinityMP/GameLibrary), and the apps
-that developers publish on Infinity. A release of an app carries a file named `infinity.json`. It says which game the
-release is for, and what the launcher needs to install and start it. Once Infinity has approved that version, the
-launcher shows it by itself, within a few hours or at its next start.
+The launcher has no games of its own. Its games are the apps that developers publish on Infinity: a release of an app
+carries a file named `infinity.json`, which says which game it is for and what the launcher needs to install and start it.
+Once Infinity has approved that version, the launcher shows it by itself, within a few hours or at its next start. Without a
+connection it shows the last list it had.
 
-Two kinds of apps can be there:
+Every app describes its game whole, so no app depends on what another developer publishes. It is one of these:
 
-- **a multiplayer mod** for a recomp that somebody else makes. A game can have several, and the player chooses one.
-- **a whole recomp** with its multiplayer built in.
+| | What `infinity.json` has | What the release has |
+| --- | --- | --- |
+| **A recomp with a mod** | `mod`, `recomp`, and the recomp's `repo`, `version` and `packages` | `infinity.json` and the mod's archive |
+| **A recomp of your own** with its multiplayer built in | `recomp` | `infinity.json` and the recomp's file for each system |
+| **A recomp somebody else publishes**, with its multiplayer built in | `recomp`, and its `repo`, `version` and `packages` | `infinity.json`, and no file for a system |
+
+The release's own repository is the one you enter on Infinity's site. The launcher takes the mod's files, or your recomp's, from
+there, and never from a name in the file.
 
 Check your file before you publish it:
 
@@ -16,47 +22,11 @@ Check your file before you publish it:
 infinity-launcher --check-manifest infinity.json --app yourapp
 ```
 
-It says `good:` and what the launcher sees in the file, or what is wrong with it. `--app` is your app's id on Infinity. On
+It says `good:` and what the launcher sees in the file, or what is wrong with it, against the games that are on Infinity's list
+now. `--app` is your app's id on Infinity. The file of `texts`, if there is one, is looked at too, beside `infinity.json`. On
 Windows, add ` | more`: without it, the terminal doesn't wait for the answer.
 
-## A mod for a game the launcher has
-
-This is all it needs:
-
-```json
-{
-  "format": 1,
-  "game": "mkw",
-  "mod": {
-    "id": "mymod",
-    "name": "My Mod",
-    "mods_dir": "{install}/mods"
-  }
-}
-```
-
-| | |
-| --- | --- |
-| `format` | `1` |
-| `game` | The game's id in the launcher: the name of its folder in the game library. A game marked `soon` there waits for its own app |
-| `min_launcher` | The oldest launcher that understands this file. An older one keeps the version it has |
-| `mod.id` | The mod's folder. The release's archive is that folder, or holds it. Each mod of a game has another one |
-| `mod.name` | Its name, as players see it |
-| `mod.mods_dir` | Where the folder goes: a folder inside `{install}/` or `{data}/`. For a game that has a mod in the library, it is where that one goes, whatever you write |
-| `mod.launch_args` | Added to the game's arguments, as `["--mod", "mymod"]` |
-| `mod.needs_rebuild` | `true` when the mod changes the game's code, so that the game is built again with it |
-| `mod.online` | For a mod with a settings file of its own: `settings` is that file, and `server_key`, `identity_key`, `beholder_key` and `name_key` say what each of the four is called in it. The launcher writes the server the player chose there, and their gamertag. `""` leaves one out |
-
-Beside `mod` it can have `online_options` (the mod's own options, written as a `recomplauncher.json` writes them),
-`rooms`, `sdk`, `track_records`, `mastery` and `soon_tabs`, as in the game library. Everything else about the game stays
-as the library has it: the file changes nothing of the recomp it is for.
-
-In the archive, `mod.json` can list files in `"keep"`: those stay as the player has them when the mod is updated.
-
-## A mod for a game the launcher does not have
-
-It describes the game too, with the fields of the game library's `infinity.json`, and the recomp's whole
-[`recomplauncher.json`](https://recomplauncher.com/schema/recomplauncher.json) in `recomp`:
+## A recomp with a mod
 
 ```json
 {
@@ -69,7 +39,7 @@ It describes the game too, with the fields of the game library's `infinity.json`
   "packages": {
     "windows-x64": [{
       "repo": "somebody/mygame-recomp", "tag": "v1.4.0", "name": "mygame-1.4.0-windows-x64.zip",
-      "size": 73400320, "sha256": "…"
+      "size": 73400320, "sha256": "…", "strip": "", "avx2": false
     }]
   },
   "recomp": {
@@ -78,21 +48,51 @@ It describes the game too, with the fields of the game library's `infinity.json`
     "repo": "somebody/mygame-recomp",
     "start": { "program": ["mygame.exe", "mygame"] }
   },
-  "mod": { "id": "mymod", "name": "My Mod" }
+  "mod": {
+    "id": "mymod",
+    "name": "My Mod",
+    "mods_dir": "{install}/mods"
+  }
 }
 ```
 
-`packages` names the exact files of the recomp that the mod was made for. Those are what the launcher installs. It doesn't
-move on to a newer recomp by itself: that comes with your next version. A player can still pick another one, and is told that
-nobody checked it.
+| | |
+| --- | --- |
+| `format` | `1` |
+| `game` | The game's id: lower-case letters, digits, `-` and `_` |
+| `name` | The game's name, as players see it |
+| `min_launcher` | The oldest launcher that understands this file. An older one keeps the version it has |
+| `repo` | The recomp's repository on GitHub |
+| `version` | The recomp's version, whose files `packages` names |
+| `packages` | The exact files of the recomp that the launcher installs, below |
+| `recomp` | The recomp's whole [`recomplauncher.json`](https://recomplauncher.com/schema/recomplauncher.json): how it is set up from the player's copy, how it starts, its options and its folders. A recomp that builds the game says so in `recomp.prepare`, with the files it leaves in `done`. One without `prepare` is ready once it is unpacked |
+| `mod` | The mod that this release has, below |
 
-A recomp that builds the game from the player's copy says so in `recomp.prepare`, with the files it leaves in `done`. One
-without `prepare` is ready once it is unpacked.
+**`packages`** has a list of files for each system: `windows-x64`, `linux-x64` or `linux-arm64`. Of several, the first that runs on
+the computer is taken. Each has its `repo`, `tag`, `name`, `size` and `sha256`. `avx2` is `false` for a file that runs on a
+processor without AVX2: without it, the launcher takes the file as one that needs AVX2. `strip` is a folder in the archive whose
+contents are unpacked, and `*/` is its one top folder. A name that ends in `.AppImage` is an AppImage.
 
-## A whole recomp
+Those files are what Infinity approves with your version. A newer recomp comes with your next version, never by itself. A player
+can still pick another one, and is told that nobody checked it.
 
-The same without `mod`, and without `repo`, `version` and `packages`: those are the release's own. `files` says how an
-archive is unpacked, when that is not the usual way:
+**`mod`** says how the release's archive is installed over the recomp:
+
+| | |
+| --- | --- |
+| `id` | The mod's folder. The archive is that folder, or holds it. Each mod of a game has another one |
+| `name` | Its name, as players see it |
+| `mods_dir` | Where the folder goes: a folder inside `{install}/` or `{data}/` |
+| `launch_args` | Added to the game's arguments, as `["--mod", "mymod"]` |
+| `needs_rebuild` | `true` when the mod changes the game's code, so that the game is built again with it |
+| `online` | For a mod with a settings file of its own: `settings` is that file, and `server_key`, `identity_key`, `beholder_key` and `name_key` say what each of the four is called in it. The launcher writes the server the player chose there, and their gamertag. `""` leaves one out |
+
+`online_options`, beside `mod`, has the mod's own options, written as a `recomplauncher.json` writes them. In the archive,
+`mod.json` can list files in `"keep"`: those stay as the player has them when the mod is updated.
+
+## A recomp with its multiplayer built in
+**Of your own**, it leaves out `mod`, and `repo`, `version` and `packages` too: they are the release's own. `files` says how a file
+is unpacked, when that is not the usual way. Here `avx2` is `true` for a file that needs it:
 
 ```json
 {
@@ -105,21 +105,80 @@ archive is unpacked, when that is not the usual way:
 }
 ```
 
+**That somebody else publishes**, it is the first example without `mod`, and `packages` names that recomp's files. Your release then
+has `infinity.json` and no file for a system.
+
+## What else a game can say
+
+All of it is optional:
+
 | | |
 | --- | --- |
-| `strip` | A folder in the archive whose contents are unpacked. `*/` is its one top folder |
-| `avx2` | `true` when that file needs a processor with AVX2 |
+| `about` | What the project is, in a sentence or two: the launcher announces a new game with it |
+| `credits` | Who made the recomp, as they call themselves. Without it, the owner of its repository |
+| `short_name` | A shorter name, where the whole one doesn't fit |
+| `stage` | `beta` marks a game whose online play is still being made. Without it, or with `released`, nothing is marked |
+| `accent` | The game's colour, `#rrggbb` |
+| `tile_seed` | The colours of its tile while it has no picture, `#0` to `#7` |
+| `version_file` | A file that holds the recomp's version. With it the launcher knows what a player has installed |
+| `channel` | `official`: the recomp as its own authors publish it. `fork`: a build of your own of somebody's recomp, whose repository is the first of `known_repos` and is named with the game |
+| `known_repos`, `accepted_repos` | Other repositories (`owner/name`) this recomp has been published in. An install that says it is of one of them is taken as this game's |
+| `disk_bytes`, `memory_bytes`, `setup_minutes`, `update_minutes` | What a setup takes |
+| `rooms`, `sdk`, `track_records`, `mastery`, `soon_tabs` | What its page shows of its online play |
+| `options`, `key_bindings` | More options than `recomp` has, and the keys a player can choose |
+| `texts` | Its words in other languages, below |
 
-`version_file` is a file that holds the recomp's version. With it the launcher knows what a player has installed.
+Its pictures come from the SteamGridDB number that you give with the app on Infinity's site.
 
-A game that the library has goes to the app the library has it from. A whole recomp from any other app needs a `game` of its
-own. Of two apps with the same new `game`, the one that was approved first has it.
+## Words in other languages
+
+`infinity.json` is in English. The game's words in other languages are one more file of the same release, which
+`infinity.json` names:
+
+```json
+"texts": { "name": "infinity-texts.json", "size": 41236, "sha256": "…" }
+```
+
+```json
+{
+  "pt-BR": {
+    "game.about": "O que o projeto é, em uma ou duas frases.",
+    "resolution": "Resolução",
+    "resolution.help": "Mais alta é mais nítida, e pede mais do computador.",
+    "resolution.choice.0": "Automática",
+    "group.video": "Vídeo"
+  }
+}
+```
+
+| Key | What it is |
+| --- | --- |
+| `game.about` | `about` |
+| `<setting id>` | The name of an option, or of an action of `key_bindings` |
+| `<setting id>.help` | Its help |
+| `<setting id>.choice.<n>` | The name of a choice, `0` the first. Numbers, sizes, names and "Off" / "On" need none |
+| `group.<group id>` | The name of a category |
+
+The languages are `ar`, `ca`, `de`, `es`, `es-419`, `eu`, `fr`, `gl`, `id`, `it`, `ja`, `ko`, `nl`, `pl`, `pt`, `pt-BR`, `ru`,
+`th`, `tr`, `uk`, `vi`, `zh-Hans` and `zh-Hant`. What a language lacks is shown in English. The file has at most 2 MB, and a
+text at most 4000 bytes. Its SHA-256 is in `infinity.json`, so it is approved with it: a changed text needs a new version. The
+keys of `online_options` go in the same file.
+
+## Several apps for one game
+
+Apps with the same `game` and the same recomp (`repo`) are one game in the launcher, with several online mods. The player has it
+installed once and chooses the mod. The first that Infinity approved has the game: it is the one a new player gets. A recomp
+without a mod has its game alone.
+
+Another recomp of the same game needs a `game` of its own.
+
+When an app is no longer listed, whoever plays with it keeps it as it is, and nobody new gets it.
 
 ## Rules
 
-Some things are never taken from the file: which app it is, its version, and its files with their SHA-256. They come
-from the release Infinity approved. `id`, `server_game`, `channel`, `known_repos`, `accepted_repos`, `mod.app`,
-`mod.version` and `mod.asset` are left out, whatever the file has there.
+Some things are never taken from the file: which app it is, its version, and its own files with their SHA-256. They come
+from the release Infinity approved. `id`, `server_game`, `mod.app`, `mod.version` and `mod.asset` are left out, whatever the
+file has there.
 
 - The file is plain JSON in UTF-8, without a byte order mark and without comments. It has at most 128 KB and no key twice.
 - No text in it leads out of a folder with `..`, and none is a place on one PC, such as `C:/Games`.
@@ -127,9 +186,10 @@ from the release Infinity approved. `id`, `server_game`, `channel`, `known_repos
 - What the launcher writes in (`mod.online.settings`, `setting_defaults`, `server_file`, `player_folder`, the list in `mods`)
   is in `{install}/`, in `{data}/` or in a folder of the game's settings, such as `{appdata}/MyGame/`. It is never right in
   the player's own folder, `{home}`.
-- `launch_adapter` is only for the games the launcher has a part of its own for.
-- The player's account stays with the launcher and the mods of the game library. Your mod signs players in with the
-  [Infinity SDK](https://github.com/InfinityMP/infinity-sdk).
+- `launch_adapter` is only for the apps the launcher has a part of its own for.
+- The player's account stays with the launcher, and with the few mods that were in it before games came as apps. Your mod
+  signs players in with the [Infinity SDK](https://github.com/InfinityMP/infinity-sdk).
 
-Infinity's site holds a release to the same rules when you enter it. To change the file, make a new version with new
-files: a file that was approved once doesn't come a second time.
+Infinity's site holds a release to the same rules when you enter it. To change the file, make a new version. A file for a
+system that was approved once doesn't come a second time, except a recomp that `packages` names: several versions can name the
+same one.

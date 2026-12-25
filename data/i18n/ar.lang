@@ -13,6 +13,11 @@ home.adopted.title = تم العثور على {game} في Recomp Launcher
 home.adopted.body = أصبحت الآن في الرئيسية. افتحها لإعدادها للعب عبر الإنترنت.
 
 home.your_games = ألعابك
+home.games.asking = جارٍ جلب الألعاب من Infinity…
+home.games.offline = تعذر الوصول إلى Infinity، ومنها تأتي الألعاب. تحقق من اتصالك وحاول مرة أخرى.
+home.games.none = ليس لدى Infinity الآن ألعاب لهذا المشغّل. حاول مرة أخرى لاحقًا.
+home.games.kept = الألعاب التي ثبّتها ما زالت على هذا الكمبيوتر.
+home.games.missing = غير مدرجة الآن وما زالت على هذا الكمبيوتر: {count}
 home.mode.desktop = وضع سطح المكتب
 home.mode.bigscreen = وضع الشاشة الكبيرة
 home.add_game = إضافة لعبة

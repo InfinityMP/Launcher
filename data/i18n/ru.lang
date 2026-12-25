@@ -12,6 +12,11 @@ home.adopted.title = {game} найдена в Recomp Launcher
 home.adopted.body = Теперь она на главной. Откройте её, чтобы настроить для онлайн-игры.
 
 home.your_games = Ваши игры
+home.games.asking = Получаем игры от Infinity…
+home.games.offline = Нет связи с Infinity, откуда берутся игры. Проверьте подключение и попробуйте снова.
+home.games.none = Сейчас у Infinity нет игр для этого лаунчера. Попробуйте позже.
+home.games.kept = Установленные игры остались на этом компьютере.
+home.games.missing = Сейчас не в списке, но остались на этом компьютере: {count}
 home.mode.desktop = Режим рабочего стола
 home.mode.bigscreen = Режим большого экрана
 home.add_game = Добавить игру

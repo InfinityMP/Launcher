@@ -86,41 +86,20 @@ uint32_t ShotPress(int frame) {
     return 0;
 }
 
-// News of the games: a newer library was downloaded, or the apps Infinity lists are others than those put together.
-class LibraryNews final : public core::games::IGamePackUpdates {
-  public:
-    LibraryNews(core::games::IGamePackUpdates &library, std::function<bool()> other_apps) : library_(library), other_apps_(std::move(other_apps)) {}
-    core::games::GamePackNews News() const override {
-        core::games::GamePackNews news = library_.News();
-        news.ready = news.ready || other_apps_();
-        return news;
-    }
-    void Told() override { library_.Told(); }
-
-  private:
-    core::games::IGamePackUpdates &library_;
-    std::function<bool()> other_apps_;
-};
-
 } // namespace
 
-Application::Application(Options options, const core::games::PackSet &packs) : options_(std::move(options)), packs_(&packs) {
+Application::Application(Options options, const core::games::PackSet &packs) : options_(std::move(options)), packs_(packs) {
     // the language: the player's choice (settings.json beside the library), else the computer's
     data_dir_ = core::platform::LauncherDataDir(); // main chose it (--data-folder, infinity.ini, INFINITY_DATA_DIR)
     settings_ = std::make_unique<core::settings::JsonSettingsFile>(data_dir_ / "settings.json");
     // the apps as they were last listed, from the start; a screenshot run asks for no newer list, and may bring a key of its own
     const bool shot = !options_.screenshot.empty(), quiet = shot && !SDL_getenv("INFINITY_SHOT_ONLINE");
     const char *shot_key = shot ? SDL_getenv("INFINITY_SHOT_SEAL_KEY") : nullptr;
-    approved_mods_ = std::make_unique<core::games::ApprovedMods>(
-        [quiet] { return quiet ? std::nullopt : core::games::FetchApproved(core::games::ApproverIdentity()); }, data_dir_ / "approved-mods.json",
-        shot_key ? std::vector<std::string>{shot_key} : core::games::SealKeys(),
-        [quiet](const std::string &app, const std::string &sha256) {
-            return quiet ? std::nullopt : core::games::FetchApprovedManifest(core::games::ApproverIdentity(), app, sha256);
-        },
-        INFINITY_VERSION);
-    approved_mods_->UseLibrary(packs_);
+    approved_mods_ = core::games::MakeApprovedMods(data_dir_, INFINITY_VERSION, !quiet, shot_key ? std::vector<std::string>{shot_key} : core::games::SealKeys());
+    approved_mods_->UseLibrary(&packs_);
     live_ = PutTogether();
-    localization_ = std::make_unique<Localization>(*settings_, live_->packs.Texts());
+    words_ = TheirWords();
+    localization_ = std::make_unique<Localization>(*settings_, words_->Files());
     localization_->on_change = [this] { LanguageChanged(); };
     first_run_ = std::make_unique<FirstRun>(*settings_);
     // INFINITY_IDENTITY points the launcher at another Identity Provider (a test server)
@@ -136,7 +115,7 @@ Application::Application(Options options, const core::games::PackSet &packs) : o
     server_choice_ = std::make_unique<core::online::SettingsServerChoice>(*settings_);
     online_choice_ = std::make_unique<core::online::PlayerOnlineChoice>(*server_choice_, *servers_, *endpoints_);
     preparation_ = std::make_unique<core::games::ModSettingsPreparation>(*online_choice_, accounts_->shared);
-    portal_ = std::make_unique<core::online::PortalApi>(*friends_);
+    portal_ = std::make_unique<core::online::PortalApi>(*friends_, core::games::ApproverIdentity()); // the site, at the same address
     portal_community_ = std::make_unique<core::online::PortalCommunity>(*portal_);
     // profiles from the Identity Provider in use, behind the player's sign-in (the social part of the network)
     social_profiles_ = std::make_unique<core::online::IdentityProfileSource>(*friends_);
@@ -163,19 +142,44 @@ Application::Application(Options options, const core::games::PackSet &packs) : o
 
 std::unique_ptr<core::games::LiveLibrary> Application::PutTogether() {
     merged_ = approved_mods_->Snapshot().apps;
-    const core::games::GameApps mine = core::games::JsonLibraryStore(data_dir_ / "library.json").Apps();
-    return std::make_unique<core::games::LiveLibrary>(core::games::MergeLive(*packs_, merged_ ? *merged_ : std::vector<core::games::DescribedApp>(), mine));
+    core::games::JsonLibraryStore store(data_dir_ / "library.json");
+    const std::vector<core::games::LibraryEntry> entries = store.Load();
+    auto live = std::make_unique<core::games::LiveLibrary>(
+        core::games::MergeLive(packs_, merged_ ? *merged_ : std::vector<core::games::DescribedApp>(), core::games::PlayedWith(store.Apps(), entries)));
+    missing_ = static_cast<size_t>(std::count_if(entries.begin(), entries.end(), [&](const auto &e) { return !e.gone && !e.hidden && !live->packs.Find(e.game_id); }));
+    return live;
 }
 
-bool Application::OtherApps() const {
+std::unique_ptr<core::games::GameWords> Application::TheirWords() {
+    worded_ = approved_mods_->Snapshot().texts;
+    return std::make_unique<core::games::GameWords>(*live_, worded_ ? *worded_ : core::games::AppTextsByApp());
+}
+
+// The games' words in other languages come after the games: put in place under the page that is there.
+void Application::TakeWords() {
+    if (approved_mods_->Snapshot().texts == worded_) return;
+    auto words = TheirWords();
+    localization_->UseGameTexts(words->Files());
+    words_.swap(words);
+    LanguageChanged();
+}
+
+core::games::LibraryState Application::State() const {
+    using Phase = core::update::AskPhase;
+    if (!live_->packs.Games().empty()) return core::games::LibraryState::Here;
+    const core::games::ApprovedSnapshot now = approved_mods_->Snapshot();
+    if (now.phase == Phase::Checking || now.phase == Phase::Idle || Others()) return core::games::LibraryState::Asking;
+    return now.phase == Phase::Failed || !now.whole ? core::games::LibraryState::NoAnswer : core::games::LibraryState::Empty;
+}
+
+bool Application::Others() const {
     const auto now = approved_mods_->Snapshot().apps;
     const auto none = [](const auto &apps) { return !apps || apps->empty(); };
     return now != merged_ && !(none(now) && none(merged_));
 }
 
-// What the game library makes: the games' services, the ones the player has not heard of, each game's community (its
-// own rooms' or the portal's), the profiles' game numbers. Built at the start and again when a newer library is put in
-// place (ReloadGames).
+// What the games make: their services, the ones the player has not heard of, each game's community (its own rooms' or the
+// portal's), the profiles' game numbers. Built at the start and again when others are put in place (ReloadGames).
 void Application::BuildGames() {
     composition_ = std::make_unique<GameComposition>(live_->packs, live_->options);
     games_ = &composition_->Games();
@@ -230,18 +234,15 @@ bool Application::CanReload() const {
     return games_->Setup().phase != core::games::SetupSnapshot::Phase::Running && play != Play::Preparing && play != Play::Running && !composition_->Mods().Job().Busy();
 }
 
-// A newer game library downloaded (a game came, one became playable, a recomp moved on), other apps listed, or another online
-// mod chosen for a game: the games put together again while the launcher runs, the window as it is. Every page closes first
-// (they hold what goes), then what the library made goes, the updater first (it writes the next library), and comes again from
-// the new one. Home opens anew, and announces what is new.
+// Other apps listed (a game came, a recomp moved on), or another online mod chosen for a game: the games put together again while
+// the launcher runs, the window as it is. Every page closes first (they hold what goes), then what the games made goes, and comes
+// again from the new ones. Home opens anew, and announces what is new.
 void Application::ReloadGames() {
     if (!CanReload()) reload_page_.clear(); // something began just now: later, and not over whatever page there is then
     if (reload_page_.empty() && stack_.TopId() != ui::HomePage::kId) return; // when the player is back on Home
     if (!CanReload()) return;
     reload_ = false;
     stack_.Clear();
-    library_news_.reset();
-    pack_updates_.reset();
     profiles_.reset();
     profile_source_.reset();
     records_.reset();
@@ -250,36 +251,18 @@ void Application::ReloadGames() {
     new_games_.reset();
     games_ = nullptr;
     composition_.reset();
-    std::unique_ptr<core::games::PackSet> now;
-    if (options_.library.empty()) { // else the developer's own, as it is
-        now = std::make_unique<core::games::PackSet>(core::games::ChoosePacks(data_dir_, EmbeddedPacks()));
-        reloaded_.swap(now); // the one before goes at the end, once nothing reads it
-        packs_ = reloaded_.get();
-        approved_mods_->UseLibrary(packs_);
-    }
     auto live = PutTogether();
-    live_.swap(live); // the same
-    log::Info("game library: revision {} put in place, {} app(s)", packs_->Revision(), merged_ ? merged_->size() : 0);
-    localization_->UseGameTexts(live_->packs.Texts());
+    live_.swap(live); // the one before goes at the end, once nothing reads it
+    auto words = TheirWords();
+    log::Info("game library: {} game(s) put in place, of {} app(s)", live_->packs.Games().size(), merged_ ? merged_->size() : 0);
+    localization_->UseGameTexts(words->Files());
+    words_.swap(words);
     if (art_) art_->Use(live_->packs, live_->steamgriddb);
     BuildGames();
-    StartPackUpdates();
     LanguageChanged(); // the new games' names in the fonts
     stack_.Reset(ui::HomePage::kId);
     if (!reload_page_.empty()) stack_.Push(std::exchange(reload_page_, {}));
     stack_.Commit(&ui_, SDL_GetTicks());
-}
-
-// Asks for a newer game library every hour; not over one given with --library, nor in a screenshot run.
-void Application::StartPackUpdates() {
-    const bool shooting = !options_.screenshot.empty() && !SDL_getenv("INFINITY_SHOT_ONLINE");
-    const char *published = SDL_getenv("INFINITY_GAME_LIBRARY"); // another address, for tests
-    std::vector<std::string> offered;
-    for (const auto &g : games_->Catalog().All()) offered.push_back(g.Id());
-    pack_updates_ = std::make_unique<core::games::GamePackUpdater>(*update_downloader_, published && *published ? published : core::games::GamePackUpdater::kPublished,
-                                                                   data_dir_, packs_->Revision(), INFINITY_VERSION, std::move(offered));
-    if (!shooting && options_.library.empty()) pack_updates_->Start();
-    library_news_ = std::make_unique<LibraryNews>(*pack_updates_, [this] { return OtherApps(); });
 }
 
 void Application::RegisterPages() {
@@ -289,7 +272,7 @@ void Application::RegisterPages() {
                                                 ui::WelcomeChoices{*localization_, *appearance_, *size_, *first_run_}, Text());
     });
     pages_.Register(std::string(ui::HomePage::kId),
-                    [this] { return std::make_unique<ui::HomePage>(stack_, *this, *signin_, *games_, *art_, ui::ShellServices{*art_, *pictures_, *device_, *online_, *endpoints_, *updates_, *library_news_, *new_games_, localization_->GameTexts(), *friends_}, selection_, *friends_, *home_layout_, Text()); });
+                    [this] { return std::make_unique<ui::HomePage>(stack_, *this, *signin_, *games_, *art_, ui::ShellServices{*art_, *pictures_, *device_, *online_, *endpoints_, *updates_, *this, *new_games_, localization_->GameTexts(), *friends_}, selection_, *friends_, *home_layout_, Text()); });
     pages_.Register(std::string(ui::AddGamePage::kId),
                     [this] { return std::make_unique<ui::AddGamePage>(stack_, *this, *games_, composition_->ComingSoon(), *new_games_, *art_, localization_->GameTexts(), selection_, Text()); });
     pages_.Register(std::string(ui::GamePage::kId),
@@ -466,7 +449,6 @@ int Application::Run() {
     drive_downloader_ = std::make_unique<core::system::HttpDownloader>();
     drive_ = std::make_unique<core::drive::FileDriveFetch>(*drive_downloader_);
     updates_ = std::make_unique<core::update::SelfUpdater>(*releases_, *update_downloader_, INFINITY_VERSION, shooting ? fs::path() : data_dir_);
-    StartPackUpdates();
     pictures_ = std::make_unique<RemotePictures>(host_.Renderer(), data_dir_ / "cache" / "avatars", data_dir_ / "cache" / "mods");
     media_devices_ = std::make_unique<ui::media::SdlMediaDevices>();
     microphone_test_ = std::make_unique<ui::media::SdlMicrophoneTest>();
@@ -492,6 +474,7 @@ int Application::Run() {
 
     int exit_code = 0;
     for (int frame = 1; !quit_; ++frame) {
+        TakeWords();
         if (reload_) ReloadGames();
         HandleEvents();
         // a field edited in place gets the system's text input (its layout, its IME) while it is open

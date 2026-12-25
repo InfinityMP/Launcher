@@ -2,7 +2,7 @@
 
 #include <atomic>
 
-#include "app/EmbeddedData.h"
+#include "OurGames.h"
 #include "core/games/GameCatalog.h"
 #include "core/games/RecompSupport.h"
 #include "core/update/LatestReleases.h"

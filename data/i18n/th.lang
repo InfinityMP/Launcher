@@ -12,6 +12,11 @@ home.adopted.title = พบ {game} ใน Recomp Launcher
 home.adopted.body = ตอนนี้อยู่ในหน้าหลักแล้ว เปิดเพื่อตั้งค่าให้เล่นออนไลน์ได้
 
 home.your_games = เกมของคุณ
+home.games.asking = กำลังดึงเกมจาก Infinity…
+home.games.offline = ติดต่อ Infinity ซึ่งเป็นที่มาของเกมไม่ได้ ตรวจการเชื่อมต่อแล้วลองอีกครั้ง
+home.games.none = ตอนนี้ Infinity ไม่มีเกมสำหรับตัวเปิดเกมนี้ ลองอีกครั้งภายหลัง
+home.games.kept = เกมที่คุณติดตั้งไว้ยังอยู่ในคอมพิวเตอร์เครื่องนี้
+home.games.missing = ตอนนี้ไม่อยู่ในรายการ แต่ยังอยู่ในคอมพิวเตอร์เครื่องนี้: {count}
 home.mode.desktop = โหมดเดสก์ท็อป
 home.mode.bigscreen = โหมดจอใหญ่
 home.add_game = เพิ่มเกม

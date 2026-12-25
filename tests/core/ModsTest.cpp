@@ -12,7 +12,7 @@
 #include <miniz.h>
 
 #include "ArchiveFixtures.h"
-#include "app/EmbeddedData.h"
+#include "OurGames.h"
 #include "core/games/GameCatalog.h"
 #include "core/games/GameDescriptor.h"
 #include "core/games/InstallInspector.h"

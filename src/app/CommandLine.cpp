@@ -118,7 +118,7 @@ ParseResult ParseCommandLine(const std::vector<std::string> &args) {
 std::string Usage() {
     return "Usage: infinity-launcher [options]\n"
            "  --fullscreen          start full screen\n"
-           "  --setup <game>        set up a game (its id in the game library: mkw) without a window, then quit\n"
+           "  --setup <game>        set up a game (by its id: mkw) without a window, then quit\n"
            "  --copy <path>         your copy of the game, for --setup\n"
            "  --input <id>=<file>   another file --setup needs, repeated (nsp.keys, nsp.game and nsp.update: the copy as NSP files)\n"
            "  --accept <option>     accept a license the game's build needs, for --setup (it says which, and where to read it)\n"
@@ -129,7 +129,7 @@ std::string Usage() {
            "  --drive <address>     a file drive (its drive.json) --setup downloads the game's files from first\n"
            "  --drive-template      print a drive.json listing every game's files to fill in, then quit\n"
            "  --data-folder <dir>   keep the launcher's data there (settings, library, logs; infinity.ini aside)\n"
-           "  --library <folder>    use the game library in this folder (a checkout of it) instead of the published one\n"
+           "  --library <folder>    add the games of this folder (a game library, for whoever is making one)\n"
            "  --check-library <dir> say what is wrong with a game library, then quit (0: nothing)\n"
            "  --check-manifest <f>  say what is wrong with an app's infinity.json, then quit (0: nothing)\n"
            "  --app <id>            the app --check-manifest's file is of (a game the launcher has can be one app's alone)\n"

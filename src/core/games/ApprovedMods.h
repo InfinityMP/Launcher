@@ -12,6 +12,7 @@
 #include <thread>
 #include <vector>
 
+#include "core/games/AppTexts.h"
 #include "core/games/GameDescriptor.h"
 #include "core/games/InstallInspector.h"
 #include "core/update/LatestReleases.h"
@@ -43,7 +44,11 @@ struct ApprovedBuild {
     std::string name, authors;
     uint64_t steamgriddb = 0;
     std::string entry;     // the list's entry as it came (kept with its manifest)
+    // A recomp released by somebody else: the files its infinity.json names, by their SHA-256, for want of any of its own.
+    std::vector<std::string> pinned;
     const ApprovedFile *Manifest() const; // its infinity.json, one of its files; null: an older entry, without one
+    bool HasFiles() const;                // for a system the launcher knows
+    bool Has(std::string_view sha256) const; // that file is approved with it
 };
 
 // Taken back since: a version for good, or an app for now.
@@ -64,11 +69,10 @@ struct ApprovedList {
 // An app and the infinity.json of its approved version: what the live game library is made of (LiveLibrary.h).
 struct DescribedApp {
     ApprovedBuild build;
-    std::string manifest; // "": nothing is known of the app but that it was taken back
-    bool listed = false;  // the list has it now; one that is not stays for the player who has it
-    bool taken_back = false; // and it says why it has it no more
+    std::string manifest;
+    bool listed = false; // the list has it now; one that is not stays for the player who has it
     bool operator==(const DescribedApp &o) const {
-        return build.app == o.build.app && build.entry == o.build.entry && manifest == o.manifest && listed == o.listed && taken_back == o.taken_back;
+        return build.app == o.build.app && build.entry == o.build.entry && manifest == o.manifest && listed == o.listed;
     }
 };
 
@@ -113,6 +117,10 @@ struct ApprovedSnapshot {
     // The same pointer for as long as nothing of them changes. An app whose newest version this launcher cannot read stays as
     // it was described before, and nothing of it is in `list` to install.
     std::shared_ptr<const std::vector<DescribedApp>> apps = {};
+    // Their words in other languages, as far as they are here: they come after the apps, and nothing waits for them. The same
+    // pointer for as long as none of them changes.
+    std::shared_ptr<const AppTextsByApp> texts = {};
+    bool whole = true; // false: the infinity.json of some app on the list did not come; it is asked for again soon
 };
 
 class IApprovedMods {
@@ -134,10 +142,12 @@ class ApprovedMods final : public IApprovedMods {
     using Fetch = std::function<std::optional<std::string>()>; // the list's text; nothing: it did not come
     // An approved version's infinity.json, by its app and SHA-256; nothing: it did not come.
     using FetchManifest = std::function<std::optional<std::string>(const std::string &app, const std::string &sha256)>;
+    // A file of that version's release (its words in other languages); nothing: it did not come.
+    using FetchTexts = std::function<std::optional<std::string>(const ApprovedBuild &build, const ApprovedFile &file)>;
     // `kept`: the file the last list stays in, so that a mod taken back is so without a connection too ("": none).
-    // `manifest`: without it no app is described. The manifests stay in "approved" beside `kept`.
+    // `manifest`: without it no app is described. The manifests and the texts stay in "approved" beside `kept`.
     explicit ApprovedMods(Fetch fetch, std::filesystem::path kept = {}, std::vector<std::string> keys = SealKeys(), FetchManifest manifest = {},
-                          std::string launcher_version = {});
+                          std::string launcher_version = {}, FetchTexts texts = {});
     ~ApprovedMods() override;
     ApprovedMods(const ApprovedMods &) = delete;
     ApprovedMods &operator=(const ApprovedMods &) = delete;
@@ -148,18 +158,23 @@ class ApprovedMods final : public IApprovedMods {
     void UseLibrary(const PackSet *library) override;
 
   private:
-    bool Joins(const DescribedApp &now, const DescribedApp *old, std::string *why) const;
+    bool Joins(const DescribedApp &now, const DescribedApp &old, const std::vector<DescribedApp> &apps, std::string *why) const;
     void Work();
     // The apps of a new list, their manifests fetched where they are new; what cannot be described leaves the list. false: one
     // did not come, and is asked for again soon.
     bool Describe(ApprovedList &list, std::vector<DescribedApp> &apps);
     void ReadKept(const ApprovedList &last);
     void Keep(const DescribedApp &app) const;
+    // The words of the apps there are now, those that are new fetched. false: some did not come.
+    bool TakeTexts();
     std::filesystem::path KeptApp(const std::string &app) const;
+    std::filesystem::path KeptTexts(const std::string &app) const;
     bool Stopping() const;
+    bool Wanted() const; // it is stopping, or the list was asked for meanwhile
 
     Fetch fetch_;
     FetchManifest manifest_;
+    FetchTexts texts_;
     std::filesystem::path kept_;
     std::vector<std::string> keys_;
     std::string version_;
@@ -174,11 +189,17 @@ class ApprovedMods final : public IApprovedMods {
     std::thread worker_;
 };
 
+// The list as the launcher runs it, kept in the data folder ("": nowhere). online: false asks nobody (a screenshot).
+std::unique_ptr<ApprovedMods> MakeApprovedMods(const std::filesystem::path &data_dir, std::string launcher_version, bool online = true,
+                                               std::vector<std::string> keys = SealKeys());
+
 // Whose list counts: Infinity's own, whichever Identity Provider the player signs in at (INFINITY_IDENTITY: a test's).
 std::string ApproverIdentity();
 // GET <identity>/identity/v1/builds/pc.
 std::optional<std::string> FetchApproved(const std::string &identity);
 // GET <identity>/identity/v1/builds/pc/<app>/<sha256>.json.
 std::optional<std::string> FetchApprovedManifest(const std::string &identity, const std::string &app, const std::string &sha256);
+// A small file of the version's release on GitHub.
+std::optional<std::string> FetchReleaseFile(const ApprovedBuild &build, const ApprovedFile &file);
 
 } // namespace infinity::core::games

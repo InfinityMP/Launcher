@@ -49,7 +49,7 @@ std::optional<ReleaseAsset> ReadAsset(yyjson_val *v, std::string *error) {
     a.strip = Str(v, "strip");
     a.needs_avx2 = Bool(v, "avx2", true);
     const std::string kind = Str(v, "kind");
-    a.kind = kind == "appimage" ? AssetKind::AppImage : AssetKind::Archive;
+    a.kind = kind == "appimage" || (kind.empty() && a.name.ends_with(".AppImage")) ? AssetKind::AppImage : AssetKind::Archive;
     // every package is pinned: an asset without its size and hash is refused, never fetched unchecked
     if (a.repo.empty() || a.tag.empty() || a.name.empty() || !a.size || a.sha256.size() != 64) {
         if (error) *error = "asset " + a.name + ": repo, tag, name, size and a SHA-256 are required";

@@ -30,24 +30,26 @@ launcher makes that file beside itself, so copying a new version over an old one
 - Configure and build with the CMake presets: `cmake --build --preset windows` (llvm-mingw) or `--preset linux`.
 - Tests: `build/<preset>/tests/infinity_tests` (doctest). Every change keeps them passing on both systems.
 
-## The game library
+## The games
 
-- The games are data, in their own repository, InfinityMP/GameLibrary: the submodule `data/games`, built into the launcher
-  and replaced by the published one when that is newer. Its `README.md` says how it is changed and published.
-- A new version of a recomp or mod, a new game, its options, art or texts: a commit there that raises `revision` in
-  `library.json`. No launcher release. Then move the submodule here to it, so a new install starts from the same games.
-- What an older launcher would misread goes out with `min_launcher` in that game's `infinity.json`.
+- No game is built into the launcher. Its games are the apps on Infinity's approved list, each described whole by the
+  `infinity.json` in its release (`docs/infinity-manifest.md`). A new version of a recomp or mod, a new game, its options or
+  its texts: a new release of its app, entered on Infinity's site and approved. No launcher release.
+- The site and the launcher read `infinity.json` by the same rules. A new rule is a case in `tests/fixtures/manifests.json`
+  first, which the site's tests have too, then both programs.
+- What an older launcher would misread goes out with `min_launcher` in that app's `infinity.json`.
+- The games' submodule `data/games` (InfinityMP/GameLibrary) is for the tests and for `--library <folder>`. The launchers before
+  this one take their games from its repository, whose `README.md` says how it is changed and published.
 
 ## Texts and languages
 
-- The launcher's words are in `data/i18n/<language>.lang` and each game's in `data/games/<id>/i18n/`. Every language
-  has every key of `en.lang`, with its placeholders. `data/games/tools/game_texts.py` rewrites each game's `en.lang` from
-  its manifests and reports what is left to translate.
+- The launcher's words are in `data/i18n/<language>.lang`. Every language has every key of `en.lang`, with its placeholders.
+  A game's words come with its app, in the file that `texts` in its `infinity.json` names.
 - No language whose script needs a font generated from its texts.
 
 ## Code
 
 - C++20. Interfaces where a part has more than one implementation or a test needs a fake; no more than that.
-- Game-specific knowledge lives in data (`data/games/<id>/`) and in small, named adapters (`src/core/games/adapters/`).
+- Game-specific knowledge lives in data (each app's `infinity.json`) and in small, named adapters (`src/core/games/adapters/`).
   Adding a game should not need changes to the shared code.
 - Behaviour taken from another project names it in the file's header and in `third_party/README.md`.

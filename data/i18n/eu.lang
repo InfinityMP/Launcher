@@ -13,6 +13,11 @@ home.adopted.title = {game} aurkitu da Recomp Launcher-en
 home.adopted.body = Orain Hasieran dago. Ireki lineako jokorako konfiguratzeko.
 
 home.your_games = Zure jokoak
+home.games.asking = Jokoak Infinitytik eskuratzen…
+home.games.offline = Ezin da Infinityra iritsi, eta handik datoz jokoak. Egiaztatu konexioa eta saiatu berriro.
+home.games.none = Infinityk ez du orain jokorik abiarazle honentzat. Saiatu berriro geroago.
+home.games.kept = Instalatu dituzun jokoak ordenagailu honetan daude oraindik.
+home.games.missing = Orain zerrendan ez, baina ordenagailu honetan oraindik: {count}
 home.mode.desktop = Mahaigain modua
 home.mode.bigscreen = Pantaila handiko modua
 home.add_game = Gehitu joko bat

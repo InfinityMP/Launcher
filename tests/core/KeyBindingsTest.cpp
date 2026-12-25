@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#include "app/EmbeddedData.h"
+#include "OurGames.h"
 #include "core/games/GameCatalog.h"
 #include "core/games/GameSettings.h"
 #include "core/games/KeyBindings.h"

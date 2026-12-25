@@ -171,7 +171,7 @@ SetupPlan GameService::Plan(std::string_view game_id) const {
     if (g->facts.game && g->facts.game->infinity.mod && !OwnMod(*g->facts.game->infinity.mod)) // as the list is now, not as it was chosen
         approved = ApprovedToInstall(g->facts, &g->entry, mod != nullptr), mod = approved ? &*approved : nullptr;
     const bool whole = g->facts.game && !g->facts.game->infinity.app.empty();
-    if (whole && !package) package = NewerApproved(g->facts, g->entry);
+    if (!package && g->facts.game) package = NewerApproved(g->facts, g->entry);
     SetupPlan plan = PlanSetup(g->facts, host_, fresh, package, mod);
     if (whole && !package && plan.package && !ApprovalOf(g->facts, &g->entry).asset) { // only a version the player chose goes unchecked
         if (fresh || plan.swap) plan.blocker = "not-approved";
@@ -210,8 +210,7 @@ ModApproval GameService::ApprovalOf(const InstallFacts &facts, const LibraryEntr
     if (!profile.app.empty()) { // a whole recomp: the package it is described with, as long as today's list has it
         const ApprovedBuild *build = now.list->Of(profile.app);
         const ReleaseAsset *package = ChoosePackage(profile, host_, nullptr);
-        const auto is_it = [&](const ApprovedFile &f) { return package && f.sha256 == package->sha256; };
-        if (build && std::any_of(build->files.begin(), build->files.end(), is_it) && !now.list->About(profile.app, package->sha256)) out.asset = *package;
+        if (build && package && build->Has(package->sha256) && !now.list->About(profile.app, package->sha256)) out.asset = *package;
         if (entry && facts.installed && !entry->package_sha256.empty())
             if (const TakenBack *t = now.list->About(profile.app, entry->package_sha256)) out.taken_back = *t;
         return out;
@@ -231,16 +230,21 @@ ModApproval GameService::ApprovalOf(const InstallFacts &facts, const LibraryEntr
     return out;
 }
 
+// The recomp that the approved version of the game's app is, or was made for, where the one that is there is older.
 const ReleaseAsset *GameService::NewerApproved(const InstallFacts &facts, const LibraryEntry &entry) const {
     if (!facts.installed) return nullptr;
     const InfinityProfile &profile = facts.game->infinity;
+    const bool whole = !profile.app.empty();
+    if (!whole && !profile.fixed) return nullptr; // the library's, which follows its repository
     const ModApproval a = ApprovalOf(facts, &entry);
-    if (!a.asset || a.asset->sha256 == entry.package_sha256 || tried_.contains(a.asset->sha256)) return nullptr;
-    if (entry.held && !a.taken_back) return nullptr;
-    // one this launcher did not install is the player's own, unless it is of a repository it always kept up to date
-    if (entry.package_sha256.empty() && !OwnRepo(facts.repo.empty() ? RecompRepo(profile) : facts.repo)) return nullptr;
+    const ReleaseAsset *package = ChoosePackage(profile, host_, nullptr);
+    if (!a.asset || !package || package->sha256 == entry.package_sha256 || tried_.contains(package->sha256)) return nullptr;
+    if (entry.held && !(whole && a.taken_back)) return nullptr;
+    // One this launcher did not install is the player's own, unless it is of a repository it always kept up to date. Under a
+    // mod, another author's recomp moves on when the player says so.
+    if ((!whole || entry.package_sha256.empty()) && !OwnRepo(facts.repo.empty() ? RecompRepo(profile) : facts.repo)) return nullptr;
     const std::string &have = facts.version.empty() ? entry.package_version : facts.version;
-    return !have.empty() && VersionNewer(profile.version, have) ? ChoosePackage(profile, host_, nullptr) : nullptr;
+    return !have.empty() && VersionNewer(profile.version, have) ? package : nullptr;
 }
 
 GameService::~GameService() { RememberSetup(); }
@@ -599,7 +603,7 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
         due_mod_ = DueMod{setup_game_, g->facts.game->infinity.mod->app, req.mod->sha256, update::TagVersion(req.mod->tag)};
     }
     due_setup_ = DueSetup{setup_game_, plan.package ? plan.package->sha256 : std::string(), plan.build};
-    if (plan.package && !g->facts.game->infinity.app.empty()) tried_.insert(plan.package->sha256);
+    if (const InfinityProfile &p = g->facts.game->infinity; plan.package && (!p.app.empty() || p.fixed)) tried_.insert(plan.package->sha256);
     // remember the copy and the package: a later rebuild uses the same copy
     LibraryEntry entry = g->entry;
     // a copy kept in game-files is the one remembered; one copied from a share only for the setup is not: the share is

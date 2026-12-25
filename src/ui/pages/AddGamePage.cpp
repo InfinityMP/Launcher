@@ -64,7 +64,7 @@ void AddGamePage::Frame(kit::Ui &ui) {
     const float off = ui.BeginScroll("addgame.grid", kit::Rect{x0 - 40, y, x1 + 40, bottom});
     const float gy = y + top - off;
     float h = 0;
-    if (items.empty() && soon.empty()) h = ui.Note(Fill(text_, "add.none_found", {{"search", Trimmed(filter)}}), x0, gy, x1);
+    if (items.empty() && soon.empty()) h = ui.Note(Trimmed(filter).empty() ? Fill(text_, "home.games.none") : Fill(text_, "add.none_found", {{"search", Trimmed(filter)}}), x0, gy, x1);
     else h = Grid(ui, items, soon, x0, gy, x1);
     ui.EndScroll(h + top + 32);
 

@@ -25,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: true # data/games, the game library built in
+          submodules: true # data/games, which the tests read
 
       - name: llvm-mingw (pinned, checked)
         shell: pwsh
@@ -82,7 +82,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: true # data/games, the game library built in
+          submodules: true # data/games, which the tests read
 
       - name: Clang and SDL's build dependencies
         run: |

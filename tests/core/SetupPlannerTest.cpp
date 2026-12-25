@@ -3,7 +3,7 @@
 #include <filesystem>
 #include <fstream>
 
-#include "app/EmbeddedData.h"
+#include "OurGames.h"
 #include "core/games/GameCatalog.h"
 #include "core/games/SetupPlanner.h"
 
