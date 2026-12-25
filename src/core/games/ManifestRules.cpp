@@ -107,13 +107,21 @@ std::string OfWritten(yyjson_val *of, const char *key, const char *name) {
     return "\"" + std::string(name) + "\" is a file the launcher writes in: a place of the game's own, in {install}/, {data}/ or a folder of its settings";
 }
 
+// As the launcher writes the hash of a file it has: it is compared with that.
+bool IsHash(std::string_view hash) {
+    return hash.size() == 64 && std::all_of(hash.begin(), hash.end(), [](char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'); });
+}
+
 std::string OfPackages(yyjson_val *packages) {
     if (packages && !yyjson_is_obj(packages)) return "\"packages\" is not an object";
     size_t i, n, j, m;
     yyjson_val *system, *list, *file;
     yyjson_obj_foreach(packages, i, n, system, list) {
         if (!ParsePlatform(json::Str(system))) return "\"packages\" is for windows-x64 and linux-x64, not " + Said(json::Str(system));
-        yyjson_arr_foreach(list, j, m, file) if (!IsRepo(json::Str(file, "repo"))) return "each file in \"packages\" has its \"repo\", as owner/name";
+        yyjson_arr_foreach(list, j, m, file) {
+            if (!IsRepo(json::Str(file, "repo"))) return "each file in \"packages\" has its \"repo\", as owner/name";
+            if (!IsHash(json::Str(file, "sha256"))) return "each file in \"packages\" has its \"sha256\", in small letters";
+        }
     }
     return {};
 }
@@ -137,8 +145,7 @@ std::string OfTexts(yyjson_val *texts) {
     const bool plain = !name.empty() && name.size() <= 200 && name.front() != '.' &&
                        std::all_of(name.begin(), name.end(), [](unsigned char c) { return std::isalnum(c) || c == '-' || c == '_' || c == '.'; });
     if (!plain || !name.ends_with(".json") || name == "infinity.json") return "\"texts\": \"name\" is a .json file of the release, beside infinity.json";
-    if (hash.size() != 64 || !std::all_of(hash.begin(), hash.end(), [](char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'); }))
-        return "\"texts\" has no \"sha256\" of its file, in small letters";
+    if (!IsHash(hash)) return "\"texts\" has no \"sha256\" of its file, in small letters";
     if (!yyjson_is_uint(json::Get(texts, "size")) || !json::U64(texts, "size")) return "\"texts\" has no \"size\" of its file";
     if (json::U64(texts, "size") > kMaxTexts) return "the file of \"texts\" is larger than 2 MB";
     return {};
@@ -176,6 +183,7 @@ std::string BrokenRule(yyjson_val *m) {
         if (!yyjson_is_obj(mod)) return "\"mod\" is not an object";
         if (!ValidPackId(json::Str(mod, "id"))) return "\"id\" in \"mod\" is not a folder's name: at most 40 of a-z, 0-9, - and _";
         if (Blank(json::Str(mod, "name"))) return "\"mod\" has no \"name\"";
+        if (!IsRepo(json::Str(mod, "repo"))) return "\"mod\" has no \"repo\": the mod's own repository on GitHub, as owner/name, which its release is from";
         if (auto wrong = OfModsDir(mod, "mods_dir", "mods_dir"); !wrong.empty()) return wrong;
         if (auto wrong = OfWritten(json::Get(mod, "online"), "settings", "settings"); !wrong.empty()) return wrong;
     }

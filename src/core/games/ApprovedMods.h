@@ -140,9 +140,9 @@ class IApprovedMods {
 class ApprovedMods final : public IApprovedMods {
   public:
     using Fetch = std::function<std::optional<std::string>()>; // the list's text; nothing: it did not come
-    // An approved version's infinity.json, by its app and SHA-256; nothing: it did not come.
+    // An approved version's infinity.json, by its app and SHA-256; nothing: no answer came, and an empty text: it is not there.
     using FetchManifest = std::function<std::optional<std::string>(const std::string &app, const std::string &sha256)>;
-    // A file of that version's release (its words in other languages); nothing: it did not come.
+    // A file of that version's release (its words in other languages); as above.
     using FetchTexts = std::function<std::optional<std::string>(const ApprovedBuild &build, const ApprovedFile &file)>;
     // `kept`: the file the last list stays in, so that a mod taken back is so without a connection too ("": none).
     // `manifest`: without it no app is described. The manifests and the texts stay in "approved" beside `kept`.

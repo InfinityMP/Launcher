@@ -204,6 +204,16 @@ TEST_CASE("share copies: one the setup copied from goes once it is done; an unfi
     processes.works = false;
     REQUIRE_MESSAGE(service.StartSetup("mkw", s.nup, {}, false, &error), error);
     CHECK(Ended(service).phase == SetupSnapshot::Phase::Failed);
+    {
+        // a start at which the list has not come yet: no game is described
+        const BuiltInCatalog nothing(std::vector<GameFiles>{});
+        GameLibrary bare(nothing, s.store, s.root / "no-rl");
+        Touch(s.shares / "9" / "given-up.nup");
+        GameService(bare, s.probe, s.downloads, processes, s.root / "data").ClearShareCopies();
+        CHECK(fs::exists(s.nup));
+        CHECK_FALSE(fs::exists(s.shares / "9"));
+    }
+    Touch(s.shares / "8" / "given-up.nup");
     service.ClearShareCopies();
     CHECK(fs::exists(s.nup));
     CHECK_FALSE(fs::exists(s.shares / "8"));

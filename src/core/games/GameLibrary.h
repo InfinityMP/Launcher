@@ -35,6 +35,8 @@ class GameLibrary {
     void Refresh();
     const std::vector<LibraryGame> &Games() const { return games_; }
     const LibraryGame *Find(std::string_view game_id) const;
+    // Every entry on the list, those of games the launcher does not have now too.
+    const std::vector<LibraryEntry> &Entries() const { return entries_; }
     // Recomp Launcher's installs of supported games the list has from another folder, or that the player took off Home
     // (read only from its library.json; one of a game the list does not have yet is added to it by Refresh).
     const std::vector<FoundInstall> &Found() const { return found_; }

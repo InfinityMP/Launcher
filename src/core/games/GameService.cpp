@@ -105,15 +105,16 @@ uint64_t CopyBytes(const fs::path &copy) {
 
 // The copies from a share an earlier run left: what a setup that never finished was given stays for its next try (it
 // may be tens of GB over the network), the rest goes.
-void ClearShareCopies(const fs::path &shares, const std::vector<LibraryGame> &games) {
+void ClearShareCopies(const fs::path &shares, const GameLibrary &library) {
     std::error_code ec;
     std::vector<fs::path> left;
     for (auto it = fs::directory_iterator(shares, ec); !ec && it != fs::directory_iterator(); it.increment(ec)) left.push_back(it->path());
     for (const fs::path &copy : left) {
-        const bool wanted = std::any_of(games.begin(), games.end(), [&](const LibraryGame &g) {
-            if (g.facts.set_up) return false;
-            return (!g.entry.copy.empty() && system::PathWithin(g.entry.copy, copy)) ||
-                   std::any_of(g.entry.inputs.begin(), g.entry.inputs.end(), [&](const auto &in) { return system::PathWithin(in.second, copy); });
+        const bool wanted = std::any_of(library.Entries().begin(), library.Entries().end(), [&](const LibraryEntry &e) {
+            const LibraryGame *game = library.Find(e.game_id);
+            if (e.hidden || (game && game->facts.set_up)) return false; // of a game that is not described now, nobody can tell
+            return (!e.copy.empty() && system::PathWithin(e.copy, copy)) ||
+                   std::any_of(e.inputs.begin(), e.inputs.end(), [&](const auto &in) { return system::PathWithin(in.second, copy); });
         });
         if (!wanted) fs::remove_all(copy, ec), ec.clear();
     }
@@ -156,7 +157,7 @@ GameService::GameService(GameLibrary &library, system::ISystemProbe &probe, syst
     }
 }
 
-void GameService::ClearShareCopies() { games::ClearShareCopies(data_dir_ / "cache" / "shares", library_.Games()); }
+void GameService::ClearShareCopies() { games::ClearShareCopies(data_dir_ / "cache" / "shares", library_); }
 
 SetupPlan GameService::Plan(std::string_view game_id) const {
     const LibraryGame *g = library_.Find(game_id);
@@ -241,8 +242,10 @@ const ReleaseAsset *GameService::NewerApproved(const InstallFacts &facts, const 
     if (!a.asset || !package || package->sha256 == entry.package_sha256 || tried_.contains(package->sha256)) return nullptr;
     if (entry.held && !(whole && a.taken_back)) return nullptr;
     // One this launcher did not install is the player's own, unless it is of a repository it always kept up to date. Under a
-    // mod, another author's recomp moves on when the player says so.
-    if ((!whole || entry.package_sha256.empty()) && !OwnRepo(facts.repo.empty() ? RecompRepo(profile) : facts.repo)) return nullptr;
+    // mod, the recomp of the mod's own author moves on by itself, and another's when the player says so.
+    const std::string &repo = facts.repo.empty() ? package->repo : facts.repo;
+    const bool one_author = !whole && profile.mod && SameOwner(package->repo, profile.mod->asset.repo) && SameOwner(repo, package->repo);
+    if ((!whole || entry.package_sha256.empty()) && !OwnRepo(repo) && !one_author) return nullptr;
     const std::string &have = facts.version.empty() ? entry.package_version : facts.version;
     return !have.empty() && VersionNewer(profile.version, have) ? package : nullptr;
 }

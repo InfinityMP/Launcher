@@ -16,6 +16,9 @@ Every app describes its game whole, so no app depends on what another developer 
 The release's own repository is the one you enter on Infinity's site. The launcher takes the mod's files, or your recomp's, from
 there, and never from a name in the file.
 
+Each version needs new files. A release with the same archive as an earlier version isn't taken, even when only `infinity.json`
+has changed.
+
 Check your file before you publish it:
 
 ```
@@ -51,6 +54,7 @@ Windows, add ` | more`: without it, the terminal doesn't wait for the answer.
   "mod": {
     "id": "mymod",
     "name": "My Mod",
+    "repo": "you/mymod",
     "mods_dir": "{install}/mods"
   }
 }
@@ -69,12 +73,13 @@ Windows, add ` | more`: without it, the terminal doesn't wait for the answer.
 | `mod` | The mod that this release has, below |
 
 **`packages`** has a list of files for each system: `windows-x64`, `linux-x64` or `linux-arm64`. Of several, the first that runs on
-the computer is taken. Each has its `repo`, `tag`, `name`, `size` and `sha256`. `avx2` is `false` for a file that runs on a
+the computer is taken. Each has its `repo`, `tag`, `name`, `size` and `sha256`, in small letters. `avx2` is `false` for a file that runs on a
 processor without AVX2: without it, the launcher takes the file as one that needs AVX2. `strip` is a folder in the archive whose
 contents are unpacked, and `*/` is its one top folder. A name that ends in `.AppImage` is an AppImage.
 
-Those files are what Infinity approves with your version. A newer recomp comes with your next version, never by itself. A player
-can still pick another one, and is told that nobody checked it.
+Those files are what Infinity approves with your version, so a newer recomp comes with your next version. The launcher updates it
+together with the mod when both repositories are of one GitHub account. The recomp of another account moves on when the player says
+so. A player can still pick another version, and is told that nobody checked it.
 
 **`mod`** says how the release's archive is installed over the recomp:
 
@@ -82,6 +87,7 @@ can still pick another one, and is told that nobody checked it.
 | --- | --- |
 | `id` | The mod's folder. The archive is that folder, or holds it. Each mod of a game has another one |
 | `name` | Its name, as players see it |
+| `repo` | The mod's own repository on GitHub. It has to be the one your release is from |
 | `mods_dir` | Where the folder goes: a folder inside `{install}/` or `{data}/` |
 | `launch_args` | Added to the game's arguments, as `["--mod", "mymod"]` |
 | `needs_rebuild` | `true` when the mod changes the game's code, so that the game is built again with it |
@@ -122,7 +128,8 @@ All of it is optional:
 | `tile_seed` | The colours of its tile while it has no picture, `#0` to `#7` |
 | `version_file` | A file that holds the recomp's version. With it the launcher knows what a player has installed |
 | `channel` | `official`: the recomp as its own authors publish it. `fork`: a build of your own of somebody's recomp, whose repository is the first of `known_repos` and is named with the game |
-| `known_repos`, `accepted_repos` | Other repositories (`owner/name`) this recomp has been published in. An install that says it is of one of them is taken as this game's |
+| `accepted_repos` | Other repositories (`owner/name`) whose installs are this recomp too, such as its old name. The launcher uses such an install as it is |
+| `known_repos` | Other repositories whose installs are this game, but not this recomp. The launcher puts the files of `packages` in such an install first |
 | `disk_bytes`, `memory_bytes`, `setup_minutes`, `update_minutes` | What a setup takes |
 | `rooms`, `sdk`, `track_records`, `mastery`, `soon_tabs` | What its page shows of its online play |
 | `options`, `key_bindings` | More options than `recomp` has, and the keys a player can choose |
@@ -160,15 +167,15 @@ Its pictures come from the SteamGridDB number that you give with the app on Infi
 | `group.<group id>` | The name of a category |
 
 The languages are `ar`, `ca`, `de`, `es`, `es-419`, `eu`, `fr`, `gl`, `id`, `it`, `ja`, `ko`, `nl`, `pl`, `pt`, `pt-BR`, `ru`,
-`th`, `tr`, `uk`, `vi`, `zh-Hans` and `zh-Hant`. What a language lacks is shown in English. The file has at most 2 MB, and a
-text at most 4000 bytes. Its SHA-256 is in `infinity.json`, so it is approved with it: a changed text needs a new version. The
+`th`, `tr`, `uk`, `vi`, `zh-Hans` and `zh-Hant`. What a language lacks is shown in English. The file has at most 2 MB, a key at
+most 200 bytes and a text at most 4000. Its SHA-256 is in `infinity.json`, so it is approved with it: a changed text needs a new version. The
 keys of `online_options` go in the same file.
 
 ## Several apps for one game
 
-Apps with the same `game` and the same recomp (`repo`) are one game in the launcher, with several online mods. The player has it
+Apps with the same `game` and the same recomp (the `repo` of its `packages`) are one game in the launcher, with several online mods. The player has it
 installed once and chooses the mod. The first that Infinity approved has the game: it is the one a new player gets. A recomp
-without a mod has its game alone.
+with its multiplayer built in has its game alone: it gets no mods, and no such recomp joins a game that has mods.
 
 Another recomp of the same game needs a `game` of its own.
 

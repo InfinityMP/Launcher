@@ -122,10 +122,9 @@ const ApprovedBuild *ApprovedList::Of(std::string_view app) const {
 }
 
 const TakenBack *ApprovedList::About(std::string_view app, std::string_view sha256) const {
-    for (const TakenBack &t : taken_back) {
-        // a file taken back is so whichever app it came with; an app's pause is that app's alone
-        if (t.sha256.empty() ? t.app == app : std::find(t.sha256.begin(), t.sha256.end(), sha256) != t.sha256.end()) return &t;
-    }
+    // Its app's own: a developer takes back versions of theirs, which can name files that another app has too.
+    for (const TakenBack &t : taken_back)
+        if (t.app == app && (t.sha256.empty() || std::find(t.sha256.begin(), t.sha256.end(), sha256) != t.sha256.end())) return &t;
     return nullptr;
 }
 
@@ -415,7 +414,7 @@ bool ApprovedMods::TakeTexts() {
             texts.insert(*had);
             continue;
         }
-        if (a.listed && whole && !Wanted()) { // one that does not come: neither would the others
+        if (a.listed && whole && !Wanted()) { // no answer for one: none for the others
             const auto text = texts_(a.build, *file);
             if (text && IsThat(*text, *file)) {
                 std::string wrong;
@@ -460,7 +459,7 @@ bool ApprovedMods::Describe(ApprovedList &list, std::vector<DescribedApp> &apps)
         const DescribedApp *old = had(build.app);
         DescribedApp now{build, {}, true};
         if (old && IsThat(old->manifest, *file)) now.manifest = old->manifest;
-        else if (whole && !Stopping()) { // one that does not come: neither would the others
+        else if (whole && !Stopping()) { // no answer for one: none for the others
             const auto text = manifest_(build.app, file->sha256);
             if (text && IsThat(*text, *file)) now.manifest = *text;
             else if (!text) whole = false;
@@ -500,6 +499,7 @@ bool ApprovedMods::Describe(ApprovedList &list, std::vector<DescribedApp> &apps)
 }
 
 void ApprovedMods::Work() {
+    int missed = 0;
     std::unique_lock lock(mutex_);
     for (;;) {
         const auto asked = [&] { return stop_ || now_.phase == update::AskPhase::Checking; };
@@ -528,9 +528,9 @@ void ApprovedMods::Work() {
         next_ = now + (good ? kFresh : kRetry), due_ = now + (good ? kByItself : kSoon);
         answered_.notify_all();
         lock.unlock();
-        const bool words = TakeTexts();
+        missed = TakeTexts() ? 0 : missed + 1; // each time later: the whole list is asked for with them
         lock.lock();
-        if (!words) due_ = std::min(*due_, std::chrono::steady_clock::now() + kSoon);
+        if (missed) due_ = std::min(*due_, std::chrono::steady_clock::now() + kSoon * (1 << std::min(missed - 1, 5)));
     }
 }
 
@@ -544,19 +544,23 @@ namespace {
 std::optional<std::string> Get(const std::string &identity, const std::string &path, size_t most, int patience = 10) {
     std::string body;
     int status = 0;
+    bool longer = false;
     system::HttpStreamHandlers h;
     h.allow_http = identity.starts_with("http://"); // a test server's
     h.patience = patience;
     h.on_response = [&](int s, uint64_t length) {
         status = s;
-        return s == 200 && length <= most;
+        longer = s == 200 && length > most;
+        return s == 200 && !longer;
     };
     h.on_data = [&](const char *data, size_t size) {
-        if (body.size() + size > most) return false;
+        longer = body.size() + size > most;
+        if (longer) return false;
         body.append(data, size);
         return true;
     };
     const auto r = system::HttpGetStream(identity + path, 0, h);
+    if (longer || status == 404 || status == 410 || status == 451) return std::string(); // an answer: it is not to be had
     if (status != 200 || r.aborted || !r.error.empty()) return std::nullopt;
     return body;
 }
@@ -572,7 +576,7 @@ std::optional<std::string> FetchApprovedManifest(const std::string &identity, co
 std::optional<std::string> FetchReleaseFile(const ApprovedBuild &build, const ApprovedFile &file) {
     ReleaseAsset asset;
     asset.repo = build.repo, asset.tag = build.tag, asset.name = file.name;
-    return Get(asset.Url(), "", static_cast<size_t>(std::min<uint64_t>(file.size, kMaxTexts)), 60);
+    return Get(asset.Url(), "", static_cast<size_t>(std::min<uint64_t>(file.size, kMaxTexts)), 30);
 }
 
 std::unique_ptr<ApprovedMods> MakeApprovedMods(const fs::path &data_dir, std::string launcher_version, bool online, std::vector<std::string> keys) {

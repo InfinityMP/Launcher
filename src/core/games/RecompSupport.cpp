@@ -1,6 +1,5 @@
 #include "core/games/RecompSupport.h"
 
-#include <cctype>
 
 #include "core/games/GameCatalog.h"
 
@@ -22,12 +21,15 @@ bool Pinned(const InfinityProfile &profile, auto &&same) {
 
 } // namespace
 
-bool OwnRepo(std::string_view repo) {
-    constexpr std::string_view kOwn = "infinitymp/"; // Infinity's organisation on GitHub
-    if (repo.size() <= kOwn.size()) return false;
-    for (size_t i = 0; i < kOwn.size(); ++i)
-        if (std::tolower(static_cast<unsigned char>(repo[i])) != kOwn[i]) return false;
-    return true;
+// Infinity's organisation on GitHub: what installs of before 2026-12 say of the recomps that have moved to their author since.
+bool OwnRepo(std::string_view repo) { return SameOwner(repo, "InfinityMP/Launcher"); }
+
+bool SameOwner(std::string_view a, std::string_view b) {
+    const auto owner = [](std::string_view repo) { // of owner/name, whole
+        const size_t end = repo.find('/');
+        return end == std::string_view::npos || end + 1 == repo.size() ? std::string_view() : repo.substr(0, end);
+    };
+    return !owner(a).empty() && SameRepo(owner(a), owner(b));
 }
 
 bool OwnRecomp(const InstallFacts &facts) {

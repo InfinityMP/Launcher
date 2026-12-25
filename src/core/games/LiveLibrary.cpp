@@ -199,9 +199,18 @@ LiveLibrary MergeLive(const PackSet &library, const std::vector<DescribedApp> &a
     for (auto &[game, found] : games) {
         // the one the player has, else whose the game is: the first on the list
         const auto wanted = mine.find(game);
-        size_t use = 0;
+        size_t use = found.size();
         for (size_t i = 0; i < found.size(); ++i)
             if (wanted != mine.end() && found[i].app->build.app == wanted->second) use = i;
+        if (use == found.size()) {
+            // a game from before is its own app's, and waits for it: another author's mod does not come over the player's
+            if (wanted != mine.end() && FirstOf(first, wanted->second, game)) {
+                log::Info("game library: {} is played with {}, which is not here yet", game, wanted->second);
+                continue;
+            }
+            use = 0;
+        }
+        const bool alone = found.front().composed.folder.empty(); // its multiplayer is the recomp's own
         for (size_t i = found.size(); i-- > 0;) {
             if (i == use) continue;
             const Composed &c = found[i].composed;
@@ -210,7 +219,7 @@ LiveLibrary MergeLive(const PackSet &library, const std::vector<DescribedApp> &a
             for (size_t j = 0; j < i; ++j) taken = taken || c.folder == found[j].composed.folder;
             std::string why;
             if (!SameRepo(c.repo, found[use].composed.repo)) why = "the game \"" + game + "\" is another one here, of " + found[use].composed.repo + ": it needs a \"game\" of its own";
-            else if (c.folder.empty() && i > 0) why = "the launcher has the game \"" + game + "\" from somebody else";
+            else if ((c.folder.empty() || alone) && i > 0) why = "the launcher has the game \"" + game + "\" from somebody else";
             else if (taken && !c.folder.empty()) why = "the folder \"" + c.folder + "\" is another mod's of this game: \"id\" in \"mod\" is each mod's own";
             if (why.empty()) continue;
             leave_out(*found[i].app, why);

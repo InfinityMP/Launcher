@@ -123,6 +123,13 @@ TEST_CASE("recomp policy: Infinity's own recomp is always supported and updates 
     CHECK_FALSE(OwnRepo("adriadam10/mkw-recomp"));
     CHECK_FALSE(OwnRepo("Vnnc1/MK8-online"));
     CHECK_FALSE(OwnRepo("InfinityMPx/y"));
+    CHECK(SameOwner("Ann/kart", "ann/kartmp"));
+    for (const char *other : {"annx/kart", "x/ann", "ann", "ann/", "/kart", ""}) {
+        CAPTURE(other);
+        CHECK_FALSE(SameOwner(other, "ann/kartmp"));
+        CHECK_FALSE(SameOwner("ann/kartmp", other));
+        CHECK_FALSE(SameOwner(other, other) != (std::string_view(other) == "annx/kart" || std::string_view(other) == "x/ann"));
+    }
 
     // Infinity's builds wherever their repository is, and only those
     CHECK(OwnRecomp(Installed(*catalog.Find("dread"), "1")));

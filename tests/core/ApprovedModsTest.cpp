@@ -140,7 +140,7 @@ TEST_CASE("approved mods: a version taken back is about its files, a pause about
     CHECK(list.About("starblazer", Hash("11"))->reason == "It crashes.");
     CHECK_FALSE(list.About("starblazer", Hash("11"))->paused);
     CHECK(list.About("starblazer", Hash("22")) == nullptr);
-    CHECK(list.About("another", Hash("0a"))); // the same file under another name
+    CHECK(list.About("another", Hash("0a")) == nullptr); // which has the same file, and has not taken it back
     const ApprovedList paused = Parse(kPaused);
     REQUIRE(paused.About("starblazer", Hash("99")));
     CHECK(paused.About("starblazer", Hash("99"))->paused);

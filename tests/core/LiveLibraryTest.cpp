@@ -43,12 +43,12 @@ const char *kRecomp = R"({"format":1,"name":"Kart","repo":"InfinityMP/kart","sta
 // own, a recomp with its multiplayer built in.
 const std::string kKart = R"({"format":1,"game":"kart","name":"Kart","repo":"InfinityMP/kart","version":"1.0.0","launch_adapter":"kart-online","server_file":"{data}/server.json",
   "mastery":true,"known_repos":["old/kart"],"recomp":)" + std::string(kRecomp) + R"(,"packages":)" + Packages("InfinityMP/kart", '1') +
-                          R"(,"mod":{"id":"kartmp","name":"KartMP","needs_rebuild":true,"mods_dir":"{install}/mods","online":{"settings":"{data}/kartmp.ini"}}})";
+                          R"(,"mod":{"id":"kartmp","name":"KartMP","repo":"somebody/kartmp","needs_rebuild":true,"mods_dir":"{install}/mods","online":{"settings":"{data}/kartmp.ini"}}})";
 const std::string kRacers = R"({"format":1,"game":"kart","name":"Kart","repo":"InfinityMP/kart","version":"1.0.0","id":"other","server_game":"kartmp","app":"kartmp","launch_args":["x"],"track_records":true,
   "recomp":)" + std::string(kRecomp) + R"(,"packages":)" + Packages("InfinityMP/kart", '1') + R"(,"online_options":{"config":"{data}/racers.ini","settings":[]},
-  "mod":{"id":"racers","name":"Racers","mods_dir":"{install}/mods","app":"kartmp","version":"99","online":{"settings":"{data}/racers.ini"}}})";
+  "mod":{"id":"racers","name":"Racers","repo":"somebody/racersmp","mods_dir":"{install}/mods","app":"kartmp","version":"99","online":{"settings":"{data}/racers.ini"}}})";
 const std::string kRacing = R"({"format":1,"game":"racing","name":"Racing","repo":"studio/racing","version":"0.5.0","server_game":"kartmp",
-  "recomp":{"format":1,"name":"Racing","repo":"studio/racing","start":{"program":["racing.exe","racing"]}},"packages":)" + Packages("studio/racing", '5') + R"(,"mod":{"id":"racingmp","name":"RacingMP"}})";
+  "recomp":{"format":1,"name":"Racing","repo":"studio/racing","start":{"program":["racing.exe","racing"]}},"packages":)" + Packages("studio/racing", '5') + R"(,"mod":{"id":"racingmp","name":"RacingMP","repo":"studio/racingmp"}})";
 const std::string kSmash = R"({"format":1,"game":"smash","name":"Smash","repo":"x/y","version":"0","files":{"windows-x64":{"strip":"*/"}},
   "recomp":{"format":1,"name":"Smash","repo":"somebody/smashmp","start":{"program":["smash.exe"]}}})";
 // what this launcher does for those of them it had before the games came as apps
@@ -174,6 +174,14 @@ TEST_CASE("live library: a player's games from before are their apps' now") {
     CHECK(PlayedWith({}, {kart, smash, racing}, first) == GameApps{{"kart", "kartmp"}, {"smash", "smashmp"}});
     CHECK(PlayedWith({{"kart", "racersmp"}, {"smash", ""}}, {kart, smash}, first) == GameApps{{"kart", "racersmp"}, {"smash", "smashmp"}});
     CHECK(PlayedWith({}, {gone}, first).empty());
+    // until its own app is there, the game waits: another's mod is neither shown nor remembered as the one it is played with
+    const GameApps mine = PlayedWith({}, {kart}, kFirst);
+    const DescribedApp racers = App("racersmp", "1.0.0", kRacers), own = App("kartmp", "2.0.0", kKart);
+    const PackSet none;
+    CHECK(MergeLive(none, {racers}, mine, kFirst).packs.Find("kart") == nullptr);
+    CHECK(MergeLive(none, {racers, own}, mine, kFirst).described_by.at("kart") == "kartmp");
+    CHECK(MergeLive(none, {racers}, {}, kFirst).described_by.at("kart") == "racersmp"); // a new player's
+    CHECK(MergeLive(none, {racers}, {{"kart", "goneapp"}}, kFirst).described_by.at("kart") == "racersmp");
     // the table is of the games as their repository has them
     const BuiltInCatalog ours(infinity::app::EmbeddedGames());
     for (const FirstApp &f : AppsFromBefore()) {
@@ -284,8 +292,9 @@ TEST_CASE("live library: what is wrong with a manifest is said") {
     CHECK(why(Changed(kRacers, "\"racers\"", "\"../racers\"")).find("..") != std::string::npos);
     CHECK(why(Changed(kRacers, "{install}/mods", "{home}/mods")).find("mods_dir") != std::string::npos);
     CHECK(why(Changed(kRacers, "\"name\":\"Racers\",", "")).find("name") != std::string::npos);
+    CHECK(why(Changed(kRacers, "\"repo\":\"somebody/racersmp\",", "")).find("the mod's own repository") != std::string::npos);
     CHECK(why(R"({"format":1,"game":"kart"})").find("recomp") != std::string::npos);
-    CHECK(why(R"({"format":1,"game":"kart","mod":{"id":"a","name":"A"}})").find("for a mod too") != std::string::npos);
+    CHECK(why(R"({"format":1,"game":"kart","mod":{"id":"a","name":"A","repo":"a/a"}})").find("for a mod too") != std::string::npos);
     CHECK(why(Changed(kRacing, "\"program\"", "\"programs\"")).find("recomp") != std::string::npos);
     CHECK(why(Changed(kRacing, "5555", "555")) != "");
     CHECK(why(kKart).find("launch_adapter") != std::string::npos);
@@ -311,15 +320,15 @@ TEST_CASE("live library: what the recomp's own file names is a repository its in
 namespace {
 
 // Signed with a key of no use by another program (Python's cryptography): racersmp's versions, each with its infinity.json.
-const std::string kKey = "_diZZ7YlvUHzUBHeOnvGqy8USlj2SU1EjQRGmvQtQ4Y";
-const std::string kManifest10 = R"({"format":1,"game":"kart","name":"Kart","repo":"InfinityMP/kart","version":"1.0.0","recomp":{"format":1,"name":"Kart","start":{"program":["kart"]}},"packages":{"windows-x64":[{"repo":"InfinityMP/kart","tag":"v1.0.0","name":"kart.zip","size":1,"sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]},"mod":{"id":"racers","name":"Racers","mods_dir":"{install}/mods"}})";
-const std::string kManifest11 = R"({"format":1,"game":"kart","name":"Kart","repo":"InfinityMP/kart","version":"1.0.0","track_records":true,"recomp":{"format":1,"name":"Kart","start":{"program":["kart"]}},"packages":{"windows-x64":[{"repo":"InfinityMP/kart","tag":"v1.0.0","name":"kart.zip","size":1,"sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]},"mod":{"id":"racers","name":"Racers","mods_dir":"{install}/mods"}})";
-const std::string kManifest12 = R"({"format":1,"game":"kart","name":"Kart","repo":"InfinityMP/kart","version":"1.0.0","min_launcher":"99.0.0","recomp":{"format":1,"name":"Kart","start":{"program":["kart"]}},"packages":{"windows-x64":[{"repo":"InfinityMP/kart","tag":"v1.0.0","name":"kart.zip","size":1,"sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]},"mod":{"id":"racers","name":"Racers","mods_dir":"{install}/mods"}})"; // for a later launcher
-const std::string kManifest13 = R"({"format":1,"game":"taken","name":"Kart","repo":"InfinityMP/kart","version":"1.0.0","recomp":{"format":1,"name":"Kart","start":{"program":["kart"]}},"packages":{"windows-x64":[{"repo":"InfinityMP/kart","tag":"v1.0.0","name":"kart.zip","size":1,"sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]},"mod":{"id":"racers","name":"Racers","mods_dir":"{install}/mods"}})"; // for a game that is another's
-const std::string kEntry10 = R"({"app":"racersmp","name":"Racers","state":"ok","version":"1.0.0","form":"mod","steamgriddb":5,"authors":[{"name":"Ann","link":""}],"repo":"somebody/racersmp","tag":"v1.0.0","seal":"8YBJuLhFZq8y1Sc12376NHqfSHI7NBtJB5mJxu33925VKjiu2NCEiBfY9z2DZwXVpsUwXws8oMlm0B0Z_f0cCg","files":[{"system":"windows-x64","name":"racersmp-1.0.0-windows-x64.zip","size":1000,"sha256":"22956d3a992ea8fcc226810f7cf4cfbb0ddd96a9a770fb16da0177b68ef76fd6"},{"system":"linux-x64","name":"racersmp-1.0.0-linux-x64.zip","size":1000,"sha256":"c6bb06dfb166a451a91233faee99c05163540db47dd3c0052a7e3c0b001381aa"},{"system":"manifest","name":"infinity.json","size":388,"sha256":"8b58f2e536400c9c46e242f8a3d2067dfac655762a4a2e9f501200dff345003b"}]})";
-const std::string kEntry11 = R"({"app":"racersmp","name":"Racers","state":"ok","version":"1.1.0","form":"mod","steamgriddb":5,"authors":[{"name":"Ann","link":""}],"repo":"somebody/racersmp","tag":"v1.1.0","seal":"SkYPz_VdHqpHBGj4RfEb2UDOwDXy5SVYrxAv0SiwHmVODlcTBl8lnFguolVhVFDH6_QSU5piVnncaWcQRHiRBg","files":[{"system":"windows-x64","name":"racersmp-1.1.0-windows-x64.zip","size":1000,"sha256":"5664d064d0416eedf41eaf42435c30f2d54ac11ed23bf4e0daa49fcce1c68fdb"},{"system":"linux-x64","name":"racersmp-1.1.0-linux-x64.zip","size":1000,"sha256":"2cd29fe3c0b2122cf169243352c3fe5a843a7916bbed2dcc53c3a6390e2d8b50"},{"system":"manifest","name":"infinity.json","size":409,"sha256":"dd9582a4bf716c37198f65f8a6d7df49629d85dc64a49d848473e55c94ee9084"}]})";
-const std::string kEntry12 = R"({"app":"racersmp","name":"Racers","state":"ok","version":"1.2.0","form":"mod","steamgriddb":5,"authors":[{"name":"Ann","link":""}],"repo":"somebody/racersmp","tag":"v1.2.0","seal":"0GE0DcQjSwK_xCbn5f0-HV6ABnpo_ALKGhHERJ985Bx1z2-TPfmLorWkLUW9IEdWN2eIrrkLxjvQXj77VmSTDQ","files":[{"system":"windows-x64","name":"racersmp-1.2.0-windows-x64.zip","size":1000,"sha256":"51ddac611e93c2909b0e0adff7052d45b158da042a9a5ef035beaea3b50f311d"},{"system":"linux-x64","name":"racersmp-1.2.0-linux-x64.zip","size":1000,"sha256":"f4f0ef3862b11fb425a3fef10cc186d2ce8b6ad4eb40eaaf3e92228358e5baf9"},{"system":"manifest","name":"infinity.json","size":412,"sha256":"681357d340a7ac8aba72b129ebf9ecf2a0f036a76a36fcf09e6616ea18d2934a"}]})";
-const std::string kEntry13 = R"({"app":"racersmp","name":"Racers","state":"ok","version":"1.3.0","form":"mod","steamgriddb":5,"authors":[{"name":"Ann","link":""}],"repo":"somebody/racersmp","tag":"v1.3.0","seal":"i1DYdx_oL-BiotFXPPAhccGNw-R4xOAvUdx6RlD3JIznPLX6y3Cm6SY4dUe_6TJ8E0EPKbvZcQgfeFAKO5toBg","files":[{"system":"windows-x64","name":"racersmp-1.3.0-windows-x64.zip","size":1000,"sha256":"c48f17aa2cb2fb88e56880abf229eef46cc414f40f9e0f40af043dfb7f7b4744"},{"system":"linux-x64","name":"racersmp-1.3.0-linux-x64.zip","size":1000,"sha256":"4b1d2af3009d32cad3517c6aa1c1efdc59e44dd53f6382b40f71575608781293"},{"system":"manifest","name":"infinity.json","size":389,"sha256":"1a9458dee0a57d6e4f86db344026dfce160000504b00c82619763a6e3eda6628"}]})";
+const std::string kKey = "5kJRZRDeqRlCovSccJ7XzDGhBPLZBVEUwhexBUxcDhA";
+const std::string kManifest10 = R"({"format":1,"game":"kart","name":"Kart","repo":"InfinityMP/kart","version":"1.0.0","recomp":{"format":1,"name":"Kart","start":{"program":["kart"]}},"packages":{"windows-x64":[{"repo":"InfinityMP/kart","tag":"v1.0.0","name":"kart.zip","size":1,"sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]},"mod":{"id":"racers","name":"Racers","repo":"somebody/racersmp","mods_dir":"{install}/mods"}})";
+const std::string kManifest11 = R"({"format":1,"game":"kart","name":"Kart","repo":"InfinityMP/kart","version":"1.0.0","track_records":true,"recomp":{"format":1,"name":"Kart","start":{"program":["kart"]}},"packages":{"windows-x64":[{"repo":"InfinityMP/kart","tag":"v1.0.0","name":"kart.zip","size":1,"sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]},"mod":{"id":"racers","name":"Racers","repo":"somebody/racersmp","mods_dir":"{install}/mods"}})";
+const std::string kManifest12 = R"({"format":1,"game":"kart","name":"Kart","repo":"InfinityMP/kart","version":"1.0.0","min_launcher":"99.0.0","recomp":{"format":1,"name":"Kart","start":{"program":["kart"]}},"packages":{"windows-x64":[{"repo":"InfinityMP/kart","tag":"v1.0.0","name":"kart.zip","size":1,"sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]},"mod":{"id":"racers","name":"Racers","repo":"somebody/racersmp","mods_dir":"{install}/mods"}})"; // for a later launcher
+const std::string kManifest13 = R"({"format":1,"game":"taken","name":"Kart","repo":"InfinityMP/kart","version":"1.0.0","recomp":{"format":1,"name":"Kart","start":{"program":["kart"]}},"packages":{"windows-x64":[{"repo":"InfinityMP/kart","tag":"v1.0.0","name":"kart.zip","size":1,"sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]},"mod":{"id":"racers","name":"Racers","repo":"somebody/racersmp","mods_dir":"{install}/mods"}})"; // for a game that is another's
+const std::string kEntry10 = R"({"app":"racersmp","name":"Racers","state":"ok","version":"1.0.0","form":"mod","steamgriddb":5,"authors":[{"name":"Ann","link":""}],"repo":"somebody/racersmp","tag":"v1.0.0","seal":"ll82OMVcMSxbnjgK6voC-Bq_h7TkynyM3SSraAexKeKDtdl96LThGIt4uWYmMkVZBBt5aA5jZ_UAb2041iLSAg","files":[{"system":"windows-x64","name":"racersmp-1.0.0-windows-x64.zip","size":1000,"sha256":"22956d3a992ea8fcc226810f7cf4cfbb0ddd96a9a770fb16da0177b68ef76fd6"},{"system":"linux-x64","name":"racersmp-1.0.0-linux-x64.zip","size":1000,"sha256":"c6bb06dfb166a451a91233faee99c05163540db47dd3c0052a7e3c0b001381aa"},{"system":"manifest","name":"infinity.json","size":415,"sha256":"76917e6ae0a39e6053bf6aa75f186db23bb6b8f1473e8af3fb2c82697f2b0e25"}]})";
+const std::string kEntry11 = R"({"app":"racersmp","name":"Racers","state":"ok","version":"1.1.0","form":"mod","steamgriddb":5,"authors":[{"name":"Ann","link":""}],"repo":"somebody/racersmp","tag":"v1.1.0","seal":"hqraY8NGswq7czf80EQwyR6-2HEd0Lm9Og2eJtQFA82LDOjC-fuftMIZiyXe4gEvxLJ--ljqJAyZ4Yf3RC68AA","files":[{"system":"windows-x64","name":"racersmp-1.1.0-windows-x64.zip","size":1000,"sha256":"5664d064d0416eedf41eaf42435c30f2d54ac11ed23bf4e0daa49fcce1c68fdb"},{"system":"linux-x64","name":"racersmp-1.1.0-linux-x64.zip","size":1000,"sha256":"2cd29fe3c0b2122cf169243352c3fe5a843a7916bbed2dcc53c3a6390e2d8b50"},{"system":"manifest","name":"infinity.json","size":436,"sha256":"31cf9ce9c08b3effdf45510e82995be1f0038be0a4fd1e361f3dc4a4006e0ec9"}]})";
+const std::string kEntry12 = R"({"app":"racersmp","name":"Racers","state":"ok","version":"1.2.0","form":"mod","steamgriddb":5,"authors":[{"name":"Ann","link":""}],"repo":"somebody/racersmp","tag":"v1.2.0","seal":"SN9FaJk3Th9V1PPNucIMh7PW3AaUASZb2Y-4_Nbtb3k2HHMtxeuQM9G4oANpiOd1PFcWdEvN7XZISQvSQ771DQ","files":[{"system":"windows-x64","name":"racersmp-1.2.0-windows-x64.zip","size":1000,"sha256":"51ddac611e93c2909b0e0adff7052d45b158da042a9a5ef035beaea3b50f311d"},{"system":"linux-x64","name":"racersmp-1.2.0-linux-x64.zip","size":1000,"sha256":"f4f0ef3862b11fb425a3fef10cc186d2ce8b6ad4eb40eaaf3e92228358e5baf9"},{"system":"manifest","name":"infinity.json","size":439,"sha256":"5ca8c9f23fa348face41f494ff87eaf7e0c0d6d2872602be7b38b046b4d48b7e"}]})";
+const std::string kEntry13 = R"({"app":"racersmp","name":"Racers","state":"ok","version":"1.3.0","form":"mod","steamgriddb":5,"authors":[{"name":"Ann","link":""}],"repo":"somebody/racersmp","tag":"v1.3.0","seal":"RWYR0y4Kb-hJ4bTeLsk-AUa5Y6Aizb4ZvhLZvoMFgkm2Vb7tZNJ46XReToXIXK8lVQgQENuGzVbGbI1ZyimmDw","files":[{"system":"windows-x64","name":"racersmp-1.3.0-windows-x64.zip","size":1000,"sha256":"c48f17aa2cb2fb88e56880abf229eef46cc414f40f9e0f40af043dfb7f7b4744"},{"system":"linux-x64","name":"racersmp-1.3.0-linux-x64.zip","size":1000,"sha256":"4b1d2af3009d32cad3517c6aa1c1efdc59e44dd53f6382b40f71575608781293"},{"system":"manifest","name":"infinity.json","size":416,"sha256":"b6be9163cdbd4de4480d7a8c6cdd0001e883fc06b6e24ef8cdcdaf8fcbb304e2"}]})";
 std::string List(const std::string &entries) { return R"({"format":1,"platform":"pc","builds":[)" + entries + "]}"; }
 
 } // namespace
@@ -628,6 +637,22 @@ TEST_CASE("live library: a game's words in other languages come from its app's r
     CHECK(fetched == 5);
     fs::remove_all(root);
 
+    // one that is not there keeps nobody else's away; no answer at all does until the next time
+    const auto two = [&] { return std::optional(List(kCourtEntry1 + "," + kEntry10)); };
+    for (const bool answered : {true, false}) {
+        CAPTURE(answered);
+        std::atomic<int> asked{0};
+        ApprovedMods mods(two, {}, {kTextsKey, kKey}, [&](const std::string &app, const std::string &) {
+            ++asked;
+            return app == "courtmp" ? (answered ? std::optional<std::string>("") : std::nullopt) : std::optional(kManifest10);
+        }, "2.0.0");
+        mods.Ask(true);
+        mods.Wait(std::chrono::seconds(10));
+        CHECK(asked == (answered ? 2 : 1));
+        CHECK(mods.Snapshot().apps->size() == (answered ? 1 : 0));
+        CHECK(mods.Snapshot().whole == answered);
+    }
+
     std::string wrong;
     CHECK(ReadAppTexts(kTexts1, &wrong).languages.size() == 2);
     CHECK(wrong.empty());
@@ -706,6 +731,15 @@ TEST_CASE("live library: under a mod, the recomp its app names moves on where it
     l.Compose();
     CHECK(l.Now("kart").ReadyToPlay());
     CHECK(l.service->Plan("kart").Empty());
+    // the mod's own author's: with the mod, whose release says so
+    l.apps.front().build.repo = "Ann/kartmp";
+    l.Compose();
+    REQUIRE(l.service->Plan("kart").package);
+    CHECK(l.service->Plan("kart").package->sha256 == Hash('9'));
+    // but not over an install of somebody else's build
+    std::ofstream(install / "recomplauncher.json") << Changed(kRecomp, "InfinityMP/kart", "bob/kart");
+    l.Compose();
+    CHECK(l.service->Plan("kart").package == nullptr);
 }
 
 TEST_CASE("live library: what the player chose is in library.json") {
@@ -877,6 +911,11 @@ TEST_CASE("live library: a whole recomp is installed and updated as approved, an
 // texts): the very games of data/games.
 TEST_CASE("live library: our games are the same from their apps" * doctest::skip(!std::getenv("INFINITY_TEST_OWN"))) {
     const PackSet &ours = infinity::app::EmbeddedPacks(), none;
+    const auto moved = [](std::string_view of) { // the repositories have another owner since
+        std::string text(of);
+        for (size_t at = 0; (at = text.find("\"InfinityMP/", at)) != std::string::npos;) text.replace(at, 12, "\"anarqz/");
+        return text;
+    };
     std::vector<DescribedApp> apps;
     AppTextsByApp texts;
     for (const FirstApp &f : AppsFromBefore()) {
@@ -904,9 +943,16 @@ TEST_CASE("live library: our games are the same from their apps" * doctest::skip
         const GamePack *before = ours.Find(f.game), *now = live.packs.Find(f.game);
         REQUIRE(before);
         REQUIRE(now);
-        const json::Doc recomp_before(before->files.recomplauncher_json), recomp_now(now->files.recomplauncher_json);
+        const json::Doc recomp_before(moved(before->files.recomplauncher_json)), recomp_now(moved(now->files.recomplauncher_json));
         CHECK(yyjson_equals(recomp_before.Root(), recomp_now.Root()));
-        const json::Doc was(before->files.infinity_json), is(now->files.infinity_json);
+        const json::Doc was(moved(before->files.infinity_json)), is(moved(now->files.infinity_json));
+        // a folder of the player's that says it is of the repository's old name is the game as it was
+        const auto profile_before = ParseInfinityProfile(before->files.infinity_json, nullptr), profile_now = ParseInfinityProfile(now->files.infinity_json, nullptr);
+        REQUIRE((profile_before && profile_now));
+        for (const std::string &repo : profile_before->accepted_repos) {
+            const auto &accepted = profile_now->accepted_repos;
+            CHECK_MESSAGE(std::find(accepted.begin(), accepted.end(), repo) != accepted.end(), repo);
+        }
         size_t i, n;
         yyjson_val *key, *value;
         yyjson_obj_foreach(was.Root(), i, n, key, value) {

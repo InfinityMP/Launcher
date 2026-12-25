@@ -17,6 +17,7 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 - A game that Infinity doesn't list right now isn't shown, and Home says how many of yours that is. Nothing of it is removed from your computer, and it comes back with the list.
 - Games that are still on their way, like the three Forza games, are no longer on Add a game. They show up once they can be played.
 - The recomp under an online mod is the version that was checked together with that mod, and a newer one comes with the mod's next version. You can still pick another one yourself, after a warning.
+- When the recomp and its online mod are by the same author, the recomp is updated together with the mod by itself.
 - A game can have more than one online mod. Choose yours when you add the game, or change it on the game's page under Installation. The mod you had is put away with its settings, and comes back if you choose it again.
 - The game's page says who made its online mod.
 - A game whose multiplayer is built in, and that somebody else makes, is installed and updated only as files Infinity has checked. You can still pick another version yourself, after a warning.
