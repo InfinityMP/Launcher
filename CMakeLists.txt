@@ -5,7 +5,7 @@ project(InfinityLauncher
     DESCRIPTION "One launcher for every game in the Infinity network"
     LANGUAGES C CXX)
 # "rc.1" in a release candidate (0.2.0-rc.1), "" in a finished version. A candidate keeps to itself: src/core/platform/Candidate.h
-set(INFINITY_CANDIDATE "rc.1")
+set(INFINITY_CANDIDATE "")
 set(INFINITY_FULL_VERSION "${PROJECT_VERSION}")
 if(INFINITY_CANDIDATE)
     string(APPEND INFINITY_FULL_VERSION "-${INFINITY_CANDIDATE}")

@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+## 0.2.0 (2026-12-26)
+
 - Join a friend's game from the Friends list: choose a friend who is playing and press Join, and the game starts and goes straight to them. It works in games made with the Infinity SDK, for a friend whose game is open to join.
 - An invitation from a friend shows on Home as it comes, and at the top of the Friends list while it waits. Join goes to your friend, or opens the game, which has the invitation.
 - Rename your gamertag, and the launcher stays signed in under the new one.
