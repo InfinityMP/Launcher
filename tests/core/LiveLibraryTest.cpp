@@ -882,6 +882,40 @@ TEST_CASE("live library: under a mod, the recomp its app names moves on where it
     CHECK(l.service->Plan("kart").package == nullptr);
 }
 
+TEST_CASE("live library: a game without a build for this system is not installed anew, and one that is there stays") {
+    const std::string only = Changed(kKart, Packages("InfinityMP/kart", '1'), R"({"windows-x64":[)" + AssetJson("InfinityMP/kart", "game-1.0.0-win.zip", '1') + "]}");
+    DescribedApp mod = App("kartmp", "2.0.0", kKart); // the recomp has both, its mod's file is for Windows alone
+    mod.build.files.pop_back();
+    CHECK((Merge({App("kartmp", "2.0.0", kKart)}).options.at("kart")[0].BuiltFor(Platform::LinuxX64) && Merge({App("smashmp", "1.0.0", kSmash)}).options.at("sgdb-79")[0].BuiltFor(Platform::LinuxX64)));
+    for (const DescribedApp &app : {App("kartmp", "2.0.0", only), mod}) {
+        const LiveLibrary live = Merge({app});
+        CHECK((live.options.at("kart")[0].BuiltFor(Platform::WindowsX64) && !live.options.at("kart")[0].BuiltFor(Platform::LinuxX64)));
+        Launcher l("live-system");
+        const bool windows = CurrentHost(system::SystemReport{}).platform == Platform::WindowsX64;
+        l.apps = {app};
+        l.Compose();
+        CHECK(l.service->BuiltHere("kart") == windows);
+        CHECK((l.service->PlanFresh("kart").blocker == "no-linux") == !windows);
+        // another app of the game that has one: the game can be added, with that one
+        l.apps = {app, App("racersmp", "1.2.0", kRacers)};
+        l.Compose();
+        CHECK(l.service->BuiltHere("kart"));
+        // there already, whatever it runs through
+        l.apps = {app};
+        l.Install("kart", "kart", kRecomp);
+        l.Compose();
+        CHECK(l.service->Plan("kart").blocker != "no-linux");
+        // and one the launcher had installed, whose files are gone, comes back
+        l.store.entries.front().install = l.root / "gone", l.store.entries.front().package = "game-1.0.0-win.zip";
+        l.Compose();
+        CHECK(l.service->Plan("kart").blocker != "no-linux");
+        l.store.entries.front().package.clear();
+        l.Compose();
+        CHECK((l.service->Plan("kart").blocker == "no-linux") == !windows);
+        fs::remove_all(l.root);
+    }
+}
+
 TEST_CASE("live library: what the player chose is in library.json") {
     LibraryEntry e;
     e.game_id = "kart", e.install = "kart", e.mod_sha256 = Hash('7'), e.mod_version = "1.0", e.rebuild = true;

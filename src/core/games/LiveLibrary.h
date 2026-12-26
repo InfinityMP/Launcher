@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <map>
 #include <string>
 #include <string_view>
@@ -31,6 +32,8 @@ struct ModOption {
     GameFiles files;     // the game as this app describes it (the live library keeps the bytes)
     std::string developer; // whose app it is
     bool trusted = false;  // ApprovedBuild::trusted: false is a community mod
+    std::vector<Platform> systems; // those it has a build for: of the recomp, and of the mod where it is one
+    bool BuiltFor(Platform system) const { return std::find(systems.begin(), systems.end(), system) != systems.end(); }
     // Who it is by, as the player is told. "authors" is what the developer typed, so a community mod goes by its developer's own name.
     std::string By() const { return trusted && !authors.empty() ? authors : developer; }
 };

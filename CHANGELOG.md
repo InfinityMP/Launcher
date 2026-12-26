@@ -9,6 +9,7 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 - Join a friend's game from the Friends list: choose a friend who is playing and press Join, and the game starts and goes straight to them. It works in games made with the Infinity SDK, for a friend whose game is open to join.
 - An invitation from a friend shows on Home as it comes, and at the top of the Friends list while it waits. Join goes to your friend, or opens the game, which has the invitation.
 - Rename your gamertag, and the launcher stays signed in under the new one.
+- The games sign in with a key of their own that is only for playing. Removing a friend, and renaming or deleting your account, is done in the launcher or on the site instead of inside a game.
 - Games made with the Infinity SDK show their rooms and servers on their page, each with Join.
 - A Beholder of your own can be an http:// address, for one on your home network.
 - A game's leaderboards come from the server you play it on, when that server keeps its own: pick any of them, for all time, this month or this week, and see your place. While that server is away, the page keeps what it last showed and says so.
@@ -16,12 +17,13 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 - An online mod made by somebody else comes from Infinity's list, and so does each new version of it, always as the exact file the list names. Until there is one, the game starts without the mod.
 - Mods and recomps from the community say so. Infinity doesn't check them, so the launcher tells you whose it is and asks before it installs one, or puts one in the place of what you play. It asks once for each, and again if another developer takes it over. Later versions of one you said yes to come by themselves. A new game from the community is marked as new under Add a game, and has no page of its own when the launcher starts.
 - When Infinity takes a version of such a mod back, the game's page says so and the game starts without it. Your settings of the mod are kept for the next version.
-- The launcher's games are the ones on Infinity now: when a developer publishes a game or an online mod there, it is here within a few hours, without a new launcher. The first start on a new computer needs a connection to get them. After that, the list you had last stays, and the games you have work without a connection as before.
+- The launcher's games are the ones on Infinity now: when a developer publishes a game or an online mod there, it is here within a few hours, without a new launcher. The first start of this version needs a connection to get them. After that, the list you had last stays, and the games you have work without a connection as before.
 - A game that Infinity doesn't list right now isn't shown, and Home says how many of yours that is. Nothing of it is removed from your computer, and it comes back with the list.
 - Games that are still on their way, like the three Forza games, are no longer on Add a game. They show up once they can be played.
 - The recomp under an online mod is the version that the mod's developer named for it, and a newer one comes with the mod's next version. You can still pick another one yourself, after a warning.
 - When the recomp and its online mod are by the same author, the recomp is updated together with the mod by itself.
 - A game can have more than one recomp and more than one online mod, by different people. Choose yours when you add the game, or change it on the game's page under Installation. The mod you had is put away with its settings, and comes back if you choose it again. Another recomp is installed beside the one you have, which stays as it is.
+- On Linux and the Steam Deck, a game without a Linux version is dimmed under Add a game, and can't be installed there. One you already have goes on as before, through Proton or Wine.
 - The game's page says who made its online mod.
 - A game whose multiplayer is built in, and that somebody else makes, is installed and updated only as the files on Infinity's list. You can still pick another version yourself, after a warning.
 - Before you install a mod from GameBanana, the launcher says that Infinity hasn't checked it.

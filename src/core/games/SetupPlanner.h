@@ -21,7 +21,7 @@ struct SetupPlan {
     bool needs_copy = false;               // the build needs the player's copy of the game
     Platform platform = Platform::WindowsX64; // the package's platform (Windows on Linux: through Proton/Wine)
     bool needs_compat_runner = false;      // a Windows package on Linux
-    std::string blocker;                   // why it cannot go on ("" none): "no-package", "no-runner"
+    std::string blocker;                   // why it cannot go on ("" none): "no-package", "no-runner", GameService's "no-linux" (no build for this system)
     bool Empty() const { return !package && !install_mod && !build; }
 };
 

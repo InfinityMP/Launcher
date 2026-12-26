@@ -129,6 +129,7 @@ struct Composed {
     std::string folder; // and its folder
     std::string repo;   // the recomp's
     std::string recomp; // ModOption::recomp
+    std::vector<Platform> systems; // ModOption::systems
 };
 
 // The game as that version of an app describes it, or nothing, with why. game: its name in the library. firsts: what this launcher
@@ -202,6 +203,12 @@ std::optional<Composed> Compose(const ApprovedBuild &build, const std::string &m
     if (!start) return no("\"recomp\": " + error);
     if (profile->PackageFor(Platform::WindowsX64) == nullptr && profile->PackageFor(Platform::LinuxX64) == nullptr) return no("no \"packages\" for Windows or Linux");
     if (Blank(profile->version)) return no("no \"version\": the recomp's, whose files \"packages\" names");
+    for (const Platform system : {Platform::WindowsX64, Platform::LinuxX64, Platform::LinuxArm64}) {
+        const bool mod = !is_mod || std::any_of(build.files.begin(), build.files.end(), [&](const ApprovedFile &f) {
+            return f.system == PlatformName(system) && mods::HasFormat(f.name, system::ReadableArchiveFormats());
+        });
+        if (const Package *package = profile->PackageFor(system); mod && package && !package->assets.empty()) out.systems.push_back(system);
+    }
     out.repo = RecompRepo(*profile);
     out.recomp = is_mod ? Lower(out.repo) : "app:" + build.app;
     to.Put("installed_as", out.recomp), out.infinity_json = to.Text();
@@ -280,7 +287,7 @@ LiveLibrary MergeLive(const PackSet &library, const std::vector<DescribedApp> &a
             const ApprovedBuild &b = found[i].app->build;
             Composed &c = found[i].composed;
             options.push_back({b.app, c.mod.empty() ? b.name : c.mod, b.authors, i == use, c.repo, c.recomp,
-                               {out.packs.Keep(std::move(c.recomplauncher_json)), out.packs.Keep(std::move(c.infinity_json))}, b.Whose(), b.trusted});
+                               {out.packs.Keep(std::move(c.recomplauncher_json)), out.packs.Keep(std::move(c.infinity_json))}, b.Whose(), b.trusted, std::move(c.systems)});
         }
         GamePack now;
         now.id = game, now.files = options[use].files;

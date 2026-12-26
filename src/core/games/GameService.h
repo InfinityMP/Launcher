@@ -104,6 +104,9 @@ class IGameService {
     virtual void AskApproved(bool again) = 0;
     // The recomps and mods the game can be played with (LiveLibrary.h); empty: only the one the game library has.
     virtual const std::vector<ModOption> &ModsOf(std::string_view game_id) const = 0;
+    // Whether one of them has a build for this computer's own system. A game without any is not installed anew: one the launcher
+    // installed before, a Windows build that runs through Proton, goes on as it is.
+    virtual bool BuiltHere(std::string_view game_id) const = 0;
     // Another of them from now on: the game is described with it once the library is put together again
     // (IAppControl::RequestReload), and its setup then installs what is missing. A mod for the recomp that is there takes the
     // place of its mod, which is put away whole; another recomp has an install of its own, and the one there stays as it is.
@@ -182,6 +185,7 @@ class GameService final : public IGameService {
     ModApproval Approval(std::string_view game_id) const override;
     void AskApproved(bool again) override;
     const std::vector<ModOption> &ModsOf(std::string_view game_id) const override;
+    bool BuiltHere(std::string_view game_id) const override;
     bool UseApp(std::string_view game_id, const std::string &app, std::string *error) override;
     std::optional<CommunityApp> AskCommunity(std::string_view game_id, const std::string &app = {}) const override;
     bool AgreeToCommunity(const CommunityApp &asked) override;
@@ -219,6 +223,7 @@ class GameService final : public IGameService {
     std::optional<CommunityApp> NotAgreed(std::string_view game_id, const std::string &app) const; // whatever the setup would do
     // The launcher tried that file in this run, or the player said no to it and has not agreed since: it does not come by itself.
     bool LeftOut(const InstallFacts &facts, const LibraryEntry *entry, const std::string &sha256) const;
+    bool UsedBuiltHere(std::string_view game_id) const; // BuiltHere, of the one the game is described with
     // The runner for a game's package (null: natively), made once per runner id.
     const system::IRunner *RunnerFor(const LibraryEntry &entry, Platform package_platform);
     std::string PrefixDir(std::string_view game_id) const;

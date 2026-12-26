@@ -78,7 +78,7 @@ void AddGamePage::Frame(kit::Ui &ui) {
     ui.HintBar(hints);
 }
 
-bool AddGamePage::IsNew(const ShelfItem &item) const { return !item.listed && new_games_.IsNew(item.game->Id()); }
+bool AddGamePage::IsNew(const ShelfItem &item) const { return !item.listed && new_games_.IsNew(item.game->Id()) && games_.BuiltHere(item.game->Id()); }
 
 float AddGamePage::Search(kit::Ui &ui, float x0, float y, float x1) {
     kit::TextSpec search;
@@ -125,7 +125,9 @@ float AddGamePage::Grid(kit::Ui &ui, const std::vector<ShelfItem> &items, const 
         const core::games::GameDescriptor &game = *item.game;
         const auto [cx, cy] = place(n);
         cards::Cover cover = card(game);
-        if (IsNew(item)) cover.fresh = Fill(text_, "add.new");
+        const bool unbuilt = item.state == ShelfState::NotInstalled && !item.listed && !games_.BuiltHere(game.Id());
+        if (unbuilt) cover.faded = true, cover.badge = Fill(text_, "add.no_linux");
+        else if (IsNew(item)) cover.fresh = Fill(text_, "add.new");
         switch (item.state) {
         case ShelfState::FromRecompLauncher: cover.state = Fill(text_, "add.state.found"), cover.dot = pal.accent; break;
         case ShelfState::NotInstalled: cover.state = Fill(text_, "add.state.not_installed"); break;
@@ -184,14 +186,14 @@ void AddGamePage::AskHow(kit::Ui &ui, const core::games::GameDescriptor &game) {
     kit::ModalSpec modal;
     modal.id = "addgame.how";
     modal.title = Fill(text_, "add.how.title", {{"game", game.Name()}});
-    modal.body = Fill(text_, "add.how.body");
+    const auto plan = games_.PlanFresh(game.Id());
+    modal.body = Fill(text_, plan.blocker == "no-linux" ? "setup.error.no-linux" : "add.how.body");
     if (const auto *found = FoundFor(games_, game.Id())) {
         modal.choices.push_back({Fill(text_, "add.how.found"),
                                  Fill(text_, "add.how.found.caption", {{"path", core::platform::ToUtf8(found->facts.install)}}), false});
         how_.push_back(kFound);
     }
-    const auto plan = games_.PlanFresh(game.Id());
-    if (plan.blocker != "no-package") {
+    if (plan.blocker != "no-package" && plan.blocker != "no-linux") {
         const std::string path = core::platform::ToUtf8(games_.NewInstallDir(game.Id()));
         const bool plain = !game.manifest.prepare || !game.infinity.disk_bytes; // it takes no copy, or does not say how much it needs
         modal.choices.push_back({Fill(text_, "add.how.install"),

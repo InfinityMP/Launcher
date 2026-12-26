@@ -205,6 +205,7 @@ SetupPlan GameService::Plan(std::string_view game_id) const {
         if (fresh || plan.swap) plan.blocker = "not-approved";
         else plan.package = nullptr, plan.update = false;
     }
+    if (fresh && g->entry.package.empty() && !UsedBuiltHere(game_id)) plan.blocker = "no-linux";
     if (g->entry.rebuild && g->facts.installed && g->facts.game) { // its code has another mod's in it
         const auto &prepare = g->facts.Manifest().prepare;
         plan.needs_copy = plan.needs_copy || !(prepare && prepare->keeps_copy);
@@ -224,6 +225,7 @@ SetupPlan GameService::PlanFresh(std::string_view game_id) const {
     const std::optional<ReleaseAsset> approved = ApprovedToInstall(facts, nullptr, false);
     SetupPlan plan = PlanSetup(facts, host_, true, nullptr, approved ? &*approved : nullptr);
     if (!game->infinity.app.empty() && plan.package && !ApprovalOf(facts, nullptr).asset) plan.blocker = "not-approved";
+    if (!UsedBuiltHere(game_id)) plan.blocker = "no-linux";
     return plan;
 }
 
@@ -310,6 +312,19 @@ const std::vector<ModOption> &GameService::ModsOf(std::string_view game_id) cons
     static const std::vector<ModOption> none;
     const auto it = options_.find(game_id);
     return it == options_.end() ? none : it->second;
+}
+
+bool GameService::BuiltHere(std::string_view game_id) const {
+    const std::vector<ModOption> &options = ModsOf(game_id);
+    return options.empty() ? UsedBuiltHere(game_id) : std::any_of(options.begin(), options.end(), [&](const ModOption &o) { return o.BuiltFor(host_.platform); });
+}
+
+bool GameService::UsedBuiltHere(std::string_view game_id) const {
+    if (host_.platform == Platform::WindowsX64) return true;
+    for (const ModOption &o : ModsOf(game_id))
+        if (o.in_use) return o.BuiltFor(host_.platform);
+    const GameDescriptor *game = Catalog().Find(game_id);
+    return !game || game->infinity.PackageFor(host_.platform);
 }
 
 const char *GameService::InUse(std::string_view game_id) const {

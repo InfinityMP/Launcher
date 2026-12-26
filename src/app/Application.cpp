@@ -191,6 +191,7 @@ void Application::BuildGames() {
         offered.push_back(g.Id());
         for (const auto &m : games_->ModsOf(g.Id()))
             if (m.in_use && !m.trusted) quiet.push_back(g.Id()); // a page of its own is for the developers Infinity knows
+        if (!games_->BuiltHere(g.Id())) quiet.push_back(g.Id()); // nor of one that cannot be installed here
     }
     new_games_ = std::make_unique<core::games::NewGames>(*settings_, std::move(offered), static_cast<int64_t>(std::time(nullptr)), quiet);
     core::online::RoomCommunity::Sources rooms{[this] { return endpoints_->Beholder(); }, [this] { return signin_->Snapshot().name; }, {}};
