@@ -46,7 +46,7 @@ std::string Entry(const std::string &version, const char *windows, int windows_s
         return R"({"system":")" + std::string(system) + R"(","name":"starblazer-)" + version + "-" + system + R"(.zip","size":)" + std::to_string(size) +
                R"(,"sha256":")" + Hash(hash) + "\"}";
     };
-    return R"({"app":"starblazer","name":"Star Blazer","state":"ok","version":")" + version + R"(","repo":"somebody/starblazer","tag":"v)" + version +
+    return R"({"app":"starblazer","name":"Star Blazer","developer":"Ann","verified":true,"state":"ok","version":")" + version + R"(","repo":"somebody/starblazer","tag":"v)" + version +
            R"(","approved":1766500000,"signer":"x","seal":")" + seal + R"(","files":[)" + file("windows-x64", windows, windows_size) + "," +
            file("linux-x64", linux_, linux_size) + "]}";
 }
@@ -113,7 +113,32 @@ TEST_CASE("approved mods: the launcher's own key is a whole one, and the tests' 
         CHECK(k != kKey);
         CHECK(k != kOther);
     }
-    CHECK(ParseApprovedList(List(k120), SealKeys())->builds.empty());
+    CHECK(ParseApprovedList(List(k120), Seals())->builds.empty()); // a seal that is there is a good one, needed or not
+}
+
+TEST_CASE("approved mods: while seals are not needed, a version without one is taken, and a wrong one still is not") {
+    const std::string without = Entry("1.2.0", "11", 1000, "0a", 2000, "");
+    CHECK(Parse(without).builds.empty());
+    CHECK(ParseApprovedList(List(without), Seals())->builds.size() == 1); // the launcher's own rule now
+    const SealCheck open({kKey}, false);
+    CHECK(ParseApprovedList(List(without), open)->builds.size() == 1);
+    CHECK(ParseApprovedList(List(Changed(k120, "\"seal\":\"" + kSeal120 + "\",", "")), open)->builds.size() == 1);
+    CHECK(ParseApprovedList(List(k120), open)->builds.size() == 1);
+    CHECK(ParseApprovedList(List(Entry("1.3.0", "11", 1000, "0a", 2000, kSeal120)), open)->builds.empty());
+    CHECK(ParseApprovedList(List(Changed(without, "1111", "111g")), open)->builds.empty()); // and it is held to the rest
+    // what was taken back is, whoever else has the file
+    CHECK(ParseApprovedList(List(without + "," + Withdrawn("11", "0a")), open)->About("starblazer", Hash("11")));
+}
+
+TEST_CASE("approved mods: whose an app is, and whether Infinity knows them") {
+    const ApprovedBuild known = Parse(k120).builds.front();
+    CHECK((known.trusted && known.developer == "Ann" && known.Whose() == "Ann"));
+    const ApprovedBuild untold = Parse(Changed(k120, "\"developer\":\"Ann\",\"verified\":true,", "")).builds.front();
+    CHECK_FALSE(untold.trusted); // not said: a community mod
+    CHECK(untold.Whose() == "somebody"); // its repository's owner
+    CHECK_FALSE(Parse(Changed(k120, "\"verified\":true", "\"verified\":\"true\"")).builds.front().trusted);
+    const ApprovedBuild authors = Parse(Changed(k120, "\"developer\":\"Ann\"", "\"authors\":[{\"name\":\"Bob\"}]")).builds.front();
+    CHECK((authors.Whose() == "somebody" && authors.authors == "Bob")); // what a developer typed is nobody's name
 }
 
 TEST_CASE("approved mods: what the seal does not cover cannot reach another place, and odd entries leave the rest alone") {
@@ -197,11 +222,11 @@ TEST_CASE("approved mods: the file for the player's system, installed by itself 
 TEST_CASE("approved mods: a list from a running Identity Provider" * doctest::skip(!std::getenv("INFINITY_TEST_LIST") || !std::getenv("INFINITY_TEST_SEAL_KEY"))) {
     std::ifstream in(std::getenv("INFINITY_TEST_LIST"), std::ios::binary);
     const std::string text{std::istreambuf_iterator<char>(in), {}};
-    const auto list = ParseApprovedList(text, {std::getenv("INFINITY_TEST_SEAL_KEY")});
+    const auto list = ParseApprovedList(text, Seals(std::getenv("INFINITY_TEST_SEAL_KEY")));
     REQUIRE(list);
-    std::printf("sealed %zu, taken back %zu\n", list->builds.size(), list->taken_back.size());
+    std::printf("listed %zu, taken back %zu\n", list->builds.size(), list->taken_back.size());
     CHECK(list->builds.size() + list->taken_back.size() == 1); // one or the other, as the script has it
-    CHECK(ParseApprovedList(text, {kKey})->builds.empty());
+    CHECK(ParseApprovedList(text, {kKey})->builds.empty()); // while seals are needed
 }
 
 TEST_CASE("approved mods: the list is asked for when it is old, and the last one stays when it does not come") {

@@ -20,6 +20,7 @@ struct LibraryEntry {
     Origin origin = Origin::Infinity;
     std::filesystem::path copy;           // the player's copy the setup used ("" not known)
     InputPaths inputs;                    // the other files that setup was given, by input id (its NSPs, the keys' file)
+    std::vector<std::string> declined;    // the files (SHA-256) of a community mod the player said no to: they do not come by themselves
     std::map<std::string, std::string> accepted; // the setup's licenses the player accepted: the option's id, the license's address
     std::string package;                  // the asset Infinity installed ("" not ours)
     std::string package_sha256;           // its SHA-256 ("" not ours, or installed before it was kept)
@@ -54,6 +55,9 @@ struct LibraryEntry {
 // The app each game is played with, by game id: the one of its recomps and mods the player chose, or the one it was set up with.
 using GameApps = std::map<std::string, std::string, std::less<>>;
 
+// The community mods the player agreed to, by app id, each with the developer it was from then: another one's is asked about again.
+using AgreedApps = std::map<std::string, std::string, std::less<>>;
+
 std::string_view OriginName(LibraryEntry::Origin o); // "infinity", "recomplauncher", "folder"
 
 // Where the entries are kept.
@@ -68,6 +72,8 @@ class ILibraryStore {
     // Load reads them; Save keeps them.
     virtual GameApps Apps() const { return {}; }
     virtual bool SaveApps(const GameApps & /*apps*/) { return false; }
+    virtual AgreedApps Agreed() const { return {}; }
+    virtual bool SaveAgreed(const AgreedApps & /*agreed*/) { return false; }
 };
 
 // <launcher data>/library.json, written atomically.
@@ -80,17 +86,24 @@ class JsonLibraryStore final : public ILibraryStore {
     bool SaveFolder(const std::filesystem::path &folder) override;
     GameApps Apps() const override { return apps_; }
     bool SaveApps(const GameApps &apps) override;
+    AgreedApps Agreed() const override { return agreed_; }
+    bool SaveAgreed(const AgreedApps &agreed) override;
 
   private:
+    void ReadRest(std::string_view json); // what is beside the entries
+
     std::filesystem::path file_;
     std::filesystem::path folder_;
     GameApps apps_;
+    AgreedApps agreed_;
 };
 
 // The text of a library file, and back (tested apart from the disk).
-std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries, const std::filesystem::path &folder = {}, const GameApps &apps = {});
+std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries, const std::filesystem::path &folder = {}, const GameApps &apps = {},
+                             const AgreedApps &agreed = {});
 std::vector<LibraryEntry> ReadLibraryJson(std::string_view json);
 std::filesystem::path ReadLibraryFolder(std::string_view json); // its "folder" ("": the default)
 GameApps ReadLibraryApps(std::string_view json);                // its "apps"
+AgreedApps ReadLibraryAgreed(std::string_view json);            // its "community_apps"
 
 } // namespace infinity::core::games

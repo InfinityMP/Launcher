@@ -69,7 +69,7 @@ class GamePage final : public IPage {
     // The releases to choose from are the recomp's, or its online mod's.
     enum class Part { Recomp, Mod };
     std::string RepoOf(const core::games::LibraryGame &g, Part part) const;
-    // The updates of a part that is an app: what Infinity approved of it.
+    // The updates of a part that is an app: what Infinity's list has of it.
     float Approved(kit::Ui &ui, const core::games::LibraryGame &g, Part part, bool busy, float x0, float y, float x1);
     // Which of the game's online mods it is played with, when there are several.
     float ModChoice(kit::Ui &ui, const core::games::LibraryGame &g, bool busy, float x0, float y, float x1);
@@ -97,6 +97,8 @@ class GamePage final : public IPage {
     // Asks which saves are the player's when several folders hold some; true when asked (after goes on once they said).
     bool AskSaves(kit::Ui &ui, const core::games::LibraryGame &g, After after);
     void TakeSavesAnswer(kit::Ui &ui);
+    bool AskCommunity(kit::Ui &ui, const std::string &app);
+    void ChangeApp(kit::Ui &ui, const std::string &app); // another of the game's recomps and mods
     void Refused(const std::string &error); // Play or Set up did not start
     void AskForCopy(kit::Ui &ui, const core::games::LibraryGame &g);
     enum class CopyKind { Nsp, File, Folder }; // NSP files the launcher extracts, or what the recomp's setup takes
@@ -158,6 +160,9 @@ class GamePage final : public IPage {
     uint64_t seen_setup_ = 0, seen_play_ = 0;
     std::string setup_again_; // the game that ended asking to be set up again: its setup starts on this page's next frame
     bool swap_agreed_ = false;
+    std::optional<core::games::CommunityApp> asking_community_; // the community mod being asked about
+    std::string community_change_;          // the app the game goes to on yes ("": its setup goes on)
+    bool community_anew_ = false;          // that setup is one from files given anew: they are asked for next
     std::vector<CopyKind> copy_kinds_;      // the choices "what is your copy" offered
     bool from_nsp_ = false;                 // the copy comes as NSP files: no copy picked, they are among the other files
     std::string picked_copy_;               // the copy picked, while the player says how to use it

@@ -4,6 +4,7 @@
 #include <condition_variable>
 #include <cstdint>
 #include <functional>
+#include <initializer_list>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -21,12 +22,11 @@ namespace infinity::core::games {
 
 class PackSet;
 
-// The online mods that Infinity approved, and the recomps with their multiplayer built in: each one an exact file, by its SHA-256. The list comes from the
-// Identity Provider (GET /identity/v1/builds/pc, NobodyPlaysLonelyNow's docs/identity-provider.md, "Files for the PC"), but
-// that server is not believed: an entry counts only under Infinity's seal, a signature by a key that is on no server. So
-// whoever got into the server could take a mod away from players, or offer a new player an older version that was sealed
-// once, and never give anybody a file that was not.
-
+// The online mods on Infinity's list, and the recomps with their multiplayer built in: each one an exact file, by its SHA-256.
+// The list comes from the Identity Provider (GET /identity/v1/builds/pc, its docs/identity-provider.md, "Files for the PC").
+// Infinity can seal a version: a signature by a key that is on no server. While seals are needed (Seals()), whoever got into the
+// server could take a mod away from players, and never give anybody a file that was not sealed. They are not needed now: versions
+// are approved by themselves, and the list is believed as it comes. A seal that is there still has to be a good one.
 // A file of an approved version, for one system.
 struct ApprovedFile {
     std::string system; // "windows-x64"; one a later launcher knows is left as it is: the seal is about all of them
@@ -43,6 +43,10 @@ struct ApprovedBuild {
     // For show, and not under the seal: the app's name, who made it ("Ann, Bob") and its game's number on SteamGridDB (0: none).
     std::string name, authors;
     uint64_t steamgriddb = 0;
+    // As the server says it, and not under the seal either.
+    std::string developer; // whose app it is
+    bool trusted = false;  // Infinity knows that developer ("verified"); any other's is a community mod, and the player is told so
+    std::string Whose() const; // the developer, never "": for want of a name the owner of its repository
     std::string entry;     // the list's entry as it came (kept with its manifest)
     // A recomp released by somebody else: the files its infinity.json names, by their SHA-256, for want of any of its own.
     std::vector<std::string> pinned;
@@ -81,11 +85,21 @@ constexpr size_t kMaxManifest = 128 * 1024; // an infinity.json's most
 // What the seal signs: the kind of list, the app, the version and each file's hash, size and system, in one spelling.
 std::string SealText(const ApprovedBuild &build);
 bool Sealed(const ApprovedBuild &build, const std::string &seal, const std::vector<std::string> &keys);
-// The public keys the launcher takes a seal of (Ed25519, base64url). None: no other author's mod is installed.
+// The public keys the launcher takes a seal of (Ed25519, base64url).
 const std::vector<std::string> &SealKeys();
+// The seals a list is held to. needed: an entry without one is left out; else it is taken as it is.
+struct SealCheck {
+    std::vector<std::string> keys;
+    bool needed = true;
+    SealCheck() = default;
+    SealCheck(std::initializer_list<std::string> k) : keys(k) {}
+    SealCheck(std::vector<std::string> k, bool need) : keys(std::move(k)), needed(need) {}
+};
+// The launcher's own. key: another one than Infinity's (a test's list). Whether seals are needed is decided here alone.
+SealCheck Seals(const char *key = nullptr);
 
-// The list's text. An entry this launcher does not know, or without a good seal, is left out. Nothing: not a list.
-std::optional<ApprovedList> ParseApprovedList(std::string_view json, const std::vector<std::string> &keys);
+// The list's text. An entry this launcher does not know, or whose seal is not as `seals` wants it, is left out. Nothing: not a list.
+std::optional<ApprovedList> ParseApprovedList(std::string_view json, const SealCheck &seals);
 
 // The approved file for a build of the game for `system`, as the game's own mod would be installed. Nothing: none for it.
 std::optional<ReleaseAsset> ApprovedAsset(const ModSpec &mod, const ApprovedList &list, Platform system);
@@ -146,7 +160,7 @@ class ApprovedMods final : public IApprovedMods {
     using FetchTexts = std::function<std::optional<std::string>(const ApprovedBuild &build, const ApprovedFile &file)>;
     // `kept`: the file the last list stays in, so that a mod taken back is so without a connection too ("": none).
     // `manifest`: without it no app is described. The manifests and the texts stay in "approved" beside `kept`.
-    explicit ApprovedMods(Fetch fetch, std::filesystem::path kept = {}, std::vector<std::string> keys = SealKeys(), FetchManifest manifest = {},
+    explicit ApprovedMods(Fetch fetch, std::filesystem::path kept = {}, SealCheck seals = Seals(), FetchManifest manifest = {},
                           std::string launcher_version = {}, FetchTexts texts = {});
     ~ApprovedMods() override;
     ApprovedMods(const ApprovedMods &) = delete;
@@ -176,7 +190,7 @@ class ApprovedMods final : public IApprovedMods {
     FetchManifest manifest_;
     FetchTexts texts_;
     std::filesystem::path kept_;
-    std::vector<std::string> keys_;
+    SealCheck seals_;
     std::string version_;
     mutable std::mutex library_mutex_;
     const PackSet *library_ = nullptr;
@@ -191,7 +205,7 @@ class ApprovedMods final : public IApprovedMods {
 
 // The list as the launcher runs it, kept in the data folder ("": nowhere). online: false asks nobody (a screenshot).
 std::unique_ptr<ApprovedMods> MakeApprovedMods(const std::filesystem::path &data_dir, std::string launcher_version, bool online = true,
-                                               std::vector<std::string> keys = SealKeys());
+                                               SealCheck seals = Seals());
 
 // Whose list counts: Infinity's own, whichever Identity Provider the player signs in at (INFINITY_IDENTITY: a test's).
 std::string ApproverIdentity();

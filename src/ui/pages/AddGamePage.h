@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -42,6 +43,7 @@ class AddGamePage final : public IPage {
     void Pick(kit::Ui &ui, const core::games::ShelfItem &item);
     void TellSoon(kit::Ui &ui, const core::games::GameDescriptor &game);
     void AskMod(kit::Ui &ui, const core::games::GameDescriptor &game); // which of its online mods, when it has several
+    void UseApp(kit::Ui &ui, const std::string &app); // the one chosen there; a community mod is asked about first
     std::string WhyBusy() const; // why the library cannot be put together again now
     void AskHow(kit::Ui &ui, const core::games::GameDescriptor &game);
     void AskSetUp(kit::Ui &ui, const core::games::GameDescriptor &game);
@@ -61,6 +63,7 @@ class AddGamePage final : public IPage {
     UninstallView uninstall_;
     std::string search_;                 // what the search field holds
     std::string asking_;                 // the game the "how" modal is for
+    std::optional<core::games::CommunityApp> community_; // the community mod being asked about
     std::vector<int> how_;               // the modal's choices: 0 install, 1 Recomp Launcher's, 2 a folder
 };
 

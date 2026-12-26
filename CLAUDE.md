@@ -32,9 +32,10 @@ launcher makes that file beside itself, so copying a new version over an old one
 
 ## The games
 
-- No game is built into the launcher. Its games are the apps on Infinity's approved list, each described whole by the
+- No game is built into the launcher. Its games are the apps on Infinity's list, each described whole by the
   `infinity.json` in its release (`docs/infinity-manifest.md`). A new version of a recomp or mod, a new game, its options or
-  its texts: a new release of its app, entered on Infinity's site and approved. No launcher release.
+  its texts: a new release of its app, entered on Infinity's site, which approves it by itself for now. No launcher release.
+- Approval by hand and its seal are off, not gone: `Seals()` in `src/core/games/ApprovedMods.cpp` switches the seal on again.
 - The site and the launcher read `infinity.json` by the same rules. A new rule is a case in `tests/fixtures/manifests.json`
   first, which the site's tests have too, then both programs.
 - What an older launcher would misread goes out with `min_launcher` in that app's `infinity.json`.

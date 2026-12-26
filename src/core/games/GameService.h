@@ -26,6 +26,11 @@ namespace infinity::core::games {
 // Player: theirs, updates go on after it. PlayerHeld: theirs, and it stays until they take the latest (Holds).
 enum class ChosenBy { Launcher, Player, PlayerHeld };
 
+// A community mod: an app of a developer Infinity does not vouch for, which the player agrees to before anything of it is installed.
+struct CommunityApp {
+    std::string app, name, developer;
+};
+
 // What Infinity's list says of a game's online mod, or of the whole recomp when that is the app.
 struct ModApproval {
     update::AskPhase phase = update::AskPhase::Idle; // the list, asked for
@@ -102,8 +107,16 @@ class IGameService {
     // Another of them from now on: the game is described with it once the library is put together again
     // (IAppControl::RequestReload), and its setup then installs what is missing. A mod for the recomp that is there takes the
     // place of its mod, which is put away whole; another recomp has an install of its own, and the one there stays as it is.
-    // false with error set: "playing", "setting-up", "unknown game", or "disk" (a file of the mod there is in use).
+    // false with error set: "playing", "setting-up", "unknown game", "community" (AskCommunity), or "disk" (a file of the mod there
+    // is in use).
     virtual bool UseApp(std::string_view game_id, const std::string &app, std::string *error) = 0;
+    // The community mod the player has not agreed to yet: `app`, which the game would be played with, or ("") the one the game's next
+    // setup is of. Nothing: go on. UseApp and StartSetup refuse ("community") until they agree. It is asked once for each app, and
+    // again when another developer has it.
+    virtual std::optional<CommunityApp> AskCommunity(std::string_view game_id, const std::string &app = {}) const = 0;
+    virtual bool AgreeToCommunity(const CommunityApp &asked) = 0; // false: it cannot be saved
+    // No to what the setup would install: a game that is there is played as it is, until there is another version or the player asks.
+    virtual void DeclineCommunity(std::string_view game_id) = 0;
     // The game ("": any) went to another recomp or mod, or back to another install as one was removed: until the library is put
     // together again it is in no list, and nothing can be done with it ("setting-up").
     virtual bool Switched(std::string_view game_id) const = 0;
@@ -170,6 +183,9 @@ class GameService final : public IGameService {
     void AskApproved(bool again) override;
     const std::vector<ModOption> &ModsOf(std::string_view game_id) const override;
     bool UseApp(std::string_view game_id, const std::string &app, std::string *error) override;
+    std::optional<CommunityApp> AskCommunity(std::string_view game_id, const std::string &app = {}) const override;
+    bool AgreeToCommunity(const CommunityApp &asked) override;
+    void DeclineCommunity(std::string_view game_id) override;
     bool Switched(std::string_view game_id) const override { return library_.Switched(game_id); }
     std::filesystem::path NewInstallDir(std::string_view game_id) const override;
     void OfferPreReleases(std::string_view game_id, bool offered) override;
@@ -200,6 +216,9 @@ class GameService final : public IGameService {
     void SetAdapters(const LaunchAdapters &adapters) { play_.UseAdapters(adapters); }
 
   private:
+    std::optional<CommunityApp> NotAgreed(std::string_view game_id, const std::string &app) const; // whatever the setup would do
+    // The launcher tried that file in this run, or the player said no to it and has not agreed since: it does not come by itself.
+    bool LeftOut(const InstallFacts &facts, const LibraryEntry *entry, const std::string &sha256) const;
     // The runner for a game's package (null: natively), made once per runner id.
     const system::IRunner *RunnerFor(const LibraryEntry &entry, Platform package_platform);
     std::string PrefixDir(std::string_view game_id) const;

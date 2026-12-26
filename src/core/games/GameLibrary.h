@@ -56,6 +56,9 @@ class GameLibrary {
     bool Update(const LibraryEntry &entry);
     // The app the game is played with from now on (LiveLibrary.h describes the game with it the next time it is composed).
     bool PlayWith(std::string_view game_id, const std::string &app);
+    // Whether the player agreed to that community mod as that developer's, and that they did (false: it cannot be saved).
+    bool Agreed(std::string_view app, std::string_view developer) const;
+    bool Agree(const std::string &app, const std::string &developer);
     // The same, with another install of the game: next is its entry from now on, and the one there now goes aside, last played with
     // now_app (forgotten when keep is false).
     bool Exchange(LibraryEntry next, const std::string &app, const std::string &now_app, bool keep);
@@ -94,6 +97,7 @@ class GameLibrary {
     std::vector<LibraryEntry> aside_; // LibraryEntry::aside
     std::vector<LibraryEntry> gone_; // LibraryEntry::gone: one for each game
     GameApps apps_;
+    AgreedApps agreed_;
     std::set<std::string, std::less<>> switched_; // the games to be described with another app than they are: nothing is learnt from them until then
     std::vector<LibraryGame> games_;
     std::vector<FoundInstall> found_;

@@ -280,7 +280,7 @@ LiveLibrary MergeLive(const PackSet &library, const std::vector<DescribedApp> &a
             const ApprovedBuild &b = found[i].app->build;
             Composed &c = found[i].composed;
             options.push_back({b.app, c.mod.empty() ? b.name : c.mod, b.authors, i == use, c.repo, c.recomp,
-                               {out.packs.Keep(std::move(c.recomplauncher_json)), out.packs.Keep(std::move(c.infinity_json))}});
+                               {out.packs.Keep(std::move(c.recomplauncher_json)), out.packs.Keep(std::move(c.infinity_json))}, b.Whose(), b.trusted});
         }
         GamePack now;
         now.id = game, now.files = options[use].files;

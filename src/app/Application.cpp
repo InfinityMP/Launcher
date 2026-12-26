@@ -95,7 +95,7 @@ Application::Application(Options options, const core::games::PackSet &packs) : o
     // the apps as they were last listed, from the start; a screenshot run asks for no newer list, and may bring a key of its own
     const bool shot = !options_.screenshot.empty(), quiet = shot && !SDL_getenv("INFINITY_SHOT_ONLINE");
     const char *shot_key = shot ? SDL_getenv("INFINITY_SHOT_SEAL_KEY") : nullptr;
-    approved_mods_ = core::games::MakeApprovedMods(data_dir_, INFINITY_VERSION, !quiet, shot_key ? std::vector<std::string>{shot_key} : core::games::SealKeys());
+    approved_mods_ = core::games::MakeApprovedMods(data_dir_, INFINITY_VERSION, !quiet, core::games::Seals(shot_key));
     approved_mods_->UseLibrary(&packs_);
     live_ = PutTogether();
     words_ = TheirWords();

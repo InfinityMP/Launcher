@@ -56,7 +56,7 @@ const FirstApps kFirst = {{"kartmp", "kart", "kartmp", "kart-online", 77}};
 
 DescribedApp App(const std::string &app, const std::string &version, const std::string &manifest, bool listed = true) {
     DescribedApp a;
-    a.build.app = app, a.build.name = app + "!", a.build.version = version, a.build.repo = "somebody/" + app, a.build.tag = "v" + version, a.build.authors = "Ann, Bob";
+    a.build.app = app, a.build.name = app + "!", a.build.version = version, a.build.repo = "somebody/" + app, a.build.tag = "v" + version, a.build.authors = "Ann, Bob", a.build.developer = "Ann", a.build.trusted = true;
     a.build.files = {{"windows-x64", app + "-win.zip", 10, Hash('a')}, {"linux-x64", app + "-linux.zip", 11, Hash('b')}};
     a.build.entry = app + version, a.build.steamgriddb = 77; // Kart's, and of the other games the tests have
     for (const auto &[name, number] : std::map<std::string, uint64_t>{{"Racing", 78}, {"Smash", 79}, {"Court", 80}})
@@ -463,9 +463,13 @@ class Store final : public ILibraryStore {
     bool Save(const std::vector<LibraryEntry> &list) override { return entries = list, true; }
     GameApps Apps() const override { return apps; }
     bool SaveApps(const GameApps &now) override { return apps = now, true; }
+    AgreedApps Agreed() const override { return agreed; }
+    bool SaveAgreed(const AgreedApps &now) override { return !full && (agreed = now, true); }
     fs::path Folder() const override { return root; }
     std::vector<LibraryEntry> entries;
     GameApps apps;
+    AgreedApps agreed;
+    bool full = false; // the disk
     fs::path root;
 };
 
@@ -806,6 +810,12 @@ TEST_CASE("live library: what the player chose is in library.json") {
     CHECK(store.SaveApps({{"kart", "a"}}));
     CHECK(store.SaveFolder("elsewhere"));
     CHECK(JsonLibraryStore(file).Apps() == GameApps{{"kart", "a"}});
+    CHECK(store.SaveAgreed({{"racersmp", "Ann"}}));
+    CHECK((store.SaveApps({{"kart", "b"}}) && store.SaveFolder("elsewhere")));
+    e.declined = {Hash('1'), Hash('2')};
+    CHECK(JsonLibraryStore(file).Save({e}));
+    CHECK(JsonLibraryStore(file).Load().at(0).declined == e.declined);
+    CHECK((JsonLibraryStore(file).Agreed() == AgreedApps{{"racersmp", "Ann"}} && JsonLibraryStore(file).Folder() == "elsewhere"));
     CHECK(JsonLibraryStore(file).Load().size() == 1);
     fs::remove(file);
 }
@@ -870,6 +880,143 @@ TEST_CASE("live library: a game goes from one online mod to another and back, ea
     // taken off Home, the game starts anew
     l.service->Remove("kart");
     CHECK(l.store.apps.empty());
+}
+
+TEST_CASE("live library: nothing of a community mod is installed before the player agrees, once for each developer") {
+    Launcher l("live-community");
+    l.apps = {App("kartmp", "2.0.0", kKart), App("racersmp", "1.2.0", kRacers)};
+    const auto community = [&](const char *developer) { l.apps[1].build.trusted = false, l.apps[1].build.developer = developer; };
+    community("Eve");
+    const fs::path install = l.Install("kart", "kart", kRecomp), own = install / "mods" / "kartmp";
+    fs::create_directories(own);
+    std::ofstream(own / "mod.json") << R"({"version":"2.0.0"})";
+    std::ofstream(l.root / "copy.iso") << "x";
+    MakeZip(l.downloads.source, {{"racers/mod.json", R"({"version":"5"})"}});
+    l.Compose();
+    REQUIRE(l.Now("kart").ReadyToPlay());
+    CHECK((l.service->ModsOf("kart")[0].trusted && !l.service->ModsOf("kart")[1].trusted && l.service->ModsOf("kart")[1].developer == "Eve"));
+    CHECK((l.service->ModsOf("kart")[0].By() == "Ann, Bob" && l.service->ModsOf("kart")[1].By() == "Eve")); // not what Eve says of the authors
+    CHECK_FALSE(l.service->AskCommunity("kart", "kartmp"));
+
+    // in the place of another: nothing is touched before the yes
+    std::string error;
+    CHECK_FALSE(l.service->UseApp("kart", "racersmp", &error));
+    CHECK((error == "community" && fs::exists(own / "mod.json") && l.store.apps.at("kart") == "kartmp"));
+    const auto asked = l.service->AskCommunity("kart", "racersmp");
+    REQUIRE(asked);
+    CHECK((asked->app == "racersmp" && asked->name == "Racers" && asked->developer == "Eve"));
+    l.store.full = true;
+    CHECK_FALSE(l.service->AgreeToCommunity(*asked));
+    CHECK_FALSE(l.service->UseApp("kart", "racersmp", &error));
+    l.store.full = false;
+    REQUIRE(l.service->AgreeToCommunity(*asked));
+    CHECK(l.store.agreed == AgreedApps{{"racersmp", "Eve"}});
+    REQUIRE_MESSAGE(l.service->UseApp("kart", "racersmp", &error), error);
+    l.Compose();
+    CHECK_FALSE(l.service->AskCommunity("kart")); // its setup asks no more, nor does the next version
+    REQUIRE(l.SetUp("kart", l.root / "copy.iso").phase == SetupSnapshot::Phase::Done);
+    CHECK(l.Now("kart").ReadyToPlay());
+    l.apps[1] = App("racersmp", "1.3.0", kRacers);
+    community("Eve");
+    l.Compose();
+    REQUIRE(l.service->Plan("kart").mod);
+    CHECK_FALSE(l.service->AskCommunity("kart"));
+
+    // another developer has it now: asked about again, and no leaves the game as it is
+    community("Mallory");
+    l.apps[1].build.files[0].sha256 = Hash('c'), l.apps[1].build.files[1].sha256 = Hash('d');
+    l.Compose();
+    const size_t downloads = l.downloads.hashes.size();
+    REQUIRE(l.service->Plan("kart").mod);
+    REQUIRE(l.service->AskCommunity("kart"));
+    CHECK(l.service->AskCommunity("kart")->developer == "Mallory");
+    CHECK_FALSE(l.service->StartSetup("kart", l.root / "copy.iso", {}, false, &error));
+    CHECK(error == "community");
+    CHECK(l.downloads.hashes.size() == downloads);
+    l.service->DeclineCommunity("kart");
+    CHECK((l.service->Plan("kart").Empty() && l.Now("kart").ReadyToPlay() && !l.service->AskCommunity("kart")));
+    CHECK(l.Now("kart").facts.mod_version == "1.2.0");
+    // the player asks for it all the same, on the game's page: the question again
+    l.service->ChooseModRelease("kart", *l.service->Approval("kart").asset, ChosenBy::Player);
+    CHECK((l.service->Plan("kart").mod && l.service->AskCommunity("kart")));
+    l.service->DeclineCommunity("kart");
+    CHECK(l.service->Plan("kart").Empty());
+    // the no holds at the next start too, for that file: another one is asked about
+    l.Compose();
+    CHECK((l.service->Plan("kart").Empty() && l.Now("kart").ReadyToPlay()));
+    const DescribedApp declined = l.apps[1];
+    l.apps[1] = App("racersmp", "1.4.0", kRacers);
+    community("Mallory");
+    l.apps[1].build.files[0].sha256 = Hash('e'), l.apps[1].build.files[1].sha256 = Hash('f');
+    l.Compose();
+    CHECK(l.service->AskCommunity("kart"));
+    // setting it up again from new files is of that app too, though nothing comes
+    l.apps[1] = declined;
+    l.Compose();
+    l.service->RequestRebuild("kart");
+    CHECK((l.service->Plan("kart").build && !l.service->Plan("kart").mod && l.service->AskCommunity("kart")));
+    l.service->ForgetRelease("kart");
+    // a developer Infinity knows needs no yes, and neither does one agreed to: it comes by itself again
+    l.apps[1].build.trusted = true;
+    l.Compose();
+    CHECK((l.service->Plan("kart").mod && !l.service->AskCommunity("kart")));
+    l.apps[1] = declined;
+    l.Compose();
+    CHECK(l.service->Plan("kart").Empty());
+    REQUIRE(l.service->AgreeToCommunity({"racersmp", "Racers", "Mallory"}));
+    CHECK(l.service->Plan("kart").mod);
+}
+
+TEST_CASE("live library: no to a community recomp's update leaves the one that is there") {
+    Launcher l("live-community-update");
+    const std::string whole = R"({"format":1,"name":"Smash","version_file":"VERSION","recomp":{"format":1,"name":"Smash","repo":"somebody/smashmp","start":{"program":["smash.exe","smash"]}}})";
+    const auto version = [&](const char *v, char hash, bool trusted) {
+        DescribedApp a = App("smashmp", v, whole);
+        a.build.files = {{"windows-x64", "smash-win.zip", 10, Hash(hash)}, {"linux-x64", "smash-linux.zip", 11, Hash(hash)}};
+        a.build.trusted = trusted, a.build.developer = "Eve";
+        l.apps = {a};
+        l.Compose();
+    };
+    version("1.0.0", '6', true); // known when it was installed, and not since
+    std::string error;
+    LibraryEntry e;
+    e.game_id = "sgdb-79", e.install = l.root / "smash";
+    l.store.entries.push_back(e);
+    l.Compose();
+    MakeZip(l.downloads.source, {{std::string("smash") + kExe, "x"}, {"VERSION", "1.0.0"}});
+    REQUIRE(l.SetUp("sgdb-79").phase == SetupSnapshot::Phase::Done);
+    version("1.1.0", '7', false);
+    REQUIRE(l.service->Plan("sgdb-79").package);
+    REQUIRE(l.service->AskCommunity("sgdb-79"));
+    l.service->DeclineCommunity("sgdb-79");
+    CHECK((l.service->Plan("sgdb-79").Empty() && l.Now("sgdb-79").ReadyToPlay()));
+    l.Compose();
+    CHECK(l.service->Plan("sgdb-79").Empty());
+    version("1.2.0", '8', false);
+    CHECK(l.service->AskCommunity("sgdb-79"));
+}
+
+TEST_CASE("live library: a community recomp is asked about before it is installed, and what the list says now counts") {
+    Launcher l("live-community-recomp");
+    GameLibrary::UseLibraryRoot(l.root / "library");
+    l.store.root = l.root / "library";
+    l.apps = {App("racingmp", "1.0.0", kRacing)};
+    l.apps[0].build.trusted = false, l.apps[0].build.developer = "";
+    l.Compose();
+    std::string error;
+    REQUIRE(l.service->AddNew("sgdb-78", {}, &error)); // on Home: nothing comes of that alone
+    const auto asked = l.service->AskCommunity("sgdb-78");
+    REQUIRE(asked);
+    CHECK((asked->app == "racingmp" && asked->developer == "somebody"));
+    CHECK_FALSE(l.service->StartSetup("sgdb-78", {}, {}, false, &error));
+    CHECK((error == "community" && l.downloads.hashes.empty()));
+    l.service->DeclineCommunity("sgdb-78");
+    CHECK(l.service->AskCommunity("sgdb-78")); // there is nothing to play without it
+    l.list.list.builds[0].trusted = true; // a list that came since the games were put together
+    CHECK_FALSE(l.service->AskCommunity("sgdb-78"));
+    l.list.list.builds.clear(); // and without one, as the game is described
+    CHECK(l.service->AskCommunity("sgdb-78", "racingmp"));
+    GameLibrary::UseLibraryRoot({});
 }
 
 TEST_CASE("live library: a game goes from one recomp to another and back, each in a folder of its own") {
@@ -1101,7 +1248,7 @@ TEST_CASE("live library: from a running Identity Provider" * doctest::skip(!std:
     if (const char *folder = std::getenv("INFINITY_TEST_LIBRARY")) l.library = ReadPackFolder(folder, &errors);
     REQUIRE(errors.empty());
     l.first = AppsFromBefore();
-    ApprovedMods mods([&] { return FetchApproved(identity); }, l.root / "approved-mods.json", {std::getenv("INFINITY_TEST_SEAL_KEY")},
+    ApprovedMods mods([&] { return FetchApproved(identity); }, l.root / "approved-mods.json", Seals(std::getenv("INFINITY_TEST_SEAL_KEY")),
                       [&](const std::string &app, const std::string &sha256) { return FetchApprovedManifest(identity, app, sha256); }, "99.0.0");
     mods.Ask();
     mods.Wait(std::chrono::seconds(20));
@@ -1111,7 +1258,7 @@ TEST_CASE("live library: from a running Identity Provider" * doctest::skip(!std:
     l.Compose();
     for (const auto &[app, why] : l.live->left_out) std::printf("left out %s: %s\n", app.c_str(), why.c_str());
     for (const auto &[game, options] : l.live->options)
-        for (const ModOption &o : options) std::printf("%s: %s of %s%s\n", game.c_str(), o.name.c_str(), o.authors.c_str(), o.in_use ? " *" : "");
+        for (const ModOption &o : options) std::printf("%s: %s of %s%s%s\n", game.c_str(), o.name.c_str(), o.By().c_str(), o.trusted ? "" : " (community)", o.in_use ? " *" : "");
     std::string wanted = std::getenv("INFINITY_TEST_INSTALL"); // "game,game"
     for (size_t at = 0; at < wanted.size();) {
         const size_t end = std::min(wanted.find(',', at), wanted.size());
@@ -1130,6 +1277,10 @@ TEST_CASE("live library: from a running Identity Provider" * doctest::skip(!std:
         l.downloads.source = files / plan.package->name;
         REQUIRE(fs::exists(l.downloads.source));
         CHECK(system::Sha256File(l.downloads.source) == plan.package->sha256);
+        if (const auto community = l.service->AskCommunity(game)) {
+            std::printf("%s: a community mod of %s\n", community->name.c_str(), community->developer.c_str());
+            CHECK(l.service->AgreeToCommunity(*community));
+        }
         l.SetUp(game.c_str());
         CHECK(l.Now(game.c_str()).ReadyToPlay());
         std::printf("installed %s %s\n", game.c_str(), l.Now(game.c_str()).facts.version.c_str());

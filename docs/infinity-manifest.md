@@ -3,8 +3,11 @@
 The launcher has no games of its own. Its games are the apps that developers publish on Infinity: a release of an app
 carries a file named `infinity.json`, which says what the launcher needs to install and start it. Which game it is for is the
 SteamGridDB number that you give with the app on Infinity's site.
-Once Infinity has approved that version, the launcher shows it by itself, within a few hours or at its next start. Without a
-connection it shows the last list it had.
+Versions are approved by themselves for now, so once you have entered one, the launcher shows it by itself, within a few hours or at
+its next start. Without a connection it shows the last list it had.
+
+Infinity vouches for some developers. The app of anybody else is a **community mod**: the launcher says so beside its authors, and asks
+the player before it installs it for the first time. It asks again if the app goes to another developer.
 
 Every app describes its game whole, so no app depends on what another developer publishes. It is one of these:
 
@@ -76,9 +79,9 @@ the computer is taken. Each has its `repo`, `tag`, `name`, `size` and `sha256`, 
 processor without AVX2: without it, the launcher takes the file as one that needs AVX2. `strip` is a folder in the archive whose
 contents are unpacked, and `*/` is its one top folder. A name that ends in `.AppImage` is an AppImage.
 
-Those files are what Infinity approves with your version, so a newer recomp comes with your next version. The launcher updates it
+Those files are what Infinity lists with your version, so a newer recomp comes with your next version. The launcher updates it
 together with the mod when both repositories are of one GitHub account. The recomp of another account moves on when the player says
-so. A player can still pick another version, and is told that nobody checked it.
+so. A player can still pick another version, and is told that it may not work online.
 
 **`mod`** says how the release's archive is installed over the recomp:
 
@@ -119,7 +122,7 @@ All of it is optional:
 | | |
 | --- | --- |
 | `about` | What the project is, in a sentence or two: the launcher announces a new game with it |
-| `credits` | Who made the recomp, as they call themselves. Without it, the owner of its repository |
+| `credits` | Who made the recomp, as they call themselves. Without it, the owner of its repository. For a community mod the launcher names the app's developer instead |
 | `short_name` | A shorter name, where the whole one doesn't fit |
 | `stage` | `beta` marks a game whose online play is still being made. Without it, or with `released`, nothing is marked |
 | `accent` | The game's colour, `#rrggbb` |
@@ -166,14 +169,14 @@ Its pictures come from the SteamGridDB number that you give with the app on Infi
 
 The languages are `ar`, `ca`, `de`, `es`, `es-419`, `eu`, `fr`, `gl`, `id`, `it`, `ja`, `ko`, `nl`, `pl`, `pt`, `pt-BR`, `ru`,
 `th`, `tr`, `uk`, `vi`, `zh-Hans` and `zh-Hant`. What a language lacks is shown in English. The file has at most 2 MB, a key at
-most 200 bytes and a text at most 4000. Its SHA-256 is in `infinity.json`, so it is approved with it: a changed text needs a new version. The
+most 200 bytes and a text at most 4000. Its SHA-256 is in `infinity.json`, so it belongs to that version: a changed text needs a new version. The
 keys of `online_options` go in the same file.
 
 ## Several apps for one game
 
 Any number of apps can be for one game: mods, recomps, or recomps with a mod. Those with the same SteamGridDB number are one game in
 the launcher, and its page lets the player choose which to play with. None of them has the game before the others. A new player is
-offered the one that Infinity approved first, and picks another when adding the game or later on its page.
+offered the first on Infinity's list, and picks another when adding the game or later on its page.
 
 - **Mods for the same recomp** (the `repo` that each names) share one installation. The mod a player leaves is put away with its
   settings, and comes back when it is chosen again. As they are in one place, each has another folder, the `id` in `mod`: of two
@@ -188,7 +191,7 @@ When an app is no longer listed, whoever plays with it keeps it as it is, and no
 ## Rules
 
 Some things are never taken from the file: which app it is, its version, and its own files with their SHA-256. They come
-from the release Infinity approved. `id`, `server_game`, `mod.app`, `mod.version` and `mod.asset` are left out, whatever the
+from the release on Infinity's list. `id`, `server_game`, `mod.app`, `mod.version` and `mod.asset` are left out, whatever the
 file has there.
 
 - The file is plain JSON in UTF-8, without a byte order mark and without comments. It has at most 128 KB and no key twice.
@@ -202,5 +205,5 @@ file has there.
   signs players in with the [Infinity SDK](https://github.com/InfinityMP/infinity-sdk).
 
 Infinity's site holds a release to the same rules when you enter it. To change the file, make a new version. A file for a
-system that was approved once doesn't come a second time, except a recomp that `packages` names: several versions can name the
+system that was listed once doesn't come a second time, except a recomp that `packages` names: several versions can name the
 same one.

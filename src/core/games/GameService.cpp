@@ -265,7 +265,7 @@ const ReleaseAsset *GameService::NewerApproved(const InstallFacts &facts, const 
     if (!whole && !profile.fixed) return nullptr; // the library's, which follows its repository
     const ModApproval a = ApprovalOf(facts, &entry);
     const ReleaseAsset *package = ChoosePackage(profile, host_, nullptr);
-    if (!a.asset || !package || package->sha256 == entry.package_sha256 || tried_.contains(package->sha256)) return nullptr;
+    if (!a.asset || !package || package->sha256 == entry.package_sha256 || LeftOut(facts, &entry, package->sha256)) return nullptr;
     if (entry.held && !(whole && a.taken_back)) return nullptr;
     // One this launcher did not install is the player's own, unless it is of a repository it always kept up to date. Under a
     // mod, the recomp of the mod's own author moves on by itself, and another's when the player says so.
@@ -340,6 +340,7 @@ bool GameService::UseApp(std::string_view game_id, const std::string &app, std::
     const auto now = std::find_if(options.begin(), options.end(), [](const ModOption &o) { return o.in_use; });
     if (wanted == options.end() || now == options.end()) return no("unknown game");
     if (Switching(id, error)) return false;
+    if (AskCommunity(id, app)) return no("community");
     if (!library_.Find(id)) return library_.PlayWith(id, app) || no("disk"); // it is added with that one
     if (const std::string why = InUse(id); !why.empty()) return no(why.c_str());
     Refresh();
@@ -386,6 +387,52 @@ bool GameService::UseApp(std::string_view game_id, const std::string &app, std::
     return library_.Exchange(std::move(next), app, now->app, keep) || no("disk");
 }
 
+std::optional<CommunityApp> GameService::AskCommunity(std::string_view game_id, const std::string &app) const {
+    if (!app.empty()) return NotAgreed(game_id, app);
+    const LibraryGame *g = library_.Find(game_id);
+    // one that only builds too: what runs then is what the app says
+    return !g || !g->facts.game || Plan(game_id).Empty() ? std::nullopt : NotAgreed(game_id, g->facts.game->infinity.App());
+}
+
+std::optional<CommunityApp> GameService::NotAgreed(std::string_view game_id, const std::string &app) const {
+    CommunityApp out{app, {}, {}};
+    // today's list, and without one the app as the game is described with it. Neither: a game library's own, in a folder
+    const ApprovedSnapshot now = approved_ ? approved_->Snapshot() : ApprovedSnapshot{};
+    const ApprovedBuild *build = now.list && !out.app.empty() ? now.list->Of(out.app) : nullptr;
+    const std::vector<ModOption> &options = ModsOf(game_id);
+    const auto option = std::find_if(options.begin(), options.end(), [&](const ModOption &o) { return o.app == out.app; });
+    if (!build && option == options.end()) return std::nullopt;
+    out.name = option != options.end() ? option->name : build->name;
+    if (out.name.empty()) out.name = out.app;
+    out.developer = build ? build->Whose() : option->developer;
+    if ((build ? build->trusted : option->trusted) || library_.Agreed(out.app, out.developer)) return std::nullopt;
+    return out;
+}
+
+bool GameService::AgreeToCommunity(const CommunityApp &asked) {
+    if (!library_.Agree(asked.app, asked.developer)) return false;
+    log::Info("library: the player agreed to {} ({}), a community mod of {}", asked.name, asked.app, asked.developer);
+    return true;
+}
+
+void GameService::DeclineCommunity(std::string_view game_id) {
+    if (const LibraryGame *g = library_.Find(game_id); g && g->facts.installed) {
+        const SetupPlan plan = Plan(game_id);
+        LibraryEntry entry = g->entry;
+        entry.declined.clear();
+        if (plan.package) entry.declined.push_back(plan.package->sha256);
+        if (plan.mod) entry.declined.push_back(plan.mod->sha256);
+        library_.Update(entry);
+    }
+    ForgetRelease(game_id);
+}
+
+bool GameService::LeftOut(const InstallFacts &facts, const LibraryEntry *entry, const std::string &sha256) const {
+    if (tried_.contains(sha256)) return true;
+    return entry && std::find(entry->declined.begin(), entry->declined.end(), sha256) != entry->declined.end() &&
+           NotAgreed(entry->game_id, facts.game->infinity.App());
+}
+
 ModApproval GameService::Approval(std::string_view game_id) const {
     const LibraryGame *g = library_.Find(game_id);
     return g ? ApprovalOf(g->facts, &g->entry) : ModApproval{};
@@ -398,7 +445,7 @@ void GameService::AskApproved(bool again) {
 std::optional<ReleaseAsset> GameService::ApprovedToInstall(const InstallFacts &facts, const LibraryEntry *entry, bool asked) const {
     if (!facts.game || !facts.game->infinity.app.empty()) return std::nullopt; // the whole recomp's is a package
     ModApproval a = ApprovalOf(facts, entry);
-    const bool tried = facts.installed && a.asset && tried_.contains(a.asset->sha256);
+    const bool tried = facts.installed && a.asset && LeftOut(facts, entry, a.asset->sha256);
     if (a.asset && !asked && (tried || !TakesApproved(facts, *a.asset))) a.asset.reset();
     return a.asset;
 }
@@ -574,6 +621,10 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
     SetupPlan plan = Plan(game_id);
     if (!plan.blocker.empty()) {
         if (error) *error = plan.blocker;
+        return false;
+    }
+    if (AskCommunity(game_id, {})) { // before anything of it comes, whoever asks
+        if (error) *error = "community";
         return false;
     }
     if (plan.needs_copy && MissingInput(g->facts.Manifest(), others)) { // said now, not by a build that fails

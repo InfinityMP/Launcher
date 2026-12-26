@@ -11,7 +11,7 @@
 #include "core/i18n/GameTexts.h"
 
 // An app's words in other languages: one more file of its release, that its infinity.json names with its size and SHA-256
-// ("texts"), so the seal covers it too. {"pt-BR": {"game.about": "...", "resolution": "Resolução"}}: by language, the keys of
+// ("texts"), so a seal covers it too. {"pt-BR": {"game.about": "...", "resolution": "Resolução"}}: by language, the keys of
 // core/games/SettingText.h. They are for show: without them the game has its infinity.json's own words, English.
 namespace infinity::core::games {
 

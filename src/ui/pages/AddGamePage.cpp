@@ -223,11 +223,13 @@ void AddGamePage::Answer(kit::Ui &ui) {
         const std::vector<core::games::ModOption> &mods = games_.ModsOf(asking_);
         const auto *game = games_.Catalog().Find(asking_);
         const auto *chosen = static_cast<size_t>(mod.index) < mods.size() ? &mods[static_cast<size_t>(mod.index)] : nullptr;
-        std::string error;
         if (game && chosen && chosen->in_use) AskHow(ui, *game);
-        else if (chosen && !app_.CanReload()) ShowError(ui, "other", WhyBusy());
-        else if (chosen && games_.UseApp(asking_, chosen->app, &error)) selection_.add_game = asking_, selection_.add_now = true, app_.RequestReload(kId); // here again, with that one
-        else if (chosen) ShowError(ui, "other", error);
+        else if (chosen) UseApp(ui, chosen->app);
+    }
+    if (const kit::ModalResult community = ui.PollModal("addgame.community"); community.state == kit::ModalResult::Action && community_) {
+        const core::games::CommunityApp agreed = *std::exchange(community_, std::nullopt);
+        if (games_.AgreeToCommunity(agreed)) UseApp(ui, agreed.app);
+        else ShowError(ui, "other", Fill(text_, "setup.error.disk"));
     }
     const kit::ModalResult how = ui.PollModal("addgame.how");
     if (how.state == kit::ModalResult::Choice && how.index >= 0 && static_cast<size_t>(how.index) < how_.size()) {
@@ -258,6 +260,14 @@ void AddGamePage::Answer(kit::Ui &ui) {
         else ShowError(ui, error == "not-a-game" ? error : "other", error);
     }
     ui.PollModal("addgame.error");
+}
+
+void AddGamePage::UseApp(kit::Ui &ui, const std::string &app) {
+    std::string error;
+    if (!app_.CanReload()) ShowError(ui, "other", WhyBusy());
+    else if (games_.UseApp(asking_, app, &error)) selection_.add_game = asking_, selection_.add_now = true, app_.RequestReload(kId); // here again, with that one
+    else if (error == "community" && (community_ = games_.AskCommunity(asking_, app))) ui.OpenModal(CommunityModal(text_, "addgame.community", *community_));
+    else ShowError(ui, "other", error);
 }
 
 void AddGamePage::Opened(const std::string &game_id) {

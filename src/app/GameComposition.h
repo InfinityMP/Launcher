@@ -33,7 +33,7 @@ class GameComposition {
     void UsePreparation(core::games::IPlayPreparation &preparation) { service_->SetPreparation(&preparation); }
     void UseNetwork(std::function<std::map<std::string, std::string>()> network) { service_->SetNetwork(std::move(network)); }
     void UseAdapters(const core::games::LaunchAdapters &adapters) { service_->SetAdapters(adapters); }
-    // The list of the apps' versions that Infinity approved, asked for at once.
+    // Infinity's list of the apps' versions, asked for at once.
     void UseApproved(core::games::IApprovedMods &approved);
 
   private:
@@ -52,7 +52,7 @@ class GameComposition {
 // drive: a file drive's address (DriveAddress's; "" none): what the copy and the inputs not given are, first.
 // room: the room or server (IsPlace) to start the game straight into, with play_after ("" none).
 int RunHeadlessSetup(core::games::IGameService &games, const std::string &game_id, const std::filesystem::path &install,
-                     const std::filesystem::path &copy, const core::games::InputPaths &inputs, const std::vector<std::string> &accept, bool in_place, bool play_after,
+                     const std::filesystem::path &copy, const core::games::InputPaths &inputs, const std::vector<std::string> &accept, bool accept_community, bool in_place, bool play_after,
                      const std::string &drive = {}, const std::string &room = {});
 // --drive-template: a drive.json to fill for every playable game of the catalog.
 std::string DriveTemplateFor(const core::games::IGameCatalog &catalog);

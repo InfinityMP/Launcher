@@ -58,17 +58,20 @@ void ReadTaken(yyjson_val *g, LibraryEntry &e) {
 
 } // namespace
 
-std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries, const fs::path &folder, const GameApps &apps) {
+std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries, const fs::path &folder, const GameApps &apps, const AgreedApps &agreed) {
     yyjson_mut_doc *doc = yyjson_mut_doc_new(nullptr);
     yyjson_mut_val *root = yyjson_mut_obj(doc);
     yyjson_mut_doc_set_root(doc, root);
     yyjson_mut_obj_add_int(doc, root, "format", 1);
     if (!folder.empty()) yyjson_mut_obj_add_strcpy(doc, root, "folder", platform::ToUtf8(folder).c_str());
-    if (!apps.empty()) {
-        yyjson_mut_val *in_use = yyjson_mut_obj(doc);
-        for (const auto &[game, app] : apps) yyjson_mut_obj_add(in_use, yyjson_mut_strcpy(doc, game.c_str()), yyjson_mut_strcpy(doc, app.c_str()));
-        yyjson_mut_obj_add_val(doc, root, "apps", in_use);
-    }
+    const auto add_map = [&](const char *key, const auto &map) {
+        if (map.empty()) return;
+        yyjson_mut_val *out = yyjson_mut_obj(doc);
+        for (const auto &[k, v] : map) yyjson_mut_obj_add(out, yyjson_mut_strcpy(doc, k.c_str()), yyjson_mut_strcpy(doc, v.c_str()));
+        yyjson_mut_obj_add_val(doc, root, key, out);
+    };
+    add_map("apps", apps);
+    add_map("community_apps", agreed);
     yyjson_mut_val *games = yyjson_mut_arr(doc), *removed = yyjson_mut_arr(doc), *aside = yyjson_mut_arr(doc);
     for (const LibraryEntry &e : entries) {
         if (e.gone) { // apart from the games: a launcher that does not know them would show them
@@ -112,6 +115,11 @@ std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries, const fs:
             for (const auto &[id, path] : e.inputs)
                 yyjson_mut_obj_add(inputs, yyjson_mut_strcpy(doc, id.c_str()), yyjson_mut_strcpy(doc, platform::ToUtf8(path).c_str()));
             yyjson_mut_obj_add_val(doc, g, "inputs", inputs);
+        }
+        if (!e.declined.empty()) {
+            yyjson_mut_val *declined = yyjson_mut_arr(doc);
+            for (const std::string &sha : e.declined) yyjson_mut_arr_add_strcpy(doc, declined, sha.c_str());
+            yyjson_mut_obj_add_val(doc, g, "declined", declined);
         }
         if (!e.accepted.empty()) {
             yyjson_mut_val *accepted = yyjson_mut_obj(doc);
@@ -173,7 +181,7 @@ std::vector<LibraryEntry> ReadLibraryJson(std::string_view text) {
             yyjson_obj_foreach(inputs, k, count, id, path)
                 if (yyjson_is_str(path)) e.inputs[yyjson_get_str(id)] = platform::FromUtf8(yyjson_get_str(path));
         }
-        e.accepted = Map(g, "accepted");
+        e.accepted = Map(g, "accepted"), e.declined = Strings(g, "declined");
         if (!e.game_id.empty() && !e.install.empty()) out.push_back(std::move(e));
     };
     yyjson_arr_foreach(games, i, n, g) read(g, false);
@@ -203,12 +211,21 @@ GameApps ReadLibraryApps(std::string_view text) {
     return out;
 }
 
+AgreedApps ReadLibraryAgreed(std::string_view text) {
+    const Doc doc(text);
+    AgreedApps out;
+    for (auto &[app, developer] : Map(doc.Root(), "community_apps")) out.emplace(app, developer);
+    return out;
+}
+
+void JsonLibraryStore::ReadRest(std::string_view text) { folder_ = ReadLibraryFolder(text), apps_ = ReadLibraryApps(text), agreed_ = ReadLibraryAgreed(text); }
+
 JsonLibraryStore::JsonLibraryStore(fs::path file) : file_(std::move(file)) {
     std::ifstream in(file_, std::ios::binary);
     if (!in) return;
     std::ostringstream s;
     s << in.rdbuf();
-    folder_ = ReadLibraryFolder(s.str()), apps_ = ReadLibraryApps(s.str());
+    ReadRest(s.str());
 }
 
 bool JsonLibraryStore::SaveFolder(const fs::path &folder) {
@@ -223,12 +240,18 @@ bool JsonLibraryStore::SaveApps(const GameApps &apps) {
     return Save(entries);
 }
 
+bool JsonLibraryStore::SaveAgreed(const AgreedApps &agreed) {
+    const std::vector<LibraryEntry> entries = Load();
+    agreed_ = agreed;
+    return Save(entries);
+}
+
 std::vector<LibraryEntry> JsonLibraryStore::Load() {
     std::ifstream in(file_, std::ios::binary);
     if (!in) return {};
     std::ostringstream s;
     s << in.rdbuf();
-    folder_ = ReadLibraryFolder(s.str()), apps_ = ReadLibraryApps(s.str());
+    ReadRest(s.str());
     return ReadLibraryJson(s.str());
 }
 
@@ -239,7 +262,7 @@ bool JsonLibraryStore::Save(const std::vector<LibraryEntry> &entries) {
     temp += ".tmp";
     {
         std::ofstream out(temp, std::ios::binary | std::ios::trunc);
-        const std::string text = WriteLibraryJson(entries, folder_, apps_);
+        const std::string text = WriteLibraryJson(entries, folder_, apps_, agreed_);
         out.write(text.data(), static_cast<std::streamsize>(text.size()));
         if (!out.flush()) return false;
     }

@@ -21,6 +21,7 @@ struct Options {
     core::games::InputPaths inputs;     // --input <id>=<file>, repeated: the other files --setup needs (nsp.keys, nsp.game, nsp.update)
     std::filesystem::path install;      // --install <folder>: where --setup installs a new game
     std::vector<std::string> accept;    // --accept <option>, repeated: the licenses of --setup's build the player accepts
+    bool accept_community = false;      // --accept-community: --setup may install a community mod
     bool in_place = false;              // --in-place: --setup reads the copy where it is (no copy into the install)
     bool play = false;                  // --play: start the game once --setup made it ready
     std::string room;                   // --room <place>: the room or server --play (or --page game:<id>) starts the game straight into

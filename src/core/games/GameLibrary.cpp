@@ -25,7 +25,7 @@ bool GameLibrary::SetFolder(const fs::path &folder) {
 
 void GameLibrary::Refresh() {
     entries_ = store_.Load();
-    apps_ = store_.Apps();
+    apps_ = store_.Apps(), agreed_ = store_.Agreed();
     gone_.clear(), aside_.clear();
     for (const LibraryEntry &e : entries_)
         if (e.gone) gone_.push_back(e);
@@ -231,6 +231,19 @@ bool GameLibrary::PlayWith(std::string_view game_id, const std::string &app) {
     if (now && now->infinity.App() == app) switched_.erase(id);
     else switched_.insert(id);
     return store_.SaveApps(apps_);
+}
+
+bool GameLibrary::Agreed(std::string_view app, std::string_view developer) const {
+    const auto it = agreed_.find(app);
+    return it != agreed_.end() && it->second == developer;
+}
+
+bool GameLibrary::Agree(const std::string &app, const std::string &developer) {
+    AgreedApps now = agreed_;
+    now[app] = developer;
+    if (!store_.SaveAgreed(now)) return false;
+    agreed_ = std::move(now);
+    return true;
 }
 
 bool GameLibrary::Exchange(LibraryEntry next, const std::string &app, const std::string &now_app, bool keep) {

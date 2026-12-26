@@ -45,9 +45,9 @@ struct Listed {
     bool came = false;
 };
 
-Listed AskForGames(const std::filesystem::path &data_folder, const games::PackSet &library, std::vector<std::string> keys = games::SealKeys()) {
+Listed AskForGames(const std::filesystem::path &data_folder, const games::PackSet &library, games::SealCheck seals = games::Seals()) {
     Listed out;
-    out.approved = games::MakeApprovedMods(data_folder, INFINITY_VERSION, true, std::move(keys));
+    out.approved = games::MakeApprovedMods(data_folder, INFINITY_VERSION, true, std::move(seals));
     out.approved->UseLibrary(&library);
     out.approved->Ask();
     out.approved->Wait(std::chrono::seconds(15));
@@ -76,7 +76,7 @@ int CheckManifest(const infinity::app::Options &options) {
     std::error_code ec;
     const bool ran = std::filesystem::exists(data.folder / "approved-mods.json", ec);
     const char *key = std::getenv("INFINITY_SHOT_SEAL_KEY"); // a test's list: nothing of it is installed here
-    const Listed listed = AskForGames(ran && !key ? data.folder : std::filesystem::path(), library, key ? std::vector<std::string>{key} : games::SealKeys());
+    const Listed listed = AskForGames(ran && !key ? data.folder : std::filesystem::path(), library, games::Seals(key));
     std::string said;
     std::string wrong = games::CheckManifest(manifest, listed.apps, library, INFINITY_VERSION, options.app, &said);
     if (const auto texts = wrong.empty() ? games::TextsFile(manifest) : std::nullopt)
@@ -173,7 +173,7 @@ int main(int argc, char *argv[]) {
             composition.UseNetwork([e = endpoints.get()] { return infinity::core::online::SdkEnvironment(*e); });
         }
         composition.UseApproved(*listed.approved);
-        const int code = infinity::app::RunHeadlessSetup(composition.Games(), o.setup, o.install, o.copy, o.inputs, o.accept, o.in_place, o.play, drive, o.room);
+        const int code = infinity::app::RunHeadlessSetup(composition.Games(), o.setup, o.install, o.copy, o.inputs, o.accept, o.accept_community, o.in_place, o.play, drive, o.room);
         log::Info("Infinity Launcher ends ({})", code);
         return code;
     }

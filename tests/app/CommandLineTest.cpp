@@ -40,6 +40,8 @@ TEST_CASE("mistakes are refused with a reason") {
 
 TEST_CASE("a room to start straight into: its code, or a server's address") {
     CHECK(ParseCommandLine({"--setup", "mkw", "--play", "--room", "K7Q2-M9XD"}).options.room == "K7Q2-M9XD");
+    CHECK_FALSE(ParseCommandLine({"--setup", "mkw", "--accept", "community"}).options.accept_community); // a license by that name
+    CHECK(ParseCommandLine({"--setup", "mkw", "--accept-community"}).options.accept_community);
     CHECK(ParseCommandLine({"--room", "https://play.example.net:7000"}).options.room == "https://play.example.net:7000");
     CHECK_FALSE(ParseCommandLine({"--room", "a b"}).Ok());
     CHECK_FALSE(ParseCommandLine({"--room"}).Ok());

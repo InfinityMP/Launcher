@@ -124,22 +124,42 @@ bool FetchFromDrive(core::games::IGameService &games, const std::string &game_id
 } // namespace
 
 int RunHeadlessSetup(core::games::IGameService &games, const std::string &game_id, const fs::path &install, const fs::path &copy_given,
-                     const core::games::InputPaths &inputs_given, const std::vector<std::string> &accept, bool in_place, bool play_after,
+                     const core::games::InputPaths &inputs_given, const std::vector<std::string> &accept, bool accept_community, bool in_place, bool play_after,
                      const std::string &drive, const std::string &room) {
     std::string error;
-    if (!games.Find(game_id) && !games.AddNew(game_id, install, &error)) {
+    const bool added = !games.Find(game_id);
+    if (added && !games.AddNew(game_id, install, &error)) {
         std::fprintf(stderr, "setup: %s\n", error.c_str());
         return 2;
     }
-    const auto plan = games.Plan(game_id);
+    auto plan = games.Plan(game_id);
     std::printf("setup %s: package %s, mod %s, build %s%s\n", game_id.c_str(), plan.package ? plan.package->name.c_str() : "-",
                 plan.install_mod ? "yes" : "no", plan.build ? "yes" : "no", plan.needs_copy ? " (needs the copy)" : "");
     if (const auto *game = games.Find(game_id); game && game->facts.game->infinity.mod && !core::games::OwnMod(*game->facts.game->infinity.mod))
         if (const auto approval = games.Approval(game_id); approval.taken_back || (!approval.asset && !game->facts.mod_installed))
             std::printf("setup %s: without %s: %s\n", game_id.c_str(), game->facts.game->infinity.mod->name.c_str(),
                         approval.taken_back                                   ? "Infinity took it back"
-                        : approval.phase == core::update::AskPhase::Known ? "Infinity has no checked version for this system"
-                                                                              : "Infinity's list of checked versions did not come");
+                        : approval.phase == core::update::AskPhase::Known ? "Infinity has no version for this system"
+                                                                              : "Infinity's list of versions did not come");
+    if (const auto community = games.AskCommunity(game_id)) {
+        const char *app = community->name.c_str(), *developer = community->developer.c_str();
+        if (accept_community) {
+            if (!games.AgreeToCommunity(*community)) {
+                std::fprintf(stderr, "setup: the library cannot be saved\n");
+                return 2;
+            }
+            std::printf("setup %s: %s, a community mod made by %s, at your own risk\n", game_id.c_str(), app, developer);
+        } else {
+            std::fprintf(stderr, "setup: %s is a community mod, made by %s, not by Infinity. We don't check it, and we take no responsibility for what it\n"
+                                 "contains or does. To install it at your own risk: --accept-community\n", app, developer);
+            games.DeclineCommunity(game_id);
+            plan = games.Plan(game_id);
+            if (const auto *there = games.Find(game_id); !there || !there->ReadyToPlay() || !plan.Empty()) { // nothing to play without it
+                if (added) games.Remove(game_id);
+                return 3;
+            }
+        }
+    }
     fs::path copy = copy_given;
     core::games::InputPaths inputs = inputs_given;
     if (plan.needs_copy && copy.empty() && !inputs.contains(core::games::kNspGame) && !drive.empty() && FetchFromDrive(games, game_id, drive, &copy, &inputs))

@@ -78,7 +78,9 @@ std::optional<ApprovedBuild> ReadBuild(yyjson_val *v) {
             const std::string name = online::CleanText(json::Str(author, "name"), 60);
             if (!name.empty() && b.authors.size() < 200) b.authors += (b.authors.empty() ? "" : ", ") + name;
         }
-    if (b.authors.empty()) b.authors = online::CleanText(json::Str(v, "developer"), 60);
+    b.developer = online::CleanText(json::Str(v, "developer"), 60);
+    b.trusted = json::Bool(v, "verified");
+    if (b.authors.empty()) b.authors = b.developer;
     if (char *text = yyjson_val_write(v, 0, nullptr)) b.entry = text, std::free(text);
     return b;
 }
@@ -106,6 +108,8 @@ const ApprovedFile *ApprovedBuild::Manifest() const {
         if (f.system == "manifest" && f.size <= kMaxManifest) return &f;
     return nullptr;
 }
+
+std::string ApprovedBuild::Whose() const { return !developer.empty() ? developer : repo.substr(0, repo.find('/')); }
 
 bool ApprovedBuild::HasFiles() const {
     return std::any_of(files.begin(), files.end(), [](const ApprovedFile &f) { return ParsePlatform(f.system).has_value(); });
@@ -153,7 +157,15 @@ const std::vector<std::string> &SealKeys() {
     return keys;
 }
 
-std::optional<ApprovedList> ParseApprovedList(std::string_view text, const std::vector<std::string> &keys) {
+SealCheck Seals(const char *key) {
+    // Not now: Infinity approves versions by themselves, and nobody signs those. With approval back this is true again, in a
+    // launcher that comes out once every version on the list is sealed: it leaves out those that are not.
+    // Whose an app is, and whether Infinity knows them, is not in SealText: a seal that is to hold for that needs a new form.
+    constexpr bool kNeeded = false;
+    return {key ? std::vector<std::string>{key} : SealKeys(), kNeeded};
+}
+
+std::optional<ApprovedList> ParseApprovedList(std::string_view text, const SealCheck &seals) {
     const json::Doc doc(text);
     yyjson_val *entries = json::Get(doc.Root(), "builds"), *v;
     if (json::U64(doc.Root(), "format") != 1 || json::Str(doc.Root(), "platform") != "pc" || !yyjson_is_arr(entries)) return std::nullopt;
@@ -165,7 +177,8 @@ std::optional<ApprovedList> ParseApprovedList(std::string_view text, const std::
             if (auto t = ReadTakenBack(v, state == "paused")) list.taken_back.push_back(std::move(*t));
         } else if (state == "ok") {
             auto b = ReadBuild(v);
-            if (b && Sealed(*b, json::Str(v, "seal"), keys)) list.builds.push_back(std::move(*b));
+            const std::string seal = json::Str(v, "seal");
+            if (b && (seal.empty() ? !seals.needed : Sealed(*b, seal, seals.keys))) list.builds.push_back(std::move(*b));
             else log::Info("approved mods: an entry left out ({})", b ? b->app + " " + b->version + " has no good seal" : "not understood");
         }
     }
@@ -248,11 +261,11 @@ bool PutModAway(const InstallFacts &facts, std::string *error) {
     return true;
 }
 
-ApprovedMods::ApprovedMods(Fetch fetch, fs::path kept, std::vector<std::string> keys, FetchManifest manifest, std::string launcher_version, FetchTexts texts)
-    : fetch_(std::move(fetch)), manifest_(std::move(manifest)), texts_(std::move(texts)), kept_(std::move(kept)), keys_(std::move(keys)), version_(std::move(launcher_version)) {
+ApprovedMods::ApprovedMods(Fetch fetch, fs::path kept, SealCheck seals, FetchManifest manifest, std::string launcher_version, FetchTexts texts)
+    : fetch_(std::move(fetch)), manifest_(std::move(manifest)), texts_(std::move(texts)), kept_(std::move(kept)), seals_(std::move(seals)), version_(std::move(launcher_version)) {
     if (!kept_.empty()) {
         std::ifstream in(kept_, std::ios::binary);
-        if (auto last = ParseApprovedList(std::string{std::istreambuf_iterator<char>(in), {}}, keys_)) {
+        if (auto last = ParseApprovedList(std::string{std::istreambuf_iterator<char>(in), {}}, seals_)) {
             if (manifest_) ReadKept(*last);
             last->builds.clear(); // what may be installed is for today's list to say
             now_.list = std::make_shared<const ApprovedList>(std::move(*last));
@@ -326,7 +339,7 @@ std::string ReadWhole(const fs::path &file) {
 
 } // namespace
 
-// A list of that one app, its manifest beside it: read back as a list is, under the same seal.
+// A list of that one app, its manifest beside it: read back as a list is, held to the same seals.
 void ApprovedMods::Keep(const DescribedApp &app) const {
     if (kept_.empty()) return;
     yyjson_mut_doc *doc = yyjson_mut_doc_new(nullptr);
@@ -378,7 +391,7 @@ void ApprovedMods::ReadKept(const ApprovedList &last) {
     std::sort(files.begin(), files.end());
     for (const fs::path &file : files) {
         const std::string text = ReadWhole(file);
-        const auto kept = ParseApprovedList(text, keys_);
+        const auto kept = ParseApprovedList(text, seals_);
         if (!kept || kept->builds.size() != 1 || file != KeptApp(kept->builds.front().app)) continue;
         const json::Doc doc(text);
         DescribedApp app{kept->builds.front(), json::Str(doc.Root(), "manifest"), last.Of(kept->builds.front().app) != nullptr};
@@ -508,7 +521,7 @@ void ApprovedMods::Work() {
         if (stop_) return;
         lock.unlock();
         const auto text = fetch_();
-        auto list = text ? ParseApprovedList(*text, keys_) : std::nullopt;
+        auto list = text ? ParseApprovedList(*text, seals_) : std::nullopt;
         if (list) log::Info("approved mods: {} approved, {} taken back", list->builds.size(), list->taken_back.size());
         else log::Info("approved mods: {}", text ? "the answer is not a list" : "the list did not come");
         if (list && !kept_.empty()) {
@@ -579,9 +592,9 @@ std::optional<std::string> FetchReleaseFile(const ApprovedBuild &build, const Ap
     return Get(asset.Url(), "", static_cast<size_t>(std::min<uint64_t>(file.size, kMaxTexts)), 30);
 }
 
-std::unique_ptr<ApprovedMods> MakeApprovedMods(const fs::path &data_dir, std::string launcher_version, bool online, std::vector<std::string> keys) {
+std::unique_ptr<ApprovedMods> MakeApprovedMods(const fs::path &data_dir, std::string launcher_version, bool online, SealCheck seals) {
     return std::make_unique<ApprovedMods>(
-        [online] { return online ? FetchApproved(ApproverIdentity()) : std::nullopt; }, data_dir.empty() ? fs::path() : data_dir / "approved-mods.json", std::move(keys),
+        [online] { return online ? FetchApproved(ApproverIdentity()) : std::nullopt; }, data_dir.empty() ? fs::path() : data_dir / "approved-mods.json", std::move(seals),
         [online](const std::string &app, const std::string &sha256) { return online ? FetchApprovedManifest(ApproverIdentity(), app, sha256) : std::nullopt; },
         std::move(launcher_version), [online](const ApprovedBuild &build, const ApprovedFile &file) { return online ? FetchReleaseFile(build, file) : std::nullopt; });
 }

@@ -142,8 +142,9 @@ saves a picture of a page, which is how CI checks the UI.
 ### The games
 
 The launcher has no games built in. They are the apps that developers publish on Infinity: it asks for the list as it starts
-and every few hours, takes only versions Infinity has approved (each file by its SHA-256, under a seal it checks itself), and
-reads what each says of its game. [docs/infinity-manifest.md](docs/infinity-manifest.md) is that format, and
+and every few hours, takes each file only as the list names it (by its SHA-256), and reads what each app says of its game. An app of a
+developer Infinity doesn't vouch for is a community mod: the player is asked before anything of it is installed (without a window,
+`--accept-community` says yes). [docs/infinity-manifest.md](docs/infinity-manifest.md) is that format, and
 `--check-manifest <infinity.json>` says what is wrong with one.
 
 The last list is kept, with everything the games need from it. Without a connection the launcher has the games of that one, and

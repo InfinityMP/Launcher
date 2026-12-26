@@ -59,6 +59,8 @@ ParseResult ParseCommandLine(const std::vector<std::string> &args) {
         } else if (arg == "--accept") {
             if (!value(&v)) return result;
             o.accept.push_back(v);
+        } else if (arg == "--accept-community") {
+            o.accept_community = true;
         } else if (arg == "--install") {
             if (!value(&v)) return result;
             o.install = infinity::core::platform::FromUtf8(v);
@@ -122,6 +124,7 @@ std::string Usage() {
            "  --copy <path>         your copy of the game, for --setup\n"
            "  --input <id>=<file>   another file --setup needs, repeated (nsp.keys, nsp.game and nsp.update: the copy as NSP files)\n"
            "  --accept <option>     accept a license the game's build needs, for --setup (it says which, and where to read it)\n"
+           "  --accept-community    --setup may install a community mod, at your own risk: Infinity doesn't check it\n"
            "  --in-place            read the copy where it is (a .nup on a share) instead of copying it\n"
            "  --install <folder>    where --setup installs a new game\n"
            "  --play                start the game once --setup made it ready\n"

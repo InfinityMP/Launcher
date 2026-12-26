@@ -11,11 +11,11 @@
 #include "core/games/GamePacks.h"
 #include "core/games/Library.h"
 
-// The games and online mods the launcher has: developers publish them as apps of the network, Infinity approves each version,
+// The games and online mods the launcher has: developers publish them as apps of the network, each version is on Infinity's list,
 // and its infinity.json describes the game whole: the recomp, how it is set up and starts, and the mod if its multiplayer is one
 // (docs/infinity-manifest.md). An app is of the game whose number on SteamGridDB its developer gave: those with one number are one
 // game here, and the player chooses which to play, a recomp or a mod with its recomp. No app has a game before the others: a new
-// player is offered the first on the list. A manifest is a developer's word: it counts only as part of an approved, sealed version, and what the launcher knows
+// player is offered the first on the list. A manifest is a developer's word: it counts only as the file the list names for a version, and what the launcher knows
 // better (the app's files, their versions, whose app it is) is never taken from it. A game library in a folder (--library) is a
 // developer's own, and comes first.
 namespace infinity::core::games {
@@ -24,11 +24,15 @@ namespace infinity::core::games {
 struct ModOption {
     std::string app;     // its app on the network
     std::string name;    // "MKWMP", or the app's name for a recomp that has its multiplayer built in
-    std::string authors; // "Ann, Bob" ("" not told)
+    std::string authors; // "Ann, Bob" ("" not told), as its developer says
     bool in_use = false; // the one the game is described with now
     std::string repo;    // the recomp's repository
     std::string recomp;  // what it is installed as: those with the same one share an install, each mod in its turn
     GameFiles files;     // the game as this app describes it (the live library keeps the bytes)
+    std::string developer; // whose app it is
+    bool trusted = false;  // ApprovedBuild::trusted: false is a community mod
+    // Who it is by, as the player is told. "authors" is what the developer typed, so a community mod goes by its developer's own name.
+    std::string By() const { return trusted && !authors.empty() ? authors : developer; }
 };
 using ModOptions = std::map<std::string, std::vector<ModOption>, std::less<>>; // by game id, in the list's order
 
