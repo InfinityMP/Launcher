@@ -27,8 +27,9 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 ## 0.2.0-rc.1 (2026-12-26)
 
 - The first try of the next version, where the games come from Infinity's own list, with mods and recomps from the community. It isn't finished: use it to help test, and keep the launcher you have for playing.
-- It has a network of its own, separate from the one you play on: you sign in again, your friends there are the ones who test too, and only the games already entered there are listed. There are no online servers there yet, so nothing can be played online with it.
+- It has a network of its own, separate from the one you play on: you sign in again, your friends there are the ones who test too, and only what is already entered there is listed: one game for now, Mario Tennis Fever. There are no online servers there yet, so nothing can be played online with it.
 - The launcher you have stays as it is. This one keeps its settings, its sign-in and the games it installs in folders of their own ("Launcher Preview" and "Infinity Library Preview"), and it leaves out the games of Recomp Launcher. Let it install its own games: a folder that your other launcher uses would be shared by both. A game that keeps its saves in your user folder has the same saves in both.
+- It may stop working when the new network takes the place of today's, planned for Monday, December 28. Take the next version then, or go back.
 - To go back, start the launcher you had. If you installed this one in its place, type 0.1.16 in Settings, About.
 - It offers you the next release candidate, and the finished version when that is out, which goes on with the settings and games of the launcher you had. The two folders of this one are then yours to delete.
 
