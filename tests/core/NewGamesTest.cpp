@@ -57,6 +57,20 @@ TEST_CASE("new games: one that came later is announced once, in the library's or
     CHECK(later.IsNew("prime"));
 }
 
+TEST_CASE("new games: a community mod's game is new, and has no page of its own") {
+    MemorySettings settings;
+    NewGames(settings, {"mkw"}, kNow);
+    const NewGames games(settings, {"mkw", "court", "prime"}, kNow, {"mkw", "court"});
+    CHECK(games.ToAnnounce() == Ids{"prime"});
+    CHECK((games.IsNew("court") && !games.IsNew("mkw")));
+    // nor later, whoever has it then; and it is not new for ever
+    CHECK(NewGames(settings, {"mkw", "court", "prime"}, kNow + kDay).ToAnnounce() == Ids{"prime"});
+    CHECK_FALSE(NewGames(settings, {"mkw", "court"}, kNow + 14 * kDay, {"court"}).IsNew("court"));
+    // the first start's are all known, those too
+    MemorySettings fresh;
+    CHECK_FALSE(NewGames(fresh, {"mkw", "court"}, kNow, {"court"}).IsNew("court"));
+}
+
 TEST_CASE("new games: a game that left the library and came back is not new") {
     MemorySettings settings;
     NewGames(settings, {"mkw", "mk8"}, kNow);

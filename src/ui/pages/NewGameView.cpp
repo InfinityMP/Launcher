@@ -5,7 +5,6 @@
 
 #include "core/games/SettingText.h"
 #include "ui/pages/Cards.h"
-#include "ui/pages/ModPicker.h"
 #include "ui/pages/PageText.h"
 
 namespace infinity::ui {
@@ -243,9 +242,7 @@ void NewGameView::Words(kit::Ui &ui, const core::games::GameDescriptor &game, co
     const float buttons = r.y1 - (stacked ? 2 * take.height + gap : take.height);
 
     const core::games::Credit credit = core::games::CreditOf(game.infinity);
-    std::string thanks = Fill(text_, "newgame.credits", {{"authors", credit.authors}});
-    for (const core::games::ModOption &m : games_.ModsOf(game.Id()))
-        if (m.in_use && !m.trusted) thanks = ModBy(text_, m); // the credits are its developer's own words
+    const std::string thanks = Fill(text_, "newgame.credits", {{"authors", credit.authors}});
     const float inner = r.W() - 88 - 24;
     const size_t lines = std::max<size_t>(1, ui.Lines(kit::Weight::SemiBold, 25, thanks, inner).size());
     const float credits_h = 18 + 34 * static_cast<float>(lines) + 32 + 18, credits = buttons - 30 - credits_h;

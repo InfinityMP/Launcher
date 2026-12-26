@@ -185,9 +185,13 @@ void Application::BuildGames() {
     composition_ = std::make_unique<GameComposition>(live_->packs, live_->options);
     games_ = &composition_->Games();
     composition_->UseApproved(*approved_mods_);
-    std::vector<std::string> offered;
-    for (const auto &g : games_->Catalog().All()) offered.push_back(g.Id());
-    new_games_ = std::make_unique<core::games::NewGames>(*settings_, std::move(offered), static_cast<int64_t>(std::time(nullptr)));
+    std::vector<std::string> offered, quiet;
+    for (const auto &g : games_->Catalog().All()) {
+        offered.push_back(g.Id());
+        for (const auto &m : games_->ModsOf(g.Id()))
+            if (m.in_use && !m.trusted) quiet.push_back(g.Id()); // a page of its own is for the developers Infinity knows
+    }
+    new_games_ = std::make_unique<core::games::NewGames>(*settings_, std::move(offered), static_cast<int64_t>(std::time(nullptr)), quiet);
     core::online::RoomCommunity::Sources rooms{[this] { return endpoints_->Beholder(); }, [this] { return signin_->Snapshot().name; }, {}};
     for (const auto &g : games_->Catalog().All())
         if (g.infinity.rooms) rooms.records[g.infinity.server_game] = g.infinity.rooms->records;

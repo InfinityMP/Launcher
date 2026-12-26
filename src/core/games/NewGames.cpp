@@ -23,7 +23,7 @@ bool Has(const std::vector<std::string> &list, std::string_view id) { return std
 
 } // namespace
 
-NewGames::NewGames(settings::ISettings &settings, std::vector<std::string> games, int64_t now)
+NewGames::NewGames(settings::ISettings &settings, std::vector<std::string> games, int64_t now, const std::vector<std::string> &quiet)
     : settings_(settings), now_(now), known_(Split(settings.Get(kKnown))) {
     if (known_.empty()) {
         known_ = std::move(games);
@@ -39,6 +39,7 @@ NewGames::NewGames(settings::ISettings &settings, std::vector<std::string> games
         std::from_chars(item.data() + eq + 1, item.data() + item.size(), f.since);
         if (f.since <= now_ && now_ - f.since < kNewFor) fresh_.push_back(std::move(f)); // the others are no longer new
     }
+    for (const std::string &id : quiet) Announced(id);
 }
 
 void NewGames::Announced(std::string_view id) {

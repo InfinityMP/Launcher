@@ -30,7 +30,8 @@ class NewGames final : public INewGames {
     static constexpr int64_t kNewFor = 14 * 24 * 3600;
 
     // games: the ids of the games offered in this run, in order; now: seconds since 1970.
-    NewGames(settings::ISettings &settings, std::vector<std::string> games, int64_t now);
+    // quiet: those of them that are marked as new and not announced, the community mods.
+    NewGames(settings::ISettings &settings, std::vector<std::string> games, int64_t now, const std::vector<std::string> &quiet = {});
 
     std::vector<std::string> ToAnnounce() const override { return waiting_; }
     void Announced(std::string_view id) override;

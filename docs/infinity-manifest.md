@@ -121,8 +121,8 @@ All of it is optional:
 
 | | |
 | --- | --- |
-| `about` | What the project is, in a sentence or two: the launcher announces a new game with it |
-| `credits` | Who made the recomp, as they call themselves. Without it, the owner of its repository. For a community mod the launcher names the app's developer instead |
+| `about` | What the project is, in a sentence or two: the launcher announces a new game with it, when Infinity knows its developer |
+| `credits` | Who made the recomp, as they call themselves. Without it, the owner of its repository. Shown in that announcement |
 | `short_name` | A shorter name, where the whole one doesn't fit |
 | `stage` | `beta` marks a game whose online play is still being made. Without it, or with `released`, nothing is marked |
 | `accent` | The game's colour, `#rrggbb` |
