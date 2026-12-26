@@ -12,6 +12,7 @@
 #include "core/games/GameCommands.h"
 #include "core/games/JsonRead.h"
 #include "core/log/Log.h"
+#include "core/platform/Candidate.h"
 #include "core/platform/Paths.h"
 
 extern "C" {
@@ -476,6 +477,7 @@ bool OpenSmashStart::Applies(const InstallFacts &, const LaunchContext &context,
     };
     if (context.front_end) return no("its own launcher was asked for");
     if (!context.with_mod) return no("offline");
+    if (platform::Candidate()) return no("SmashMP's server is on the live network, a release candidate is not");
     if (player_().empty()) return no("not signed in");
     return true;
 }

@@ -11,6 +11,7 @@
 #include "core/games/Uninstall.h"
 #include "core/log/Log.h"
 #include "core/mods/ModList.h"
+#include "core/platform/Candidate.h"
 #include "core/platform/Paths.h"
 #include "core/system/FileTree.h"
 
@@ -826,8 +827,9 @@ void GameService::ForgetRelease(std::string_view game_id) {
 }
 
 std::map<std::string, std::string> GameService::Network(const InfinityProfile &game, Platform program) const {
-    if (game.sdk == Sdk::None) return {};
+    if (game.sdk == Sdk::None && !platform::Candidate()) return {}; // a candidate's are told its network whatever they are made with
     std::map<std::string, std::string> env = network_ ? network_() : std::map<std::string, std::string>();
+    if (program == Platform::WindowsX64 && host_.platform != Platform::WindowsX64) env.erase("INFINITY_ACCOUNTS_DIR"); // its prefix has its own
     if (game.sdk != Sdk::Netplay) return env;
     // the Infinity plugin (the SDK's), kept in <data>/netplay; the game goes without one when it is not there
     const bool windows = program == Platform::WindowsX64;

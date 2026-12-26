@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+#include "core/platform/Candidate.h"
+
 namespace infinity::core::online {
 
 const ServerListing *AutomaticServer(const std::vector<ServerListing> &servers) {
@@ -40,6 +42,7 @@ games::OnlineEndpoints PlayerOnlineChoice::For(const games::InfinityProfile &gam
     // the server's own accounts ("" in its listing) or its provider's; one not listed: as it was, else the launcher's
     if (listing) to.identity = listing->identity;
     else if (!to.server.empty()) to.identity = to.server == last.address ? last.identity : endpoints_.Identity();
+    else if (platform::Candidate()) to.identity = endpoints_.Identity(); // left to itself, a mod signs in to the live network
     if (listing) choice_.Remember(game.id, {listing->address, listing->identity});
     if (const std::string beholder = endpoints_.Beholder(); !GamesKnowBeholder(beholder)) to.beholder = beholder;
     return to;

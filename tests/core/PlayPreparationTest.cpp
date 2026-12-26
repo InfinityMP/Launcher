@@ -6,6 +6,7 @@
 
 #include "core/games/PlayPreparation.h"
 #include "core/online/ServerChoice.h"
+#include "core/platform/Candidate.h"
 #include "core/settings/Ini.h"
 #include "ui/pages/PrivacyPage.h"
 
@@ -55,8 +56,8 @@ struct FakeDirectory final : online::IServerDirectory {
     uint64_t Revision() const override { return 0; }
 };
 struct FakeEndpoints final : online::IEndpoints {
-    std::string beholder = "https://beholder.anarqz.dev";
-    std::string Identity() const override { return "https://id.anarqz.dev"; }
+    std::string identity = "https://id.anarqz.dev", beholder = "https://beholder.anarqz.dev";
+    std::string Identity() const override { return identity; }
     std::string Beholder() const override { return beholder; }
     bool SetIdentity(std::string_view) override { return true; }
     bool SetBeholder(std::string_view) override { return true; }
@@ -117,6 +118,18 @@ struct ModGame {
 };
 
 } // namespace
+
+TEST_CASE("play: with no server listed, a release candidate's mod is still kept off the live network") {
+    ModGame g("infinity-play-candidate");
+    g.dir.list.clear();
+    CHECK(g.Play() == "infinity.store=1\n"); // a finished launcher leaves the choice to the mod
+    platform::UseCandidate(true);
+    g.endpoints.identity = "https://id-v2.infinitymp.dev", g.endpoints.beholder = "https://beholder-v2.infinitymp.dev";
+    g.Play();
+    platform::UseCandidate(false);
+    CHECK((g.Value("identity") == "https://id-v2.infinitymp.dev" && g.Value("beholder") == "https://beholder-v2.infinitymp.dev"));
+    CHECK((g.Value("server") == "-" && g.Value("name") == "-")); // nor is the live account in it
+}
 
 TEST_CASE("play: the mod pointed at the chosen server and the shared account; the recomp's defaults where it has none") {
     FakeDirectory dir;
