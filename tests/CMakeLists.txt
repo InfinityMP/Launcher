@@ -88,7 +88,8 @@ endforeach()
 file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/EmbeddedGames.inc
      CONTENT "// Written by tests/CMakeLists.txt from data/games: never edit.\nconstexpr int64_t kGameLibraryRevision = ${revision};\n@INFINITY_GAME_ARRAYS@const GameFileBytes kGameFiles[] = {\n@INFINITY_GAME_ENTRIES@};\n"
      @ONLY)
-set_source_files_properties(OurGames.cpp PROPERTIES OBJECT_DEPENDS "${INFINITY_GAME_DATA}")
+# (clang 20.1.2, Ubuntu's, reads #embed's bytes as signed and calls each one over 127 narrowing; the byte is the same)
+set_source_files_properties(OurGames.cpp PROPERTIES OBJECT_DEPENDS "${INFINITY_GAME_DATA}" COMPILE_OPTIONS -Wno-c++11-narrowing)
 target_include_directories(infinity_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR}/generated)
 target_link_libraries(infinity_tests PRIVATE infinity_core infinity_ui infinity_app_logic doctest::doctest miniz_amalgamated)
 if(WIN32)

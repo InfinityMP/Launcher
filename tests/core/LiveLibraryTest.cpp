@@ -746,6 +746,102 @@ TEST_CASE("live library: a whole recomp in somebody else's release is approved a
     CHECK(error == "taken-back");
 }
 
+TEST_CASE("live library: an app goes from its recomp's repository to a fork of it and back, in the player's one install") {
+    // the app's version names somebody's recomp, then a fork of it with a change of the app's own, then theirs again once it has that change
+    const std::string upstream = "ann/court", fork = "bob/court";
+    const auto version = [&](const char *number, const std::string &repo, const std::string &recomp, char hash, const std::string &repos) {
+        const auto asset = [&](const char *system) { return R"([{"repo":")" + repo + R"(","tag":"v)" + recomp + R"(","name":"court-)" + recomp + "-" + system + R"(.zip","size":1,"avx2":false,"sha256":")" + Hash(hash) + R"("}])"; };
+        DescribedApp a = App("courtmp", number, R"({"format":1,"name":"Court","repo":")" + repo + R"(","version":")" + recomp + R"(","update_rebuilds":true,"proof":["portable.txt"],)" + repos +
+                                                    R"(,"data_places":["{install}/portable/data"],"recomp":{"format":1,"name":"Court","repo":")" + repo + R"(","start":{"program":["court.exe","court"]},
+          "prepare":{"program":["setup.exe"],"args":[],"done":["{data}/built.bin"],"keeps_copy":true},
+          "saves":["{data}/user/save","{data}/mii-profile.json"],"config":[{"id":"main","format":"ini","file":[{"path":"{data}/user/court.ini"}]}]},"packages":{"windows-x64":)" + asset("win") + R"(,"linux-x64":)" + asset("linux") + "}}");
+        a.build.files = {{"manifest", "infinity.json", a.manifest.size(), Hash('0')}}, a.build.pinned = {Hash(hash)};
+        return a;
+    };
+    const DescribedApp theirs = version("1.0.0", upstream, "0.9.2", 'c', R"("channel":"official")");
+    const DescribedApp ours = version("1.1.0", fork, "0.9.3-infinity.1", 'd', R"("channel":"fork","known_repos":["ann/court"])");
+    const DescribedApp again = version("1.2.0", upstream, "0.9.3", 'e', R"("channel":"official","accepted_repos":["bob/court"])");
+    const auto file = [&](const std::string &repo) { return R"({"format":1,"name":"Court","repo":")" + repo + R"(","start":{"program":["court.exe","court"]},"prepare":{"program":["setup.exe"],"args":[],"done":["{data}/built.bin"],"keeps_copy":true}})"; };
+    const std::map<std::string, std::string> player = {{"user/save/cup.dat", "gold"}, {"mii-profile.json", "a face"}, {"user/court.ini", "vsync=0"}, {"built.bin", "x"}};
+
+    // the versions: the fork's is after the one it is made from, before the one of its number, and a finished one
+    CHECK((update::CompareVersions("0.9.3-infinity.1", "0.9.2") > 0 && update::CompareVersions("0.9.3-infinity.1", "0.9.3") < 0));
+    CHECK((update::CompareVersions("0.9.3-infinity.10", "0.9.3-infinity.2") > 0 && update::CompareVersions("0.9.4-infinity.1", "0.9.3") > 0));
+    CHECK(update::StageOf("v0.9.3-infinity.1") == update::Stage::Final);
+
+    Launcher l("live-fork");
+    const char *id = "sgdb-80";
+    const auto install = [&](bool by_launcher) {
+        fs::remove_all(l.root / id);
+        l.store.entries.clear();
+        const fs::path folder = l.Install(id, "court", file(upstream));
+        std::ofstream(folder / "portable.txt") << "";
+        for (const auto &[name, text] : player) {
+            fs::create_directories((folder / "portable/data" / name).parent_path());
+            std::ofstream(folder / "portable/data" / name, std::ios::binary) << text;
+        }
+        if (by_launcher) l.store.entries.front().package = "court-0.9.2-win.zip", l.store.entries.front().package_sha256 = Hash('c'), l.store.entries.front().package_version = "0.9.2";
+        return folder;
+    };
+    // carries: whose recomplauncher.json the package has in it ("" none)
+    const auto take = [&](const DescribedApp &app, const std::string &carries, const char *program) {
+        std::map<std::string, std::string> files = {{std::string("court") + kExe, program}, {"portable.txt", ""}, {"portable/data/user/court.ini", "vsync=1"}};
+        if (!carries.empty()) files["recomplauncher.json"] = file(carries);
+        MakeZip(l.downloads.source, files);
+        l.apps = {app};
+        l.Compose();
+        REQUIRE(l.service->Plan(id).package);
+        CHECK(l.service->Plan(id).blocker.empty());
+        CHECK_FALSE(l.service->Plan(id).needs_copy); // the player is not asked for the game's files again
+        l.SetUp(id);
+    };
+    const auto intact = [&](const fs::path &folder, const char *program) {
+        for (const auto &[name, text] : player) CHECK_MESSAGE(Read(folder / "portable/data" / name) == text, name);
+        CHECK(Read(folder / (std::string("court") + kExe)) == program);
+        CHECK((l.store.entries.size() == 1 && l.store.entries.front().install == folder && l.live->options.at(id).size() == 1)); // no second copy
+        CHECK(l.Now(id).ReadyToPlay());
+        CHECK(l.service->Plan(id).Empty());
+    };
+    for (const std::string &carried : {upstream, std::string()}) { // the fork's package may still name the recomp it is made from, or have no such file
+        const fs::path folder = install(true);
+        l.apps = {theirs};
+        l.Compose();
+        CHECK((l.Now(id).ReadyToPlay() && l.service->Plan(id).Empty()));
+        l.apps = {ours};
+        l.Compose();
+        CHECK((l.service->Plan(id).update && l.service->Plan(id).package->sha256 == Hash('d'))); // the page's "update" mark
+        CHECK_FALSE(l.Now(id).ReadyToPlay());                                                    // and the game waits for it
+        take(ours, carried, "ours");
+        intact(folder, "ours");
+        CHECK(RecompRepo(l.Now(id).facts.game->infinity) == fork);
+        l.apps = {again};
+        l.Compose();
+        CHECK((l.service->Plan(id).update && l.service->Plan(id).package->sha256 == Hash('e')));
+        CHECK(l.Now(id).ReadyToPlay()); // the fork plays until then
+        take(again, carried, "theirs");
+        intact(folder, "theirs");
+    }
+    { // a folder of the player's own: the fork goes into it, and from then on the launcher keeps it
+        const fs::path folder = install(false);
+        l.apps = {theirs};
+        l.Compose();
+        CHECK((l.Now(id).ReadyToPlay() && l.service->Plan(id).Empty()));
+        take(ours, upstream, "ours");
+        intact(folder, "ours");
+        take(again, upstream, "theirs");
+        intact(folder, "theirs");
+    }
+    { // a new player
+        l.store.entries.clear();
+        l.apps = {ours};
+        l.Compose();
+        const SetupPlan plan = l.service->PlanFresh(id);
+        REQUIRE(plan.package);
+        CHECK((plan.blocker.empty() && plan.package->repo == fork && plan.package->tag == "v0.9.3-infinity.1"));
+    }
+    fs::remove_all(l.root);
+}
+
 TEST_CASE("live library: under a mod, the recomp its app names moves on where it is the network's own") {
     Launcher l("live-moves");
     const auto version = [&](const std::string &repo, const char *recomp, char hash) {
