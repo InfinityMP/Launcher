@@ -159,6 +159,8 @@ jobs:
       - name: The tag is the project's version, and CHANGELOG.md has its section
         run: |
           version=$(sed -nE 's/^ *VERSION ([0-9][0-9.]*).*/\1/p' CMakeLists.txt | head -1)
+          candidate=$(sed -nE 's/^set\(INFINITY_CANDIDATE "([^"]*)"\).*/\1/p' CMakeLists.txt)
+          version=$version${candidate:+-$candidate}
           test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME is not v$version (CMakeLists.txt)"; exit 1; }
           # the release's notes: its section of CHANGELOG.md ("## 0.2.0 (2027-01-10)" up to the next "## ")
           awk -v v="$version" '/^## /{on = ($2 == v)} on && !/^## /' CHANGELOG.md > notes.md
@@ -195,4 +197,5 @@ jobs:
       - name: Draft release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --draft --title "Infinity Launcher ${GITHUB_REF_NAME#v}" --notes-file notes.md out/*
+        # a release candidate (v0.2.0-rc.1) is marked as a pre-release: no finished launcher offers it
+        run: gh release create "$GITHUB_REF_NAME" --draft ${{ contains(github.ref_name, '-') && '--prerelease' || '' }} --title "Infinity Launcher ${GITHUB_REF_NAME#v}" --notes-file notes.md out/*

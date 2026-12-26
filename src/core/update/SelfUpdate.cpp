@@ -228,9 +228,17 @@ void SelfUpdater::Check() {
         std::lock_guard lock(mutex_);
         if (snapshot_.phase == Phase::Downloading || snapshot_.phase == Phase::Ready) return;
     }
-    auto latest = releases_.Latest();
+    // a release candidate goes on to the next one, and to the finished version; a finished launcher is never offered one
+    const bool candidate = StageOf(current_) != Stage::Final;
+    std::optional<Release> latest;
+    if (!candidate) {
+        latest = releases_.Latest();
+    } else if (const auto all = releases_.All()) {
+        for (const Release &r : *all)
+            if (!latest || CompareVersions(r.version, latest->version) > 0) latest = r;
+    }
     if (!latest) return; // offline, rate-limited, or no release yet: asked again later
-    const bool newer = !latest->prerelease && CompareVersions(latest->version, current_) > 0;
+    const bool newer = (candidate || !latest->prerelease) && CompareVersions(latest->version, current_) > 0;
     const ReleaseAsset *asset = LauncherAsset(*latest, self_.windows, self_.appimage, CanHandOff(*latest));
     Set([&](UpdateSnapshot &s) {
         if (!newer) {

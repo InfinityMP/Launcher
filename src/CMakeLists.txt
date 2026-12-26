@@ -92,6 +92,7 @@ add_library(infinity_core STATIC
     core/identity/SignInService.cpp
     core/log/Log.cpp
     core/platform/Paths.cpp
+    core/platform/Candidate.cpp
     core/platform/ChildEnvironment.cpp
     core/platform/SteamSession.cpp
     core/system/SteamInstalls.cpp
@@ -202,7 +203,7 @@ add_executable(infinity-launcher WIN32
     app/GameComposition.cpp
     app/Localization.cpp
     app/main.cpp)
-target_compile_definitions(infinity-launcher PRIVATE INFINITY_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(infinity-launcher PRIVATE INFINITY_VERSION="${INFINITY_FULL_VERSION}")
 target_include_directories(infinity-launcher SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/stb) # stb_image: RemotePictures.cpp
 target_link_libraries(infinity-launcher PRIVATE infinity_ui infinity_app_logic)
 infinity_warnings(infinity-launcher)
@@ -225,6 +226,7 @@ add_executable(infinity-updater WIN32
     updater/UpdaterView.cpp
     app/Appearance.cpp
     app/Localization.cpp)
+target_compile_definitions(infinity-updater PRIVATE INFINITY_VERSION="${INFINITY_FULL_VERSION}")
 target_link_libraries(infinity-updater PRIVATE infinity_ui infinity_app_logic)
 infinity_warnings(infinity-updater)
 infinity_static_runtime(infinity-updater)

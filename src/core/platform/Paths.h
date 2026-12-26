@@ -14,8 +14,11 @@ void UseLauncherDataDir(const std::filesystem::path &folder);
 // The user's own place for it:
 //   Windows  %LOCALAPPDATA%\Infinity\Launcher
 //   Linux    $XDG_DATA_HOME/infinity-launcher, else ~/.local/share/infinity-launcher
-// Empty when the environment names no home at all.
+// (a release candidate's: "Launcher Preview", infinity-launcher-preview). Empty when the environment names no home at all.
 std::filesystem::path UserLauncherDataDir();
+// Where the sign-in is kept, in UTF-8: "" the user's own, which every game of theirs reads. INFINITY_ACCOUNTS_DIR (tests,
+// screenshots) wins; a release candidate has one of its own in its data folder, and tells its games (SdkEnvironment).
+std::string AccountsDir();
 
 // The running program's file (an AppImage: the AppImage itself, not its mount); empty when it cannot be known.
 std::filesystem::path ProgramFile();

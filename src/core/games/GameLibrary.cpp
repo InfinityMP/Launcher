@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "core/games/RecompSupport.h"
+#include "core/platform/Candidate.h"
 #include "core/log/Log.h"
 
 #include "core/platform/Paths.h"
@@ -295,12 +296,13 @@ fs::path &ChosenRoot() {
 } // namespace
 
 fs::path GameLibrary::DefaultLibraryRoot() {
+    const char *own = platform::Candidate() ? "Infinity Library Preview" : "Infinity Library";
 #if defined(_WIN32)
     fs::path drive = platform::EnvPath("SystemDrive");
     if (drive.empty()) drive = "C:";
-    return fs::path(platform::ToUtf8(drive) + "\\") / "Infinity Library";
+    return fs::path(platform::ToUtf8(drive) + "\\") / own;
 #else
-    return platform::EnvPath("HOME") / "Games" / "Infinity Library";
+    return platform::EnvPath("HOME") / "Games" / own;
 #endif
 }
 

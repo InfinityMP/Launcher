@@ -10,6 +10,7 @@
 #include "core/games/RecompLauncherLibrary.h"
 #include "core/games/RecompSupport.h"
 #include "core/log/Log.h"
+#include "core/platform/Candidate.h"
 #include "core/platform/Paths.h"
 #include "core/system/HttpDownloader.h"
 #include "core/system/NativeProcessLauncher.h"
@@ -25,7 +26,8 @@ using core::games::SetupSnapshot;
 GameComposition::GameComposition(const core::games::PackSet &packs, core::games::ModOptions mods) {
     const fs::path data_dir = core::platform::LauncherDataDir(); // main chose it
     fs::path rl_dir = core::platform::EnvPath("INFINITY_RECOMPLAUNCHER_DIR");
-    if (rl_dir.empty()) rl_dir = core::games::RecompLauncherDataDir();
+    // a release candidate lists none of Recomp Launcher's games by itself: the finished launcher has them, set up for its own network
+    if (rl_dir.empty() && !core::platform::Candidate()) rl_dir = core::games::RecompLauncherDataDir();
     catalog_ = std::make_unique<core::games::BuiltInCatalog>(packs.Files(), core::games::BuiltInCatalog::Pick::Playable);
     soon_ = std::make_unique<core::games::BuiltInCatalog>(packs.Files(), core::games::BuiltInCatalog::Pick::ComingSoon);
     store_ = std::make_unique<core::games::JsonLibraryStore>(data_dir / "library.json");

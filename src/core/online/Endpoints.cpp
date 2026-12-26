@@ -5,6 +5,8 @@
 #include <cstdlib>
 
 #include "core/drive/FileDrive.h"
+#include "core/platform/Candidate.h"
+#include "core/platform/Paths.h"
 
 namespace infinity::core::online {
 
@@ -34,19 +36,26 @@ std::string NormalizeServiceUrl(std::string_view typed) {
     return url.substr(0, host) + Lower(authority) + (end == std::string::npos ? "" : url.substr(end));
 }
 
-bool IsOfficialIdentity(std::string_view url) {
+std::string_view OfficialIdentity() { return platform::Candidate() ? kPreviewIdentity : kOfficialIdentity; }
+std::string_view OfficialBeholder() { return platform::Candidate() ? kPreviewBeholder : kOfficialBeholder; }
+
+bool GamesKnowIdentity(std::string_view url) {
     const std::string u = NormalizeServiceUrl(url);
     return u == kOfficialIdentity || u == kFormerIdentity;
 }
-bool IsOfficialBeholder(std::string_view url) {
+bool GamesKnowBeholder(std::string_view url) {
     const std::string u = NormalizeServiceUrl(url);
     return u == kOfficialBeholder || u == kFormerBeholder;
 }
 
+bool IsOfficialIdentity(std::string_view url) { return platform::Candidate() ? NormalizeServiceUrl(url) == kPreviewIdentity : GamesKnowIdentity(url); }
+bool IsOfficialBeholder(std::string_view url) { return platform::Candidate() ? NormalizeServiceUrl(url) == kPreviewBeholder : GamesKnowBeholder(url); }
+
 std::map<std::string, std::string> SdkEnvironment(const IEndpoints &endpoints) {
     std::map<std::string, std::string> env;
-    if (const std::string identity = endpoints.Identity(); !IsOfficialIdentity(identity)) env["INFINITY_IDENTITY"] = identity;
-    if (const std::string beholder = endpoints.Beholder(); !IsOfficialBeholder(beholder)) env["INFINITY_BEHOLDER"] = beholder;
+    if (const std::string identity = endpoints.Identity(); !GamesKnowIdentity(identity)) env["INFINITY_IDENTITY"] = identity;
+    if (const std::string beholder = endpoints.Beholder(); !GamesKnowBeholder(beholder)) env["INFINITY_BEHOLDER"] = beholder;
+    if (platform::Candidate()) env["INFINITY_ACCOUNTS_DIR"] = platform::AccountsDir();
     return env;
 }
 
@@ -54,24 +63,24 @@ SettingsEndpoints::SettingsEndpoints(settings::ISettings &settings) : settings_(
     identity_ = NormalizeServiceUrl(settings_.Get("identity_url"));
     if (identity_ == kFormerIdentity) identity_.clear(); // Infinity's own, at its former address
     if (const char *forced = std::getenv("INFINITY_IDENTITY"); forced && *forced) identity_ = forced;
-    if (identity_.empty()) identity_ = std::string(kOfficialIdentity);
+    if (identity_.empty()) identity_ = std::string(OfficialIdentity());
 }
 
 std::string SettingsEndpoints::Beholder() const {
     if (const char *forced = std::getenv("INFINITY_BEHOLDER"); forced && *forced) return forced;
     const std::string chosen = NormalizeServiceUrl(settings_.Get("beholder_url"));
-    return chosen.empty() || chosen == kFormerBeholder ? std::string(kOfficialBeholder) : chosen;
+    return chosen.empty() || chosen == kFormerBeholder ? std::string(OfficialBeholder()) : chosen;
 }
 
 bool SettingsEndpoints::SetIdentity(std::string_view url) {
-    const std::string normal = url.empty() ? std::string(kOfficialIdentity) : NormalizeServiceUrl(url);
+    const std::string normal = url.empty() ? std::string(OfficialIdentity()) : NormalizeServiceUrl(url);
     if (normal.empty()) return false;
     settings_.Set("identity_url", IsOfficialIdentity(normal) ? "" : normal);
     return true;
 }
 
 bool SettingsEndpoints::SetBeholder(std::string_view url) {
-    const std::string normal = url.empty() ? std::string(kOfficialBeholder) : NormalizeServiceUrl(url);
+    const std::string normal = url.empty() ? std::string(OfficialBeholder()) : NormalizeServiceUrl(url);
     if (normal.empty()) return false;
     settings_.Set("beholder_url", IsOfficialBeholder(normal) ? "" : normal);
     return true;

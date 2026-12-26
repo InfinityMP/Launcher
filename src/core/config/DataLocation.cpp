@@ -4,9 +4,11 @@
 #include <fstream>
 #include <string_view>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 #include "core/config/IniFile.h"
+#include "core/platform/Candidate.h"
 #include "core/platform/Paths.h"
 
 namespace infinity::core::config {
@@ -133,7 +135,9 @@ struct Mover {
 
 } // namespace
 
-fs::path PortableDataFolder(const fs::path &program_dir) { return program_dir / "data"; }
+const char *DataIni() { return platform::Candidate() ? "infinity-preview.ini" : "infinity.ini"; }
+
+fs::path PortableDataFolder(const fs::path &program_dir) { return program_dir / (platform::Candidate() ? "data-preview" : "data"); }
 
 namespace {
 
@@ -151,6 +155,17 @@ constexpr std::string_view kDataIniText =
     "\n"
     "[data]\n";
 
+// The comments of a new file, naming the folders this launcher uses.
+std::string DataIniText() {
+    std::string text(kDataIniText);
+    if (!platform::Candidate()) return text;
+    for (const auto &[from, to] : {std::pair<std::string_view, std::string_view>{"Infinity\\Launcher,", "Infinity\\Launcher Preview,"},
+                                   {"share/infinity-launcher)", "share/infinity-launcher-preview)"},
+                                   {"the \"data\" folder", "the \"data-preview\" folder"}})
+        if (const size_t at = text.find(from); at != std::string::npos) text.replace(at, from.size(), to);
+    return text;
+}
+
 // The launcher's data is in the portable folder already: its library or its settings are there.
 bool HasPortableData(const fs::path &program_dir) {
     std::error_code ec;
@@ -162,10 +177,10 @@ bool HasPortableData(const fs::path &program_dir) {
 
 bool EnsureDataIni(const fs::path &program_dir) {
     if (program_dir.empty()) return false;
-    const fs::path file = program_dir / kDataIni;
+    const fs::path file = program_dir / DataIni();
     std::error_code ec;
     if (!fs::exists(file, ec)) {
-        IniFile ini = IniFile::Parse(kDataIniText);
+        IniFile ini = IniFile::Parse(DataIniText());
         ini.Set("location", HasPortableData(program_dir) ? "portable" : "user", "data");
         return ini.Save(file);
     }
@@ -193,10 +208,10 @@ DataFolder ResolveDataFolder(const fs::path &flag, const fs::path &program_dir) 
     d.folder = platform::UserLauncherDataDir();
     if (program_dir.empty()) return d;
     std::error_code ec;
-    if (!fs::is_regular_file(program_dir / kDataIni, ec)) return d;
-    const auto ini = IniFile::Load(program_dir / kDataIni);
+    if (!fs::is_regular_file(program_dir / DataIni(), ec)) return d;
+    const auto ini = IniFile::Load(program_dir / DataIni());
     if (!ini) return d;
-    d.from = kDataIni;
+    d.from = DataIni();
     if (const auto folder = ini->Get("folder"); folder && !folder->empty()) {
         const fs::path f = platform::FromUtf8(*folder);
         d.folder = Normal(f.is_absolute() ? f : program_dir / f), d.place = DataPlace::Custom;
@@ -225,16 +240,16 @@ bool CanBePortable(const fs::path &program_dir) {
 }
 
 bool RequestDataMove(const fs::path &program_dir, DataPlace to, const fs::path &from, std::string *error) {
-    auto ini = IniFile::Load(program_dir / kDataIni);
+    auto ini = IniFile::Load(program_dir / DataIni());
     if (!ini) {
-        if (error) *error = platform::ToUtf8(program_dir / kDataIni) + " cannot be read";
+        if (error) *error = platform::ToUtf8(program_dir / DataIni()) + " cannot be read";
         return false;
     }
     ini->Remove("folder");
     ini->Set("location", to == DataPlace::Portable ? "portable" : "user", "data");
     ini->Set("move_from", platform::ToUtf8(Normal(from)), "data");
-    if (!ini->Save(program_dir / kDataIni)) {
-        if (error) *error = platform::ToUtf8(program_dir / kDataIni) + " cannot be written";
+    if (!ini->Save(program_dir / DataIni())) {
+        if (error) *error = platform::ToUtf8(program_dir / DataIni()) + " cannot be written";
         return false;
     }
     return true;
@@ -309,8 +324,8 @@ bool MoveWhole(const fs::path &from, const fs::path &to, const std::function<voi
 bool FinishDataMove(const fs::path &program_dir, const std::function<void(const DataMoveProgress &)> &progress, std::string *error,
                     fs::path *stayed) {
     std::error_code ec;
-    if (program_dir.empty() || !fs::is_regular_file(program_dir / kDataIni, ec)) return true;
-    auto ini = IniFile::Load(program_dir / kDataIni);
+    if (program_dir.empty() || !fs::is_regular_file(program_dir / DataIni(), ec)) return true;
+    auto ini = IniFile::Load(program_dir / DataIni());
     if (!ini) return true;
     const auto from = ini->Get("move_from");
     if (!from || from->empty()) return true;
@@ -321,7 +336,7 @@ bool FinishDataMove(const fs::path &program_dir, const std::function<void(const 
     else if (const auto location = ini->Get("location"); location && *location == "portable") to.folder = Normal(PortableDataFolder(program_dir));
     if (!fs::exists(source, ec) || fs::equivalent(source, to.folder, ec) || Normal(source) == Normal(to.folder)) {
         ini->Remove("move_from");
-        ini->Save(program_dir / kDataIni);
+        ini->Save(program_dir / DataIni());
         return true;
     }
     if (!MoveFolder(source, to.folder, progress, error)) {
@@ -329,8 +344,8 @@ bool FinishDataMove(const fs::path &program_dir, const std::function<void(const 
         return false;
     }
     ini->Remove("move_from");
-    if (!ini->Save(program_dir / kDataIni)) {
-        if (error) *error = platform::ToUtf8(program_dir / kDataIni) + " cannot be written";
+    if (!ini->Save(program_dir / DataIni())) {
+        if (error) *error = platform::ToUtf8(program_dir / DataIni()) + " cannot be written";
         return false;
     }
     return true;

@@ -24,6 +24,7 @@ add_executable(infinity_tests
     core/OnlineOptionsTest.cpp
     core/PlayerProfilesTest.cpp
     core/UpdateTest.cpp
+    core/CandidateTest.cpp
     core/ReleasePagesTest.cpp
     core/FileDriveTest.cpp
     core/UpdaterTest.cpp
@@ -55,7 +56,7 @@ add_executable(infinity_tests
     core/HttpStreamTest.cpp
     ui/PageStackTest.cpp
     ui/ChangelogTest.cpp)
-target_compile_definitions(infinity_tests PRIVATE INFINITY_VERSION="${PROJECT_VERSION}" INFINITY_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+target_compile_definitions(infinity_tests PRIVATE INFINITY_VERSION="${INFINITY_FULL_VERSION}" INFINITY_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 # InfinityMP's own games, for the tests (the launcher has none built in: its games are the apps Infinity lists): every file of
 # the games data/games/library.json lists, its #embed written here into generated/EmbeddedGames.inc (OurGames.cpp includes it).
 set(INFINITY_GAMES_DIR ${PROJECT_SOURCE_DIR}/data/games)

@@ -22,6 +22,12 @@ every download carries it, and each GitHub release's notes come from it.
 4. Tag `v<version>` and push the tag. CI builds every package and drafts the release, its notes taken from the
    version's section of `CHANGELOG.md`. Publishing the draft is done by hand.
 
+**A release candidate** (`0.2.0-rc.1`): `INFINITY_CANDIDATE` in `CMakeLists.txt` says `rc.1` ("" in a finished version), the
+changelog has a section of that name, and the tag is `v0.2.0-rc.1`, which CI drafts as a pre-release. Leave it marked so: no
+finished launcher offers one. A candidate runs beside the finished launcher and shares nothing with it
+(`src/core/platform/Candidate.h`), on the network the next version is tried on; it updates to the next one and to the finished
+version. `## Unreleased` keeps its lines until the finished version.
+
 The packages carry the programs, `CHANGELOG.md`, `README.md` and `LICENSE`. They never carry `infinity.ini`: the
 launcher makes that file beside itself, so copying a new version over an old one keeps the player's.
 

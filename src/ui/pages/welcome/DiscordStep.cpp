@@ -180,7 +180,7 @@ float DiscordStep::Provider(kit::Ui &ui, float cx, float y) {
         ui.OpenKeyboard(k);
     }
     if (const kit::KeyboardResult typed = ui.PollKeyboard("signin.provider"); typed.state == kit::KeyboardResult::Accepted) {
-        const std::string url = core::online::NormalizeServiceUrl(typed.text.empty() ? std::string(core::online::kOfficialIdentity) : typed.text);
+        const std::string url = core::online::NormalizeServiceUrl(typed.text.empty() ? std::string(core::online::OfficialIdentity()) : typed.text);
         if (url.empty()) {
             kit::ToastSpec toast;
             toast.title = T("launcher.settings.invalid");

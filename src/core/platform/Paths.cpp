@@ -1,5 +1,7 @@
 #include "core/platform/Paths.h"
 
+#include "core/platform/Candidate.h"
+
 #include <algorithm>
 #include <cstdlib>
 #include <system_error>
@@ -52,11 +54,12 @@ std::filesystem::path ProgramFile() {
 std::filesystem::path UserLauncherDataDir() {
 #ifdef _WIN32
     const auto base = EnvPath("LOCALAPPDATA");
-    return base.empty() ? base : base / "Infinity" / "Launcher";
+    return base.empty() ? base : base / "Infinity" / (Candidate() ? "Launcher Preview" : "Launcher");
 #else
-    if (const auto xdg = EnvPath("XDG_DATA_HOME"); !xdg.empty()) return xdg / "infinity-launcher";
+    const char *own = Candidate() ? "infinity-launcher-preview" : "infinity-launcher";
+    if (const auto xdg = EnvPath("XDG_DATA_HOME"); !xdg.empty()) return xdg / own;
     const auto home = EnvPath("HOME");
-    return home.empty() ? home : home / ".local" / "share" / "infinity-launcher";
+    return home.empty() ? home : home / ".local" / "share" / own;
 #endif
 }
 
@@ -67,6 +70,12 @@ namespace infinity::core::platform {
 std::string ToUtf8(const std::filesystem::path &path) {
     const std::u8string s = path.u8string();
     return std::string(s.begin(), s.end());
+}
+
+std::string AccountsDir() {
+    if (const auto forced = EnvPath("INFINITY_ACCOUNTS_DIR"); !forced.empty()) return ToUtf8(forced);
+    const auto data = Candidate() ? LauncherDataDir() : std::filesystem::path();
+    return data.empty() ? "" : ToUtf8(data / "accounts");
 }
 
 std::filesystem::path FromUtf8(std::string_view text) { return std::filesystem::path(std::u8string(text.begin(), text.end())); }

@@ -19,8 +19,10 @@
 #include "app/EmbeddedData.h"
 #include "app/Localization.h"
 #include "core/log/Log.h"
+#include "core/platform/Candidate.h"
 #include "core/platform/Paths.h"
 #include "core/settings/Settings.h"
+#include "core/update/Releases.h"
 #include "core/update/UpdateInstall.h"
 #include "ui/host/SdlHost.h"
 #include "ui/host/SdlInput.h"
@@ -83,6 +85,7 @@ void SetUpLogging(const fs::path &data) {
 } // namespace
 
 int main(int argc, char *argv[]) {
+    infinity::core::platform::UseCandidate(update::StageOf(INFINITY_VERSION) != update::Stage::Final);
     const std::vector<std::string> args(argv + 1, argv + argc);
     const auto options = Parse(args);
     if (!options) {

@@ -47,7 +47,7 @@ std::string ReadText(const fs::path &file) {
 // One spelling for an origin of accounts: without the mods' "#identity" mark, Infinity's provider under one name.
 std::string SameOrigin(const std::string &address) {
     const std::string url = online::NormalizeServiceUrl(address.substr(0, address.find('#')));
-    return online::IsOfficialIdentity(url) ? std::string(online::kOfficialIdentity) : url;
+    return online::GamesKnowIdentity(url) ? std::string(online::kOfficialIdentity) : url;
 }
 
 // The mod core's own copies of an account ("acct.list", "acct.<slot>.*") and, in a Wine prefix, the account store it

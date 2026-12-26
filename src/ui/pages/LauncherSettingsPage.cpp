@@ -213,7 +213,7 @@ float LauncherSettingsPage::Services(kit::Ui &ui, float x0, float y, float x1) {
         field.id = id;
         field.label = Fill(text_, key);
         field.title = Fill(text_, key);
-        field.placeholder = std::string(id == std::string("settings.identity") ? core::online::kOfficialIdentity : core::online::kOfficialBeholder);
+        field.placeholder = std::string(id == std::string("settings.identity") ? core::online::OfficialIdentity() : core::online::OfficialBeholder());
         field.max_length = 200;
         field.field_width = 620;
         field.captions.push_back({Fill(text_, std::string(key) + ".caption"), 0});
@@ -224,7 +224,7 @@ float LauncherSettingsPage::Services(kit::Ui &ui, float x0, float y, float x1) {
         return r.changed;
     };
     if (service("settings.identity", "launcher.settings.identity", identity_, community_identity)) {
-        const std::string typed = core::online::NormalizeServiceUrl(identity_.empty() ? core::online::kOfficialIdentity : identity_);
+        const std::string typed = core::online::NormalizeServiceUrl(identity_.empty() ? core::online::OfficialIdentity() : identity_);
         if (typed.empty()) {
             Invalid(ui);
             identity_ = endpoints_.Identity();

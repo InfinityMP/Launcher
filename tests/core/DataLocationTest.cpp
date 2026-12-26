@@ -61,13 +61,13 @@ TEST_CASE("data folder: --data-folder, then infinity.ini (portable, a folder of 
     const fs::path app = Fresh("data-resolve");
     CHECK(ResolveDataFolder({}, app).place == DataPlace::User);
     CHECK(ResolveDataFolder({}, app).folder == infinity::core::platform::UserLauncherDataDir());
-    Write(app / kDataIni, "; the launcher's data\n[data]\nlocation = portable\n");
+    Write(app / DataIni(), "; the launcher's data\n[data]\nlocation = portable\n");
     const DataFolder portable = ResolveDataFolder({}, app);
     CHECK(portable.place == DataPlace::Portable);
     CHECK(portable.folder == (app / "data").lexically_normal());
     CHECK(portable.from == "infinity.ini");
     CHECK_FALSE(portable.fixed);
-    Write(app / kDataIni, "[data]\nlocation = user\nfolder = elsewhere\n");
+    Write(app / DataIni(), "[data]\nlocation = user\nfolder = elsewhere\n");
     CHECK(ResolveDataFolder({}, app).folder == (app / "elsewhere").lexically_normal());
     const DataFolder flag = ResolveDataFolder(app / "flag", app);
     CHECK(flag.fixed);
@@ -80,17 +80,17 @@ TEST_CASE("data folder: a move asked in Settings happens at the next start; what
     Write(old / "settings.json", "{\"language\":\"pt-BR\"}");
     Write(old / "logs" / "launcher.log", "log");
     Write(old / "cache" / "avatars" / "a.png", "png");
-    Write(app / kDataIni, "; kept\n[data]\nlocation = user\n");
+    Write(app / DataIni(), "; kept\n[data]\nlocation = user\n");
     std::string error;
     REQUIRE(RequestDataMove(app, DataPlace::Portable, old, &error));
-    CHECK(Read(app / kDataIni).find("; kept") != std::string::npos);
+    CHECK(Read(app / DataIni()).find("; kept") != std::string::npos);
     Write(app / "data" / "logs" / "launcher.log", "already here");
     REQUIRE(FinishDataMove(app, {}, &error));
     CHECK(Read(app / "data" / "settings.json") == "{\"language\":\"pt-BR\"}");
     CHECK(Read(app / "data" / "cache" / "avatars" / "a.png") == "png");
     CHECK(Read(app / "data" / "logs" / "launcher.log") == "already here");
     CHECK_FALSE(fs::exists(old));
-    CHECK_FALSE(IniFile::Load(app / kDataIni)->Get("move_from"));
+    CHECK_FALSE(IniFile::Load(app / DataIni())->Get("move_from"));
     CHECK(ResolveDataFolder({}, app).place == DataPlace::Portable);
     CHECK(FinishDataMove(app, {}, &error)); // nothing asked: nothing done
 }
@@ -138,22 +138,22 @@ TEST_CASE("infinity.ini: made at the start when there is none, and a player's ow
     const fs::path app = Fresh("data-ini-ensure");
     // none: a new one, the user's folder, its choices in comments
     REQUIRE(EnsureDataIni(app));
-    const std::string made = Read(app / kDataIni);
+    const std::string made = Read(app / DataIni());
     CHECK(made.find("location = portable") != std::string::npos); // the comment naming the choice
-    CHECK(IniFile::Load(app / kDataIni)->Get("location") == "user");
+    CHECK(IniFile::Load(app / DataIni())->Get("location") == "user");
     CHECK(ResolveDataFolder({}, app).place == DataPlace::User);
     // the player's own: every line stays, whatever a newer launcher brings
     const std::string own = "[data]\r\nlocation = portable ; mine\r\n";
-    Write(app / kDataIni, own);
+    Write(app / DataIni(), own);
     REQUIRE(EnsureDataIni(app));
-    CHECK(Read(app / kDataIni) == own);
-    Write(app / kDataIni, "[data]\nfolder = D:/Games/Infinity\n");
+    CHECK(Read(app / DataIni()) == own);
+    Write(app / DataIni(), "[data]\nfolder = D:/Games/Infinity\n");
     REQUIRE(EnsureDataIni(app));
-    CHECK_FALSE(IniFile::Load(app / kDataIni)->Get("location"));
+    CHECK_FALSE(IniFile::Load(app / DataIni())->Get("location"));
     // emptied: what it lacks is added back at the default
-    Write(app / kDataIni, "");
+    Write(app / DataIni(), "");
     REQUIRE(EnsureDataIni(app));
-    CHECK(IniFile::Load(app / kDataIni)->Get("location") == "user");
+    CHECK(IniFile::Load(app / DataIni())->Get("location") == "user");
 }
 
 TEST_CASE("infinity.ini: lost beside a portable launcher, made again saying portable (the data stays found)") {

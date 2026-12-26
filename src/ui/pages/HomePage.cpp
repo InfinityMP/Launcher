@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "core/online/Links.h"
+#include "core/platform/Candidate.h"
 #include "ui/kit/widgets/kit.h"
 #include "ui/pages/Cards.h"
 #include "ui/pages/PageText.h"
@@ -137,6 +138,8 @@ void HomePage::TopBar(kit::Ui &ui) {
     if (!community.empty())
         left -= ui.AlertBadge("home.community", Fill(text_, "launcher.settings.community"), Fill(text_, "launcher.settings.community.tip", {{"service", community}}),
                               left, cy).w + 24;
+    if (core::platform::Candidate())
+        left -= ui.AlertBadge("home.candidate", Fill(text_, "game.versions.pre"), "Infinity Launcher " + shell_.updates.Current(), left, cy).w + 24;
     left = Update(ui, left, cy);
     Account(ui, left - 8, cy);
 }

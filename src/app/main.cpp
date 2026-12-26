@@ -18,8 +18,10 @@
 #include "core/games/adapters/OpenSmash.h"
 #include "core/identity/NplnIdentity.h"
 #include "core/log/Log.h"
+#include "core/platform/Candidate.h"
 #include "core/platform/Paths.h"
 #include "core/platform/Restart.h"
+#include "core/update/Releases.h"
 
 namespace {
 
@@ -90,6 +92,7 @@ int CheckManifest(const infinity::app::Options &options) {
 } // namespace
 
 int main(int argc, char *argv[]) {
+    infinity::core::platform::UseCandidate(infinity::core::update::StageOf(INFINITY_VERSION) != infinity::core::update::Stage::Final);
     std::vector<std::string> args(argv + 1, argv + argc);
     const auto parsed = infinity::app::ParseCommandLine(args);
     if (!parsed.Ok()) {
@@ -163,7 +166,7 @@ int main(int argc, char *argv[]) {
             play_settings = std::make_unique<infinity::core::settings::JsonSettingsFile>(options.data.folder / "settings.json");
             endpoints = std::make_unique<infinity::core::online::SettingsEndpoints>(*play_settings);
             identity_api = std::make_shared<identity::NplnIdentityApi>(endpoints->Identity());
-            accounts = std::make_unique<identity::LauncherAccounts>(infinity::core::platform::EnvPath("INFINITY_ACCOUNTS_DIR").string());
+            accounts = std::make_unique<identity::LauncherAccounts>(infinity::core::platform::AccountsDir());
             signin = std::make_unique<identity::SignInService>(*identity_api, accounts->store, "Infinity Launcher");
             friends = std::make_unique<identity::FriendsService>(identity_api, accounts->store, *signin, &accounts->store);
             signin->Start();

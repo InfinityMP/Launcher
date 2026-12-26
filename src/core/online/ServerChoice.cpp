@@ -41,7 +41,7 @@ games::OnlineEndpoints PlayerOnlineChoice::For(const games::InfinityProfile &gam
     if (listing) to.identity = listing->identity;
     else if (!to.server.empty()) to.identity = to.server == last.address ? last.identity : endpoints_.Identity();
     if (listing) choice_.Remember(game.id, {listing->address, listing->identity});
-    if (const std::string beholder = endpoints_.Beholder(); !IsOfficialBeholder(beholder)) to.beholder = beholder;
+    if (const std::string beholder = endpoints_.Beholder(); !GamesKnowBeholder(beholder)) to.beholder = beholder;
     return to;
 }
 

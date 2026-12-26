@@ -1,9 +1,15 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(InfinityLauncher
-    VERSION 0.1.16
+    VERSION 0.2.0
     DESCRIPTION "One launcher for every game in the Infinity network"
     LANGUAGES C CXX)
+# "rc.1" in a release candidate (0.2.0-rc.1), "" in a finished version. A candidate keeps to itself: src/core/platform/Candidate.h
+set(INFINITY_CANDIDATE "rc.1")
+set(INFINITY_FULL_VERSION "${PROJECT_VERSION}")
+if(INFINITY_CANDIDATE)
+    string(APPEND INFINITY_FULL_VERSION "-${INFINITY_CANDIDATE}")
+endif()
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)

@@ -76,7 +76,7 @@ class GameLibrary {
     // The same for a game as it is described now: a folder that no other install of the list has. beside: nor the one the game has.
     std::filesystem::path NewInstallDir(const GameDescriptor &game, bool beside = false) const;
     // The library's folder, where new games go: the one library.json names, else
-    //   Windows "%SystemDrive%\Infinity Library", Linux "~/Games/Infinity Library".
+    //   Windows "%SystemDrive%\Infinity Library", Linux "~/Games/Infinity Library" (a release candidate's: "Infinity Library Preview").
     static std::filesystem::path LibraryRoot();
     static std::filesystem::path DefaultLibraryRoot();
     static void UseLibraryRoot(const std::filesystem::path &folder); // "": the default

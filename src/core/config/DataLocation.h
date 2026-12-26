@@ -26,7 +26,9 @@ struct DataFolder {
     std::string from;         // "--data-folder", "INFINITY_DATA_DIR", "infinity.ini" or "" (the default)
 };
 
-constexpr const char *kDataIni = "infinity.ini";
+// A release candidate reads a file and a portable folder of its own, "infinity-preview.ini" and "data-preview": unpacked over the
+// finished launcher, or installed in its place, it leaves that one's data alone.
+const char *DataIni();
 
 // infinity.ini beside the launcher, at every start before it is read. None there: a new one, with its choices in
 // comments: the user's folder, or portable when a portable "data" folder already holds the launcher's data (a file

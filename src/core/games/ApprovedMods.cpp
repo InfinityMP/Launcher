@@ -549,7 +549,7 @@ void ApprovedMods::Work() {
 
 std::string ApproverIdentity() {
     const char *test = std::getenv("INFINITY_IDENTITY");
-    return test && *test ? online::NormalizeServiceUrl(test) : std::string(online::kOfficialIdentity);
+    return test && *test ? online::NormalizeServiceUrl(test) : std::string(online::OfficialIdentity());
 }
 
 namespace {

@@ -309,7 +309,7 @@ bool ReadableManifest(const ApprovedBuild &build, const std::string &manifest, s
     const json::Doc doc(manifest);
     yyjson_val *m = doc.Root();
     if (!yyjson_is_obj(m)) return no("it is not a JSON object");
-    if (const std::string oldest = json::Str(m, "min_launcher"); !oldest.empty() && update::CompareVersions(std::string(launcher_version), oldest) < 0)
+    if (const std::string oldest = json::Str(m, "min_launcher"); !oldest.empty() && update::CompareVersions(launcher_version.substr(0, launcher_version.find('-')), oldest) < 0) // a candidate of 0.2.0 reads what 0.2.0 does
         return no("it needs launcher " + oldest);
     if (json::U64(m, "format") != 1) return no("a \"format\" this launcher does not know");
     if (const std::string wrong = BrokenRule(m); !wrong.empty()) return no(wrong);

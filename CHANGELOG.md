@@ -24,6 +24,13 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 - A game whose multiplayer is built in, and that somebody else makes, is installed and updated only as the files on Infinity's list. You can still pick another version yourself, after a warning.
 - Before you install a mod from GameBanana, the launcher says that Infinity hasn't checked it.
 
+## 0.2.0-rc.1 (2026-12-26)
+
+- The first try of the next version, everything listed above. It isn't finished: use it to help test, and keep the launcher you have for playing.
+- It has a network of its own, separate from the one you play on: you sign in again, your friends there are the ones who test too, and only the games already entered there are listed. There are no online servers there yet.
+- It touches nothing of the launcher you have. Its settings, its sign-in and the games it installs are in folders of their own ("Launcher Preview" and "Infinity Library Preview"), and it leaves out the games of Recomp Launcher. If you give it a folder that your other launcher uses, both share that game, so let it install its own.
+- To go back, start the launcher you had. If you installed this one in its place, type 0.1.16 in Settings, About.
+- It updates to the next release candidate by itself when you say yes, and to the finished version when that is out, which goes on with the settings and games of the launcher you had.
 ## 0.1.16 (2026-12-22)
 
 - An update that only rebuilds the game's own program (Super Smash Bros. Ultimate's) says it updates the game in about a minute, instead of a rebuild from your copy of about 45 minutes.

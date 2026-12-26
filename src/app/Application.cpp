@@ -16,6 +16,7 @@
 #include "core/identity/NplnIdentity.h"
 #include "core/mods/GameBanana.h"
 #include "core/log/Log.h"
+#include "core/platform/Candidate.h"
 #include "core/platform/Paths.h"
 #include "ui/explorer/MachineFiles.h"
 #include "ui/host/DesktopLinks.h"
@@ -107,7 +108,7 @@ Application::Application(Options options, const core::games::PackSet &packs) : o
     identity_ = std::make_shared<core::identity::NplnIdentityApi>(endpoints_->Identity());
     log::Info("identity: {}{}", endpoints_->Identity(), core::online::IsOfficialIdentity(endpoints_->Identity()) ? "" : " (a community one)");
     // INFINITY_ACCOUNTS_DIR keeps the account store elsewhere (tests, screenshots): never the player's own sign-in
-    accounts_ = std::make_unique<core::identity::LauncherAccounts>(core::platform::EnvPath("INFINITY_ACCOUNTS_DIR").string());
+    accounts_ = std::make_unique<core::identity::LauncherAccounts>(core::platform::AccountsDir());
     signin_ = std::make_unique<core::identity::SignInService>(*identity_, accounts_->store, "Infinity Launcher");
     friends_ = std::make_unique<core::identity::FriendsService>(identity_, accounts_->store, *signin_, &accounts_->store);
 
@@ -429,6 +430,7 @@ int Application::Run() {
     ui::HostOptions host_options;
     host_options.width = options_.width, host_options.height = options_.height;
     host_options.fullscreen = options_.fullscreen;
+    if (core::platform::Candidate()) host_options.title += std::string(" ") + INFINITY_VERSION; // two launchers side by side: which is which
     host_options.hidden = !options_.screenshot.empty();
     host_options.icon = EmbeddedLauncherIcon();
     if (!host_.Open(host_options)) {
