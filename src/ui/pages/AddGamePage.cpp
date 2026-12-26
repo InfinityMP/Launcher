@@ -187,8 +187,9 @@ void AddGamePage::AskHow(kit::Ui &ui, const core::games::GameDescriptor &game) {
     modal.id = "addgame.how";
     modal.title = Fill(text_, "add.how.title", {{"game", game.Name()}});
     const auto plan = games_.PlanFresh(game.Id());
-    modal.body = Fill(text_, plan.blocker == "no-linux" ? "setup.error.no-linux" : "add.how.body");
-    if (const auto *found = FoundFor(games_, game.Id())) {
+    const auto *found = FoundFor(games_, game.Id());
+    modal.body = Fill(text_, plan.blocker == "no-linux" && !found ? "setup.error.no-linux" : "add.how.body");
+    if (found) {
         modal.choices.push_back({Fill(text_, "add.how.found"),
                                  Fill(text_, "add.how.found.caption", {{"path", core::platform::ToUtf8(found->facts.install)}}), false});
         how_.push_back(kFound);

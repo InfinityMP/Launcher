@@ -912,8 +912,21 @@ TEST_CASE("live library: a game without a build for this system is not installed
         l.store.entries.front().package.clear();
         l.Compose();
         CHECK((l.service->Plan("kart").blocker == "no-linux") == !windows);
+        // nor is a folder of the player's own that is away for now
+        l.store.entries.front().origin = LibraryEntry::Origin::Folder;
+        l.Compose();
+        CHECK(l.service->Plan("kart").blocker != "no-linux");
         fs::remove_all(l.root);
     }
+}
+
+TEST_CASE("live library: on Windows no game is held back for its system") {
+    Launcher l("live-linux-only");
+    l.apps = {App("kartmp", "2.0.0", Changed(kKart, Packages("InfinityMP/kart", '1'), R"({"linux-x64":[)" + AssetJson("InfinityMP/kart", "game-1.0.0-linux.zip", '1') + "]}"))};
+    l.Compose();
+    CHECK(l.service->BuiltHere("kart"));
+    CHECK(l.service->PlanFresh("kart").blocker != "no-linux");
+    fs::remove_all(l.root);
 }
 
 TEST_CASE("live library: what the player chose is in library.json") {

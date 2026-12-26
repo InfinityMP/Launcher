@@ -205,7 +205,8 @@ SetupPlan GameService::Plan(std::string_view game_id) const {
         if (fresh || plan.swap) plan.blocker = "not-approved";
         else plan.package = nullptr, plan.update = false;
     }
-    if (fresh && g->entry.package.empty() && !UsedBuiltHere(game_id)) plan.blocker = "no-linux";
+    const bool anew = g->entry.package.empty() && g->entry.origin == LibraryEntry::Origin::Infinity; // not one whose files are away
+    if (fresh && anew && !UsedBuiltHere(game_id)) plan.blocker = "no-linux";
     if (g->entry.rebuild && g->facts.installed && g->facts.game) { // its code has another mod's in it
         const auto &prepare = g->facts.Manifest().prepare;
         plan.needs_copy = plan.needs_copy || !(prepare && prepare->keeps_copy);
@@ -316,7 +317,7 @@ const std::vector<ModOption> &GameService::ModsOf(std::string_view game_id) cons
 
 bool GameService::BuiltHere(std::string_view game_id) const {
     const std::vector<ModOption> &options = ModsOf(game_id);
-    return options.empty() ? UsedBuiltHere(game_id) : std::any_of(options.begin(), options.end(), [&](const ModOption &o) { return o.BuiltFor(host_.platform); });
+    return host_.platform == Platform::WindowsX64 || options.empty() ? UsedBuiltHere(game_id) : std::any_of(options.begin(), options.end(), [&](const ModOption &o) { return o.BuiltFor(host_.platform); });
 }
 
 bool GameService::UsedBuiltHere(std::string_view game_id) const {

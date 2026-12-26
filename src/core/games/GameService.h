@@ -105,7 +105,7 @@ class IGameService {
     // The recomps and mods the game can be played with (LiveLibrary.h); empty: only the one the game library has.
     virtual const std::vector<ModOption> &ModsOf(std::string_view game_id) const = 0;
     // Whether one of them has a build for this computer's own system. A game without any is not installed anew: one the launcher
-    // installed before, a Windows build that runs through Proton, goes on as it is.
+    // installed before, a Windows build that runs through Proton, goes on as it is. On Windows every game can be.
     virtual bool BuiltHere(std::string_view game_id) const = 0;
     // Another of them from now on: the game is described with it once the library is put together again
     // (IAppControl::RequestReload), and its setup then installs what is missing. A mod for the recomp that is there takes the
