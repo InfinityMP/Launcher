@@ -392,6 +392,7 @@ std::vector<HomePage::Shelved> HomePage::Shelf() {
             s.ready = g.ReadyToPlay();
             s.alert = !s.ready;
         }
+        s.crossplay = games_.CrossPlay(g.entry.game_id);
         if (g.entry.origin == core::games::LibraryEntry::Origin::RecompLauncher) s.footer = Str(text_.Get("home.tile.from_rl"));
         // how many play it now, on every server (the network's status)
         if (const auto it = online.games.find(g.facts.game->infinity.server_game); online.known && it != online.games.end())
@@ -480,6 +481,7 @@ void HomePage::Row(kit::Ui &ui, const std::vector<Shelved> &shelf, float top, fl
         spec.alert = s.alert;
         spec.footer = s.footer;
         spec.badge = s.badge;
+        if (s.crossplay) spec.mark = Fill(text_, "game.crossplay"), spec.mark_tip = Fill(text_, "game.crossplay.tip");
         spec.is_default = i == 0;
         spec.width = spec.height = tile;
         spec.scale = 1 + (kGrow - 1) * ui.Follow(s.stop + "#grow", static_cast<int>(i) == focus ? 1000.0f : 0.0f, 0.06f) / 1000;
@@ -509,6 +511,7 @@ void HomePage::Grid(kit::Ui &ui, const std::vector<Shelved> &shelf, float top, f
         cover.state = s.state;
         cover.dot = s.game_id.empty() ? 0 : s.ready ? pal.good : s.alert ? pal.warn : pal.accent;
         cover.badge = s.badge;
+        if (s.crossplay) cover.mark = Fill(text_, "game.crossplay"), cover.mark_tip = Fill(text_, "game.crossplay.tip");
         cover.progress = s.progress;
         cover.icon = s.game_id.empty() ? "plus" : "play";
         const Picture &pic = s.cover ? s.cover : s.square;

@@ -41,6 +41,8 @@ void StateChip(kit::Ui &ui, const std::string &text, uint32_t dot, float x, floa
 struct Cover {
     std::string id, name, state, badge;
     std::string fresh;          // "NEW", in a lit pill at the art's top left ("": none)
+    std::string mark, mark_tip; // a pill at the art's bottom left, and what it means: while the pointer is on it
+    bool mark_told = false;     // and while the card has the focus
     bool faded = false;         // its art dimmed: a game that cannot be had yet
     uint32_t dot = 0;           // the state's dot (0: the faint text colour)
     ImTextureID image = 0;

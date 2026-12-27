@@ -113,6 +113,32 @@ TEST_CASE("live library: the games are the apps', each as its app describes it")
     CHECK((live.options.at("kart")[0].app == "kartmp" && live.options.at("kart")[0].name == "KartMP" && live.options.at("kart")[0].authors == "Ann, Bob" && live.options.at("kart")[0].in_use));
 }
 
+TEST_CASE("live library: an app goes by its recomp, with its mod's name where it has one, and a recomp is by the owner of its repository") {
+    const auto first = [](const DescribedApp &a) {
+        const LiveLibrary live = Merge({a});
+        REQUIRE((live.options.size() == 1 && live.options.begin()->second.size() == 1));
+        return live.options.begin()->second.front();
+    };
+    const std::string its = json::Str(json::Doc(kRecomp).Root(), "name");
+    const ModOption mod = first(App("kartmp", "2.0.0", kKart));
+    CHECK((mod.name == "KartMP" && mod.recomp_name == its && mod.Recomp() == its && mod.Title() == its + " + KartMP"));
+    CHECK(mod.By() == "Ann, Bob");
+    // a recomp in the release of its app, and one that somebody else releases: that one has its own name, not the app's
+    const ModOption own = first(App("smashmp", "1.4.0", kSmash));
+    CHECK((own.name == "smashmp!" && own.recomp_name.empty() && own.Title() == "smashmp!" && own.By() == "somebody"));
+    const auto from = [](const char *repo) { return Changed(kSmash, "\"files\":{\"windows-x64\":{\"strip\":\"*/\"}}", "\"packages\":" + Packages(repo, '1')); };
+    DescribedApp theirs = App("courtmp", "1.0.0", from("ann/court"));
+    std::erase_if(theirs.build.files, [](const ApprovedFile &f) { return f.system != "manifest"; });
+    const ModOption other = first(theirs);
+    CHECK((other.name == "Smash" && other.recomp_name.empty() && other.Title() == "Smash" && other.By() == "ann"));
+    // from another repository, another author: whoever's build of it is installed
+    theirs.manifest = from("bob/court");
+    CHECK(first(theirs).By() == "bob");
+    // of somebody Infinity does not know, their own name alone
+    theirs.build.trusted = false, theirs.build.developer = "Eve";
+    CHECK(first(theirs).By() == "Eve");
+}
+
 TEST_CASE("live library: the mods of one recomp are one game to choose from") {
     const std::vector<DescribedApp> apps = {App("kartmp", "2.0.0", kKart), App("racersmp", "1.2.0", kRacers)};
     LiveLibrary live = Merge(apps);
@@ -512,9 +538,10 @@ class Processes final : public system::IProcessLauncher {
 class Says final : public IApprovedMods {
   public:
     void Ask(bool) override {}
-    ApprovedSnapshot Snapshot() const override { return {update::AskPhase::Known, std::make_shared<const ApprovedList>(list), nullptr}; }
+    ApprovedSnapshot Snapshot() const override { return {update::AskPhase::Known, std::make_shared<const ApprovedList>(list), nullptr, nullptr, std::make_shared<const CrossPlayApps>(crossplay)}; }
     void Wait(std::chrono::milliseconds) const override {}
     ApprovedList list;
+    CrossPlayApps crossplay;
 };
 
 void MakeZip(const fs::path &zip, const std::map<std::string, std::string> &entries) {
@@ -1001,6 +1028,12 @@ TEST_CASE("live library: a game goes from one online mod to another and back, ea
     REQUIRE(l.service->UseApp("kart", "kartmp", &error));
     l.Compose();
     CHECK(l.service->ModsOf("kart")[0].in_use);
+    CHECK_FALSE(l.service->CrossPlay("kart")); // not known
+    l.list.crossplay = {"racersmp"};
+    CHECK_FALSE(l.service->CrossPlay("kart")); // the other one's, not the one it is played with
+    l.list.crossplay = {"kartmp"};
+    CHECK(l.service->CrossPlay("kart"));
+    CHECK_FALSE(l.service->CrossPlay("nothing"));
     REQUIRE(l.service->Plan("kart").install_mod);
     MakeZip(l.downloads.source, {{"kartmp/mod.json", R"({"version":"2.0.0","keep":["mine.ini"]})"}, {"kartmp/mine.ini", "default"}});
     REQUIRE(l.SetUp("kart", l.root / "copy.iso").phase == SetupSnapshot::Phase::Done);

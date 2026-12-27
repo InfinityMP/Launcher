@@ -164,6 +164,7 @@ struct TileSpec {
     std::string seed;   // picks the gradient ("#0".."#7" directly); empty: the title
     std::string badge;  // a pill at the top right
     std::string footer; // a pill at the bottom
+    std::string mark, mark_tip; // a pill in the accent at the top left, and what it means while the pointer is on it
     float progress = -1; // 0..1: a strip at the bottom; below 0: none
     bool alert = false;  // the badge in the pink of updates
     bool enabled = true, is_default = false;
@@ -444,8 +445,14 @@ class Ui {
         bool busy = false;    // the spinner in the icon's place
     };
     Reply Badge(const BadgeSpec &b, float x1, float cy);
+    // Whether the pointer is on that part of the stop id.
+    bool HoveredAt(const std::string &id, const Rect &part) const { return Hovered(id) && part.Has(mx_, my_); }
+    // A pill in the accent with a word, its top left at x, y; where it is.
+    Rect MarkPill(const std::string &text, float x, float y, float em);
     // A tip under (or over) anchor, drawn over everything at the frame's end: a widget the pointer or the focus is on.
     void ShowTip(const std::string &text, const Rect &anchor) { tip_ = {text, anchor, true}; }
+    // The same for a mark, which warns of nothing: over it, in the accent. from_left: from the mark's left edge on, else up to its right one.
+    void ShowMarkTip(const std::string &text, const Rect &anchor, bool from_left = true) { tip_ = {text, anchor, true, true, from_left}; }
     float DockHeight() const { return theme.m.dock_pad_y + theme.m.dock_button + kDockLabelDrop; }
     static constexpr float kDockLabelDrop = 66; // a button's label ends this far under the button
     // The navigation list of a [sidebar | content] page. Moving the focus onto an entry selects it: the index of the
@@ -616,7 +623,7 @@ class Ui {
     struct Tip {
         std::string text;
         Rect anchor;
-        bool set = false;
+        bool set = false, mark = false, from_left = false; // ShowMarkTip
     } tip_; // this frame's (AlertBadge), drawn last
     const std::string &ToastBoxAt(float x, float y) const;
     void PressToast(const std::string &id);

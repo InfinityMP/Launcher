@@ -255,7 +255,17 @@ void GamePage::Hero(kit::Ui &ui, const core::games::LibraryGame &g, const core::
     }
     if (g.facts.game->infinity.stage == core::games::GameStage::Beta) { // its online is still being made: said where it is played
         const cards::Chip beta = hero_chip(Fill(text_, "game.stage.beta.hero"), pal.warn);
-        cards::DrawChip(ui, beta, x1 - cards::ChipWidth(ui, beta), logo_bottom - 50);
+        x1 -= cards::ChipWidth(ui, beta);
+        cards::DrawChip(ui, beta, x1, logo_bottom - 50);
+        x1 -= 16;
+    }
+    if (games_.CrossPlay(id)) { // a stop, so that a controller gets to what it means too
+        const cards::Chip cross = hero_chip(Fill(text_, "game.crossplay"), pal.accent);
+        const kit::Rect at{x1 - cards::ChipWidth(ui, cross), logo_bottom - 50, x1, logo_bottom};
+        const kit::Reply reply = ui.Stop("game.crossplay", at, kit::kStopInert);
+        if (reply.focused) ui.FocusRing(at.x0, at.y0, at.x1, at.y1, 25, 0, 4);
+        cards::DrawChip(ui, cross, at.x0, at.y0);
+        if (reply.focused || reply.hovered) ui.ShowMarkTip(Fill(text_, "game.crossplay.tip"), at, false);
     }
     (void)accent;
 }
@@ -660,7 +670,10 @@ float GamePage::Install(kit::Ui &ui, const core::games::LibraryGame &g, const co
         right += 30;
     }
     if (g.facts.installed) {
-        right += ui.Section(Fill(text_, "game.recomp"), mid + 30, right, x1, 0);
+        std::string recomp = Fill(text_, "game.recomp");
+        for (const core::games::ModOption &m : games_.ModsOf(g.entry.game_id))
+            if (m.in_use) recomp += " · " + m.Recomp();
+        right += ui.Section(recomp, mid + 30, right, x1, 0);
         right += Recomp(ui, g, mid + 30, right, x1);
         if (const auto &mod = g.facts.game->infinity.mod) {
             right += 30;
@@ -730,7 +743,7 @@ float GamePage::ModChoice(kit::Ui &ui, const core::games::LibraryGame &g, bool b
     kit::RowSpec row;
     row.id = "game.mod.choose";
     for (const core::games::ModOption &m : mods)
-        if (m.in_use) row.label = m.name, row.subtitle = ModWhose(text_, m);
+        if (m.in_use) row.label = m.Title(), row.subtitle = ModWhose(text_, m);
     row.icon = "friends";
     row.kind = kit::RowKind::Value;
     row.stop = mods.size() > 1;
@@ -894,7 +907,7 @@ float GamePage::Recomp(kit::Ui &ui, const core::games::LibraryGame &g, float x0,
         version.value += " · " + Fill(text_, "game.support.unknown"), version.value_colour = pal.warn;
         version.captions.push_back({Fill(text_, "game.support.unknown.tip", {{"version", profile.version}}), 0});
     }
-    if (const auto &mods = games_.ModsOf(g.entry.game_id); !profile.app.empty() && mods.size() == 1) version.subtitle = ModBy(text_, mods.front());
+    if (const auto &mods = games_.ModsOf(g.entry.game_id); !profile.app.empty() && mods.size() == 1) version.subtitle = ModKind(text_, mods.front());
     y += ui.Row(version, x0, y, x1).h;
 
     if (!profile.app.empty()) {

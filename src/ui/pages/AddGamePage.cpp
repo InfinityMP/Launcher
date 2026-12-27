@@ -119,6 +119,7 @@ float AddGamePage::Grid(kit::Ui &ui, const std::vector<ShelfItem> &items, const 
         if (!pic) pic = art_.Get(game.Id(), ArtKind::Square);
         if (pic) cover.image = pic.id, cover.image_w = pic.w, cover.image_h = pic.h;
         if (game.infinity.stage == core::games::GameStage::Beta) cover.badge = Fill(text_, "game.stage.beta");
+        if (games_.CrossPlay(game.Id())) cover.mark = Fill(text_, "game.crossplay"), cover.mark_tip = Fill(text_, "game.crossplay.tip"), cover.mark_told = true;
         return cover;
     };
     for (const ShelfItem &item : items) {

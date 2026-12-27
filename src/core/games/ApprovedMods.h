@@ -8,6 +8,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -101,6 +102,11 @@ SealCheck Seals(const char *key = nullptr);
 // The list's text. An entry this launcher does not know, or whose seal is not as `seals` wants it, is left out. Nothing: not a list.
 std::optional<ApprovedList> ParseApprovedList(std::string_view json, const SealCheck &seals);
 
+// The apps whose players meet those on a Nintendo Switch: the ones with a version of their patch on Infinity's list for that console
+// (GET /identity/v1/crossplay/switch), which is what the Switch app offers there.
+using CrossPlayApps = std::set<std::string, std::less<>>;
+std::optional<CrossPlayApps> ParseCrossPlay(std::string_view json); // nothing: not that list
+
 // The approved file for a build of the game for `system`, as the game's own mod would be installed. Nothing: none for it.
 std::optional<ReleaseAsset> ApprovedAsset(const ModSpec &mod, const ApprovedList &list, Platform system);
 // Whether that file is older than one this launcher installed here: never taken, whatever the server says of the newer one.
@@ -134,6 +140,8 @@ struct ApprovedSnapshot {
     // Their words in other languages, as far as they are here: they come after the apps, and nothing waits for them. The same
     // pointer for as long as none of them changes.
     std::shared_ptr<const AppTextsByApp> texts = {};
+    // Those that play with a Nintendo Switch; null: not known. From the start: as they were last kept.
+    std::shared_ptr<const CrossPlayApps> crossplay = {};
     bool whole = true; // false: the infinity.json of some app on the list did not come; it is asked for again soon
 };
 
@@ -161,7 +169,7 @@ class ApprovedMods final : public IApprovedMods {
     // `kept`: the file the last list stays in, so that a mod taken back is so without a connection too ("": none).
     // `manifest`: without it no app is described. The manifests and the texts stay in "approved" beside `kept`.
     explicit ApprovedMods(Fetch fetch, std::filesystem::path kept = {}, SealCheck seals = Seals(), FetchManifest manifest = {},
-                          std::string launcher_version = {}, FetchTexts texts = {});
+                          std::string launcher_version = {}, FetchTexts texts = {}, Fetch crossplay = {});
     ~ApprovedMods() override;
     ApprovedMods(const ApprovedMods &) = delete;
     ApprovedMods &operator=(const ApprovedMods &) = delete;
@@ -181,6 +189,9 @@ class ApprovedMods final : public IApprovedMods {
     void Keep(const DescribedApp &app) const;
     // The words of the apps there are now, those that are new fetched. false: some did not come.
     bool TakeTexts();
+    // Who plays with a Nintendo Switch. false: no answer came; what was known stays.
+    bool TakeCrossPlay();
+    std::filesystem::path KeptCrossPlay() const;
     std::filesystem::path KeptApp(const std::string &app) const;
     std::filesystem::path KeptTexts(const std::string &app) const;
     bool Stopping() const;
@@ -189,6 +200,7 @@ class ApprovedMods final : public IApprovedMods {
     Fetch fetch_;
     FetchManifest manifest_;
     FetchTexts texts_;
+    Fetch crossplay_;
     std::filesystem::path kept_;
     SealCheck seals_;
     std::string version_;
@@ -211,6 +223,8 @@ std::unique_ptr<ApprovedMods> MakeApprovedMods(const std::filesystem::path &data
 std::string ApproverIdentity();
 // GET <identity>/identity/v1/builds/pc.
 std::optional<std::string> FetchApproved(const std::string &identity);
+// GET <identity>/identity/v1/crossplay/switch.
+std::optional<std::string> FetchCrossPlay(const std::string &identity);
 // GET <identity>/identity/v1/builds/pc/<app>/<sha256>.json.
 std::optional<std::string> FetchApprovedManifest(const std::string &identity, const std::string &app, const std::string &sha256);
 // A small file of the version's release on GitHub.

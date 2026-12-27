@@ -1,5 +1,6 @@
 #include "app/Application.h"
 
+#include <cstdio>
 #include <ctime>
 
 #include "core/games/adapters/Mk8Online.h"
@@ -85,6 +86,15 @@ uint32_t ShotPress(int frame) {
     for (const auto &[name, pad] : kNames)
         if (word == name) return kit::Bit(pad);
     return 0;
+}
+
+// INFINITY_SHOT_POINTER, for a picture with the mouse somewhere: "960,400", in pixels of it.
+void ShotPointer(int frame, kit::Input &in) {
+    float x = 0, y = 0;
+    const char *at = SDL_getenv("INFINITY_SHOT_POINTER");
+    if (!at || std::sscanf(at, "%f,%f", &x, &y) != 2) return;
+    in.pointer_valid = true;
+    in.pointer_x = frame < 40 ? 0 : x, in.pointer_y = frame < 40 ? 0 : y; // it has to move there
 }
 
 } // namespace
@@ -492,7 +502,7 @@ int Application::Run() {
             else SDL_StopTextInput(host_.Window());
         }
         kit::Input in = input_->Take(ui_.KeyboardOpen(), text_input_);
-        if (!options_.screenshot.empty()) in.pressed |= ShotPress(frame);
+        if (!options_.screenshot.empty()) in.pressed |= ShotPress(frame), ShotPointer(frame, in);
         games_->LibraryMove(); // a library being moved: the list follows each game to its new folder
         ui_.SetPadFamily(input_->Family(), input_->Layout());
         float pw = 0, ph = 0;

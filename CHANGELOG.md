@@ -4,6 +4,9 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- Games you can play with people on a Nintendo Switch have a CROSS PLAY badge: on Home, under Add a game and on their page.
+- A game's page and the choice between recomps and mods name the recomp, and the online mod too when there is one: Mario Kart 8 Deluxe is played with MK8-online, a recomp with multiplayer of its own. A recomp without a separate mod is by the owner of the repository it is installed from.
+
 ## 0.2.0 (2026-12-26)
 
 - Join a friend's game from the Friends list: choose a friend who is playing and press Join, and the game starts and goes straight to them. It works in games made with the Infinity SDK, for a friend whose game is open to join.

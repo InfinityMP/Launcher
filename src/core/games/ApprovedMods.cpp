@@ -185,6 +185,17 @@ std::optional<ApprovedList> ParseApprovedList(std::string_view text, const SealC
     return list;
 }
 
+std::optional<CrossPlayApps> ParseCrossPlay(std::string_view text) {
+    const json::Doc doc(text);
+    yyjson_val *entries = json::Get(doc.Root(), "patches"), *v;
+    if (json::U64(doc.Root(), "format") != 1 || json::Str(doc.Root(), "platform") != "switch" || !yyjson_is_arr(entries)) return std::nullopt;
+    CrossPlayApps apps;
+    size_t i, n;
+    yyjson_arr_foreach(entries, i, n, v)
+        if (const std::string app = json::Str(v, "app"); json::Str(v, "state") == "ok" && IsApp(app)) apps.insert(app);
+    return apps;
+}
+
 std::optional<ReleaseAsset> ApprovedAsset(const ModSpec &mod, const ApprovedList &list, Platform system) {
     const ApprovedBuild *build = mod.app.empty() ? nullptr : list.Of(mod.app);
     if (!build) return std::nullopt;
@@ -261,8 +272,12 @@ bool PutModAway(const InstallFacts &facts, std::string *error) {
     return true;
 }
 
-ApprovedMods::ApprovedMods(Fetch fetch, fs::path kept, SealCheck seals, FetchManifest manifest, std::string launcher_version, FetchTexts texts)
-    : fetch_(std::move(fetch)), manifest_(std::move(manifest)), texts_(std::move(texts)), kept_(std::move(kept)), seals_(std::move(seals)), version_(std::move(launcher_version)) {
+namespace {
+std::string ReadWhole(const fs::path &file);
+}
+
+ApprovedMods::ApprovedMods(Fetch fetch, fs::path kept, SealCheck seals, FetchManifest manifest, std::string launcher_version, FetchTexts texts, Fetch crossplay)
+    : fetch_(std::move(fetch)), manifest_(std::move(manifest)), texts_(std::move(texts)), crossplay_(std::move(crossplay)), kept_(std::move(kept)), seals_(std::move(seals)), version_(std::move(launcher_version)) {
     if (!kept_.empty()) {
         std::ifstream in(kept_, std::ios::binary);
         if (auto last = ParseApprovedList(std::string{std::istreambuf_iterator<char>(in), {}}, seals_)) {
@@ -270,6 +285,8 @@ ApprovedMods::ApprovedMods(Fetch fetch, fs::path kept, SealCheck seals, FetchMan
             last->builds.clear(); // what may be installed is for today's list to say
             now_.list = std::make_shared<const ApprovedList>(std::move(*last));
         }
+        if (crossplay_)
+            if (auto apps = ParseCrossPlay(ReadWhole(KeptCrossPlay()))) now_.crossplay = std::make_shared<const CrossPlayApps>(std::move(*apps));
     }
     worker_ = std::thread([this] { Work(); });
 }
@@ -314,6 +331,7 @@ bool ApprovedMods::Wanted() const {
 
 fs::path ApprovedMods::KeptApp(const std::string &app) const { return kept_.parent_path() / "approved" / ("app-" + app + ".json"); }
 fs::path ApprovedMods::KeptTexts(const std::string &app) const { return kept_.parent_path() / "approved" / ("texts-" + app + ".json"); }
+fs::path ApprovedMods::KeptCrossPlay() const { return kept_.parent_path() / "approved" / "crossplay-switch.json"; }
 
 namespace {
 
@@ -446,6 +464,23 @@ bool ApprovedMods::TakeTexts() {
     return whole;
 }
 
+bool ApprovedMods::TakeCrossPlay() {
+    if (!crossplay_ || Wanted()) return true;
+    const auto text = crossplay_();
+    if (!text) return false;
+    auto apps = text->empty() ? std::optional<CrossPlayApps>(std::in_place) : ParseCrossPlay(*text); // "": a network without that list
+    if (!apps) {
+        log::Info("approved mods: who plays with a Nintendo Switch is not told");
+        return true;
+    }
+    const auto before = Snapshot().crossplay;
+    if (before && *before == *apps) return true;
+    if (!kept_.empty()) WriteWhole(KeptCrossPlay(), *text);
+    std::lock_guard lock(mutex_);
+    now_.crossplay = std::make_shared<const CrossPlayApps>(std::move(*apps));
+    return true;
+}
+
 void ApprovedMods::UseLibrary(const PackSet *library) {
     std::lock_guard lock(library_mutex_);
     library_ = library;
@@ -536,12 +571,13 @@ void ApprovedMods::Work() {
             now_.list = std::make_shared<const ApprovedList>(std::move(*list));
             if (manifest_ && !(now_.apps && *now_.apps == apps)) now_.apps = std::make_shared<const std::vector<DescribedApp>>(std::move(apps));
         }
-        const bool good = now_.phase == update::AskPhase::Known && whole;
+        const bool list_came = now_.phase == update::AskPhase::Known, good = list_came && whole;
         const auto now = std::chrono::steady_clock::now();
         next_ = now + (good ? kFresh : kRetry), due_ = now + (good ? kByItself : kSoon);
         answered_.notify_all();
         lock.unlock();
-        missed = TakeTexts() ? 0 : missed + 1; // each time later: the whole list is asked for with them
+        const bool texts = TakeTexts(), crossplay = !list_came || TakeCrossPlay();
+        missed = texts && crossplay ? 0 : missed + 1; // each time later: the whole list is asked for with them
         lock.lock();
         if (missed) due_ = std::min(*due_, std::chrono::steady_clock::now() + kSoon * (1 << std::min(missed - 1, 5)));
     }
@@ -582,6 +618,8 @@ std::optional<std::string> Get(const std::string &identity, const std::string &p
 
 std::optional<std::string> FetchApproved(const std::string &identity) { return Get(identity, "/identity/v1/builds/pc", kMaxBytes); }
 
+std::optional<std::string> FetchCrossPlay(const std::string &identity) { return Get(identity, "/identity/v1/crossplay/switch", kMaxBytes); }
+
 std::optional<std::string> FetchApprovedManifest(const std::string &identity, const std::string &app, const std::string &sha256) {
     return Get(identity, "/identity/v1/builds/pc/" + app + "/" + sha256 + ".json", kMaxManifest);
 }
@@ -596,7 +634,8 @@ std::unique_ptr<ApprovedMods> MakeApprovedMods(const fs::path &data_dir, std::st
     return std::make_unique<ApprovedMods>(
         [online] { return online ? FetchApproved(ApproverIdentity()) : std::nullopt; }, data_dir.empty() ? fs::path() : data_dir / "approved-mods.json", std::move(seals),
         [online](const std::string &app, const std::string &sha256) { return online ? FetchApprovedManifest(ApproverIdentity(), app, sha256) : std::nullopt; },
-        std::move(launcher_version), [online](const ApprovedBuild &build, const ApprovedFile &file) { return online ? FetchReleaseFile(build, file) : std::nullopt; });
+        std::move(launcher_version), [online](const ApprovedBuild &build, const ApprovedFile &file) { return online ? FetchReleaseFile(build, file) : std::nullopt; },
+        [online] { return online ? FetchCrossPlay(ApproverIdentity()) : std::nullopt; });
 }
 
 } // namespace infinity::core::games

@@ -476,6 +476,11 @@ Reply Ui::Tile(const TileSpec &t, float x, float y) {
         if (t.alert) RectLine(bx1 - bw, by, bx1, by + 44, 0xFFFFFFFF, 22, 3);
         Text(Weight::Bold, 22, bx1 - bw + 18, by + (44 - 22 * kLine) / 2, t.alert ? 0xFFFFFFFF : 0xFF2B2B2B, t.badge);
     }
+    Rect marked;
+    if (!t.mark.empty()) { // under the badge where both do not fit beside each other
+        const float room = t.badge.empty() ? w - 44 : w - 44 - (TextWidth(Weight::Bold, 22, t.badge) + 36) - 12;
+        marked = MarkPill(t.mark, x + 22, y + 22 + (TextWidth(Weight::Bold, 22, t.mark) + 36 > room ? 54 : 0), 22);
+    }
     if (!t.footer.empty()) {
         const float fw = std::min(w - 48, TextWidth(Weight::Bold, 19, t.footer) + 32), fx = x + (w - fw) / 2, fy = y + h - 14 - 36;
         RectFill(fx, fy, fx + fw, fy + 36, 0xF2FFFFFF, 18);
@@ -494,8 +499,20 @@ Reply Ui::Tile(const TileSpec &t, float x, float y) {
     Reply reply;
     const float bw = t.scale > 0 ? w * pop : w, bh = t.scale > 0 ? h * pop : h; // a scaled tile is found where it shows
     if (t.enabled) reply = Stop(t.id, Rect{x, y, x + bw, y + bh}, t.is_default ? kStopDefault : 0u);
+    if (!t.mark.empty() && !t.mark_tip.empty()) {
+        const float ox = t.scale > 0 ? x : x + w / 2, oy = t.scale > 0 ? y : y + h / 2; // where it shows, as large as the tile is
+        const Rect at{ox + (marked.x0 - ox) * pop, oy + (marked.y0 - oy) * pop, ox + (marked.x1 - ox) * pop, oy + (marked.y1 - oy) * pop};
+        if (HoveredAt(t.id, at)) ShowMarkTip(t.mark_tip, at);
+    }
     reply.w = w, reply.h = h;
     return reply;
+}
+
+Rect Ui::MarkPill(const std::string &text, float x, float y, float em) {
+    const float h = em * 2, w = TextWidth(Weight::Bold, em, text) + em * 1.6f;
+    RectFill(x, y, x + w, y + h, theme.pal.accent, h / 2);
+    Text(Weight::Bold, em, x + em * 0.8f, y + (h - em * kLine) / 2, theme.pal.on_accent, text);
+    return {x, y, x + w, y + h};
 }
 
 // ================================================================ dock
@@ -763,11 +780,11 @@ void Ui::DrawTip() {
     float tw = 0;
     for (const std::string &l : lines) tw = std::max(tw, TextWidth(Weight::Regular, em, l));
     const float w = tw + 2 * pad, h = static_cast<float>(lines.size()) * line + 2 * pad - (line - em * kLine);
-    // under the badge, its right edge on the badge's, kept on the stage
-    float x0 = std::clamp(tip_.anchor.x1 - w, 12.0f, W() - w - 12), y0 = tip_.anchor.y1 + 12;
-    if (y0 + h > H() - 12) y0 = tip_.anchor.y0 - 12 - h;
+    // under the badge, one edge on the badge's, kept on the stage
+    float x0 = std::clamp(tip_.from_left ? tip_.anchor.x0 : tip_.anchor.x1 - w, 12.0f, W() - w - 12), y0 = tip_.anchor.y1 + 12;
+    if (const float over = tip_.anchor.y0 - 12 - h; y0 + h > H() - 12 || (tip_.mark && over > 12)) y0 = over;
     RectFill(x0, y0, x0 + w, y0 + h, p.modal, 16);
-    RectLine(x0, y0, x0 + w, y0 + h, p.warn, 16, 2);
+    RectLine(x0, y0, x0 + w, y0 + h, tip_.mark ? p.accent : p.warn, 16, 2);
     float y = y0 + pad;
     for (const std::string &l : lines) {
         Text(Weight::Regular, em, x0 + pad, y, p.text, l);

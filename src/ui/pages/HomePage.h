@@ -38,6 +38,7 @@ class HomePage final : public IPage {
         Picture square, cover;
         float progress = -1;
         bool ready = false, alert = false;
+        bool crossplay = false; // with players on a Nintendo Switch
     };
 
     std::vector<Shelved> Shelf();

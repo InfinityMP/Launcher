@@ -315,6 +315,12 @@ const std::vector<ModOption> &GameService::ModsOf(std::string_view game_id) cons
     return it == options_.end() ? none : it->second;
 }
 
+bool GameService::CrossPlay(std::string_view game_id) const {
+    const auto apps = approved_ ? approved_->Snapshot().crossplay : nullptr;
+    const std::vector<ModOption> &mods = ModsOf(game_id);
+    return apps && std::any_of(mods.begin(), mods.end(), [&](const ModOption &m) { return m.in_use && apps->contains(m.app); });
+}
+
 bool GameService::BuiltHere(std::string_view game_id) const {
     const std::vector<ModOption> &options = ModsOf(game_id);
     return host_.platform == Platform::WindowsX64 || options.empty() ? UsedBuiltHere(game_id) : std::any_of(options.begin(), options.end(), [&](const ModOption &o) { return o.BuiltFor(host_.platform); });

@@ -145,6 +145,10 @@ kit::Reply DrawCover(kit::Ui &ui, const Cover &c, float x, float y, float width)
         ui.Text(kit::Weight::Bold, 20, bx1 - bw + 16, by + (40 - 20 * kit::kLine) / 2, 0xFF2B2B2B, c.badge);
     }
     if (!c.fresh.empty()) NewPill(ui, c.fresh, x + 14, y + 14);
+    if (!c.mark.empty()) {
+        const kit::Rect at = ui.MarkPill(c.mark, x + 14, y + ih - 14 - 38 - (c.progress >= 0 ? 20 : 0), 19);
+        if (!c.mark_tip.empty() && (ui.HoveredAt(c.id, at) || (c.mark_told && reply.focused))) ui.ShowMarkTip(c.mark_tip, at);
+    }
     if (c.progress >= 0) {
         const float sx0 = x + 16, sx1 = x + width - 16, sy = y + ih - 22;
         ui.RectFill(sx0, sy, sx1, sy + 8, 0x66000000, 4);

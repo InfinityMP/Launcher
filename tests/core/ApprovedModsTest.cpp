@@ -1,3 +1,4 @@
+#include <mutex>
 #include <doctest/doctest.h>
 
 #include <algorithm>
@@ -268,6 +269,55 @@ TEST_CASE("approved mods: the list is asked for when it is old, and the last one
     fs::remove(kept);
 }
 
+TEST_CASE("approved mods: who plays with a Nintendo Switch is the console's own list, and is kept") {
+    const auto said = [](const std::string &entries) { return R"({"format":1,"platform":"switch","patches":[)" + entries + "]}"; };
+    const std::string ok = R"({"state":"ok","app":"starblazer","version":"1.0.0"})", away = R"({"state":"withdrawn","scope":"app","app":"spaceracer","reason":"x"})";
+    CHECK(ParseCrossPlay(said(ok + "," + away)) == CrossPlayApps{"starblazer"});
+    CHECK(ParseCrossPlay(said(R"({"state":"paused","app":"starblazer"},{"state":"ok","app":"../x"},{"state":"ok"})"))->empty());
+    CHECK(ParseCrossPlay(said(""))->empty());
+    CHECK_FALSE(ParseCrossPlay(""));
+    CHECK_FALSE(ParseCrossPlay(R"({"format":1,"platform":"pc","patches":[]})")); // the other list
+    CHECK_FALSE(ParseCrossPlay(R"({"format":2,"platform":"switch","patches":[]})"));
+
+    const fs::path root = fs::temp_directory_path() / "infinity-tests" / "crossplay", kept = root / "approved-mods.json";
+    fs::remove_all(root);
+    std::mutex mutex;
+    std::optional<std::string> answer = said(ok);
+    int asked = 0;
+    const auto list = [] { return std::optional(List(k120)); };
+    const auto crossplay = [&] {
+        std::lock_guard lock(mutex);
+        ++asked;
+        return answer;
+    };
+    {
+        ApprovedMods mods(list, kept, {kKey}, {}, {}, {}, crossplay);
+        CHECK(mods.Snapshot().crossplay == nullptr);
+        const auto ask = [&](std::optional<std::string> says, int calls) { // it comes after the answer
+            { std::lock_guard lock(mutex); answer = std::move(says); }
+            mods.Ask(true);
+            for (int i = 0; i < 500; ++i) {
+                { std::lock_guard lock(mutex); if (asked >= calls) break; }
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            return mods.Snapshot().crossplay;
+        };
+        const auto first = ask(said(ok), 1);
+        REQUIRE(first);
+        CHECK(first->contains("starblazer"));
+        CHECK(ask(std::nullopt, 2) == first); // no answer: as it was
+        CHECK(ask("<html>", 3) == first);     // nor what is no list
+        CHECK(ask("", 4)->empty());           // a network without that list
+        CHECK(ask(said(ok), 5)->contains("starblazer"));
+    }
+    {
+        ApprovedMods offline([]() -> std::optional<std::string> { return std::nullopt; }, kept, {kKey}, {}, {}, {}, crossplay);
+        REQUIRE(offline.Snapshot().crossplay); // the next start, before anybody is asked
+        CHECK(offline.Snapshot().crossplay->contains("starblazer"));
+    }
+    fs::remove_all(root);
+}
 namespace {
 
 const char *kManifest = R"({"format":1,"name":"Test","repo":"InfinityMP/recomp","start":{"program":["game.exe","game"]},

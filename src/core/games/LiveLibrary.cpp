@@ -12,6 +12,7 @@
 #include "core/log/Log.h"
 #include "core/mods/ModInstall.h"
 #include "core/system/Archive.h"
+#include "core/online/Untrusted.h"
 
 namespace infinity::core::games {
 
@@ -128,6 +129,8 @@ struct Composed {
     std::string mod;    // the online mod's name ("" it is built in)
     std::string folder; // and its folder
     std::string repo;   // the recomp's
+    std::string name;   // and its name
+    std::string source; // the repository its files come from
     std::string recomp; // ModOption::recomp
     std::vector<Platform> systems; // ModOption::systems
 };
@@ -209,6 +212,9 @@ std::optional<Composed> Compose(const ApprovedBuild &build, const std::string &m
         });
         if (const Package *package = profile->PackageFor(system); mod && package && !package->assets.empty()) out.systems.push_back(system);
     }
+    for (const Platform system : {Platform::LinuxX64, Platform::WindowsX64})
+        if (const Package *package = profile->PackageFor(system); package && !package->assets.empty()) out.source = package->assets.front().repo;
+    out.name = online::CleanText(json::Str(recomp, "name"), 60);
     out.repo = RecompRepo(*profile);
     out.recomp = is_mod ? Lower(out.repo) : "app:" + build.app;
     to.Put("installed_as", out.recomp), out.infinity_json = to.Text();
@@ -286,8 +292,10 @@ LiveLibrary MergeLive(const PackSet &library, const std::vector<DescribedApp> &a
         for (size_t i = 0; i < found.size(); ++i) {
             const ApprovedBuild &b = found[i].app->build;
             Composed &c = found[i].composed;
-            options.push_back({b.app, c.mod.empty() ? b.name : c.mod, b.authors, i == use, c.repo, c.recomp,
-                               {out.packs.Keep(std::move(c.recomplauncher_json)), out.packs.Keep(std::move(c.infinity_json))}, b.Whose(), b.trusted, std::move(c.systems)});
+            const bool is_mod = !c.mod.empty(), elsewhere = !is_mod && !b.HasFiles() && !c.name.empty(); // a recomp that somebody else releases
+            const std::string author = is_mod ? b.authors : c.source.substr(0, c.source.find('/'));
+            options.push_back({b.app, is_mod ? c.mod : elsewhere ? c.name : b.name, author, i == use, c.repo, c.recomp,
+                               {out.packs.Keep(std::move(c.recomplauncher_json)), out.packs.Keep(std::move(c.infinity_json))}, b.Whose(), b.trusted, is_mod ? c.name : std::string(), std::move(c.systems)});
         }
         GamePack now;
         now.id = game, now.files = options[use].files;

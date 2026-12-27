@@ -104,6 +104,8 @@ class IGameService {
     virtual void AskApproved(bool again) = 0;
     // The recomps and mods the game can be played with (LiveLibrary.h); empty: only the one the game library has.
     virtual const std::vector<ModOption> &ModsOf(std::string_view game_id) const = 0;
+    // Whether the app the game is played with meets players on a Nintendo Switch (ApprovedMods.h, CrossPlayApps).
+    virtual bool CrossPlay(std::string_view game_id) const = 0;
     // Whether one of them has a build for this computer's own system. A game without any is not installed anew: one the launcher
     // installed before, a Windows build that runs through Proton, goes on as it is. On Windows every game can be.
     virtual bool BuiltHere(std::string_view game_id) const = 0;
@@ -185,6 +187,7 @@ class GameService final : public IGameService {
     ModApproval Approval(std::string_view game_id) const override;
     void AskApproved(bool again) override;
     const std::vector<ModOption> &ModsOf(std::string_view game_id) const override;
+    bool CrossPlay(std::string_view game_id) const override;
     bool BuiltHere(std::string_view game_id) const override;
     bool UseApp(std::string_view game_id, const std::string &app, std::string *error) override;
     std::optional<CommunityApp> AskCommunity(std::string_view game_id, const std::string &app = {}) const override;
