@@ -60,7 +60,7 @@ bool OneLauncher::CallTheOther() {
     return false;
 }
 
-bool OneLauncher::Called() { return held_->first && held_->event && WaitForSingleObject(held_->event, 0) == WAIT_OBJECT_0; }
+bool OneLauncher::Called() { return held_->event && WaitForSingleObject(held_->event, 0) == WAIT_OBJECT_0; }
 
 #else
 
@@ -100,7 +100,7 @@ bool OneLauncher::CallTheOther() {
 
 bool OneLauncher::Called() {
     const auto now = std::chrono::steady_clock::now();
-    if (!held_->first || now - held_->looked < std::chrono::milliseconds(250)) return false;
+    if (now - held_->looked < std::chrono::milliseconds(250)) return false;
     held_->looked = now;
     std::error_code ec;
     return fs::remove(held_->call, ec) && !ec;

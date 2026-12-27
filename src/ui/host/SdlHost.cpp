@@ -182,7 +182,10 @@ void SdlHost::EndFrame(const kit::Ui &ui) {
     // shown right before its first frame is presented (an unmapped Wayland surface may wait forever for a frame)
     if (!shown_ && !never_show_) {
         SDL_ShowWindow(window_), shown_ = true;
-        if (std::exchange(to_front_, false)) SDL_RaiseWindow(window_);
+        if (std::exchange(to_front_, false)) {
+            if (SDL_GetWindowFlags(window_) & SDL_WINDOW_MINIMIZED) SDL_RestoreWindow(window_); // it was minimised when it was closed
+            SDL_RaiseWindow(window_);
+        }
     }
 }
 

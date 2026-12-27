@@ -20,6 +20,7 @@
 #include "core/log/Log.h"
 #include "core/platform/Candidate.h"
 #include "core/platform/OneLauncher.h"
+#include "core/platform/SteamSession.h"
 #include "core/platform/Paths.h"
 #include "core/online/ServerChoice.h"
 #include "core/online/ServerDirectory.h"
@@ -133,7 +134,7 @@ int main(int argc, char *argv[]) {
     // a launcher over this data already, its window in the tray perhaps: that one shows, and this start ends
     std::unique_ptr<infinity::core::platform::OneLauncher> one;
     const bool windowed = !options.drive_template && options.setup.empty() && options.screenshot.empty() && options.page.empty();
-    if (windowed) {
+    if (windowed && !infinity::core::platform::CurrentSteamSession().Console()) { // the Deck's Game Mode shows what it starts, whatever else runs
         one = std::make_unique<infinity::core::platform::OneLauncher>(options.data.folder);
         if (!one->First() && (options.tray || one->CallTheOther())) return 0;
     }

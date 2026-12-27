@@ -5,9 +5,14 @@
 #include <SDL3/SDL.h>
 
 #include <chrono>
+#include <clocale>
+#include <memory>
 #include <mutex>
+#include <optional>
+#include <string>
 #include <thread>
 #include <utility>
+#include <vector>
 
 #include "core/log/Log.h"
 #include "core/platform/Paths.h"
@@ -110,7 +115,11 @@ class LinuxTray final : public ISystemTray {
         tried_ = Clock::now(), ++tries_;
         if (!DesktopHasTray()) return;
         SDL_Surface *picture = icon_.empty() ? nullptr : SDL_LoadPNG_IO(SDL_IOFromConstMem(icon_.data(), icon_.size()), true);
+        // GTK, which SDL shows it through, takes the player's locale for the whole program: numbers in files keep their dot
+        const char *was = std::setlocale(LC_ALL, nullptr);
+        const std::string locale = was ? was : "C";
         tray_ = SDL_CreateTray(picture, title_.c_str());
+        std::setlocale(LC_ALL, locale.c_str());
         SDL_DestroySurface(picture);
         SDL_TrayMenu *menu = tray_ ? SDL_CreateTrayMenu(tray_) : nullptr;
         if (!menu) {

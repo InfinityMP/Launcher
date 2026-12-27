@@ -578,6 +578,11 @@ int Application::Run() {
         host_.Present();
         stack_.Commit(&ui_, SDL_GetTicks());
     }
+    // an older version goes in: one from before the tray does not know what the system would start it with
+    if (const auto update = updates_->Snapshot(); update.phase == core::update::UpdateSnapshot::Phase::Ready && core::update::CompareVersions(update.version, updates_->Current()) < 0 && background_->StartsWithSystem())
+        background_->StartWithSystem(false);
+    stack_.Clear();       // the settings page has it
+    background_.reset();  // the icon goes now: what is left may wait for a game to end
     return exit_code;
 }
 

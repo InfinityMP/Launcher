@@ -148,6 +148,12 @@ TEST_CASE("servers: the last one known keeps its lobby's port, and an older laun
     CHECK((online.For(game).server == "https://b.example" && online.For(game).lobby_port == 0));
     choice.Remember("smash", {"https://b.example", "", 0});
     CHECK(settings.values["server_lobby.smash"] == "39421 https://a.example"); // nothing new to keep
+
+    // somebody else's server, alone on the list: played on as in every game, but the sign-in that comes with a lobby is for one the player chose
+    dir.list = online::ParseListings(R"({"items":[{"endpoint":"https://c.example","identity":"https://id.infinitymp.dev","meta":{"lobbyPort":5}}]})");
+    CHECK((online.For(game).server == "https://c.example" && online.For(game).listed && online.For(game).lobby_port == 0));
+    choice.Choose("smash", "https://c.example");
+    CHECK(online.For(game).lobby_port == 5);
 }
 
 TEST_CASE("play: with no server listed, a release candidate's mod is still kept off the live network") {

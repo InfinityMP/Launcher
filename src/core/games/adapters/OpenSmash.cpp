@@ -507,7 +507,8 @@ std::optional<AdapterStart> OpenSmashStart::Prepare(const InstallFacts &facts, c
     // the Beholder's list comes a moment after the launcher starts: waited for a little, once there was none yet
     std::optional<SmashServer> server;
     for (int tries = 0; tries < 25 && !progress.cancelled; ++tries) {
-        if ((server = SmashServerFrom(choice_.For(facts.game->infinity)))) break;
+        const OnlineEndpoints to = choice_.For(facts.game->infinity);
+        if ((server = SmashServerFrom(to)) || to.listed) break; // listed, and still not one to play on: waiting changes nothing
         std::this_thread::sleep_for(std::chrono::milliseconds(200));
     }
     if (!server) log::Info("opensmash: no server of the Beholder's list to play on");

@@ -17,7 +17,7 @@ class OneLauncher {
     bool First() const; // no other one was there
     // Not the first: asks the one there to show itself. false when it does not answer within five seconds.
     bool CallTheOther();
-    // The first: whether another one asked since the last time.
+    // Whether another one asked since the last time. One that goes on without an answer listens too.
     bool Called();
 
   private:

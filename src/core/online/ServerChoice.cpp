@@ -54,8 +54,11 @@ games::OnlineEndpoints PlayerOnlineChoice::For(const games::InfinityProfile &gam
     if (listing) to.identity = listing->identity;
     else if (!to.server.empty()) to.identity = to.server == last.address ? last.identity : endpoints_.Identity();
     else if (platform::Candidate()) to.identity = endpoints_.Identity(); // left to itself, a mod signs in to the live network
-    to.lobby_port = listing ? listing->lobby_port : to.server == last.address ? last.lobby_port : 0;
-    if (listing) choice_.Remember(game.id, {listing->address, listing->identity, listing->lobby_port});
+    // the player's sign-in goes to such a server (OpenSmash.h): only to Infinity's own, or to the one they chose
+    const int lobby = listing && (listing->official || !chosen.empty()) ? listing->lobby_port : 0;
+    to.listed = listing != nullptr;
+    to.lobby_port = listing ? lobby : to.server == last.address ? last.lobby_port : 0;
+    if (listing) choice_.Remember(game.id, {listing->address, listing->identity, lobby});
     if (const std::string beholder = endpoints_.Beholder(); !GamesKnowBeholder(beholder)) to.beholder = beholder;
     return to;
 }
