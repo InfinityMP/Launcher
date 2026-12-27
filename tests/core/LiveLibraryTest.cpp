@@ -110,7 +110,7 @@ TEST_CASE("live library: the games are the apps', each as its app describes it")
     CHECK(live.packs.Find("kart")->files.recomplauncher_json.find("built.bin") != std::string_view::npos);
     CHECK((live.described_by.at("kart") == "kartmp" && live.steamgriddb.at("sgdb-78") == 78));
     REQUIRE(live.options.at("kart").size() == 1);
-    CHECK((live.options.at("kart")[0].app == "kartmp" && live.options.at("kart")[0].name == "KartMP" && live.options.at("kart")[0].authors == "Ann, Bob" && live.options.at("kart")[0].in_use));
+    CHECK((live.options.at("kart")[0].app == "kartmp" && live.options.at("kart")[0].name == "KartMP" && live.options.at("kart")[0].author == "somebody" && live.options.at("kart")[0].in_use));
 }
 
 TEST_CASE("live library: an app goes by its recomp, with its mod's name where it has one, and a recomp is by the owner of its repository") {
@@ -122,21 +122,21 @@ TEST_CASE("live library: an app goes by its recomp, with its mod's name where it
     const std::string its = json::Str(json::Doc(kRecomp).Root(), "name");
     const ModOption mod = first(App("kartmp", "2.0.0", kKart));
     CHECK((mod.name == "KartMP" && mod.recomp_name == its && mod.Recomp() == its && mod.Title() == its + " + KartMP"));
-    CHECK(mod.By() == "Ann, Bob");
+    CHECK((mod.author == "somebody" && mod.RecompAuthor() == "InfinityMP"));
     // a recomp in the release of its app, and one that somebody else releases: that one has its own name, not the app's
     const ModOption own = first(App("smashmp", "1.4.0", kSmash));
-    CHECK((own.name == "smashmp!" && own.recomp_name.empty() && own.Title() == "smashmp!" && own.By() == "somebody"));
+    CHECK((own.name == "smashmp!" && own.recomp_name.empty() && own.Title() == "smashmp!" && own.author == "somebody" && own.RecompAuthor() == "somebody"));
     const auto from = [](const char *repo) { return Changed(kSmash, "\"files\":{\"windows-x64\":{\"strip\":\"*/\"}}", "\"packages\":" + Packages(repo, '1')); };
     DescribedApp theirs = App("courtmp", "1.0.0", from("ann/court"));
     std::erase_if(theirs.build.files, [](const ApprovedFile &f) { return f.system != "manifest"; });
     const ModOption other = first(theirs);
-    CHECK((other.name == "Smash" && other.recomp_name.empty() && other.Title() == "Smash" && other.By() == "ann"));
+    CHECK((other.name == "Smash" && other.recomp_name.empty() && other.Title() == "Smash" && other.author == "ann"));
     // from another repository, another author: whoever's build of it is installed
     theirs.manifest = from("bob/court");
-    CHECK(first(theirs).By() == "bob");
-    // of somebody Infinity does not know, their own name alone
+    CHECK(first(theirs).author == "bob");
+    // whoever put it on Infinity: the files are still the other one's
     theirs.build.trusted = false, theirs.build.developer = "Eve";
-    CHECK(first(theirs).By() == "Eve");
+    CHECK((first(theirs).author == "bob" && first(theirs).developer == "Eve"));
 }
 
 TEST_CASE("live library: the mods of one recomp are one game to choose from") {
@@ -1071,7 +1071,7 @@ TEST_CASE("live library: nothing of a community mod is installed before the play
     l.Compose();
     REQUIRE(l.Now("kart").ReadyToPlay());
     CHECK((l.service->ModsOf("kart")[0].trusted && !l.service->ModsOf("kart")[1].trusted && l.service->ModsOf("kart")[1].developer == "Eve"));
-    CHECK((l.service->ModsOf("kart")[0].By() == "Ann, Bob" && l.service->ModsOf("kart")[1].By() == "Eve")); // not what Eve says of the authors
+    CHECK((l.service->ModsOf("kart")[1].author == "somebody")); // not what Eve says of the authors
     CHECK_FALSE(l.service->AskCommunity("kart", "kartmp"));
 
     // in the place of another: nothing is touched before the yes
@@ -1434,7 +1434,7 @@ TEST_CASE("live library: from a running Identity Provider" * doctest::skip(!std:
     l.Compose();
     for (const auto &[app, why] : l.live->left_out) std::printf("left out %s: %s\n", app.c_str(), why.c_str());
     for (const auto &[game, options] : l.live->options)
-        for (const ModOption &o : options) std::printf("%s: %s of %s%s%s\n", game.c_str(), o.name.c_str(), o.By().c_str(), o.trusted ? "" : " (community)", o.in_use ? " *" : "");
+        for (const ModOption &o : options) std::printf("%s: %s of %s%s%s\n", game.c_str(), o.name.c_str(), o.author.c_str(), o.trusted ? "" : " (community)", o.in_use ? " *" : "");
     std::string wanted = std::getenv("INFINITY_TEST_INSTALL"); // "game,game"
     for (size_t at = 0; at < wanted.size();) {
         const size_t end = std::min(wanted.find(',', at), wanted.size());

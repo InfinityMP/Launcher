@@ -39,17 +39,6 @@ const char *StageKey(SetupSnapshot::Stage s) {
     return "setup.stage.build";
 }
 
-// A copy's file name as a row's value: without the dump's tags ("Game [0100...][v0].nsp" is "Game") and at most
-// `most` characters, so the row's own label stays whole.
-std::string CopyName(std::string name, size_t most = 30) {
-    if (const size_t tag = name.find(" ["); tag != std::string::npos && tag > 0) name.resize(tag);
-    size_t chars = 0, at = 0;
-    for (; at < name.size(); ++at)
-        if ((static_cast<unsigned char>(name[at]) & 0xC0) != 0x80 && chars++ == most) break;
-    if (at < name.size()) name = name.substr(0, at) + "…";
-    return name;
-}
-
 using TabDef = GamePage::TabDef;
 
 const TabDef kTabs[] = {
@@ -197,7 +186,7 @@ void GamePage::Frame(kit::Ui &ui) {
         y += view_.Servers(ui, profile, !playing, accent, x0, y, x1);
         break;
     }
-    case Tab::Install: y += Install(ui, g, plan, x0, y, x1); break;
+    case Tab::Install: y += Install(ui, g, plan, accent, x0, y, x1); break;
     }
     ui.EndScroll(y + off + 60);
     if (tab_ == Tab::Mods) mods_.Overlays(ui, hints);
@@ -461,6 +450,11 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         uint32_t dot;
         bool busy;
         cards::Chip chip = {}; // beside the value (text "": none)
+        std::string by = {};   // whose it is, under it
+    };
+    const auto whose = [&](Part part) {
+        const std::string author = About(g, part).author;
+        return author.empty() ? std::string() : Fill(text_, "game.mod.by", {{"authors", author}});
     };
     std::vector<Stat> stats;
     if (playing) {
@@ -470,9 +464,10 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
                                                       : Fill(text_, "game.playing");
         stats.push_back({Fill(text_, "game.stat.state"), state, 0, true});
     }
-    if (facts.installed && !facts.version.empty()) {
-        Stat version{Fill(text_, "game.stat.version"), facts.version, 0, false};
-        if (core::games::SupportOf(facts, g.entry) == core::games::RecompSupport::Unknown) {
+    if (const std::string has = facts.installed ? facts.version : About(g, Part::Recomp).version; true) {
+        Stat version{Fill(text_, "game.stat.recomp"), has.empty() ? About(g, Part::Recomp).name : has, 0, false, {}, whose(Part::Recomp)};
+        if (!facts.installed) {
+        } else if (core::games::SupportOf(facts, g.entry) == core::games::RecompSupport::Unknown) {
             version.chip.text = Fill(text_, "game.support.unknown");
             version.chip.fill = WithAlpha(pal.warn, 0.18f), version.chip.fg = pal.warn;
         } else if (!facts.game->infinity.app.empty()) { // what is approved of it, not what its repository has
@@ -486,7 +481,7 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         stats.push_back(std::move(version));
     }
     if (const auto &mod = facts.game->infinity.mod) {
-        Stat stat{Fill(text_, "game.stat.mod"), mod->name + (facts.mod_version.empty() ? "" : " " + facts.mod_version), 0, false};
+        Stat stat{Fill(text_, "game.stat.mod"), mod->name + (facts.mod_version.empty() ? "" : " " + facts.mod_version), 0, false, {}, whose(Part::Mod)};
         if (plan.mod && facts.mod_installed && !core::games::OwnMod(*mod)) {
             stat.chip.text = Fill(text_, "game.update.chip", {{"version", core::update::TagVersion(plan.mod->tag)}});
             stat.chip.fill = WithAlpha(accent, 0.2f), stat.chip.fg = Mix(accent, pal.text, 0.3f);
@@ -507,15 +502,17 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         const float value = ui.TextWidth(kit::Weight::Bold, 28, s.value) + (s.dot || s.busy ? 24 : 0);
         float cw = s.chip.text.empty() ? 0 : cards::ChipWidth(ui, s.chip) + 14;
         if (sx + value + cw > sx1) cw = 0; // no room for it before the icons: its tab says it too
-        const float lw = ui.TextWidth(kit::Weight::Bold, 19, s.label), vw = value + cw;
+        const float lw = std::max(ui.TextWidth(kit::Weight::Bold, 19, s.label), ui.TextWidth(kit::Weight::Regular, 20, s.by)), vw = value + cw;
         const float w = std::max(lw, vw);
         if (sx + std::min(w, 160.0f) > sx1) break;
-        ui.Text(kit::Weight::Bold, 19, sx, cy - 38, pal.text_faint, s.label);
+        const float up = s.by.empty() ? 0.0f : 14.0f; // three lines instead of two
+        ui.Text(kit::Weight::Bold, 19, sx, cy - 38 - up, pal.text_faint, s.label);
+        if (!s.by.empty()) ui.TextFit(kit::Weight::Regular, 20, sx, cy + 23, pal.text_muted, s.by, sx1 - sx);
         float vx = sx;
-        if (s.busy) ui.Spinner(vx + 9, cy + 20, 18), vx += 26;
-        else if (s.dot) ui.Disc(vx + 6, cy + 20, 6, s.dot), vx += 22;
-        ui.TextFit(kit::Weight::Bold, 28, vx, cy - 2, pal.text, s.value, sx1 - vx);
-        if (cw > 0) cards::DrawChip(ui, s.chip, vx + ui.TextWidth(kit::Weight::Bold, 28, s.value) + 14, cy + 3);
+        if (s.busy) ui.Spinner(vx + 9, cy + 20 - up, 18), vx += 26;
+        else if (s.dot) ui.Disc(vx + 6, cy + 20 - up, 6, s.dot), vx += 22;
+        ui.TextFit(kit::Weight::Bold, 28, vx, cy - 2 - up, pal.text, s.value, sx1 - vx);
+        if (cw > 0) cards::DrawChip(ui, s.chip, vx + ui.TextWidth(kit::Weight::Bold, 28, s.value) + 14, cy + 3 - up);
         sx += w + 64;
     }
     return h;
@@ -653,51 +650,221 @@ float GamePage::Soon(kit::Ui &ui, const TabDef &t, uint32_t accent, float x0, fl
     return h;
 }
 
-// What it takes to play (each missing piece fixed from its row) and where its files are, beside the recomp and its
-// online mod, each with its version and updates.
-float GamePage::Install(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1) {
-    const float mid = (x0 + x1) / 2, top = y;
-    // the left: what it takes to play, and where its files are
-    float left = y;
-    left += ui.Section(Fill(text_, "game.overview.ready"), x0, left, mid - 30, 0);
-    left += Checklist(ui, g, plan, x0, left, mid - 30);
-    left += 30;
-    left += Files(ui, g, x0, left, mid - 30);
-    // the right: the recomp and its online mod, each with its version and its updates
-    float right = y;
-    if (const size_t apps = games_.ModsOf(g.entry.game_id).size(); apps > 1 || (apps == 1 && !g.facts.installed)) { // whose it is, before it is there too
-        right += ModChoice(ui, g, Busy(g), mid + 30, right, x1);
-        right += 30;
+GamePage::PartInfo GamePage::About(const core::games::LibraryGame &g, Part part) const {
+    const auto &facts = g.facts;
+    const auto &profile = facts.game->infinity;
+    const auto owner = [](const std::string &repo) { return repo.substr(0, repo.find('/')); };
+    const bool recomp = part == Part::Recomp;
+    PartInfo out;
+    out.installed = recomp ? facts.installed : facts.mod_installed;
+    out.version = recomp ? facts.version : facts.mod_version;
+    if (!out.installed) out.version = recomp ? profile.version : profile.mod->version;
+    const core::games::ReleaseAsset *package = core::games::ChoosePackage(profile, core::games::CurrentHost(games_.System()), nullptr);
+    out.name = recomp ? facts.game->manifest.name : profile.mod->name;
+    if (out.name.empty()) out.name = facts.game->Name();
+    out.author = owner(!recomp ? profile.mod->asset.repo : package ? package->repo : core::games::RecompRepo(profile));
+    for (const core::games::ModOption &m : games_.ModsOf(g.entry.game_id)) {
+        if (!m.in_use) continue;
+        out.name = recomp ? m.Recomp() : m.name, out.author = recomp ? m.RecompAuthor() : m.author;
+        out.community = !m.trusted && (!recomp || m.recomp_name.empty()); // the app's own part
     }
-    if (g.facts.installed) {
-        std::string recomp = Fill(text_, "game.recomp");
-        for (const core::games::ModOption &m : games_.ModsOf(g.entry.game_id))
-            if (m.in_use) recomp += " · " + m.Recomp();
-        right += ui.Section(recomp, mid + 30, right, x1, 0);
-        right += Recomp(ui, g, mid + 30, right, x1);
-        if (const auto &mod = g.facts.game->infinity.mod) {
-            right += 30;
-            right += ui.Section(Fill(text_, "game.check.mod") + " · " + mod->name, mid + 30, right, x1, 0);
-            right += OnlineMod(ui, g, mid + 30, right, x1);
+    return out;
+}
+
+// What is new for a part, and what pressing its card does. An app is told by Infinity's list, whatever its repository has
+// meanwhile; a part of the game library's own by its repository's latest release.
+GamePage::PartUpdate GamePage::UpdateOf(kit::Ui &ui, const core::games::LibraryGame &g, Part part) {
+    const auto &pal = ui.theme.pal;
+    const bool recomp = part == Part::Recomp;
+    const core::games::InfinityProfile &profile = g.facts.game->infinity;
+    const bool listed = recomp ? !profile.app.empty() : !core::games::OwnMod(*profile.mod);
+    const bool installed = recomp ? g.facts.installed : g.facts.mod_installed;
+    const auto say = [&](const char *key, uint32_t colour) { return PartUpdate{Fill(text_, key), colour, {}, false, false, nullptr}; };
+    const auto install = [&](const std::string &version, bool file, std::function<void()> act) {
+        return PartUpdate{Fill(text_, file ? "game.update.install" : "game.update.nofile", {{"version", version}}), 0, {}, true, false, std::move(act)};
+    };
+    PartUpdate out;
+    if (listed) {
+        const core::games::ModApproval a = games_.Approval(g.entry.game_id);
+        const bool have = installed && a.asset && (recomp ? g.entry.package_sha256 : g.facts.mod_sha256) == a.asset->sha256;
+        const auto ask = [this] { games_.AskApproved(true); };
+        if (a.phase == core::update::AskPhase::Checking) out = say("game.update.checking", pal.text_muted), out.busy = true;
+        else if (!g.facts.installed && a.asset) out = say("game.install.pending", pal.text_muted); // the button above installs it all
+        else if (have) out = say("game.update.latest", pal.good), out.act = ask;
+        else if (a.asset) {
+            const std::string version = core::update::TagVersion(a.asset->tag);
+            out = install(version, true, [this, &ui, &g, recomp, asset = *a.asset, version] {
+                core::update::Release approved;
+                approved.tag = asset.tag, approved.version = version;
+                if (recomp) Offer(ui, g, approved, asset);
+                else OfferMod(ui, g, approved, asset);
+            });
+        } else if (a.phase == core::update::AskPhase::Failed) out = say("game.update.failed", pal.warn), out.act = ask;
+        else {
+            out = say("game.update.check", 0), out.act = ask;
+            if (a.phase == core::update::AskPhase::Known && !installed) out.note = Fill(text_, recomp ? "setup.error.not-approved" : "game.mod.none");
+        }
+    } else if (!g.facts.installed || !installed) {
+        out = say("game.install.pending", pal.text_muted);
+    } else {
+        using Phase = core::update::LatestSnapshot::Phase;
+        // what a mod's app was approved with is the version of the recomp there is, whatever its repository has meanwhile
+        const std::string repo = RepoOf(g, part);
+        const bool fixed = recomp && profile.fixed;
+        const core::update::LatestSnapshot latest = fixed ? NamedRecomp(g) : releases_.Snapshot(repo);
+        const auto ask = [this, repo, fixed, pre = !recomp && g.entry.pre_releases] { // the player asks: GitHub again
+            if (fixed) games_.AskApproved(true);
+            else releases_.Ask(repo, true);
+            if (pre) releases_.AskList(repo, true);
+        };
+        std::optional<core::update::Release> newer;
+        if (!recomp) newer = NewerMod(g);
+        else if (latest.phase == Phase::Known && latest.release && core::games::IsNewer(*latest.release, g.facts)) newer = latest.release;
+        if (latest.phase == Phase::Checking) out = say("game.update.checking", pal.text_muted), out.busy = true;
+        else if (latest.phase == Phase::Failed) out = say("game.update.failed", pal.warn), out.act = ask;
+        else if (newer) {
+            const core::games::HostFacts host = core::games::CurrentHost(games_.System());
+            const auto *named = fixed ? core::games::ChoosePackage(profile, host, nullptr) : nullptr;
+            const std::optional<core::games::ReleaseAsset> asset = !recomp ? core::games::ModUpdateAsset(*profile.mod, *newer)
+                                                                   : named ? std::optional(*named) : core::games::UpdateAsset(profile, host, *newer);
+            out = install(newer->version, asset.has_value(), [this, &ui, &g, recomp, release = *newer, asset] {
+                if (recomp) Offer(ui, g, release, asset);
+                else OfferMod(ui, g, release, asset);
+            });
+            if (const std::string stage = StageText(*newer); !stage.empty()) out.state += " · " + stage;
+        } else if (latest.phase == Phase::Known) out = say("game.update.latest", pal.good), out.act = ask;
+        else out = say("game.update.check", 0), out.act = ask;
+    }
+    if (recomp ? g.entry.held : g.facts.mod_held) out.note = Fill(text_, "game.update.held");
+    return out;
+}
+
+// The recomp's card or its online mod's: what it is, whose, the version, and at its foot whether there is a newer one, which
+// pressing the card installs (or asks for).
+float GamePage::PartCard(kit::Ui &ui, const core::games::LibraryGame &g, Part part, uint32_t accent, float x0, float y, float x1) {
+    const auto &pal = ui.theme.pal;
+    const PartInfo info = About(g, part);
+    const PartUpdate update = UpdateOf(ui, g, part);
+    const bool recomp = part == Part::Recomp, able = update.act && !Busy(g);
+    const float h = 236, in = 32, tx = x0 + in + 92, right = x1 - in;
+    const kit::Reply r = cards::Card(ui, recomp ? "game.part.recomp" : "game.part.mod", kit::Rect{x0, y, x1, y + h}, pal.surface, WithAlpha(pal.rule, 1), 24,
+                                     able ? 0u : kit::kStopInert);
+    ui.RectFill(x0 + in, y + 30, x0 + in + 68, y + 98, WithAlpha(accent, 0.18f), 18);
+    ui.Icon(recomp ? "program" : "globe", x0 + in + 14, y + 44, 40, Mix(accent, pal.text, 0.25f), 2.2f);
+    const bool alone = recomp && !g.facts.game->infinity.mod;
+    ui.TextFit(kit::Weight::Bold, 19, tx, y + 24, pal.text_faint, Fill(text_, !recomp ? "game.stat.mod" : alone ? "game.stat.recomp.multiplayer" : "game.stat.recomp"), right - tx);
+    ui.TextFit(kit::Weight::ExtraBold, 30, tx, y + 48, pal.text, info.name, right - tx);
+    std::string by = info.author.empty() ? "" : Fill(text_, "game.mod.by", {{"authors", info.author}});
+    if (info.community) by += (by.empty() ? "" : " · ") + Fill(text_, "game.mod.community");
+    ui.TextFit(kit::Weight::Regular, 23, tx, y + 90, info.community ? pal.warn : pal.text_muted, by, right - tx);
+    // the foot
+    const float foot = y + 146;
+    ui.RectFill(x0 + in, foot, right, foot + 1.5f, pal.rule);
+    cards::Chip chip;
+    chip.text = update.state, chip.em = 22, chip.height = 46, chip.weight = kit::Weight::Bold;
+    chip.fill = update.install ? accent : 0, chip.fg = update.install ? cards::OnColour(accent) : update.colour ? update.colour : pal.accent;
+    const float cw = cards::ChipWidth(ui, chip), cx = right - cw + (update.install ? 0 : 18), middle = foot + (y + h - foot) / 2;
+    if (update.busy) ui.Spinner(cx - 4, middle, 22);
+    cards::DrawChip(ui, chip, cx, middle - 23);
+    const std::string version = info.version.empty() ? Fill(text_, "game.recomp.untold") : Fill(text_, "game.install.version", {{"version", info.version}});
+    ui.TextFit(kit::Weight::SemiBold, 24, x0 + in, middle - 24 * kit::kLine / 2, pal.text, version, cx - 30 - x0 - in);
+    float bottom = h;
+    if (!update.note.empty()) bottom += 12 + ui.TextWrap(kit::Weight::Regular, ui.theme.type.caption, x0 + 8, y + h + 12, pal.text_muted, update.note, x1 - x0 - 16, ui.theme.type.caption_line);
+    if (r.activated && able) update.act();
+    return bottom;
+}
+
+// The recomp and its online mod, each a card; under them only what is wrong and what can be done about it, the choice of
+// another recomp or mod where there is one, its setup again; the rest behind "More options".
+float GamePage::Install(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, uint32_t accent, float x0, float y, float x1) {
+    const auto &pal = ui.theme.pal;
+    const auto &facts = g.facts;
+    const core::games::InfinityProfile &profile = facts.game->infinity;
+    const bool busy = Busy(g), mod = profile.mod.has_value();
+    const float top = y, gap = 28, mid = (x0 + x1) / 2, left = mod ? mid - gap / 2 : x1;
+    float h = PartCard(ui, g, Part::Recomp, accent, x0, y, left);
+    if (mod) h = std::max(h, PartCard(ui, g, Part::Mod, accent, mid + gap / 2, y, x1));
+    y += h + 26;
+
+    const auto wrong = [&](const char *id, const std::string &label, const std::string &value) {
+        kit::RowSpec row;
+        row.id = id, row.label = label, row.value = value, row.icon = "warning";
+        row.kind = kit::RowKind::Value, row.stop = false, row.value_colour = pal.warn;
+        y += ui.Row(row, x0, y, x1).h;
+    };
+    if (plan.swap) wrong("game.check.swap", Fill(text_, "game.check.swap"), Fill(text_, "game.check.swap.value", {{"repo", facts.repo}}));
+    if (plan.needs_compat_runner) {
+        const auto &runners = games_.System().runners;
+        if (std::none_of(runners.begin(), runners.end(), [](const auto &r) { return r.kind != core::system::RunnerInfo::Kind::Native; }))
+            wrong("game.check.runner", Fill(text_, "game.check.runner"), Fill(text_, "game.check.runner.none"));
+    }
+    if (facts.installed && core::games::SupportOf(facts, g.entry) == core::games::RecompSupport::Unknown)
+        if (const core::games::ReleaseAsset *pinned = core::games::ChoosePackage(profile, core::games::CurrentHost(games_.System()), nullptr)) {
+            kit::RowSpec back; // another build: the one Infinity supports, back
+            back.id = "game.recomp.pinned";
+            back.label = Fill(text_, "game.update.pinned", {{"version", profile.version}});
+            back.captions.push_back({Fill(text_, "game.support.unknown.tip", {{"version", profile.version}}), pal.warn});
+            back.icon = "shield";
+            back.kind = kit::RowKind::Chevron;
+            back.enabled = !busy;
+            if (const kit::Reply r = ui.Row(back, x0, y, x1); y += r.h, r.activated && !busy) {
+                core::update::Release supported;
+                supported.tag = pinned->tag, supported.version = profile.version;
+                Offer(ui, g, supported, *pinned);
+            }
+        }
+
+    if (const std::vector<core::games::ModOption> &mods = games_.ModsOf(g.entry.game_id); mods.size() > 1) {
+        kit::RowSpec other;
+        other.id = "game.mod.choose";
+        other.label = Fill(text_, "game.install.other");
+        other.subtitle = Fill(text_, "game.install.other.caption", {{"count", std::to_string(mods.size())}});
+        other.icon = "friends";
+        other.kind = kit::RowKind::Chevron;
+        other.enabled = !busy && app_.CanReload(); // the page comes again with the other one
+        const kit::Reply r = ui.Row(other, x0, y, x1);
+        y += r.h;
+        if (r.activated && other.enabled) ui.OpenModal(ModPicker(text_, "game.mod.choose", facts.game->Name(), Fill(text_, "game.mod.choose.body"), mods));
+    }
+    if (!facts.installed) return y - top;
+    y += Rebuild(ui, g, busy, x0, y, x1);
+
+    kit::RowSpec more;
+    more.id = "game.install.more";
+    more.label = Fill(text_, "game.install.more");
+    more.subtitle = Fill(text_, "game.install.more.caption");
+    more.icon = "settings";
+    more.kind = more_ ? kit::RowKind::Plain : kit::RowKind::Chevron;
+    const kit::Reply opened = ui.Row(more, x0, y, x1);
+    if (more_) ui.Icon("chevronDown", x1 - 46, y + (opened.h - 32) / 2, 32, pal.text_faint, 2.4f);
+    if (opened.activated) more_ = !more_;
+    y += opened.h;
+    if (!more_) return y - top;
+    y += 26;
+    float a = y, b = y;
+    a += ui.Section(About(g, Part::Recomp).name, x0, a, left, 0);
+    a += VersionsRow(ui, g, Part::Recomp, busy, x0, a, left);
+    if (mod) {
+        const float m0 = mid + gap / 2;
+        b += ui.Section(profile.mod->name, m0, b, x1, 0);
+        if (core::games::OwnMod(*profile.mod)) {
+            b += VersionsRow(ui, g, Part::Mod, busy || !facts.mod_installed, m0, b, x1);
+            kit::RowSpec pre;
+            pre.id = "game.mod.pre";
+            pre.label = Fill(text_, "game.mod.pre");
+            pre.captions.push_back({Fill(text_, "game.mod.pre.caption"), pal.text_muted});
+            pre.icon = "flag";
+            bool offered = g.entry.pre_releases;
+            if (const kit::Reply r = ui.ToggleRow(pre, &offered, m0, b, x1); b += r.h, r.changed) {
+                games_.OfferPreReleases(g.entry.game_id, offered);
+                if (offered) releases_.AskList(profile.mod->asset.repo);
+            }
+        } else {
+            b += ui.TextWrap(kit::Weight::Regular, ui.theme.type.caption, m0 + 8, b + 8, pal.text_muted, Fill(text_, "game.install.mod.follows"), x1 - m0 - 16, ui.theme.type.caption_line) + 8;
         }
     }
-    return std::max(left, right) - top;
+    return std::max(a, b) - top;
 }
-
-// Where its files are: the folder, opening the page of its places.
-float GamePage::Files(kit::Ui &ui, const core::games::LibraryGame &g, float x0, float y, float x1) {
-    const auto &pal = ui.theme.pal;
-    const float h = 150;
-    const kit::Reply r = cards::Card(ui, "game.install.where", kit::Rect{x0, y, x1, y + h}, pal.surface, WithAlpha(pal.rule, 1), 24);
-    if (r.activated) navigator_.Push("gamefolders");
-    ui.Text(kit::Weight::Bold, 19, x0 + 28, y + 20, pal.text_faint, Fill(text_, "game.install.where"));
-    ui.Icon("folder", x0 + 28, y + 64, 40, Mix(g.facts.game->infinity.accent ? g.facts.game->infinity.accent : pal.accent, pal.text, 0.2f), 2.2f);
-    ui.TextFit(kit::Weight::Bold, 26, x0 + 86, y + 56, pal.text, core::platform::ToUtf8(g.facts.install.filename()), x1 - x0 - 86 - 76);
-    ui.TextFit(kit::Weight::Regular, 20, x0 + 86, y + 96, pal.text_muted, core::platform::ToUtf8(g.facts.install), x1 - x0 - 86 - 76);
-    ui.Icon("chevronRight", x1 - 28 - 32, y + (h - 32) / 2, 32, pal.text_faint, 2.4f);
-    return h;
-}
-
 void GamePage::AutoQueue(const core::games::LibraryGame &g) {
     using Phase = core::update::LatestSnapshot::Phase;
     if (games_.Setup().phase == SetupSnapshot::Phase::Running) return;
@@ -737,135 +904,6 @@ bool GamePage::Busy(const core::games::LibraryGame &g) const {
            (games_.Playing().phase == PlaySnapshot::Phase::Running && games_.Playing().game_id == g.entry.game_id);
 }
 
-// The recomp or mod the game is played with, whose it is, and the others there are for it, if any.
-float GamePage::ModChoice(kit::Ui &ui, const core::games::LibraryGame &g, bool busy, float x0, float y, float x1) {
-    const std::vector<core::games::ModOption> &mods = games_.ModsOf(g.entry.game_id);
-    kit::RowSpec row;
-    row.id = "game.mod.choose";
-    for (const core::games::ModOption &m : mods)
-        if (m.in_use) row.label = m.Title(), row.subtitle = ModWhose(text_, m);
-    row.icon = "friends";
-    row.kind = kit::RowKind::Value;
-    row.stop = mods.size() > 1;
-    if (row.stop) row.value = Fill(text_, "game.mod.choose");
-    row.enabled = !busy && app_.CanReload(); // the page comes again with the other one
-    const float top = y;
-    y += ui.Section(Fill(text_, "game.mod.choose.section"), x0, y, x1, 0);
-    const kit::Reply r = ui.Row(row, x0, y, x1);
-    if (row.stop && r.activated && row.enabled) ui.OpenModal(ModPicker(text_, "game.mod.choose", g.facts.game->Name(), Fill(text_, "game.mod.choose.body"), mods));
-    return y + r.h - top;
-}
-
-// What Infinity's list has of the online mod, or of the recomp when that is the app, whatever its repository has meanwhile.
-float GamePage::Approved(kit::Ui &ui, const core::games::LibraryGame &g, Part part, bool busy, float x0, float y, float x1) {
-    using Phase = core::update::AskPhase;
-    const auto &pal = ui.theme.pal;
-    const bool whole = part == Part::Recomp;
-    const core::games::InfinityProfile &profile = g.facts.game->infinity;
-    const core::games::ModApproval a = games_.Approval(g.entry.game_id);
-    const std::string &has = whole ? g.entry.package_sha256 : g.facts.mod_sha256;
-    const bool have = a.asset && (whole ? g.facts.installed : g.facts.mod_installed) && has == a.asset->sha256;
-    const std::string version = a.asset ? core::update::TagVersion(a.asset->tag) : std::string();
-    kit::RowSpec update;
-    update.id = whole ? "game.recomp.update" : "game.mod.update";
-    update.label = Fill(text_, "game.update.title");
-    update.subtitle = a.asset ? a.asset->repo : RepoOf(g, part);
-    update.icon = "refresh";
-    update.kind = kit::RowKind::Value;
-    update.enabled = !busy;
-    if (a.phase == Phase::Checking) update.value = Fill(text_, "game.update.checking"), update.busy = true, update.value_colour = pal.text_muted;
-    else if (have) update.value = Fill(text_, "game.update.latest"), update.value_colour = pal.good;
-    else if (a.asset) update.value = Fill(text_, "game.update.install", {{"version", version}});
-    else if (a.phase == Phase::Failed) update.value = Fill(text_, "game.update.failed"), update.value_colour = pal.warn;
-    else update.value = Fill(text_, "game.update.check");
-    if (a.phase == Phase::Known && !a.asset && has.empty()) update.captions.push_back({Fill(text_, whole ? "setup.error.not-approved" : "game.mod.none"), pal.text_muted});
-    if (whole && g.entry.held) update.captions.push_back({Fill(text_, "game.update.held"), pal.text_muted});
-    const kit::Reply r = ui.Row(update, x0, y, x1);
-    if (r.activated && update.enabled && a.phase != Phase::Checking) {
-        if (a.asset && !have && whole) {
-            core::update::Release approved;
-            approved.tag = a.asset->tag, approved.version = version;
-            Offer(ui, g, approved, a.asset);
-        } else if (a.asset && !have) {
-            mod_offered_ = a.asset;
-            mod_offered_page_ = "https://github.com/" + a.asset->repo + "/releases/tag/" + a.asset->tag;
-            mod_offered_version_ = version;
-            kit::ModalSpec modal;
-            modal.id = "game.mod.update";
-            modal.title = Fill(text_, "game.update.modal.title", {{"game", profile.mod->name}, {"version", version}});
-            modal.paras.push_back({Fill(text_, "game.mod.modal.body"), kit::ModalPara::Plain});
-            AskInstall(ui, std::move(modal), true);
-        } else {
-            games_.AskApproved(true);
-        }
-    }
-    return r.h;
-}
-
-// The online mod: the version installed and its updates, the latest release of its repository (checked against
-// GitHub's SHA-256), installed alone when the player says so.
-float GamePage::OnlineMod(kit::Ui &ui, const core::games::LibraryGame &g, float x0, float y, float x1) {
-    using Phase = core::update::LatestSnapshot::Phase;
-    const auto &pal = ui.theme.pal;
-    const float top = y;
-    const core::games::ModSpec &mod = *g.facts.game->infinity.mod;
-    const bool busy = Busy(g);
-
-    kit::RowSpec version;
-    version.id = "game.mod.version";
-    version.label = Fill(text_, "game.recomp.version");
-    version.kind = kit::RowKind::Value;
-    version.stop = false;
-    version.icon = "package";
-    version.value = !g.facts.mod_installed ? Fill(text_, "game.check.mod.missing")
-                    : g.facts.mod_version.empty() ? Fill(text_, "game.recomp.untold") : g.facts.mod_version;
-    version.value_colour = g.facts.mod_installed ? pal.text_muted : pal.warn;
-    if (g.facts.mod_held) version.captions.push_back({Fill(text_, "game.update.held"), pal.text_muted});
-    if (const auto &mods = games_.ModsOf(g.entry.game_id); mods.size() == 1) version.subtitle = ModBy(text_, mods.front()); // of several, the choice says whose
-    y += ui.Row(version, x0, y, x1).h;
-    if (!core::games::OwnMod(mod)) return y - top + Approved(ui, g, Part::Mod, busy, x0, y, x1);
-
-    const core::update::LatestSnapshot latest = releases_.Snapshot(mod.asset.repo);
-    const std::optional<core::update::Release> newer = NewerMod(g);
-    const std::optional<core::games::ReleaseAsset> asset = newer ? core::games::ModUpdateAsset(mod, *newer) : std::nullopt;
-    kit::RowSpec update;
-    update.id = "game.mod.update";
-    update.label = Fill(text_, "game.update.title");
-    update.subtitle = mod.asset.repo;
-    update.icon = "refresh";
-    update.kind = kit::RowKind::Value;
-    update.enabled = !busy && g.facts.mod_installed;
-    if (latest.phase == Phase::Checking) update.value = Fill(text_, "game.update.checking"), update.busy = true, update.value_colour = pal.text_muted;
-    else if (latest.phase == Phase::Failed) update.value = Fill(text_, "game.update.check"), update.captions.push_back({Fill(text_, "game.update.offline"), pal.warn});
-    else if (newer) {
-        update.value = Fill(text_, asset ? "game.update.install" : "game.update.nofile", {{"version", newer->version}});
-        if (const std::string stage = StageText(*newer); !stage.empty()) update.value += " · " + stage, update.value_colour = pal.warn;
-    }
-    else if (latest.phase == Phase::Known) update.value = Fill(text_, "game.update.latest"), update.value_colour = pal.good;
-    else update.value = Fill(text_, "game.update.check");
-    if (const kit::Reply r = ui.Row(update, x0, y, x1); y += r.h, r.activated && update.enabled) {
-        if (newer) {
-            OfferMod(ui, g, *newer);
-        } else if (latest.phase != Phase::Checking) { // the player asks: GitHub again
-            releases_.Ask(mod.asset.repo, true);
-            if (g.entry.pre_releases) releases_.AskList(mod.asset.repo, true);
-        }
-    }
-    y += VersionsRow(ui, g, Part::Mod, busy || !g.facts.mod_installed, x0, y, x1);
-
-    kit::RowSpec pre;
-    pre.id = "game.mod.pre";
-    pre.label = Fill(text_, "game.mod.pre");
-    pre.captions.push_back({Fill(text_, "game.mod.pre.caption"), pal.text_muted});
-    pre.icon = "flag";
-    bool offered = g.entry.pre_releases;
-    if (const kit::Reply r = ui.ToggleRow(pre, &offered, x0, y, x1); y += r.h, r.changed) {
-        games_.OfferPreReleases(g.entry.game_id, offered);
-        if (offered) releases_.AskList(mod.asset.repo);
-    }
-    return y - top;
-}
-
 // The version of the recomp that the game's app names, as an answer about the latest one.
 core::update::LatestSnapshot GamePage::NamedRecomp(const core::games::LibraryGame &g) const {
     core::update::LatestSnapshot out;
@@ -878,89 +916,6 @@ core::update::LatestSnapshot GamePage::NamedRecomp(const core::games::LibraryGam
     return out;
 }
 
-// Which build of the recomp the folder holds, whether Infinity vouches for it with its online mod, and its updates: the
-// latest release of its repository, installed (checked against GitHub's SHA-256) when the player says so. Any build
-// plays; one Infinity has not pinned is marked, not refused.
-float GamePage::Recomp(kit::Ui &ui, const core::games::LibraryGame &g, float x0, float y, float x1) {
-    using core::games::RecompSupport;
-    using Phase = core::update::LatestSnapshot::Phase;
-    const auto &pal = ui.theme.pal;
-    const float top = y;
-    const auto &facts = g.facts;
-    const auto &profile = facts.game->infinity;
-    const std::string repo = core::games::RecompRepo(profile);
-    const core::games::HostFacts host = core::games::CurrentHost(games_.System());
-    const bool busy = Busy(g);
-
-    kit::RowSpec version;
-    version.id = "game.recomp.version";
-    version.label = Fill(text_, "game.recomp.version");
-    version.kind = kit::RowKind::Value;
-    version.stop = false;
-    version.icon = "program";
-    const RecompSupport support = core::games::SupportOf(facts, g.entry);
-    const std::string shown = facts.version.empty() ? Fill(text_, "game.recomp.untold") : facts.version;
-    version.value = shown;
-    version.value_colour = pal.text_muted;
-    if (support == RecompSupport::Supported) version.value += " · " + Fill(text_, "game.support.ok"), version.value_colour = pal.good;
-    if (support == RecompSupport::Unknown) {
-        version.value += " · " + Fill(text_, "game.support.unknown"), version.value_colour = pal.warn;
-        version.captions.push_back({Fill(text_, "game.support.unknown.tip", {{"version", profile.version}}), 0});
-    }
-    if (const auto &mods = games_.ModsOf(g.entry.game_id); !profile.app.empty() && mods.size() == 1) version.subtitle = ModKind(text_, mods.front());
-    y += ui.Row(version, x0, y, x1).h;
-
-    if (!profile.app.empty()) {
-        y += Approved(ui, g, Part::Recomp, busy, x0, y, x1);
-        y += VersionsRow(ui, g, Part::Recomp, busy, x0, y, x1);
-        return y - top + Rebuild(ui, g, busy, x0, y, x1);
-    }
-    // what a mod's app was approved with is the version there is, whatever the recomp's repository has meanwhile
-    const core::update::LatestSnapshot latest = profile.fixed ? NamedRecomp(g) : releases_.Snapshot(repo);
-    const bool newer = latest.phase == Phase::Known && latest.release && core::games::IsNewer(*latest.release, facts);
-    std::optional<core::games::ReleaseAsset> asset;
-    if (const auto *named = profile.fixed ? core::games::ChoosePackage(profile, host, nullptr) : nullptr; named && newer) asset = *named;
-    else if (newer) asset = core::games::UpdateAsset(profile, host, *latest.release);
-    kit::RowSpec update;
-    update.id = "game.recomp.update";
-    update.label = Fill(text_, "game.update.title");
-    update.subtitle = repo;
-    update.icon = "refresh";
-    update.kind = kit::RowKind::Value;
-    update.enabled = !busy;
-    if (latest.phase == Phase::Checking) update.value = Fill(text_, "game.update.checking"), update.busy = true, update.value_colour = pal.text_muted;
-    else if (latest.phase == Phase::Failed) update.value = Fill(text_, "game.update.check"), update.captions.push_back({Fill(text_, "game.update.offline"), pal.warn});
-    else if (newer) update.value = Fill(text_, asset ? "game.update.install" : "game.update.nofile", {{"version", latest.release->version}});
-    else if (latest.phase == Phase::Known) update.value = Fill(text_, "game.update.latest"), update.value_colour = pal.good;
-    else update.value = Fill(text_, "game.update.check");
-    if (g.entry.held && core::games::OwnRecomp(facts)) update.captions.push_back({Fill(text_, "game.update.held"), pal.text_muted});
-    if (const kit::Reply r = ui.Row(update, x0, y, x1); y += r.h, r.activated && !busy) {
-        if (newer) Offer(ui, g, *latest.release, asset);
-        else if (latest.phase != Phase::Checking && profile.fixed) games_.AskApproved(true);
-        else if (latest.phase != Phase::Checking) releases_.Ask(repo, true); // the player asks: GitHub again
-    }
-
-    y += VersionsRow(ui, g, Part::Recomp, busy, x0, y, x1);
-    y += Rebuild(ui, g, busy, x0, y, x1);
-
-    // another build: the one Infinity supports, back
-    if (support == RecompSupport::Unknown)
-        if (const core::games::ReleaseAsset *pinned = core::games::ChoosePackage(profile, host, nullptr)) {
-            kit::RowSpec back;
-            back.id = "game.recomp.pinned";
-            back.label = Fill(text_, "game.update.pinned", {{"version", profile.version}});
-            back.icon = "shield";
-            back.kind = kit::RowKind::Chevron;
-            back.enabled = !busy;
-            if (const kit::Reply r = ui.Row(back, x0, y, x1); y += r.h, r.activated && !busy) {
-                core::update::Release supported;
-                supported.tag = pinned->tag, supported.version = profile.version;
-                Offer(ui, g, supported, *pinned);
-            }
-        }
-    return y - top;
-}
-
 // Its setup again (a recomp that builds the game from the player's files): the files picked anew.
 float GamePage::Rebuild(kit::Ui &ui, const core::games::LibraryGame &g, bool busy, float x0, float y, float x1) {
     const auto &facts = g.facts;
@@ -969,7 +924,7 @@ float GamePage::Rebuild(kit::Ui &ui, const core::games::LibraryGame &g, bool bus
     again.id = "game.rebuild";
     again.label = Fill(text_, "game.rebuild");
     again.subtitle = Fill(text_, "game.rebuild.caption");
-    again.icon = "settings";
+    again.icon = "refresh";
     again.kind = kit::RowKind::Chevron;
     again.enabled = !busy;
     const kit::Reply r = ui.Row(again, x0, y, x1);
@@ -1032,7 +987,7 @@ float GamePage::TypedRow(kit::Ui &ui, const core::games::LibraryGame &g, Part pa
     const core::update::LatestSnapshot found = releases_.TaggedSnapshot(repo);
     if (typed_wanted_ == g.entry.game_id && typed_part_ == part && found.phase != Phase::Checking) {
         typed_wanted_.clear();
-        if (found.release && part == Part::Mod) OfferMod(ui, g, *found.release);
+        if (found.release && part == Part::Mod) OfferMod(ui, g, *found.release, core::games::ModUpdateAsset(*g.facts.game->infinity.mod, *found.release));
         else if (found.release) Offer(ui, g, *found.release, core::games::UpdateAsset(g.facts.game->infinity, core::games::CurrentHost(games_.System()), *found.release));
         else {
             kit::ToastSpec toast;
@@ -1111,9 +1066,10 @@ void GamePage::Offer(kit::Ui &ui, const core::games::LibraryGame &g, const core:
 }
 
 // The same of the online mod: a pre-release and one older than the mod installed are said.
-void GamePage::OfferMod(kit::Ui &ui, const core::games::LibraryGame &g, const core::update::Release &release) {
+void GamePage::OfferMod(kit::Ui &ui, const core::games::LibraryGame &g, const core::update::Release &release,
+                        const std::optional<core::games::ReleaseAsset> &asset) {
     const core::games::ModSpec &mod = *g.facts.game->infinity.mod;
-    mod_offered_ = core::games::ModUpdateAsset(mod, release);
+    mod_offered_ = asset;
     mod_offered_page_ = "https://github.com/" + mod.asset.repo + "/releases/tag/" + release.tag;
     mod_offered_version_ = release.version;
     kit::ModalSpec modal;
@@ -1140,49 +1096,6 @@ void GamePage::AskInstall(kit::Ui &ui, kit::ModalSpec modal, bool installable) {
     modal.bottom = Fill(text_, "common.cancel");
     ui.OpenModal(modal);
 }
-float GamePage::Checklist(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y,
-                          float x1) {
-    const auto &pal = ui.theme.pal;
-    const float top = y;
-    auto check = [&](const std::string &id, const std::string &label, bool ok, const std::string &value) {
-        kit::RowSpec row;
-        row.id = "game.check." + id;
-        row.label = label;
-        row.value = value;
-        row.kind = kit::RowKind::Value;
-        row.stop = false;
-        row.icon = ok ? "check" : "warning";
-        row.value_colour = ok ? pal.good : pal.warn;
-        y += ui.Row(row, x0, y, x1).h;
-    };
-    const auto &facts = g.facts;
-    std::string files = Fill(text_, facts.installed ? "game.check.files.ok" : "game.check.files.missing");
-    if (facts.installed && !facts.version.empty()) files += " · " + facts.version;
-    check("files", Fill(text_, "game.check.files"), facts.installed && !plan.swap, files);
-    if (plan.swap)
-        check("swap", Fill(text_, "game.check.swap"), false, Fill(text_, "game.check.swap.value", {{"repo", facts.repo}}));
-    const bool rebuild = facts.set_up && plan.build;
-    if (facts.Manifest().prepare || facts.game->manifest.prepare) // else the recomp builds nothing
-        check("build", Fill(text_, "game.check.build"), facts.set_up && !plan.build,
-              Fill(text_, rebuild ? "game.check.build.mod" : facts.set_up ? "game.check.build.ok" : "game.check.build.missing"));
-    // the copy read where it is: the player must keep it there (never looked at here: a share answers late)
-    if (g.entry.in_place && !g.entry.copy.empty())
-        check("copy", Fill(text_, "game.check.copy"), true,
-              CopyName(core::platform::ToUtf8(g.entry.copy.has_filename() ? g.entry.copy.filename() : g.entry.copy.parent_path().filename())));
-    if (const auto &mod = facts.game->infinity.mod) {
-        std::string value = facts.mod_version.empty() ? Fill(text_, "game.check.mod.missing") : facts.mod_version;
-        if (facts.mod_installed && plan.install_mod)
-            value = Fill(text_, "game.check.mod.old", {{"have", facts.mod_version.empty() ? "?" : facts.mod_version}, {"want", plan.mod ? core::update::TagVersion(plan.mod->tag) : mod->version}});
-        check("mod", Fill(text_, "game.check.mod") + " · " + mod->name, !plan.install_mod && (core::games::OwnMod(*mod) || (facts.mod_installed && !games_.Approval(g.entry.game_id).taken_back)), value);
-    }
-    if (plan.needs_compat_runner) {
-        const auto &runners = games_.System().runners;
-        const auto it = std::find_if(runners.begin(), runners.end(), [](const auto &r) { return r.kind != core::system::RunnerInfo::Kind::Native; });
-        check("runner", Fill(text_, "game.check.runner"), it != runners.end(), it != runners.end() ? it->name : Fill(text_, "game.check.runner.none"));
-    }
-    return y - top;
-}
-
 std::string GamePage::PlanText(const core::games::LibraryGame &g, const core::games::SetupPlan &plan) const {
     const auto &profile = g.facts.game->infinity;
     // an update that builds nothing, or a game that reads the player's copy as it is (Underground 2)
@@ -1693,7 +1606,7 @@ void GamePage::Modals(kit::Ui &ui, const core::games::LibraryGame &g) {
     }
     if (const auto r = ui.PollModal("game.versions"); r.state == kit::ModalResult::Choice && r.index >= 0 && static_cast<size_t>(r.index) < versions_.size()) {
         const core::update::Release picked = versions_[static_cast<size_t>(r.index)];
-        if (versions_part_ == Part::Mod) OfferMod(ui, g, picked);
+        if (versions_part_ == Part::Mod) OfferMod(ui, g, picked, core::games::ModUpdateAsset(*g.facts.game->infinity.mod, picked));
         else Offer(ui, g, picked, core::games::UpdateAsset(g.facts.game->infinity, core::games::CurrentHost(games_.System()), picked));
     }
     if (const auto r = ui.PollModal("game.update"); r.state == kit::ModalResult::Action) {

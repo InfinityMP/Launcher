@@ -13,7 +13,7 @@ namespace infinity::ui {
 
 // Whose one of a game's recomps or mods is, and that it is a community mod.
 inline std::string ModBy(const core::i18n::ITextCatalog &text, const core::games::ModOption &m) {
-    std::string by = m.By().empty() ? "" : Fill(text, "game.mod.by", {{"authors", m.By()}});
+    std::string by = m.author.empty() ? "" : Fill(text, "game.mod.by", {{"authors", m.author}});
     if (!m.trusted) by += (by.empty() ? "" : " · ") + Fill(text, "game.mod.community");
     return by;
 }
@@ -23,12 +23,6 @@ inline std::string ModKind(const core::i18n::ITextCatalog &text, const core::gam
     const std::string by = ModBy(text, m);
     if (!m.recomp_name.empty()) return by;
     return Fill(text, "game.recomp.multiplayer") + (by.empty() ? "" : " · " + by);
-}
-
-// The same, and the repository of the recomp it is or runs on.
-inline std::string ModWhose(const core::i18n::ITextCatalog &text, const core::games::ModOption &m) {
-    const std::string by = ModKind(text, m);
-    return (by.empty() ? "" : by + " · ") + m.repo;
 }
 
 // Before anything of a community mod is installed. The focus starts on Cancel; its one action is yes.
@@ -52,7 +46,7 @@ inline kit::ModalSpec ModPicker(const core::i18n::ITextCatalog &text, std::strin
     modal.title = Fill(text, "game.mod.choose.title", {{"game", game}});
     modal.body = std::move(body);
     for (const core::games::ModOption &m : mods)
-        modal.choices.push_back({m.Title(), ModWhose(text, m), m.in_use});
+        modal.choices.push_back({m.Title(), ModKind(text, m), m.in_use});
     modal.bottom = Fill(text, "common.cancel");
     return modal;
 }

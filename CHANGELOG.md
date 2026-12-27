@@ -7,6 +7,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 - Home shows your games by when you last played them, the latest first.
 - Closing the window leaves the launcher in the system tray. Settings > General says whether it does that or quits, and Quit on Home always ends it.
 - The launcher can start with the system, in the system tray. It is off until you turn it on in Settings > General.
+- A game's page says who made its recomp and who made its online mod: the owner of the repository each is installed from.
+- The installation tab is simpler: a card for the recomp and one for the online mod, each with its version and its update. Other versions are under "More options".
 - Starting the launcher again shows the one that is already open instead of opening a second one.
 
 ## 0.2.1 (2026-12-27)

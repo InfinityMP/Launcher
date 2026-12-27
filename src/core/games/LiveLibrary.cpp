@@ -293,9 +293,10 @@ LiveLibrary MergeLive(const PackSet &library, const std::vector<DescribedApp> &a
             const ApprovedBuild &b = found[i].app->build;
             Composed &c = found[i].composed;
             const bool is_mod = !c.mod.empty(), elsewhere = !is_mod && !b.HasFiles() && !c.name.empty(); // a recomp that somebody else releases
-            const std::string author = is_mod ? b.authors : c.source.substr(0, c.source.find('/'));
-            options.push_back({b.app, is_mod ? c.mod : elsewhere ? c.name : b.name, author, i == use, c.repo, c.recomp,
-                               {out.packs.Keep(std::move(c.recomplauncher_json)), out.packs.Keep(std::move(c.infinity_json))}, b.Whose(), b.trusted, is_mod ? c.name : std::string(), std::move(c.systems)});
+            const auto owner = [](const std::string &repo) { return repo.substr(0, repo.find('/')); };
+            const std::string recomp_author = owner(c.source);
+            options.push_back({b.app, is_mod ? c.mod : elsewhere ? c.name : b.name, is_mod ? owner(b.repo) : recomp_author, i == use, c.repo, c.recomp,
+                               {out.packs.Keep(std::move(c.recomplauncher_json)), out.packs.Keep(std::move(c.infinity_json))}, b.Whose(), b.trusted, is_mod ? c.name : std::string(), is_mod ? recomp_author : std::string(), std::move(c.systems)});
         }
         GamePack now;
         now.id = game, now.files = options[use].files;

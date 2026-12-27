@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -56,23 +57,31 @@ class GamePage final : public IPage {
     void Progress(kit::Ui &ui, const core::games::SetupSnapshot &s, float x0, float cy, float x1, uint32_t accent, bool quick = false);
     float Notes(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1);
     float Tabs(kit::Ui &ui, const std::vector<TabDef> &tabs, uint32_t accent, float x0, float y, float x1);
-    float Install(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1);
-    float Recomp(kit::Ui &ui, const core::games::LibraryGame &g, float x0, float y, float x1);
-    float OnlineMod(kit::Ui &ui, const core::games::LibraryGame &g, float x0, float y, float x1);
+    float Install(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, uint32_t accent, float x0, float y, float x1);
     // Infinity's own recomp's latest release and its own online mod's, queued by themselves for the next setup (the main
     // button then updates).
     void AutoQueue(const core::games::LibraryGame &g);
-    float Files(kit::Ui &ui, const core::games::LibraryGame &g, float x0, float y, float x1);
     // The online mod's release offered (a pre-release too when the player wants them), when newer than the one installed.
     std::optional<core::update::Release> NewerMod(const core::games::LibraryGame &g) const;
     core::update::LatestSnapshot NamedRecomp(const core::games::LibraryGame &g) const;
     // The releases to choose from are the recomp's, or its online mod's.
     enum class Part { Recomp, Mod };
     std::string RepoOf(const core::games::LibraryGame &g, Part part) const;
-    // The updates of a part that is an app: what Infinity's list has of it.
-    float Approved(kit::Ui &ui, const core::games::LibraryGame &g, Part part, bool busy, float x0, float y, float x1);
-    // Which of the game's online mods it is played with, when there are several.
-    float ModChoice(kit::Ui &ui, const core::games::LibraryGame &g, bool busy, float x0, float y, float x1);
+    // Each of the two, as the page shows it: what it is and whose, and whether there is a newer one.
+    struct PartInfo {
+        std::string name, author, version; // the version installed, else the one to be
+        bool installed = false, community = false;
+    };
+    PartInfo About(const core::games::LibraryGame &g, Part part) const;
+    struct PartUpdate {
+        std::string state;
+        uint32_t colour = 0; // of the state (0: the accent)
+        std::string note;    // under its card
+        bool install = false, busy = false;
+        std::function<void()> act; // what pressing it does, in this same frame; null: nothing
+    };
+    PartUpdate UpdateOf(kit::Ui &ui, const core::games::LibraryGame &g, Part part);
+    float PartCard(kit::Ui &ui, const core::games::LibraryGame &g, Part part, uint32_t accent, float x0, float y, float x1);
     bool Busy(const core::games::LibraryGame &g) const; // a setup runs, or the game does
     // "Other versions": every release of the part, listed once GitHub answered.
     float VersionsRow(kit::Ui &ui, const core::games::LibraryGame &g, Part part, bool busy, float x0, float y, float x1);
@@ -84,10 +93,10 @@ class GamePage final : public IPage {
     std::string StageText(const core::update::Release &release) const; // "Alpha", "Beta", "Pre-release"; "" a finished one
     void Offer(kit::Ui &ui, const core::games::LibraryGame &g, const core::update::Release &release,
                const std::optional<core::games::ReleaseAsset> &asset);
-    void OfferMod(kit::Ui &ui, const core::games::LibraryGame &g, const core::update::Release &release);
+    void OfferMod(kit::Ui &ui, const core::games::LibraryGame &g, const core::update::Release &release,
+                  const std::optional<core::games::ReleaseAsset> &asset);
     void AskInstall(kit::Ui &ui, kit::ModalSpec modal, bool installable);
     float Rebuild(kit::Ui &ui, const core::games::LibraryGame &g, bool busy, float x0, float y, float x1);
-    float Checklist(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1);
     float Failure(kit::Ui &ui, const core::games::SetupSnapshot &s, float x0, float y, float x1);
     // the drive's answer for the setup that asked it: its files used, or on without them
     void TakeDrive(kit::Ui &ui, const core::games::LibraryGame &g);
@@ -149,6 +158,7 @@ class GamePage final : public IPage {
     LeaderboardView boards_; // the leaderboard tab; draws its global board with view_
     ModsView mods_;
     Tab tab_ = Tab::Install;
+    bool more_ = false; // the installation's other options are open
     std::string soon_key_;                  // which of the game's tabs still to come, when tab_ is Soon
     bool Shown(const TabDef &t) const { return t.tab == tab_ && (t.tab != Tab::Soon || t.key == soon_key_); }
     void Show(const TabDef &t) { tab_ = t.tab, soon_key_ = t.key; }

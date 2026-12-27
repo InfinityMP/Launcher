@@ -25,7 +25,7 @@ namespace infinity::core::games {
 struct ModOption {
     std::string app;     // its app on the network
     std::string name;    // the mod's ("MKWMP"), or for a recomp that has its multiplayer built in the recomp's
-    std::string authors; // a mod's as its developer says ("Ann, Bob", "" not told); such a recomp's is the owner of the repository it is installed from
+    std::string author;  // whose it is: the owner of the repository it is installed from
     bool in_use = false; // the one the game is described with now
     std::string repo;    // the recomp's repository
     std::string recomp;  // what it is installed as: those with the same one share an install, each mod in its turn
@@ -33,12 +33,12 @@ struct ModOption {
     std::string developer; // whose app it is
     bool trusted = false;  // ApprovedBuild::trusted: false is a community mod
     std::string recomp_name; // the recomp the mod runs on ("Mario Kart World Recompiled"); "" the app is the recomp, without a mod
+    std::string recomp_author; // and whose that is
     std::vector<Platform> systems; // those it has a build for: of the recomp, and of the mod where it is one
     const std::string &Recomp() const { return recomp_name.empty() ? name : recomp_name; }
     std::string Title() const { return recomp_name.empty() || recomp_name == name ? name : recomp_name + " + " + name; } // both, where there are two
     bool BuiltFor(Platform system) const { return std::find(systems.begin(), systems.end(), system) != systems.end(); }
-    // Who it is by, as the player is told. "authors" is what the developer typed, so a community mod goes by its developer's own name.
-    std::string By() const { return trusted && !authors.empty() ? authors : developer; }
+    const std::string &RecompAuthor() const { return recomp_name.empty() ? author : recomp_author; }
 };
 using ModOptions = std::map<std::string, std::vector<ModOption>, std::less<>>; // by game id, in the list's order
 
