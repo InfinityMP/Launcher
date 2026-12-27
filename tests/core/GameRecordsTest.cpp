@@ -377,8 +377,8 @@ TEST_CASE("records: whose server is asked") {
       public:
         std::vector<ServerListing> list;
         std::vector<ServerListing> Servers(const std::string &) override { return list; }
-        std::string records;
-        std::string Records(const std::string &) override { return records; }
+        std::optional<std::string> records; // not known
+        std::optional<std::string> Records(const std::string &) override { return records; }
         uint64_t Revision() const override { return 0; }
     } servers;
     class Choice final : public IServerChoice {
@@ -417,6 +417,8 @@ TEST_CASE("records: whose server is asked") {
     servers.records = "https://listed.example"; // the Beholder's list has the last word
     CHECK(RecordsAddress(game, online, servers) == "https://listed.example");
     CHECK(CareerAddress(game, choice, servers) == "https://listed.example");
+    servers.records = ""; // it has none: neither the file's nor a room's is asked
+    CHECK((RecordsAddress(game, online, servers).empty() && CareerAddress(game, choice, servers).empty()));
     game.rooms.reset(); // a game with servers of its own to play on: theirs
     CHECK(RecordsAddress(game, online, servers) == "https://plays.example");
 }

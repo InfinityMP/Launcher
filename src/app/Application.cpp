@@ -211,7 +211,7 @@ void Application::BuildGames() {
         if (!g.infinity.server_game.empty()) online.emplace(g.infinity.server_game, &g.infinity);
     core::online::RoomCommunity::Sources rooms{[this] { return endpoints_->Beholder(); }, [this] { return signin_->Snapshot().name; }, [this, online](const std::string &game) {
         const auto it = online.find(game);
-        return it == online.end() ? std::string() : core::online::RoomRecords(*it->second, *servers_);
+        return it == online.end() ? std::string() : core::online::RoomRecords(*it->second, *servers_).value_or("");
     }};
     // a server that is away, or slow on purpose, must not hold a page up: so many seconds for a whole answer
     const auto ask = [](const std::string &url) { return core::online::HttpAnswer(url, 8); };

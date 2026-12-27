@@ -41,9 +41,10 @@ TEST_CASE("servers: the Beholder's listings read; the automatic pick is the offi
     CHECK(online::AutomaticServer(list) == &list[1]);
     CHECK(online::AutomaticServer({}) == nullptr);
     CHECK(online::ParseRecordsServer(R"({"kind":"room","items":[],"records":"https://records.example"})") == "https://records.example");
-    CHECK(online::ParseRecordsServer(R"({"items":[],"records":"http://records.example"})").empty());
-    CHECK(online::ParseRecordsServer(R"({"items":[],"records":"https://records.example/x?y"})").empty());
-    CHECK(online::ParseRecordsServer(R"({"items":[]})").empty());
+    CHECK_FALSE(online::ParseRecordsServer(R"({"items":[],"records":"http://records.example"})"));
+    CHECK_FALSE(online::ParseRecordsServer(R"({"items":[],"records":"https://records.example/x?y"})"));
+    CHECK_FALSE(online::ParseRecordsServer(R"({"items":[]})")); // it does not say
+    CHECK(online::ParseRecordsServer(R"({"items":[],"records":""})") == ""); // it has none
 }
 
 namespace {

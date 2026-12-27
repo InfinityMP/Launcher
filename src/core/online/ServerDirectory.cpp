@@ -53,10 +53,13 @@ std::vector<ServerListing> ParseListings(std::string_view text) {
     return out;
 }
 
-std::string ParseRecordsServer(std::string_view text) {
+std::optional<std::string> ParseRecordsServer(std::string_view text) {
     const json::Doc doc(text);
-    const std::string url = json::Str(doc.Root(), "records");
-    return url.starts_with("https://") && Endpoint(url) ? url : std::string();
+    yyjson_val *said = json::Get(doc.Root(), "records");
+    if (!yyjson_is_str(said)) return std::nullopt;
+    std::string url = json::Str(said);
+    if (!url.empty() && !(url.starts_with("https://") && Endpoint(url))) return std::nullopt;
+    return url;
 }
 
 BeholderDirectory::BeholderDirectory(const IEndpoints &endpoints) : endpoints_(endpoints) {
@@ -82,11 +85,11 @@ std::vector<ServerListing> BeholderDirectory::Servers(const std::string &game) {
     return it == lists_.end() ? std::vector<ServerListing>{} : it->second;
 }
 
-std::string BeholderDirectory::Records(const std::string &game) {
+std::optional<std::string> BeholderDirectory::Records(const std::string &game) {
     Servers(game); // asked for with its servers
     std::lock_guard lock(mutex_);
     const auto it = records_.find(game);
-    return it == records_.end() ? std::string() : it->second;
+    return it == records_.end() ? std::nullopt : std::optional(it->second);
 }
 
 uint64_t BeholderDirectory::Revision() const {
@@ -128,7 +131,7 @@ void BeholderDirectory::Work() {
             auto records = ParseRecordsServer(body);
             std::lock_guard lock(mutex_);
             lists_[game] = std::move(list);
-            records_[game] = std::move(records);
+            if (records) records_[game] = std::move(*records); // not said: what was known stays
             ++revision_;
         }
     }

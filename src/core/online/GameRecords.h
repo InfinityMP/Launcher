@@ -42,8 +42,8 @@ struct OwnScope {
 OwnScope ScopeOf(const std::vector<OwnBoard> &boards, std::string_view scope); // boards: at least one
 
 // Who keeps the records of a game whose rooms its players keep: the server the Beholder's list names for it. The one its
-// infinity.json names counts only while the list names none. "" nobody.
-std::string RoomRecords(const games::InfinityProfile &game, IServerDirectory &servers);
+// infinity.json names counts only while the list does not say. "" the list says it has none; nullopt nobody names one.
+std::optional<std::string> RoomRecords(const games::InfinityProfile &game, IServerDirectory &servers);
 // Who keeps a game's records: that server, else the one it plays on. "" nobody.
 std::string RecordsAddress(const games::InfinityProfile &game, games::IOnlineChoice &online, IServerDirectory &servers);
 // The same for the players' profiles, which ask every game's: only an official server or one the player chose, so that no

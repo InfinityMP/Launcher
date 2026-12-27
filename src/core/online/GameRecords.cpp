@@ -188,19 +188,20 @@ OwnScope ScopeOf(const std::vector<OwnBoard> &boards, std::string_view scope) {
     return out;
 }
 
-std::string RoomRecords(const games::InfinityProfile &game, IServerDirectory &servers) {
-    if (!game.rooms) return "";
-    const std::string listed = game.server_game.empty() ? std::string() : servers.Records(game.server_game);
-    return Bare(listed.empty() ? game.rooms->records : listed);
+std::optional<std::string> RoomRecords(const games::InfinityProfile &game, IServerDirectory &servers) {
+    if (!game.rooms) return std::nullopt;
+    const std::optional<std::string> listed = game.server_game.empty() ? std::nullopt : servers.Records(game.server_game);
+    if (listed) return Bare(*listed);
+    return game.rooms->records.empty() ? std::nullopt : std::optional(Bare(game.rooms->records));
 }
 
 std::string RecordsAddress(const games::InfinityProfile &game, games::IOnlineChoice &online, IServerDirectory &servers) {
-    if (const std::string own = RoomRecords(game, servers); !own.empty()) return own;
+    if (const auto own = RoomRecords(game, servers)) return *own;
     return Bare(online.For(game).server);
 }
 
 std::string CareerAddress(const games::InfinityProfile &game, const IServerChoice &choice, IServerDirectory &servers) {
-    if (const std::string own = RoomRecords(game, servers); !own.empty()) return own;
+    if (const auto own = RoomRecords(game, servers)) return *own;
     if (game.server_game.empty()) return "";
     if (const std::string chosen = choice.Chosen(game.id); !chosen.empty()) return Bare(chosen);
     const std::vector<ServerListing> listed = servers.Servers(game.server_game);
