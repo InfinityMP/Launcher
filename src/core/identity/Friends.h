@@ -44,6 +44,9 @@ class FriendsService final : public IFriends, public IPrivacyConsent, public IId
     ~FriendsService() override; // returns at once: a poll in flight ends on its own
 
     void Start();
+    // The launcher has no window (it is in the system tray): friends do not see the player online for that. The list, the
+    // invitations and the tokens go on. Returns at once.
+    void Quiet(bool on);
     FriendsSnapshot Snapshot() const override;
     void Request(const std::string &name) override;
     void Accept(const std::string &name) override;

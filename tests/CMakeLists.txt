@@ -4,6 +4,7 @@ add_executable(infinity_tests
     core/BackgroundTest.cpp
     core/FriendsTest.cpp
     core/LauncherAccountsTest.cpp
+    core/LobbyAlertsTest.cpp
     core/ApprovedModsTest.cpp
     core/LiveLibraryTest.cpp
     core/GameCatalogTest.cpp

@@ -17,6 +17,8 @@ class FakeApi final : public IIdentityApi {
   public:
     std::mutex m;
     int sign_ins = 0;
+    std::vector<bool> began;         // each session: quiet or not
+    std::vector<std::string> ended;  // and the tokens of those that were ended
     bool expire_next = false;        // the next Friends answers 401 once
     ApiStatus refuse_sign_in;        // StartPresence answers it when set
     std::vector<std::pair<FriendAction, std::string>> acts;
@@ -34,8 +36,9 @@ class FakeApi final : public IIdentityApi {
     ApiResult<DiscordSignIn> BeginDiscordSignIn(const std::string &) override { return {}; }
     ApiResult<SignInProgress> PollDiscordSignIn(const std::string &) override { return {}; }
     ApiResult<SignInProgress> FinishDiscordSignIn(const std::string &, const std::string &) override { return {}; }
-    ApiResult<Presence> StartPresence(const std::string &name, const std::string &secret) override {
+    ApiResult<Presence> StartPresence(const std::string &name, const std::string &secret, bool quiet) override {
         const std::lock_guard lock(m);
+        began.push_back(quiet);
         signed_in_with.push_back(secret);
         ++sign_ins;
         ApiResult<Presence> r;
@@ -76,7 +79,9 @@ class FakeApi final : public IIdentityApi {
         made.push_back(r.value), play_keys.push_back(r.value.substr(2, 8));
         return r;
     }
-    ApiStatus EndPresence(const std::string &) override {
+    ApiStatus EndPresence(const std::string &token) override {
+        const std::lock_guard lock(m);
+        ended.push_back(token);
         ApiStatus s;
         s.status = 204;
         return s;
@@ -394,4 +399,40 @@ TEST_CASE("places: only what may be handed to a game") {
     CHECK(PlaceAt("https://k7q2-m9xd.code.infinity.invalid") == "K7Q2-M9XD");
     CHECK(PlaceAt("https://k7q2.code.infinity.invalid").empty());
     CHECK(PlaceAt("K7Q2-M9XD").empty()); // no address
+}
+
+TEST_CASE("friends: without its window the launcher has a quiet session, begun before the usual one ends, and back") {
+    auto api = std::make_shared<FakeApi>();
+    FakeStore store;
+    FakeSignIn signin;
+    FriendsService service(api, store, signin);
+    service.Start();
+    REQUIRE(WaitFor([&] { return service.Snapshot().phase == FriendsSnapshot::Phase::Online; }));
+    const auto sessions = [&](size_t began, size_t ended) {
+        return WaitFor([&] {
+            const std::lock_guard lock(api->m);
+            return api->began.size() == began && api->ended.size() == ended;
+        });
+    };
+    service.Quiet(true);
+    service.Quiet(true); // said each frame
+    REQUIRE(sessions(2, 1));
+    CHECK((api->began == std::vector<bool>{false, true} && api->ended == std::vector<std::string>{"token-1"}));
+    CHECK(service.IdentityToken("https://a.example").status.Ok());
+    service.Quiet(false);
+    REQUIRE(sessions(3, 2));
+    CHECK((!api->began.back() && api->ended.back() == "token-2"));
+    CHECK(service.Snapshot().phase == FriendsSnapshot::Phase::Online);
+}
+
+TEST_CASE("friends: started in the tray, the first session is quiet already") {
+    auto api = std::make_shared<FakeApi>();
+    FakeStore store;
+    FakeSignIn signin;
+    FriendsService service(api, store, signin);
+    service.Quiet(true);
+    service.Start();
+    REQUIRE(WaitFor([&] { return service.Snapshot().phase == FriendsSnapshot::Phase::Online; }));
+    const std::lock_guard lock(api->m);
+    CHECK((api->began == std::vector<bool>{true} && api->ended.empty()));
 }

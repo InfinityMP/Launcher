@@ -20,6 +20,7 @@ class IServerChoice {
     struct Known {
         std::string address, identity; // identity "": the server's own accounts
         int lobby_port = 0;            // ServerListing's
+        bool official = false;         // Infinity's own then
         bool operator==(const Known &) const = default;
     };
     virtual Known LastKnown(const std::string &game_id) const = 0; // address "": none yet
@@ -27,7 +28,8 @@ class IServerChoice {
 };
 
 // Kept in settings as "server.<game id>", the last one known as "server_last.<game id>" ("<address> <identity>") and
-// "server_lobby.<game id>" ("<lobby port> <address>", on its own so that an older launcher reads the first as it always did).
+// "server_lobby.<game id>" ("<lobby port> <address>", on its own so that an older launcher reads the first as it always did);
+// "server_official.<game id>" is its address when it was Infinity's.
 class SettingsServerChoice final : public IServerChoice {
   public:
     explicit SettingsServerChoice(settings::ISettings &settings) : settings_(settings) {}

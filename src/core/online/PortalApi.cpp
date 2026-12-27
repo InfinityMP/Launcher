@@ -380,6 +380,36 @@ std::optional<Profile> ParseProfile(std::string_view text) {
     return p;
 }
 
+std::optional<AlertList> ParseAlerts(std::string_view text) {
+    const json::Doc doc(text);
+    yyjson_val *root = doc.Root(), *seq = json::Get(root, "seq");
+    if (!yyjson_is_obj(root) || !yyjson_is_num(seq)) return std::nullopt;
+    AlertList out;
+    out.seq = static_cast<int64_t>(yyjson_get_num(seq)); // milliseconds: past an int
+    out.every = Int(root, "every", out.every);
+    size_t i, n;
+    yyjson_val *v;
+    if (yyjson_val *follows = json::Get(root, "follows"); yyjson_is_arr(follows))
+        yyjson_arr_foreach(follows, i, n, v) if (const std::string game = json::Str(v); !game.empty()) out.follows.push_back(game);
+    if (yyjson_val *alerts = json::Get(root, "alerts"); yyjson_is_arr(alerts))
+        yyjson_arr_foreach(alerts, i, n, v) {
+            LobbyAlert a;
+            a.game = json::Str(v, "game");
+            if (json::Str(v, "kind") != "lobby" || a.game.empty()) continue;
+            a.seq = static_cast<int64_t>(json::Num(v, "seq")), a.at = static_cast<int64_t>(json::Num(v, "at"));
+            a.players = std::max(0, Int(v, "players"));
+            out.alerts.push_back(std::move(a));
+        }
+    return out;
+}
+
+PortalResult<AlertList> PortalApi::Alerts(std::optional<int64_t> after) {
+    auto r = Get("/api/v1/alerts" + (after ? "?after=" + std::to_string(*after) : std::string()));
+    PortalResult<AlertList> out{r.status, r.error, std::nullopt};
+    if (r.value) out.value = ParseAlerts(*r.value);
+    return out;
+}
+
 std::string PortalApi::Token(bool fresh) {
     std::lock_guard lock(mutex_);
     if (!fresh && !token_.empty() && Now() < expires_ - 60) return token_;

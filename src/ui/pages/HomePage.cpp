@@ -332,7 +332,7 @@ void HomePage::Answer(const core::identity::Invitation &inv) {
 
 void HomePage::Invitations(kit::Ui &ui) {
     const auto now = friends_.Now();
-    const std::string pressed = ui.TakeToastPress();
+    const std::string pressed = ui.TakeToastPress("home.invited.");
     uint64_t latest = told_;
     for (const core::identity::Invitation &inv : now.invitations) {
         kit::ToastSpec card;

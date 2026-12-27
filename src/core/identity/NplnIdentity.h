@@ -21,7 +21,7 @@ class NplnIdentityApi final : public IIdentityApi {
     ApiResult<DiscordSignIn> BeginDiscordSignIn(const std::string &device) override;
     ApiResult<SignInProgress> PollDiscordSignIn(const std::string &poll_token) override;
     ApiResult<SignInProgress> FinishDiscordSignIn(const std::string &poll_token, const std::string &gamertag) override;
-    ApiResult<Presence> StartPresence(const std::string &name, const std::string &secret) override;
+    ApiResult<Presence> StartPresence(const std::string &name, const std::string &secret, bool quiet) override;
     ApiStatus EndPresence(const std::string &token) override;
     ApiResult<PrivacyPolicy> Privacy() override;
     ApiStatus AcceptPrivacy(const std::string &presence_token, const std::string &version) override;

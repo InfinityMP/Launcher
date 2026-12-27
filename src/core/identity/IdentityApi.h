@@ -108,8 +108,9 @@ class IIdentityApi {
     virtual ApiResult<SignInProgress> PollDiscordSignIn(const std::string &poll_token) = 0;
     virtual ApiResult<SignInProgress> FinishDiscordSignIn(const std::string &poll_token, const std::string &gamertag) = 0;
 
-    // Signs the account in (marks it online for friends) and returns its presence token.
-    virtual ApiResult<Presence> StartPresence(const std::string &name, const std::string &secret) = 0;
+    // Signs the account in (marks it online for friends) and returns its presence token. quiet: a session with everything but
+    // that, for a launcher without its window; a provider that knows none makes a usual one.
+    virtual ApiResult<Presence> StartPresence(const std::string &name, const std::string &secret, bool quiet) = 0;
     virtual ApiStatus EndPresence(const std::string &token) = 0;
     virtual ApiResult<PrivacyPolicy> Privacy() = 0;
     // The consent to the policy of that version (409 PRIVACY_VERSION: it changed since; read it again).

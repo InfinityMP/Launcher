@@ -33,6 +33,7 @@ struct FriendsService::Shared {
     std::condition_variable cv;
     FriendsSnapshot snap;
     std::string token;
+    bool quiet_wanted = false, quiet = false; // Quiet's, and what the session with this token is
     // what the action thread runs with the presence token (a friend's request, the consent)
     std::deque<std::function<void(const std::string &token)>> actions;
     ConsentSnapshot consent;
@@ -158,7 +159,12 @@ struct FriendsService::Shared {
             }
             if (current.empty()) {
                 if (snap.phase == Phase::Off) Set([](FriendsSnapshot &s) { s.phase = Phase::Connecting; });
-                const auto presence = api->StartPresence(account.name, account.secret);
+                bool quietly = false;
+                {
+                    const std::lock_guard lock(m);
+                    quietly = quiet_wanted;
+                }
+                const auto presence = api->StartPresence(account.name, account.secret, quietly);
                 if (stop) return;
                 if (!presence.status.Ok()) {
                     log::Warning("friends: sign-in {} {}", presence.status.status, presence.status.code);
@@ -174,7 +180,10 @@ struct FriendsService::Shared {
                 {
                     const std::lock_guard lock(m);
                     token = current = presence.value.token;
+                    quiet = quietly;
+                    if (quiet_wanted != quiet) actions.emplace_back([this](const std::string &) { SwitchSession(); }); // changed meanwhile
                 }
+                cv.notify_all();
                 if (const std::string &name = presence.value.name; !name.empty() && name != account.name) {
                     const std::lock_guard lock(life);
                     if (stopped) return;
@@ -188,7 +197,7 @@ struct FriendsService::Shared {
             if (stop) return;
             if (list.status.status == 401) { // the presence ended (expired, or signed out elsewhere): again
                 const std::lock_guard lock(m);
-                token.clear();
+                if (token == current) token.clear(); // else another session is in its place (SwitchSession)
                 cursor.clear();
                 continue;
             }
@@ -213,6 +222,32 @@ struct FriendsService::Shared {
                 if (!list.value.my_avatar_url.empty()) s.my_avatar_url = list.value.my_avatar_url;
             });
             cursor = list.value.cursor;
+        }
+    }
+
+    // The session of the other kind in the place of this one, begun before this one ends: at no moment is there none. On the
+    // action thread. One that does not begin leaves it to the poll, which signs in anew.
+    void SwitchSession() {
+        while (!stop) {
+            std::string old;
+            bool want = false;
+            {
+                const std::lock_guard lock(m);
+                if (token.empty() || quiet == quiet_wanted) return;
+                old = token, want = quiet_wanted;
+            }
+            Account account;
+            if (!Credentials(&account)) return;
+            const auto next = api->StartPresence(account.name, account.secret, want);
+            std::string ends = old;
+            {
+                const std::lock_guard lock(m);
+                if (!next.status.Ok()) {
+                    if (token == old) token.clear();
+                } else if (token == old) token = next.value.token, quiet = want;
+                else ends = next.value.token; // the poll signed in anew, or the player signed out
+            }
+            api->EndPresence(ends);
         }
     }
 
@@ -274,6 +309,16 @@ void FriendsService::Start() {
     // detached, each with its own hold on the shared state: a long poll (up to 35 s) never holds up closing the launcher
     std::thread([s = shared_] { s->Poll(); }).detach();
     std::thread([s = shared_] { s->Act(); }).detach();
+}
+
+void FriendsService::Quiet(bool on) {
+    {
+        const std::lock_guard lock(shared_->m);
+        if (shared_->quiet_wanted == on) return;
+        shared_->quiet_wanted = on;
+        shared_->actions.emplace_back([s = shared_.get()](const std::string &) { s->SwitchSession(); });
+    }
+    shared_->cv.notify_all();
 }
 
 FriendsSnapshot FriendsService::Snapshot() const {

@@ -9,6 +9,9 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 - The launcher can start with the system, in the system tray. It is off until you turn it on in Settings > General.
 - A game's page says who made its recomp and who made its online mod: the owner of the repository each is installed from.
 - The installation tab is simpler: a card for the recomp and one for the online mod, each with its version and its update. Other versions are under "More options".
+- When a lobby opens in one of your games, the launcher tells you: inside it, or as a notification of your system while it is in the tray. Never while you play. Settings > Notifications turns it off, for all games or for some, and has quiet hours.
+- In the system tray, the launcher no longer shows you online to your friends.
+- When Infinity's own server for a game moves to another address, the launcher follows it even if you had picked that server by hand.
 - Starting the launcher again shows the one that is already open instead of opening a second one.
 
 ## 0.2.1 (2026-12-27)

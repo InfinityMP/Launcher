@@ -307,7 +307,7 @@ void Application::RegisterPages() {
     pages_.Register(std::string(ui::GameFoldersPage::kId),
                     [this] { return std::make_unique<ui::GameFoldersPage>(*this, *games_, selection_, Text()); });
     pages_.Register(std::string(ui::LauncherSettingsPage::kId),
-                    [this] { return std::make_unique<ui::LauncherSettingsPage>(*localization_, *size_, *appearance_, *endpoints_, *updates_, *this, *this, *games_, *background_, Text()); });
+                    [this] { return std::make_unique<ui::LauncherSettingsPage>(*localization_, *size_, *appearance_, *endpoints_, *updates_, *this, *this, *games_, *background_, core::online::AlertSettings(*settings_), Text()); });
     pages_.Register(std::string(ui::ProfilePage::kId),
                     [this] { return std::make_unique<ui::ProfilePage>(stack_, *profiles_, *reports_, *friends_, *signin_, *games_, *art_, *art_, *pictures_, selection_, Text()); });
     pages_.Register(std::string(ui::PlayerGamePage::kId),
@@ -457,16 +457,32 @@ void Application::LookBeyond() {
     if (ui::ISystemTray *tray = background_->Tray()) {
         const auto asked = tray->Take();
         if (asked == ui::ISystemTray::Asked::Quit) quit_ = true;
-        if (asked == ui::ISystemTray::Asked::Open || !tray->TakePressed().empty()) open = true;
+        const std::string pressed = tray->TakePressed();
+        if (asked == ui::ISystemTray::Asked::Open || !pressed.empty()) open = true;
+        if (const auto game = LobbyNotices::GameOf(pressed)) OpenLobbies(*game);
         // started with the system, on a desktop that turns out to have no tray: the window is all there is
         if (host_.IsAway() && !tray->Here() && SDL_GetTicks() > 30000) open = true;
     }
     if (open) host_.Return();
+    friends_->Quiet(host_.IsAway());
+    if (notices_)
+        if (const auto game = notices_->Look(*games_, background_->Tray(), ui_, host_.InFront(), Text())) OpenLobbies(*game);
+}
+
+void Application::OpenLobbies(const std::string &game_id) {
+    if (signin_->Snapshot().phase != core::identity::SignInSnapshot::Phase::SignedIn) return;
+    const auto &mine = games_->Games();
+    const bool here = std::any_of(mine.begin(), mine.end(), [&](const auto &g) { return g.entry.game_id == game_id; });
+    stack_.Reset(ui::HomePage::kId);
+    selection_.game_id = game_id;
+    if (here) selection_.tab = "lobbies";
+    stack_.Push(here ? ui::GamePage::kId : ui::AddGamePage::kId); // one they only follow is there to be added
 }
 
 int Application::Run() {
     signin_->Start();
     // a screenshot run stays offline, unless INFINITY_SHOT_ONLINE asks for the real friends list
+    friends_->Quiet(options_.tray && !host_.FullscreenOnly()); // from the first sign-in on
     if (options_.screenshot.empty() || SDL_getenv("INFINITY_SHOT_ONLINE")) friends_->Start();
     if (!pages_.Has(FirstPage())) {
         log::Error("no page \"{}\"", FirstPage());
@@ -494,6 +510,7 @@ int Application::Run() {
                                              data_dir_ / "cache" / "art");
     device_ = std::make_unique<DeviceStatusPoller>();
     online_ = std::make_unique<core::online::PortalStatusPoller>([this] { return portal_->Status(); });
+    if (options_.screenshot.empty()) notices_ = std::make_unique<LobbyNotices>(*settings_, [this](std::optional<int64_t> after) { return portal_->Alerts(after); });
     // a screenshot run asks GitHub nothing (INFINITY_SHOT_RELEASE: a made-up latest release of every repository), unless
     // INFINITY_SHOT_ONLINE
     const bool shooting = !options_.screenshot.empty() && !SDL_getenv("INFINITY_SHOT_ONLINE");
@@ -581,6 +598,7 @@ int Application::Run() {
     // an older version goes in: one from before the tray does not know what the system would start it with
     if (const auto update = updates_->Snapshot(); update.phase == core::update::UpdateSnapshot::Phase::Ready && core::update::CompareVersions(update.version, updates_->Current()) < 0 && background_->StartsWithSystem())
         background_->StartWithSystem(false);
+    notices_.reset();
     stack_.Clear();       // the settings page has it
     background_.reset();  // the icon goes now: what is left may wait for a game to end
     return exit_code;

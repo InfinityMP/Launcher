@@ -91,9 +91,28 @@ ApiResult<SignInProgress> NplnIdentityApi::FinishDiscordSignIn(const std::string
     return result;
 }
 
-ApiResult<Presence> NplnIdentityApi::StartPresence(const std::string &name, const std::string &secret) {
+ApiResult<Presence> NplnIdentityApi::StartPresence(const std::string &name, const std::string &secret, bool quiet) {
     SeatApiPresence out{};
     ApiResult<Presence> result;
+    if (quiet && seatapi_name_ok(name.c_str()) && seatapi_pin_ok(secret.c_str())) { // seatapi_sign_in has no word for it yet
+        char body[2048] = {};
+        const std::string url = origin_ + "/identity/v1/presence", ask = "{\"name\":\"" + name + "\",\"pin\":\"" + secret + "\",\"quiet\":true}";
+        const PlatHttpResult r = plat_http("POST", url.c_str(), nullptr, ask.c_str(), body, sizeof body, 10000);
+        const games::json::Doc doc(body);
+        yyjson_val *root = doc.Root(), *error = games::json::Get(root, "error");
+        result.status.status = r.status, result.status.retry_after = r.retry_after;
+        if (r.status == 0) result.status.code = "OFFLINE";
+        else if (r.status >= 400) result.status.code = games::json::Str(error, "code"), result.status.message = games::json::Str(error, "message");
+        if (!result.status.Ok()) return result;
+        result.value.token = games::json::Str(root, "token");
+        const std::string spelled = games::json::Str(root, "name");
+        result.value.name = seatapi_name_ok(spelled.c_str()) ? spelled : name;
+        result.value.privacy_known = yyjson_is_bool(games::json::Get(root, "privacyAccepted"));
+        result.value.privacy_accepted = games::json::Bool(root, "privacyAccepted");
+        result.value.privacy_enforced = games::json::Bool(root, "privacyEnforced");
+        result.value.privacy_version = games::json::Str(root, "privacyVersion");
+        return result;
+    }
     result.status = ToStatus(seatapi_sign_in(accounts_.c_str(), name.c_str(), secret.c_str(), &out));
     result.value.token = out.token;
     result.value.name = out.name[0] ? out.name : name;

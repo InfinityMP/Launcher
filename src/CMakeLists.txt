@@ -24,6 +24,7 @@ target_link_libraries(infinity_kit PUBLIC imgui)
 # infinity_core: everything without a window (state, files, network, games). Never includes SDL or the kit.
 add_library(infinity_core STATIC
     core/settings/Settings.cpp
+    core/online/LobbyAlerts.cpp
     core/online/OnlineStatus.cpp
     core/online/Endpoints.cpp
     core/online/ServerDirectory.cpp
@@ -206,6 +207,7 @@ add_executable(infinity-launcher WIN32
     app/InterfaceSize.cpp
     app/DeviceStatusPoller.cpp
     app/GameComposition.cpp
+    app/LobbyNotices.cpp
     app/Localization.cpp
     app/main.cpp)
 target_compile_definitions(infinity-launcher PRIVATE INFINITY_VERSION="${INFINITY_FULL_VERSION}")

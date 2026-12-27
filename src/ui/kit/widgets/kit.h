@@ -492,8 +492,10 @@ class Ui {
     void Toast(const ToastSpec &t) { toasts.Add(t); }
     // The id of a pressable toast the player pressed since the last call ("" none): a tap or a click on its card, or
     // Pad::Select for the newest one, whatever layer is on top. Its card goes.
-    std::string TakeToastPress() {
+    // of: only one whose id begins so (another's stays for whoever made it).
+    std::string TakeToastPress(std::string_view of = {}) {
         std::string id;
+        if (!toast_pressed_.starts_with(of)) return id;
         id.swap(toast_pressed_);
         return id;
     }

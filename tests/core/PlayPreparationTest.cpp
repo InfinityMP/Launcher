@@ -154,6 +154,18 @@ TEST_CASE("servers: the last one known keeps its lobby's port, and an older laun
     CHECK((online.For(game).server == "https://c.example" && online.For(game).listed && online.For(game).lobby_port == 0));
     choice.Choose("smash", "https://c.example");
     CHECK(online.For(game).lobby_port == 5);
+    const std::string moved = R"({"items":[{"endpoint":"https://new.example","official":true,"identity":"https://id.infinitymp.dev","meta":{"lobbyPort":9}}]})";
+    dir.list = online::ParseListings(moved); // theirs is away: still their choice
+    CHECK((online.For(game).server == "https://c.example" && choice.Chosen("smash") == "https://c.example"));
+
+    // Infinity's own, picked by hand, moves to another address: followed there, once the list says so
+    dir.list = online::ParseListings(R"({"items":[{"endpoint":"https://a.example","official":true,"identity":"https://id.infinitymp.dev","meta":{"lobbyPort":39421}}]})");
+    choice.Choose("smash", "https://a.example");
+    CHECK(online.For(game).lobby_port == 39421);
+    dir.list.clear();
+    CHECK((online.For(game).server == "https://a.example" && choice.Chosen("smash") == "https://a.example"));
+    dir.list = online::ParseListings(moved);
+    CHECK((online.For(game).server == "https://new.example" && online.For(game).lobby_port == 9 && choice.Chosen("smash").empty()));
 }
 
 TEST_CASE("play: with no server listed, a release candidate's mod is still kept off the live network") {

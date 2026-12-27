@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <utility>
 
 #include "core/platform/Paths.h"
 
@@ -13,9 +14,9 @@ namespace infinity::ui {
 
 LauncherSettingsPage::LauncherSettingsPage(ILanguages &languages, IInterfaceSize &size, IAppearance &appearance, core::online::IEndpoints &endpoints,
                                            core::update::IUpdates &updates, IAppControl &app, IDataFolder &data, core::games::IGameService &games,
-                                           IBackground &background, const core::i18n::ITextCatalog &text)
+                                           IBackground &background, core::online::AlertSettings alerts, const core::i18n::ITextCatalog &text)
     : languages_(languages), size_(size), appearance_(appearance), endpoints_(endpoints), updates_(updates), app_(app), data_(data),
-      games_(games), background_(background), text_(text),
+      games_(games), background_(background), alerts_(alerts), text_(text),
       identity_(endpoints.Identity()), beholder_(endpoints.Beholder()), drive_(endpoints.FileDrive()) {}
 
 void LauncherSettingsPage::Frame(kit::Ui &ui) {
@@ -27,7 +28,7 @@ void LauncherSettingsPage::Frame(kit::Ui &ui) {
         i.key = key, i.title = Fill(text_, title), i.icon = icon;
         return i;
     };
-    const std::vector<kit::SidebarItem> items = {item("general", "launcher.settings.cat.general", "globe"), item("looks", "launcher.settings.cat.appearance", "sun"),
+    const std::vector<kit::SidebarItem> items = {item("general", "launcher.settings.cat.general", "globe"), item("alerts", "launcher.settings.cat.alerts", "bell"), item("looks", "launcher.settings.cat.appearance", "sun"),
                                                  item("services", "launcher.settings.cat.online", "server"), item("data", "launcher.settings.cat.data", "folder"),
                                                  item("about", "launcher.settings.cat.about", "info")};
     const int picked = ui.Sidebar("settings.side", items, category_, kit::Rect{m.margin, top, m.margin + m.sidebar, bottom});
@@ -41,9 +42,10 @@ void LauncherSettingsPage::Frame(kit::Ui &ui) {
     y += ui.Section(items[static_cast<size_t>(category_)].title, x0, y, x1, 30) + 8;
     switch (category_) {
     case 0: y += General(ui, x0, y, x1); break;
-    case 1: y += Looks(ui, x0, y, x1); break;
-    case 2: y += Services(ui, x0, y, x1); break;
-    case 3: y += Data(ui, x0, y, x1); break;
+    case 1: y += Alerts(ui, x0, y, x1); break;
+    case 2: y += Looks(ui, x0, y, x1); break;
+    case 3: y += Services(ui, x0, y, x1); break;
+    case 4: y += Data(ui, x0, y, x1); break;
     default: y += About(ui, x0, y, x1); break;
     }
     ui.EndScroll(y + off - top + 20);
@@ -92,6 +94,52 @@ float LauncherSettingsPage::General(kit::Ui &ui, float x0, float y, float x1) {
         const kit::Reply s = ui.ToggleRow(start, &on, x0, y, x1);
         if (s.changed) background_.StartWithSystem(on);
         y += s.h;
+    }
+    return y - top;
+}
+
+// Whether the player is told of the lobbies that open, when not, and in which of their games.
+float LauncherSettingsPage::Alerts(kit::Ui &ui, float x0, float y, float x1) {
+    const float top = y;
+    bool on = alerts_.On();
+    kit::RowSpec all;
+    all.id = "settings.alerts";
+    all.icon = "bell";
+    all.label = Fill(text_, "launcher.settings.alerts");
+    all.captions.push_back({Fill(text_, "launcher.settings.alerts.caption"), 0});
+    const kit::Reply a = ui.ToggleRow(all, &on, x0, y, x1);
+    y += a.h;
+    if (a.changed) alerts_.Turn(on);
+    if (!on) return y - top;
+
+    static constexpr std::pair<int, int> kHours[] = {{21, 7}, {22, 8}, {23, 8}, {0, 8}, {0, 10}};
+    std::vector<std::string> names{Fill(text_, "launcher.settings.alerts.quiet.never")}, hours{""};
+    int index = 0;
+    for (const auto &[from, until] : kHours) {
+        hours.push_back(std::to_string(from) + "-" + std::to_string(until));
+        names.push_back(Fill(text_, "launcher.settings.alerts.quiet.hours", {{"from", std::to_string(from) + ":00"}, {"until", std::to_string(until) + ":00"}}));
+        if (hours.back() == alerts_.Quiet()) index = static_cast<int>(hours.size()) - 1;
+    }
+    kit::RowSpec quiet;
+    quiet.id = "settings.alerts.quiet";
+    quiet.icon = "moon";
+    quiet.label = Fill(text_, "launcher.settings.alerts.quiet");
+    quiet.captions.push_back({Fill(text_, "launcher.settings.alerts.quiet.caption"), 0});
+    const kit::Reply q = ui.ChoiceRow(quiet, names, &index, x0, y, x1);
+    y += q.h;
+    if (q.changed && index >= 0 && static_cast<size_t>(index) < hours.size()) alerts_.KeepQuiet(hours[static_cast<size_t>(index)]);
+
+    bool first = true;
+    for (const core::games::LibraryGame &g : games_.Games()) {
+        if (!g.facts.game || g.facts.game->infinity.server_game.empty()) continue;
+        if (std::exchange(first, false)) y += ui.Section(Fill(text_, "launcher.settings.alerts.games"), x0, y, x1);
+        bool wanted = alerts_.Wants(g.entry.game_id);
+        kit::RowSpec row;
+        row.id = "settings.alerts." + g.entry.game_id;
+        row.label = g.facts.game->Name();
+        const kit::Reply r = ui.ToggleRow(row, &wanted, x0, y, x1);
+        y += r.h;
+        if (r.changed) alerts_.Want(g.entry.game_id, wanted);
     }
     return y - top;
 }

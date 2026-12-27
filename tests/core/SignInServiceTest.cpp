@@ -41,7 +41,7 @@ class FakeApi final : public IIdentityApi {
         finished_with = name;
         return finish;
     }
-    ApiResult<Presence> StartPresence(const std::string &, const std::string &) override { return {}; }
+    ApiResult<Presence> StartPresence(const std::string &, const std::string &, bool) override { return {}; }
     ApiResult<PrivacyPolicy> Privacy() override {
         ApiResult<PrivacyPolicy> r;
         r.status.status = 200;

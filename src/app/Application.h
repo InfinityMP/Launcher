@@ -11,6 +11,7 @@
 #include "app/GameComposition.h"
 #include "app/Appearance.h"
 #include "app/Background.h"
+#include "app/LobbyNotices.h"
 #include "app/FirstRun.h"
 #include "app/HomeLayout.h"
 #include "app/InterfaceSize.h"
@@ -113,6 +114,7 @@ class Application final : public ui::IAppControl, public ui::IDataFolder, public
     std::unique_ptr<core::games::GameWords> TheirWords(); // live_'s, as far as they are here
     void TakeWords();
     void HandleEvents();
+    void OpenLobbies(const std::string &game_id); // of a game a notice was about
     void CloseWindow();   // its close button: into the tray, or the end
     void LookBeyond();    // each turn, the window there or not: what the tray, another start of the launcher and the games say
     std::string_view FirstPage() const;
@@ -172,6 +174,7 @@ class Application final : public ui::IAppControl, public ui::IDataFolder, public
     std::unique_ptr<ui::media::ICameraPreview> camera_preview_;
     std::unique_ptr<ui::IDeviceStatus> device_;     // the battery and the network, read every few seconds
     std::unique_ptr<core::online::IOnlineStatus> online_; // the network's games: who plays, on which servers
+    std::unique_ptr<LobbyNotices> notices_; // null: a screenshot run
     std::unique_ptr<core::update::IReleaseSource> releases_; // the launcher's own, on GitHub
     std::unique_ptr<core::update::LatestReleases> recomp_releases_; // the recomps', asked when a game's page opens
     std::unique_ptr<core::system::IDownloader> update_downloader_;

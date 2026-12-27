@@ -189,6 +189,19 @@ template <typename T> struct PortalResult {
     std::optional<T> value;
 };
 
+// A game's lobby that opened (GET /api/v1/alerts), with how many are in it.
+struct LobbyAlert {
+    int64_t seq = 0, at = 0; // its place in the list; Unix seconds
+    std::string game;        // its network id
+    int players = 0;
+};
+struct AlertList {
+    int64_t seq = 0; // the list's end: asked for the ones after it the next time
+    int every = 30;  // seconds until then
+    std::vector<std::string> follows; // the games the player follows on the site
+    std::vector<LobbyAlert> alerts;
+};
+
 // Why a player is reported to Infinity's moderators.
 enum class ReportReason { Cheating, OffensiveName, Harassment, Other };
 // As the portal takes it: "cheating", "offensive-name", "harassment", "other".
@@ -217,6 +230,7 @@ std::optional<TrackBoard> ParseTrackBoard(std::string_view json); // nullopt wit
 std::optional<Lobbies> ParseLobbies(std::string_view json);
 std::optional<Profile> ParseProfile(std::string_view json);
 std::optional<GameStats> ParsePlayerGame(std::string_view json); // nullopt without "tracks"
+std::optional<AlertList> ParseAlerts(std::string_view json); // kinds of alert this launcher does not know are left out
 // A token's expiry (its payload's exp, Unix seconds); 0 when it cannot be read.
 int64_t TokenExpiry(std::string_view token);
 // A time as the games show it: 87998 is "1:27.998". Pure.
@@ -236,6 +250,8 @@ class PortalApi final : public IPortalApi {
     PortalResult<bool> ReportPlayer(const std::string &name, ReportReason reason) override;
     // GET /api/v1/status: the network's games and servers, as JSON (ParseStatus).
     PortalResult<std::string> Status() { return Get("/api/v1/status"); }
+    // GET /api/v1/alerts: the lobbies opened after that place in the list, those that are still there; without one, only where it ends.
+    PortalResult<AlertList> Alerts(std::optional<int64_t> after);
 
   private:
     // GET origin + path with the token; the body of a 200 (status and the error's words otherwise)

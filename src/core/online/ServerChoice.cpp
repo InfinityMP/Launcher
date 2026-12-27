@@ -25,6 +25,7 @@ IServerChoice::Known SettingsServerChoice::LastKnown(const std::string &game_id)
     const auto read = std::from_chars(lobby.data(), lobby.data() + lobby.size(), port);
     if (read.ec == std::errc() && port > 0 && port <= 65535 && !known.address.empty() && std::string_view(read.ptr, lobby.data() + lobby.size()) == " " + known.address)
         known.lobby_port = port;
+    known.official = !known.address.empty() && settings_.Get("server_official." + game_id) == known.address;
     return known;
 }
 
@@ -33,22 +34,28 @@ void SettingsServerChoice::Remember(const std::string &game_id, const Known &ser
     settings_.Set("server_last." + game_id, server.identity.empty() ? server.address : server.address + " " + server.identity);
     const std::string lobby = server.lobby_port ? std::to_string(server.lobby_port) + " " + server.address : std::string();
     if (settings_.Get("server_lobby." + game_id) != lobby) settings_.Set("server_lobby." + game_id, lobby);
+    const std::string official = server.official ? server.address : std::string();
+    if (settings_.Get("server_official." + game_id) != official) settings_.Set("server_official." + game_id, official);
 }
 
 games::OnlineEndpoints PlayerOnlineChoice::For(const games::InfinityProfile &game) {
     games::OnlineEndpoints to;
     to.player_identity = endpoints_.Identity();
     const std::vector<ServerListing> servers = game.server_game.empty() ? std::vector<ServerListing>{} : directory_.Servers(game.server_game);
-    const std::string chosen = choice_.Chosen(game.id);
+    std::string chosen = choice_.Chosen(game.id);
+    const IServerChoice::Known last = choice_.LastKnown(game.id);
     const ServerListing *listing = nullptr;
     if (!chosen.empty()) {
-        to.server = chosen;
         const auto it = std::find_if(servers.begin(), servers.end(), [&](const ServerListing &s) { return s.address == chosen; });
         if (it != servers.end()) listing = &*it;
-    } else if ((listing = AutomaticServer(servers))) {
-        to.server = listing->address;
+        // Infinity's own server, picked by hand, moved: the list has the new one, and an official server under another address
+        else if (last.official && last.address == chosen && std::any_of(servers.begin(), servers.end(), [](const ServerListing &s) { return s.official && s.up; })) {
+            choice_.Choose(game.id, "");
+            chosen.clear();
+        }
     }
-    const IServerChoice::Known last = choice_.LastKnown(game.id);
+    if (!chosen.empty()) to.server = chosen;
+    else if ((listing = AutomaticServer(servers))) to.server = listing->address;
     if (to.server.empty()) to.server = last.address; // the directory has not answered: the last one it gave
     // the server's own accounts ("" in its listing) or its provider's; one not listed: as it was, else the launcher's
     if (listing) to.identity = listing->identity;
@@ -58,7 +65,7 @@ games::OnlineEndpoints PlayerOnlineChoice::For(const games::InfinityProfile &gam
     const int lobby = listing && (listing->official || !chosen.empty()) ? listing->lobby_port : 0;
     to.listed = listing != nullptr;
     to.lobby_port = listing ? lobby : to.server == last.address ? last.lobby_port : 0;
-    if (listing) choice_.Remember(game.id, {listing->address, listing->identity, lobby});
+    if (listing) choice_.Remember(game.id, {listing->address, listing->identity, lobby, listing->official});
     if (const std::string beholder = endpoints_.Beholder(); !GamesKnowBeholder(beholder)) to.beholder = beholder;
     return to;
 }
