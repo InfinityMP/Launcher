@@ -4,8 +4,10 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+## 0.2.1 (2026-12-27)
+
 - Games you can play with people on a Nintendo Switch have a CROSS PLAY badge: on Home, under Add a game and on their page.
-- A game's page and the choice between recomps and mods name the recomp, and the online mod too when there is one: Mario Kart 8 Deluxe is played with MK8-online, a recomp with multiplayer of its own. A recomp without a separate mod is by the owner of the repository it is installed from.
+- A game's page and the choice between recomps and mods name the recomp, and the online mod too when there is one: Mario Kart 8 Deluxe is played with MK8-Online, a recomp with multiplayer of its own. A recomp without a separate mod is by the owner of the repository it is installed from.
 
 ## 0.2.0 (2026-12-26)
 
