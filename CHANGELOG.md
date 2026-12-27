@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+## 0.3.0 (2026-12-27)
+
 - Home shows your games by when you last played them, the latest first.
 - Closing the window leaves the launcher in the system tray. Settings > General says whether it does that or quits, and Quit on Home always ends it.
 - The launcher can start with the system, in the system tray. It is off until you turn it on in Settings > General.
@@ -12,6 +14,7 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 - When a lobby opens in one of your games, the launcher tells you: inside it, or as a notification of your system while it is in the tray. Never while you play. Settings > Notifications turns it off, for all games or for some, and has quiet hours.
 - In the system tray, the launcher no longer shows you online to your friends.
 - When Infinity's own server for a game moves to another address, the launcher follows it even if you had picked that server by hand.
+- Infinity's game servers have new addresses. The launcher takes them from Infinity's list now, SmashMP's and those of Overbright's and Friends of Duty's leaderboards too.
 - Starting the launcher again shows the one that is already open instead of opening a second one.
 
 ## 0.2.1 (2026-12-27)
