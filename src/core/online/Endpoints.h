@@ -33,6 +33,9 @@ bool IsOfficialBeholder(std::string_view url);
 bool GamesKnowIdentity(std::string_view url);
 bool GamesKnowBeholder(std::string_view url);
 
+// A server on one of the domains those services are on, today's or the former one: only Infinity runs servers there.
+bool OnInfinitysDomain(std::string_view url);
+
 class IEndpoints {
   public:
     virtual ~IEndpoints() = default;

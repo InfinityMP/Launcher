@@ -167,6 +167,12 @@ TEST_CASE("servers: the last one known keeps its lobby's port, and an older laun
     CHECK((online.For(game).server == "https://a.example" && choice.Chosen("smash") == "https://a.example"));
     dir.list = online::ParseListings(moved);
     CHECK((online.For(game).server == "https://new.example" && online.For(game).lobby_port == 9 && choice.Chosen("smash").empty()));
+
+    // picked in an older launcher, which kept only the address: Infinity's domains say whose it was
+    choice.Choose("smash", "https://smash.infinitymp.dev");
+    CHECK((online.For(game).server == "https://new.example" && choice.Chosen("smash").empty()));
+    CHECK((online::OnInfinitysDomain("https://a.anarqz.dev") && !online::OnInfinitysDomain("https://a.infinitymp.dev.example.org")));
+    CHECK((!online::OnInfinitysDomain("https://notinfinitymp.dev") && !online::OnInfinitysDomain("http://a.infinitymp.dev") && !online::OnInfinitysDomain("https://a.infinitymp.dev:7000")));
 }
 
 TEST_CASE("play: with no server listed, a release candidate's mod is still kept off the live network") {

@@ -49,7 +49,8 @@ games::OnlineEndpoints PlayerOnlineChoice::For(const games::InfinityProfile &gam
         const auto it = std::find_if(servers.begin(), servers.end(), [&](const ServerListing &s) { return s.address == chosen; });
         if (it != servers.end()) listing = &*it;
         // Infinity's own server, picked by hand, moved: the list has the new one, and an official server under another address
-        else if (last.official && last.address == chosen && std::any_of(servers.begin(), servers.end(), [](const ServerListing &s) { return s.official && s.up; })) {
+        // (one picked in a launcher that did not note whose it was is known by its domain)
+        else if (((last.official && last.address == chosen) || OnInfinitysDomain(chosen)) && std::any_of(servers.begin(), servers.end(), [](const ServerListing &s) { return s.official && s.up; })) {
             choice_.Choose(game.id, "");
             chosen.clear();
         }

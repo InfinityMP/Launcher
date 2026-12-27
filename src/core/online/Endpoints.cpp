@@ -48,6 +48,12 @@ bool GamesKnowBeholder(std::string_view url) {
     return u == kOfficialBeholder || u == kFormerBeholder;
 }
 
+bool OnInfinitysDomain(std::string_view url) {
+    const std::string u = NormalizeServiceUrl(url);
+    const auto domain = [](std::string_view service) { return service.substr(service.find('.')); }; // ".example.org" of "https://id.example.org"
+    return u.starts_with("https://") && (u.ends_with(domain(kOfficialIdentity)) || u.ends_with(domain(kFormerIdentity)));
+}
+
 bool IsOfficialIdentity(std::string_view url) { return platform::Candidate() ? NormalizeServiceUrl(url) == kPreviewIdentity : GamesKnowIdentity(url); }
 bool IsOfficialBeholder(std::string_view url) { return platform::Candidate() ? NormalizeServiceUrl(url) == kPreviewBeholder : GamesKnowBeholder(url); }
 
