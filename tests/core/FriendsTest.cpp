@@ -436,3 +436,32 @@ TEST_CASE("friends: started in the tray, the first session is quiet already") {
     const std::lock_guard lock(api->m);
     CHECK((api->began == std::vector<bool>{true} && api->ended.empty()));
 }
+TEST_CASE("friends: a session that cannot be changed for the other kind goes on, and is changed later") {
+    auto api = std::make_shared<FakeApi>();
+    FakeStore store;
+    FakeSignIn signin;
+    FriendsService service(api, store, signin);
+    service.Start();
+    REQUIRE(WaitFor([&] { return service.Snapshot().phase == FriendsSnapshot::Phase::Online; }));
+    {
+        const std::lock_guard lock(api->m);
+        api->refuse_sign_in.status = 429, api->refuse_sign_in.code = "RATE_LIMITED";
+    }
+    service.Quiet(true);
+    REQUIRE(WaitFor([&] {
+        const std::lock_guard lock(api->m);
+        return api->began.size() >= 2;
+    }));
+    CHECK(service.IdentityToken("https://a.example").status.Ok()); // the old one still answers
+    {
+        const std::lock_guard lock(api->m);
+        CHECK(api->ended.empty());
+        api->refuse_sign_in = {};
+    }
+    REQUIRE(WaitFor([&] {
+        const std::lock_guard lock(api->m);
+        return api->ended.size() == 1;
+    }));
+    const std::lock_guard lock(api->m);
+    CHECK((api->ended.front() == "token-1" && api->began.back()));
+}

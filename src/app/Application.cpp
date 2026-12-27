@@ -471,6 +471,7 @@ void Application::LookBeyond() {
 
 void Application::OpenLobbies(const std::string &game_id) {
     if (signin_->Snapshot().phase != core::identity::SignInSnapshot::Phase::SignedIn) return;
+    if (ui_.AnyModal() || ui_.KeyboardOpen() || explorer_.open) return; // a question about another page is open: it is answered first
     const auto &mine = games_->Games();
     const bool here = std::any_of(mine.begin(), mine.end(), [&](const auto &g) { return g.entry.game_id == game_id; });
     stack_.Reset(ui::HomePage::kId);

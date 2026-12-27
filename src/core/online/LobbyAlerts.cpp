@@ -53,6 +53,7 @@ std::vector<std::string> LobbyAlerts::Follows() {
 void LobbyAlerts::Work() {
     std::optional<int64_t> after; // none: the first answer only says where the list is, what opened before is not news
     int failed = 0;
+    bool none = false;
     std::unique_lock lock(mutex_);
     for (;;) {
         // a player who cannot be told has their place kept, not lost: the first answer is asked for all the same
@@ -73,9 +74,11 @@ void LobbyAlerts::Work() {
                 after = std::max(*after, answer.value->seq);
             }
         } else if (answer.status == 404) {
-            log::Info("alerts: this site has none");
-            return;
-        } else if (answer.error != kNotSignedIn) { // away, or asked too often: a longer and longer pause
+            if (std::exchange(none, true) == false) log::Info("alerts: this site has none");
+            pause = least_ * 120;
+        } else if (answer.error == kNotSignedIn) {
+            pause = least_ * 4;
+        } else { // away, or asked too often: a longer and longer pause
             if (++failed == 1) log::Info("alerts: no answer ({} {})", answer.status, answer.error);
             pause = least_ * (int64_t{4} << std::min(failed - 1, 4));
         }

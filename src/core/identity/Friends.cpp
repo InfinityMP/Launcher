@@ -222,11 +222,18 @@ struct FriendsService::Shared {
                 if (!list.value.my_avatar_url.empty()) s.my_avatar_url = list.value.my_avatar_url;
             });
             cursor = list.value.cursor;
+            bool again = false;
+            {
+                const std::lock_guard lock(m);
+                again = !token.empty() && quiet != quiet_wanted && actions.empty(); // a switch that did not go through
+                if (again) actions.emplace_back([this](const std::string &) { SwitchSession(); });
+            }
+            if (again) cv.notify_all();
         }
     }
 
     // The session of the other kind in the place of this one, begun before this one ends: at no moment is there none. On the
-    // action thread. One that does not begin leaves it to the poll, which signs in anew.
+    // action thread. One that does not begin leaves the one there is; the poll asks for it again after its next answer.
     void SwitchSession() {
         while (!stop) {
             std::string old;
@@ -239,12 +246,11 @@ struct FriendsService::Shared {
             Account account;
             if (!Credentials(&account)) return;
             const auto next = api->StartPresence(account.name, account.secret, want);
+            if (!next.status.Ok()) return log::Warning("friends: the session stays as it is ({} {})", next.status.status, next.status.code);
             std::string ends = old;
             {
                 const std::lock_guard lock(m);
-                if (!next.status.Ok()) {
-                    if (token == old) token.clear();
-                } else if (token == old) token = next.value.token, quiet = want;
+                if (token == old) token = next.value.token, quiet = want;
                 else ends = next.value.token; // the poll signed in anew, or the player signed out
             }
             api->EndPresence(ends);

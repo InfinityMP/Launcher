@@ -86,12 +86,11 @@ TEST_CASE("alerts: what opens while the player cannot be told waits in its place
     CHECK(site.asked[before] == 120);
 }
 
-TEST_CASE("alerts: a site that has none is asked once") {
+TEST_CASE("alerts: a site that has none is asked again much later") {
     Site site;
     site.next = {404, "", std::nullopt};
-    LobbyAlerts alerts([&](auto after) { return site(after); }, std::chrono::milliseconds(5));
-    alerts.CanTell(true);
-    REQUIRE(WaitFor([&] { return site.Asked() == 1; }));
-    std::this_thread::sleep_for(std::chrono::milliseconds(60));
-    CHECK(site.Asked() == 1);
+    const auto began = std::chrono::steady_clock::now();
+    LobbyAlerts alerts([&](auto after) { return site(after); }, std::chrono::milliseconds(2));
+    REQUIRE(WaitFor([&] { return site.Asked() == 2; }));
+    CHECK(std::chrono::steady_clock::now() - began >= std::chrono::milliseconds(200)); // 120 pauses, not one
 }

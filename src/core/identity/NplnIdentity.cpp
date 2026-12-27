@@ -105,12 +105,14 @@ ApiResult<Presence> NplnIdentityApi::StartPresence(const std::string &name, cons
         else if (r.status >= 400) result.status.code = games::json::Str(error, "code"), result.status.message = games::json::Str(error, "message");
         if (!result.status.Ok()) return result;
         result.value.token = games::json::Str(root, "token");
+        if (result.value.token.empty()) return result.status = {0, 0, "BAD_ANSWER", ""}, result;
         const std::string spelled = games::json::Str(root, "name");
         result.value.name = seatapi_name_ok(spelled.c_str()) ? spelled : name;
         result.value.privacy_known = yyjson_is_bool(games::json::Get(root, "privacyAccepted"));
         result.value.privacy_accepted = games::json::Bool(root, "privacyAccepted");
         result.value.privacy_enforced = games::json::Bool(root, "privacyEnforced");
-        result.value.privacy_version = games::json::Str(root, "privacyVersion");
+        const std::string version = games::json::Str(root, "privacyVersion"); // as seatapi_sign_in takes it
+        if (version.size() <= SEATAPI_PRIVACY_VERSION_MAX && version.find_first_not_of("0123456789abcdefABCDEF") == std::string::npos) result.value.privacy_version = version;
         return result;
     }
     result.status = ToStatus(seatapi_sign_in(accounts_.c_str(), name.c_str(), secret.c_str(), &out));

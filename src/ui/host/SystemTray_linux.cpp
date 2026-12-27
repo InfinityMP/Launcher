@@ -90,7 +90,7 @@ class LinuxTray final : public ISystemTray {
     Asked Take() override { return std::exchange(asked_, Asked::None); }
 
     bool Show(const core::system::Notification &what) override {
-        if (core::platform::FindOnPath("notify-send").empty()) return false;
+        if (!notifies_) return false;
         std::thread([pressed = pressed_, what, title = title_, open = open_] {
             const std::vector<std::string> words = {"--app-name=" + title, "--icon=infinity-launcher", "--", what.title, Plain(what.body)};
             std::vector<std::string> asking = words;
@@ -107,8 +107,8 @@ class LinuxTray final : public ISystemTray {
         const std::lock_guard lock(pressed_->first);
         return std::exchange(pressed_->second, {});
     }
-    // the desktop's own service keeps back what comes while the player is not to be disturbed
-    bool PlayerFree() const override { return true; }
+    // the desktop's own service keeps back what comes while the player is not to be disturbed; without notify-send nobody is told
+    bool PlayerFree() const override { return notifies_; }
 
   private:
     void Add() {
@@ -135,6 +135,7 @@ class LinuxTray final : public ISystemTray {
     }
 
     std::span<const unsigned char> icon_;
+    const bool notifies_ = !core::platform::FindOnPath("notify-send").empty();
     SDL_Tray *tray_ = nullptr;
     SDL_TrayEntry *open_entry_ = nullptr, *quit_entry_ = nullptr;
     Clock::time_point tried_{};

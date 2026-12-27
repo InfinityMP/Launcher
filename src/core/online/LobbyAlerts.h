@@ -41,10 +41,12 @@ class AlertSettings {
 bool InQuietHours(std::string_view hours, int hour);
 
 // Asks for the alerts on a thread of its own, as often as the site says and only while the player can be told: until then it
-// keeps its place, and what is still true when they are back is told then. A site without alerts is asked once.
+// keeps its place, and what is still true when they are back is told then. A site without alerts is asked every half hour: it
+// may have them before a launcher that sits in the tray for days starts again.
 class LobbyAlerts {
   public:
     using Source = std::function<PortalResult<AlertList>(std::optional<int64_t> after)>; // blocking; on this thread
+    // least: the shortest pause between two; the longer ones are counted in it.
     explicit LobbyAlerts(Source source, std::chrono::milliseconds least = std::chrono::seconds(15));
     ~LobbyAlerts();
     LobbyAlerts(const LobbyAlerts &) = delete;
