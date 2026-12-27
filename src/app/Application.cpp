@@ -137,7 +137,7 @@ Application::Application(Options options, const core::games::PackSet &packs) : o
     auto player = [this] { return friends_->Snapshot().phase != core::identity::FriendsSnapshot::Phase::Off ? signin_->Snapshot().name : std::string(); };
     adapters_->Add("mk8-online", std::make_unique<core::games::Mk8OnlineStart>(*online_choice_, *seats_, player,
                                                                                 [this] { return localization_->Current(); }));
-    adapters_->Add("opensmash", std::make_unique<core::games::OpenSmashStart>(*friends_, player));
+    adapters_->Add("opensmash", std::make_unique<core::games::OpenSmashStart>(*online_choice_, *friends_, player));
     BuildGames();
     // a screenshot run asks GameBanana nothing either (unless INFINITY_SHOT_ONLINE)
     if (options_.screenshot.empty() || SDL_getenv("INFINITY_SHOT_ONLINE")) mod_source_ = std::make_unique<core::mods::GameBananaSource>();
@@ -204,22 +204,23 @@ void Application::BuildGames() {
             if (m.in_use && !m.trusted) quiet.push_back(g.Id()); // a page of its own is for the developers Infinity knows
     }
     new_games_ = std::make_unique<core::games::NewGames>(*settings_, std::move(offered), static_cast<int64_t>(std::time(nullptr)), quiet);
-    core::online::RoomCommunity::Sources rooms{[this] { return endpoints_->Beholder(); }, [this] { return signin_->Snapshot().name; }, {}};
+    std::map<std::string, const core::games::InfinityProfile *> online; // by network id
     for (const auto &g : games_->Catalog().All())
-        if (g.infinity.rooms) rooms.records[g.infinity.server_game] = g.infinity.rooms->records;
-    const auto own_rooms = rooms.records;
+        if (!g.infinity.server_game.empty()) online.emplace(g.infinity.server_game, &g.infinity);
+    core::online::RoomCommunity::Sources rooms{[this] { return endpoints_->Beholder(); }, [this] { return signin_->Snapshot().name; }, [this, online](const std::string &game) {
+        const auto it = online.find(game);
+        return it == online.end() ? std::string() : core::online::RoomRecords(*it->second, *servers_);
+    }};
     // a server that is away, or slow on purpose, must not hold a page up: so many seconds for a whole answer
     const auto ask = [](const std::string &url) { return core::online::HttpAnswer(url, 8); };
     room_community_ = std::make_unique<core::online::RoomCommunity>(std::move(rooms), ask);
     community_ = std::make_unique<core::online::CommunityByGame>(*portal_community_);
-    for (const auto &[game, records] : own_rooms) community_->Use(game, *room_community_);
-    std::map<std::string, const core::games::InfinityProfile *> online; // by network id
-    for (const auto &g : games_->Catalog().All())
-        if (!g.infinity.server_game.empty()) online.emplace(g.infinity.server_game, &g.infinity);
+    for (const auto &[game, profile] : online)
+        if (profile->rooms) community_->Use(game, *room_community_);
     core::online::GameRecords::Sources records;
     records.address = [this, online](const std::string &game) {
         const auto it = online.find(game);
-        return it == online.end() ? std::string() : core::online::RecordsAddress(*it->second, *online_choice_);
+        return it == online.end() ? std::string() : core::online::RecordsAddress(*it->second, *online_choice_, *servers_);
     };
     records.careers = [this, online] {
         std::vector<std::pair<std::string, std::string>> out;
@@ -229,7 +230,7 @@ void Application::BuildGames() {
     // a stranger's server shows its boards, and is not told who looks
     records.player = [this, online](const std::string &game) {
         const auto it = online.find(game);
-        const bool known = it != online.end() && core::online::RecordsAddress(*it->second, *online_choice_) == core::online::CareerAddress(*it->second, *server_choice_, *servers_);
+        const bool known = it != online.end() && core::online::RecordsAddress(*it->second, *online_choice_, *servers_) == core::online::CareerAddress(*it->second, *server_choice_, *servers_);
         return known ? signin_->Snapshot().name : std::string();
     };
     records_ = std::make_unique<core::online::GameRecords>(std::move(records), ask, *community_);

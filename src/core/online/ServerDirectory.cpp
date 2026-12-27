@@ -46,9 +46,17 @@ std::vector<ServerListing> ParseListings(std::string_view text) {
         s.players = static_cast<int>(json::Num(v, "players"));
         s.capacity = static_cast<int>(json::Num(v, "capacity"));
         s.queued = static_cast<int>(json::Num(json::Get(v, "meta"), "queued"));
+        const double lobby = json::Num(json::Get(v, "meta"), "lobbyPort");
+        if (lobby >= 1 && lobby <= 65535) s.lobby_port = static_cast<int>(lobby);
         out.push_back(std::move(s));
     }
     return out;
+}
+
+std::string ParseRecordsServer(std::string_view text) {
+    const json::Doc doc(text);
+    const std::string url = json::Str(doc.Root(), "records");
+    return url.starts_with("https://") && Endpoint(url) ? url : std::string();
 }
 
 BeholderDirectory::BeholderDirectory(const IEndpoints &endpoints) : endpoints_(endpoints) {
@@ -72,6 +80,13 @@ std::vector<ServerListing> BeholderDirectory::Servers(const std::string &game) {
     }
     const auto it = lists_.find(game);
     return it == lists_.end() ? std::vector<ServerListing>{} : it->second;
+}
+
+std::string BeholderDirectory::Records(const std::string &game) {
+    Servers(game); // asked for with its servers
+    std::lock_guard lock(mutex_);
+    const auto it = records_.find(game);
+    return it == records_.end() ? std::string() : it->second;
 }
 
 uint64_t BeholderDirectory::Revision() const {
@@ -110,8 +125,10 @@ void BeholderDirectory::Work() {
                 continue;
             }
             auto list = ParseListings(body);
+            auto records = ParseRecordsServer(body);
             std::lock_guard lock(mutex_);
             lists_[game] = std::move(list);
+            records_[game] = std::move(records);
             ++revision_;
         }
     }

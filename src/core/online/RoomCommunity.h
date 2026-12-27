@@ -43,7 +43,7 @@ class RoomCommunity final : public IGameCommunity {
     struct Sources {
         std::function<std::string()> beholder; // the one in use
         std::function<std::string()> player;   // the signed-in gamertag ("" none)
-        std::map<std::string, std::string> records; // each game's records server, by network id ("" or none: no board)
+        std::function<std::string(const std::string &game)> records; // a game's records server, by network id ("": no board)
     };
     RoomCommunity(Sources sources, Get get);
     ~RoomCommunity() override;

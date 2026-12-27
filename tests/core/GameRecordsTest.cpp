@@ -377,6 +377,8 @@ TEST_CASE("records: whose server is asked") {
       public:
         std::vector<ServerListing> list;
         std::vector<ServerListing> Servers(const std::string &) override { return list; }
+        std::string records;
+        std::string Records(const std::string &) override { return records; }
         uint64_t Revision() const override { return 0; }
     } servers;
     class Choice final : public IServerChoice {
@@ -397,7 +399,7 @@ TEST_CASE("records: whose server is asked") {
     } online;
     games::InfinityProfile game;
     game.id = "t", game.server_game = "testgame";
-    CHECK(RecordsAddress(game, online) == "https://plays.example");
+    CHECK(RecordsAddress(game, online, servers) == "https://plays.example");
     CHECK(CareerAddress(game, choice, servers).empty());
     ServerListing stranger;
     stranger.address = "http://203.0.113.9:7000", stranger.up = true;
@@ -410,6 +412,11 @@ TEST_CASE("records: whose server is asked") {
     choice.chosen = stranger.address;
     CHECK(CareerAddress(game, choice, servers) == stranger.address);
     game.rooms.emplace().records = "https://records.example/"; // its players keep its rooms
-    CHECK(RecordsAddress(game, online) == "https://records.example");
+    CHECK(RecordsAddress(game, online, servers) == "https://records.example");
     CHECK(CareerAddress(game, choice, servers) == "https://records.example");
+    servers.records = "https://listed.example"; // the Beholder's list has the last word
+    CHECK(RecordsAddress(game, online, servers) == "https://listed.example");
+    CHECK(CareerAddress(game, choice, servers) == "https://listed.example");
+    game.rooms.reset(); // a game with servers of its own to play on: theirs
+    CHECK(RecordsAddress(game, online, servers) == "https://plays.example");
 }

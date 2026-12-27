@@ -20,6 +20,8 @@
 #include "core/log/Log.h"
 #include "core/platform/Candidate.h"
 #include "core/platform/Paths.h"
+#include "core/online/ServerChoice.h"
+#include "core/online/ServerDirectory.h"
 #include "core/platform/Restart.h"
 #include "core/update/Releases.h"
 
@@ -155,12 +157,16 @@ int main(int argc, char *argv[]) {
         // --play starts online as the window's Play does, signed in as the player is on this computer (the adapters
         // that need nothing but the sign-in)
         namespace identity = infinity::core::identity;
+        namespace online = infinity::core::online;
         std::unique_ptr<infinity::core::settings::JsonSettingsFile> play_settings;
         std::unique_ptr<infinity::core::online::SettingsEndpoints> endpoints;
         std::shared_ptr<identity::NplnIdentityApi> identity_api;
         std::unique_ptr<identity::LauncherAccounts> accounts;
         std::unique_ptr<identity::SignInService> signin;
         std::unique_ptr<identity::FriendsService> friends;
+        std::unique_ptr<online::BeholderDirectory> servers;
+        std::unique_ptr<online::SettingsServerChoice> server_choice;
+        std::unique_ptr<online::PlayerOnlineChoice> online_choice;
         infinity::core::games::LaunchAdapters adapters;
         if (o.play) {
             play_settings = std::make_unique<infinity::core::settings::JsonSettingsFile>(options.data.folder / "settings.json");
@@ -171,7 +177,10 @@ int main(int argc, char *argv[]) {
             friends = std::make_unique<identity::FriendsService>(identity_api, accounts->store, *signin, &accounts->store);
             signin->Start();
             friends->Start();
-            adapters.Add("opensmash", std::make_unique<infinity::core::games::OpenSmashStart>(*friends, [s = signin.get()] { return s->Snapshot().name; }));
+            servers = std::make_unique<online::BeholderDirectory>(*endpoints);
+            server_choice = std::make_unique<online::SettingsServerChoice>(*play_settings);
+            online_choice = std::make_unique<online::PlayerOnlineChoice>(*server_choice, *servers, *endpoints);
+            adapters.Add("opensmash", std::make_unique<infinity::core::games::OpenSmashStart>(*online_choice, *friends, [s = signin.get()] { return s->Snapshot().name; }));
             composition.UseAdapters(adapters);
             composition.UseNetwork([e = endpoints.get()] { return infinity::core::online::SdkEnvironment(*e); });
         }

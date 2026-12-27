@@ -188,13 +188,19 @@ OwnScope ScopeOf(const std::vector<OwnBoard> &boards, std::string_view scope) {
     return out;
 }
 
-std::string RecordsAddress(const games::InfinityProfile &game, games::IOnlineChoice &online) {
-    if (game.rooms && !game.rooms->records.empty()) return Bare(game.rooms->records);
+std::string RoomRecords(const games::InfinityProfile &game, IServerDirectory &servers) {
+    if (!game.rooms) return "";
+    const std::string listed = game.server_game.empty() ? std::string() : servers.Records(game.server_game);
+    return Bare(listed.empty() ? game.rooms->records : listed);
+}
+
+std::string RecordsAddress(const games::InfinityProfile &game, games::IOnlineChoice &online, IServerDirectory &servers) {
+    if (const std::string own = RoomRecords(game, servers); !own.empty()) return own;
     return Bare(online.For(game).server);
 }
 
 std::string CareerAddress(const games::InfinityProfile &game, const IServerChoice &choice, IServerDirectory &servers) {
-    if (game.rooms && !game.rooms->records.empty()) return Bare(game.rooms->records);
+    if (const std::string own = RoomRecords(game, servers); !own.empty()) return own;
     if (game.server_game.empty()) return "";
     if (const std::string chosen = choice.Chosen(game.id); !chosen.empty()) return Bare(chosen);
     const std::vector<ServerListing> listed = servers.Servers(game.server_game);

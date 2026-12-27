@@ -334,6 +334,13 @@ class SmashTokens final : public identity::IIdentityTokens {
     int calls = 0;
     std::string asked;
 };
+// The server the launcher's choice names, as its listing says.
+class SmashChoice final : public IOnlineChoice {
+  public:
+    OnlineEndpoints to{"https://smash.example", "https://id.infinitymp.dev", "", "https://id.infinitymp.dev", 39421};
+    OnlineEndpoints For(const InfinityProfile &) override { return to; }
+};
+const std::string kOrigin = "https://smash.example";
 const char *kTicketBody = R"({"ticket":"a1b2|Rafa Q|1766300000.00ff","expires":1766300000,"name":"Rafa Q"})";
 } // namespace
 
@@ -349,6 +356,25 @@ TEST_CASE("smashmp: the server's ticket, as the game takes it") {
     CHECK_FALSE(SmashTicketFrom(std::string(R"({"ticket":"a|b|)") + std::string(320, '1') + R"(.f"})"));
 }
 
+TEST_CASE("smashmp: the server is the one the Beholder's list names, its token never anybody else's") {
+    const OnlineEndpoints listed = SmashChoice().to;
+    CHECK(SmashServerFrom(listed) == SmashServer{"https://smash.example", "smash.example:39421"});
+    const auto with = [&](auto &&change) {
+        OnlineEndpoints to = listed;
+        change(to);
+        return SmashServerFrom(to);
+    };
+    CHECK(with([](auto &to) { to.server = "https://smash.example:8443/"; }) == SmashServer{"https://smash.example:8443", "smash.example:39421"});
+    CHECK(with([](auto &to) { to.identity = "https://id.anarqz.dev"; })); // the same provider's former name
+    CHECK(with([](auto &to) { to.server = "http://127.0.0.1:8140"; }) == SmashServer{"http://127.0.0.1:8140", "127.0.0.1:39421"});
+    CHECK_FALSE(with([](auto &to) { to.server.clear(); }));                             // none listed yet
+    CHECK_FALSE(with([](auto &to) { to.lobby_port = 0; }));                             // it says no lobby
+    CHECK_FALSE(with([](auto &to) { to.server = "http://smash.example"; }));            // the token would go in the clear
+    CHECK_FALSE(with([](auto &to) { to.server = "https://smash.example;x=1"; }));
+    CHECK_FALSE(with([](auto &to) { to.identity.clear(); }));                           // accounts of its own
+    CHECK_FALSE(with([](auto &to) { to.identity = "https://id.somebody.example"; }));   // another provider's
+}
+
 TEST_CASE("smashmp: the ticket file and the online start") {
     const fs::path install = Fresh("smash-ticket");
     const fs::path file = SmashTicketFile(install);
@@ -358,10 +384,10 @@ TEST_CASE("smashmp: the ticket file and the online start") {
     CHECK(Text(file) == "a|b|2.f");
     CHECK_FALSE(fs::exists(fs::path(file) += ".tmp"));
     system::ProcessSpec spec;
-    AddSmashOnline(spec, file);
+    AddSmashOnline(spec, {"https://smash.example", "smash.example:39421"}, file);
     CHECK(spec.env["SSBU_ONLINE_TICKET_FILE"] == platform::ToUtf8(file));
-    CHECK(spec.env["SSBU_OFFICIAL_LOBBY"] == "opensmashmp.infinitymp.dev:39421");
-    CHECK(spec.env["SSBU_NET_RELAY"] == "opensmashmp.infinitymp.dev:39421");
+    CHECK(spec.env["SSBU_OFFICIAL_LOBBY"] == "smash.example:39421");
+    CHECK(spec.env["SSBU_NET_RELAY"] == "smash.example:39421");
 }
 
 TEST_CASE("smashmp: a ticket for the signed-in player, offline otherwise") {
@@ -369,24 +395,27 @@ TEST_CASE("smashmp: a ticket for the signed-in player, offline otherwise") {
     std::string player = "Rafa";
     std::vector<std::string> sent;
     int status = 200;
-    OpenSmashStart start(tokens, [&] { return player; }, [&](const std::string &token) {
+    SmashChoice choice;
+    std::string asked_at;
+    OpenSmashStart start(choice, tokens, [&] { return player; }, [&](const std::string &origin, const std::string &token) {
+        asked_at = origin;
         sent.push_back(token);
         return SmashAnswer{status, status == 200 ? kTicketBody : R"({"error":"slow down"})"};
     });
-    CHECK(start.Ticket() == "a1b2|Rafa Q|1766300000.00ff");
-    CHECK(tokens.asked == "https://opensmashmp.infinitymp.dev"); // the identity token is for SmashMP alone
+    CHECK(start.Ticket(kOrigin) == "a1b2|Rafa Q|1766300000.00ff");
+    CHECK((tokens.asked == kOrigin && asked_at == kOrigin)); // the identity token is for that server alone
     CHECK(sent == std::vector<std::string>{"token1"});
 
     status = 401; // the token ended early: a new one, once
-    CHECK_FALSE(start.Ticket());
+    CHECK_FALSE(start.Ticket(kOrigin));
     CHECK(sent == std::vector<std::string>{"token1", "token2", "token3"});
     status = 429;
-    CHECK_FALSE(start.Ticket());
+    CHECK_FALSE(start.Ticket(kOrigin));
     status = 0; // out of reach
-    CHECK_FALSE(start.Ticket());
+    CHECK_FALSE(start.Ticket(kOrigin));
     tokens.signed_in = false;
     const size_t before = sent.size();
-    CHECK_FALSE(start.Ticket());
+    CHECK_FALSE(start.Ticket(kOrigin));
     CHECK(sent.size() == before);
 
     std::string why;
@@ -408,9 +437,10 @@ TEST_CASE("smashmp: the ticket is renewed while the game runs, sooner after a fa
     SmashTokens tokens;
     std::vector<int> answers = {0, 200, 200};
     size_t asked = 0;
+    SmashChoice choice;
     OpenSmashStart start(
-        tokens, [] { return std::string("Rafa"); },
-        [&](const std::string &) {
+        choice, tokens, [] { return std::string("Rafa"); },
+        [&](const std::string &, const std::string &) {
             const int s = asked < answers.size() ? answers[asked] : 200;
             ++asked;
             return SmashAnswer{s, kTicketBody};
@@ -418,7 +448,7 @@ TEST_CASE("smashmp: the ticket is renewed while the game runs, sooner after a fa
         std::chrono::milliseconds(20), std::chrono::milliseconds(1));
     const fs::path file = SmashTicketFile(Fresh("smash-renew"));
     int checks = 0;
-    start.KeepFresh(file, [&] { return ++checks <= 3; });
+    start.KeepFresh(kOrigin, file, [&] { return ++checks <= 3; });
     CHECK(asked == 3);
     CHECK(checks == 4);
     CHECK(Text(file) == "a1b2|Rafa Q|1766300000.00ff");
@@ -428,30 +458,32 @@ TEST_CASE("smashmp: Play right after the launcher starts waits for the session's
     SmashTokens tokens;
     tokens.ready_after = 3;
     std::string player = "Rafa";
-    OpenSmashStart start(tokens, [&] { return player; }, [](const std::string &) { return SmashAnswer{200, kTicketBody}; });
+    SmashChoice choice;
+    OpenSmashStart start(choice, tokens, [&] { return player; }, [](const std::string &, const std::string &) { return SmashAnswer{200, kTicketBody}; });
     std::atomic<bool> cancelled{false};
-    CHECK(start.Ticket(&cancelled) == "a1b2|Rafa Q|1766300000.00ff");
+    CHECK(start.Ticket(kOrigin, &cancelled) == "a1b2|Rafa Q|1766300000.00ff");
     CHECK(tokens.calls == 4);
     tokens.calls = 0;
-    CHECK_FALSE(start.Ticket()); // without a wait: offline at once
+    CHECK_FALSE(start.Ticket(kOrigin)); // without a wait: offline at once
     tokens.calls = 0;
     player.clear(); // signed out: no wait
-    CHECK_FALSE(start.Ticket(&cancelled));
+    CHECK_FALSE(start.Ticket(kOrigin, &cancelled));
     CHECK(tokens.calls == 1);
 }
 
 TEST_CASE("smashmp: the launcher closing keeps the game's ticket until the game ends, then lets go at once") {
     SmashTokens tokens;
     std::atomic<int> asked{0}, checks{0};
+    SmashChoice choice;
     OpenSmashStart start(
-        tokens, [] { return std::string("Rafa"); },
-        [&](const std::string &) {
+        choice, tokens, [] { return std::string("Rafa"); },
+        [&](const std::string &, const std::string &) {
             ++asked;
             return SmashAnswer{200, kTicketBody};
         },
         std::chrono::hours(1), std::chrono::seconds(30), std::chrono::milliseconds(1));
     const fs::path file = SmashTicketFile(Fresh("smash-close"));
-    std::thread renewer([&] { start.KeepFresh(file, [&] { return ++checks <= 3; }); });
+    std::thread renewer([&] { start.KeepFresh(kOrigin, file, [&] { return ++checks <= 3; }); });
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
     CHECK(checks == 0); // a renewal an hour away: nothing to look at yet
     const auto closed = std::chrono::steady_clock::now();

@@ -144,7 +144,7 @@ TEST_CASE("rooms: the month's points and the player's own place") {
 TEST_CASE("rooms: only a game with rooms asks for them, and what it asks") {
     std::mutex mutex;
     std::vector<std::string> asked;
-    RoomCommunity rooms({[] { return std::string("https://b.example"); }, [] { return std::string("Cy D"); }, {{"overbright", "https://r.example"}}},
+    RoomCommunity rooms({[] { return std::string("https://b.example"); }, [] { return std::string("Cy D"); }, [](const std::string &) { return std::string("https://r.example"); }},
                         [&](const std::string &url) {
                             std::lock_guard lock(mutex);
                             asked.push_back(url);

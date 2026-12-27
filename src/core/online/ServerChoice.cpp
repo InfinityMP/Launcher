@@ -1,6 +1,9 @@
 #include "core/online/ServerChoice.h"
 
 #include <algorithm>
+#include <charconv>
+#include <string_view>
+#include <system_error>
 
 #include "core/platform/Candidate.h"
 
@@ -15,13 +18,21 @@ const ServerListing *AutomaticServer(const std::vector<ServerListing> &servers) 
 IServerChoice::Known SettingsServerChoice::LastKnown(const std::string &game_id) const {
     const std::string kept = settings_.Get("server_last." + game_id);
     const size_t space = kept.find(' ');
-    if (space == std::string::npos) return {kept, ""};
-    return {kept.substr(0, space), kept.substr(space + 1)};
+    Known known{kept.substr(0, space), space == std::string::npos ? "" : kept.substr(space + 1)};
+    // "<port> <address>": an older launcher may have remembered another server since
+    const std::string lobby = settings_.Get("server_lobby." + game_id);
+    int port = 0;
+    const auto read = std::from_chars(lobby.data(), lobby.data() + lobby.size(), port);
+    if (read.ec == std::errc() && port > 0 && port <= 65535 && !known.address.empty() && std::string_view(read.ptr, lobby.data() + lobby.size()) == " " + known.address)
+        known.lobby_port = port;
+    return known;
 }
 
 void SettingsServerChoice::Remember(const std::string &game_id, const Known &server) {
     if (LastKnown(game_id) == server) return;
     settings_.Set("server_last." + game_id, server.identity.empty() ? server.address : server.address + " " + server.identity);
+    const std::string lobby = server.lobby_port ? std::to_string(server.lobby_port) + " " + server.address : std::string();
+    if (settings_.Get("server_lobby." + game_id) != lobby) settings_.Set("server_lobby." + game_id, lobby);
 }
 
 games::OnlineEndpoints PlayerOnlineChoice::For(const games::InfinityProfile &game) {
@@ -43,7 +54,8 @@ games::OnlineEndpoints PlayerOnlineChoice::For(const games::InfinityProfile &gam
     if (listing) to.identity = listing->identity;
     else if (!to.server.empty()) to.identity = to.server == last.address ? last.identity : endpoints_.Identity();
     else if (platform::Candidate()) to.identity = endpoints_.Identity(); // left to itself, a mod signs in to the live network
-    if (listing) choice_.Remember(game.id, {listing->address, listing->identity});
+    to.lobby_port = listing ? listing->lobby_port : to.server == last.address ? last.lobby_port : 0;
+    if (listing) choice_.Remember(game.id, {listing->address, listing->identity, listing->lobby_port});
     if (const std::string beholder = endpoints_.Beholder(); !GamesKnowBeholder(beholder)) to.beholder = beholder;
     return to;
 }

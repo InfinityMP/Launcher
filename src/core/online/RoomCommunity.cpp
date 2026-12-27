@@ -168,18 +168,18 @@ void RoomCommunity::FetchRooms(const std::string &game) {
 }
 
 void RoomCommunity::FetchBoard(const std::string &game) {
-    const auto it = sources_.records.find(game);
-    if (it == sources_.records.end() || it->second.empty()) {
+    const std::string records = sources_.records(game);
+    if (records.empty()) {
         Done(game, [](Entry &e) { e.board_due = Clock::now() + kBoardEvery; });
         return;
     }
-    const Answer a = get_(it->second + "/v1/boards/month?limit=50");
+    const Answer a = get_(records + "/v1/boards/month?limit=50");
     auto board = a.status == 200 ? ParseMonthBoard(a.body, game, ThisMonth()) : std::nullopt;
     if (board) {
         if (const std::string me = sources_.player(); !me.empty())
-            if (const Answer own = get_(it->second + "/v1/players/" + UrlPart(me)); own.status == 200) board->me = ParseMonthPlace(own.body);
+            if (const Answer own = get_(records + "/v1/players/" + UrlPart(me)); own.status == 200) board->me = ParseMonthPlace(own.body);
     } else {
-        log::Info("records: {} answered {}", it->second, a.status);
+        log::Info("records: {} answered {}", records, a.status);
     }
     Done(game, [&](Entry &e) {
         e.board_due = Clock::now() + (board ? std::chrono::duration_cast<Clock::duration>(kBoardEvery) : kAgain);

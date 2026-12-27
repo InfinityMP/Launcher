@@ -20,12 +20,17 @@ class IServerDirectory {
     virtual ~IServerDirectory() = default;
     // The last list for the network's game id ("mkwmp"); empty until it came. Asking makes it be kept up to date.
     virtual std::vector<ServerListing> Servers(const std::string &game) = 0;
+    // The server that keeps the leaderboards and careers of a game whose players open its rooms themselves, as that list
+    // names it ("" none, or it did not come yet).
+    virtual std::string Records(const std::string & /*game*/) { return {}; }
     virtual uint64_t Revision() const = 0;
 };
 
 // GET <beholder>/v2/<game>/listings: {"items": [{endpoint, name, official, identity, region, version, players,
-// capacity, meta: {queued}}]}. Only http(s)://host[:port] endpoints are kept. Pure.
+// capacity, meta: {queued, lobbyPort}}]}. Only http(s)://host[:port] endpoints are kept. Pure.
 std::vector<ServerListing> ParseListings(std::string_view json);
+// The same answer's "records", "https://host[:port]"; "" none. Pure.
+std::string ParseRecordsServer(std::string_view json);
 
 // The Beholder asked on a thread of its own, every two minutes for the games asked about.
 class BeholderDirectory final : public IServerDirectory {
@@ -36,6 +41,7 @@ class BeholderDirectory final : public IServerDirectory {
     BeholderDirectory &operator=(const BeholderDirectory &) = delete;
 
     std::vector<ServerListing> Servers(const std::string &game) override;
+    std::string Records(const std::string &game) override;
     uint64_t Revision() const override;
 
   private:
@@ -46,6 +52,7 @@ class BeholderDirectory final : public IServerDirectory {
     std::condition_variable wake_;
     std::set<std::string> wanted_;
     std::map<std::string, std::vector<ServerListing>> lists_;
+    std::map<std::string, std::string> records_;
     uint64_t revision_ = 0;
     bool stop_ = false, news_ = false;
     std::thread worker_;

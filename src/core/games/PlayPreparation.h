@@ -14,6 +14,7 @@ struct OnlineEndpoints {
     std::string identity; // the Identity Provider; "" leaves the mod's own
     std::string beholder; // the server directory; "" the mod's default (Infinity's)
     std::string player_identity; // the provider the launcher's player signs in at (whatever the server's is)
+    int lobby_port = 0;          // where the server's games meet, on its own host, as its listing says; 0 not said
 };
 
 // Which server each game plays on, and the services the launcher uses (the player's choices, else Infinity's).

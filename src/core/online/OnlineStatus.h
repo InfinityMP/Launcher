@@ -22,6 +22,7 @@ struct ServerListing {
     bool official = false; // the Beholder holds its key among the official ones
     bool up = false;
     int players = 0, capacity = 0, queued = 0;
+    int lobby_port = 0; // where its games meet on the same host, when it announces one (meta.lobbyPort)
 };
 
 // A game on the network, by its network id (GameDescriptor's server_game: "mkwmp").

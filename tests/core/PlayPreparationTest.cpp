@@ -29,16 +29,21 @@ TEST_CASE("ini: a key set, kept, added in its section or removed; everything els
 
 TEST_CASE("servers: the Beholder's listings read; the automatic pick is the official one") {
     const auto list = online::ParseListings(R"({"items":[
-        {"endpoint":"http://kart.example:7000","name":"Community server","identity":"https://id.anarqz.dev","players":3,"capacity":50,"meta":{"queued":1}},
+        {"endpoint":"http://kart.example:7000","name":"Community server","identity":"https://id.anarqz.dev","players":3,"capacity":50,"meta":{"queued":1,"lobbyPort":39421}},
         {"endpoint":"https://mkwrecompmp.anarqz.dev","name":"Infinity Official","official":true,"identity":"https://id.anarqz.dev","region":"sa-east"},
         {"endpoint":"https://bad.example/path","name":"x"},
         {"endpoint":"ftp://bad.example","name":"y"}]})");
     REQUIRE(list.size() == 2);
     CHECK(list[0].players == 3);
     CHECK(list[0].queued == 1);
+    CHECK((list[0].lobby_port == 39421 && list[1].lobby_port == 0));
     CHECK(list[1].official);
     CHECK(online::AutomaticServer(list) == &list[1]);
     CHECK(online::AutomaticServer({}) == nullptr);
+    CHECK(online::ParseRecordsServer(R"({"kind":"room","items":[],"records":"https://records.example"})") == "https://records.example");
+    CHECK(online::ParseRecordsServer(R"({"items":[],"records":"http://records.example"})").empty());
+    CHECK(online::ParseRecordsServer(R"({"items":[],"records":"https://records.example/x?y"})").empty());
+    CHECK(online::ParseRecordsServer(R"({"items":[]})").empty());
 }
 
 namespace {
@@ -118,6 +123,32 @@ struct ModGame {
 };
 
 } // namespace
+
+TEST_CASE("servers: the last one known keeps its lobby's port, and an older launcher's note of another drops it") {
+    struct Memory final : settings::ISettings {
+        std::map<std::string, std::string, std::less<>> values;
+        std::string Get(std::string_view key) const override {
+            const auto it = values.find(key);
+            return it == values.end() ? std::string() : it->second;
+        }
+        void Set(std::string_view key, const std::string &value) override { values[std::string(key)] = value; }
+    } settings;
+    online::SettingsServerChoice choice(settings);
+    FakeDirectory dir;
+    dir.list = online::ParseListings(R"({"items":[{"endpoint":"https://a.example","official":true,"identity":"https://id.infinitymp.dev","meta":{"lobbyPort":39421}}]})");
+    FakeEndpoints endpoints;
+    online::PlayerOnlineChoice online(choice, dir, endpoints);
+    games::InfinityProfile game;
+    game.id = "smash", game.server_game = "smashmp";
+    CHECK(online.For(game).lobby_port == 39421);
+    dir.list.clear(); // the launcher starts again, the list has not come yet
+    CHECK((online.For(game).server == "https://a.example" && online.For(game).lobby_port == 39421));
+    CHECK(settings.values["server_last.smash"] == "https://a.example https://id.infinitymp.dev"); // as every launcher reads it
+    settings.values["server_last.smash"] = "https://b.example";
+    CHECK((online.For(game).server == "https://b.example" && online.For(game).lobby_port == 0));
+    choice.Remember("smash", {"https://b.example", "", 0});
+    CHECK(settings.values["server_lobby.smash"] == "39421 https://a.example"); // nothing new to keep
+}
 
 TEST_CASE("play: with no server listed, a release candidate's mod is still kept off the live network") {
     ModGame g("infinity-play-candidate");
