@@ -99,10 +99,12 @@ void ShotPointer(int frame, kit::Input &in) {
 
 } // namespace
 
-Application::Application(Options options, const core::games::PackSet &packs) : options_(std::move(options)), packs_(packs) {
+Application::Application(Options options, const core::games::PackSet &packs, core::platform::OneLauncher *one)
+    : options_(std::move(options)), packs_(packs), one_(one) {
     // the language: the player's choice (settings.json beside the library), else the computer's
     data_dir_ = core::platform::LauncherDataDir(); // main chose it (--data-folder, infinity.ini, INFINITY_DATA_DIR)
     settings_ = std::make_unique<core::settings::JsonSettingsFile>(data_dir_ / "settings.json");
+    played_ = std::make_unique<core::games::PlayedGames>(*settings_);
     // the apps as they were last listed, from the start; a screenshot run asks for no newer list, and may bring a key of its own
     const bool shot = !options_.screenshot.empty(), quiet = shot && !SDL_getenv("INFINITY_SHOT_ONLINE");
     const char *shot_key = shot ? SDL_getenv("INFINITY_SHOT_SEAL_KEY") : nullptr;
@@ -290,7 +292,7 @@ void Application::RegisterPages() {
                                                 ui::WelcomeChoices{*localization_, *appearance_, *size_, *first_run_}, Text());
     });
     pages_.Register(std::string(ui::HomePage::kId),
-                    [this] { return std::make_unique<ui::HomePage>(stack_, *this, *signin_, *games_, *art_, ui::ShellServices{*art_, *pictures_, *device_, *online_, *endpoints_, *updates_, *this, *new_games_, localization_->GameTexts(), *friends_}, selection_, *friends_, *home_layout_, Text()); });
+                    [this] { return std::make_unique<ui::HomePage>(stack_, *this, *signin_, *games_, *art_, ui::ShellServices{*art_, *pictures_, *device_, *online_, *endpoints_, *updates_, *this, *new_games_, *played_, localization_->GameTexts(), *friends_}, selection_, *friends_, *home_layout_, Text()); });
     pages_.Register(std::string(ui::AddGamePage::kId),
                     [this] { return std::make_unique<ui::AddGamePage>(stack_, *this, *games_, composition_->ComingSoon(), *new_games_, *art_, localization_->GameTexts(), selection_, Text()); });
     pages_.Register(std::string(ui::GamePage::kId),
@@ -305,7 +307,7 @@ void Application::RegisterPages() {
     pages_.Register(std::string(ui::GameFoldersPage::kId),
                     [this] { return std::make_unique<ui::GameFoldersPage>(*this, *games_, selection_, Text()); });
     pages_.Register(std::string(ui::LauncherSettingsPage::kId),
-                    [this] { return std::make_unique<ui::LauncherSettingsPage>(*localization_, *size_, *appearance_, *endpoints_, *updates_, *this, *this, *games_, Text()); });
+                    [this] { return std::make_unique<ui::LauncherSettingsPage>(*localization_, *size_, *appearance_, *endpoints_, *updates_, *this, *this, *games_, *background_, Text()); });
     pages_.Register(std::string(ui::ProfilePage::kId),
                     [this] { return std::make_unique<ui::ProfilePage>(stack_, *profiles_, *reports_, *friends_, *signin_, *games_, *art_, *art_, *pictures_, selection_, Text()); });
     pages_.Register(std::string(ui::PlayerGamePage::kId),
@@ -339,6 +341,7 @@ void Application::LanguageChanged() {
     ui_.strings.backspace = std::string(text.Get("kit.backspace"));
     ui_.strings.cursor = std::string(text.Get("kit.cursor"));
     host_.SetFontFallbacks(localization_->Fonts());
+    if (background_) background_->Words(text, title_);
 }
 
 void Application::ToggleFullscreen() { host_.SetFullscreen(!host_.IsFullscreen()); }
@@ -421,7 +424,8 @@ void Application::HandleEvents() {
     const bool shooting = !options_.screenshot.empty();
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
-        if (e.type == SDL_EVENT_QUIT) quit_ = true;
+        if (e.type == SDL_EVENT_QUIT) quit_ = true; // the system ends the session, or a signal
+        if (e.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) CloseWindow();
         if (e.type == SDL_EVENT_SYSTEM_THEME_CHANGED && appearance_ && appearance_->SystemChanged()) ApplyTheme();
         if (e.type == SDL_EVENT_GAMEPAD_ADDED || e.type == SDL_EVENT_GAMEPAD_REMOVED) input_->RefreshPads();
         if (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_F11 && !e.key.repeat) ToggleFullscreen();
@@ -429,6 +433,35 @@ void Application::HandleEvents() {
         host_.ToRenderCoordinates(&e);
         input_->Event(e);
     }
+}
+
+void Application::CloseWindow() {
+    if (!background_ || !background_->ClosesToTray()) {
+        quit_ = true;
+        return;
+    }
+    // an update that waits for the launcher to end: installed now, and the launcher is in the tray again after it
+    const core::update::UpdateSnapshot update = updates_->Snapshot();
+    if (update.phase == core::update::UpdateSnapshot::Phase::Ready && core::update::CompareVersions(update.version, updates_->Current()) > 0 && CanReload()) {
+        quit_ = restart_ = restart_in_tray_ = true;
+        return;
+    }
+    host_.Hide();
+    background_->Tell(Text());
+    log::Info("window: closed, the launcher goes on in the system tray");
+}
+
+void Application::LookBeyond() {
+    played_->Watch(games_->Playing(), static_cast<int64_t>(std::time(nullptr)));
+    bool open = one_ && one_->Called();
+    if (ui::ISystemTray *tray = background_->Tray()) {
+        const auto asked = tray->Take();
+        if (asked == ui::ISystemTray::Asked::Quit) quit_ = true;
+        if (asked == ui::ISystemTray::Asked::Open || !tray->TakePressed().empty()) open = true;
+        // started with the system, on a desktop that turns out to have no tray: the window is all there is
+        if (host_.IsAway() && !tray->Here() && SDL_GetTicks() > 30000) open = true;
+    }
+    if (open) host_.Return();
 }
 
 int Application::Run() {
@@ -443,6 +476,8 @@ int Application::Run() {
     host_options.width = options_.width, host_options.height = options_.height;
     host_options.fullscreen = options_.fullscreen;
     if (core::platform::Candidate()) host_options.title += std::string(" ") + INFINITY_VERSION; // two launchers side by side: which is which
+    title_ = host_options.title;
+    host_options.away = options_.tray && !host_.FullscreenOnly();
     host_options.hidden = !options_.screenshot.empty();
     host_options.icon = EmbeddedLauncherIcon();
     if (!host_.Open(host_options)) {
@@ -450,6 +485,10 @@ int Application::Run() {
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Infinity Launcher", host_.Error().c_str(), nullptr);
         return 1;
     }
+    std::vector<std::string> alone{"--tray"}; // what starts with the system, over the same data
+    if (!options_.data_folder.empty()) alone.insert(alone.end(), {"--data-folder", core::platform::ToUtf8(options_.data.folder)});
+    background_ = std::make_unique<Background>(*settings_, host_options.hidden || host_.FullscreenOnly() ? nullptr : ui::MakeSystemTray(host_options.icon, title_),
+                                               core::platform::AutoStart(core::platform::ProgramFile(), std::move(alone)));
     input_ = std::make_unique<ui::SdlInput>();
     art_ = std::make_unique<EmbeddedGameArt>(host_.Renderer(), live_->packs, live_->steamgriddb, core::games::ApproverIdentity() + "/api/v1/art",
                                              data_dir_ / "cache" / "art");
@@ -496,6 +535,13 @@ int Application::Run() {
         TakeWords();
         if (reload_) ReloadGames();
         HandleEvents();
+        LookBeyond();
+        if (host_.IsAway()) { // nothing is drawn; what works goes on by itself
+            input_->Take(false, false); // a controller's buttons are not for a window that is not there
+            games_->LibraryMove();
+            if (!quit_) SDL_WaitEventTimeout(nullptr, 100);
+            continue;
+        }
         // a field edited in place gets the system's text input (its layout, its IME) while it is open
         if (const bool in_place = ui_.KeyboardInPlace(); in_place != text_input_) {
             text_input_ = in_place;

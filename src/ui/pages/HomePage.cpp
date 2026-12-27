@@ -373,8 +373,12 @@ std::vector<HomePage::Shelved> HomePage::Shelf() {
                            playing.phase == core::games::PlaySnapshot::Phase::Preparing;
     const core::online::OnlineSnapshot online = shell_.online.Snapshot();
 
+    std::vector<const core::games::LibraryGame *> games; // the last played first
+    for (const core::games::LibraryGame &g : games_.Games()) games.push_back(&g);
+    shell_.played.Sort(games, [](const core::games::LibraryGame *g) { return g->entry.game_id; });
     std::vector<Shelved> out;
-    for (const core::games::LibraryGame &g : games_.Games()) {
+    for (const core::games::LibraryGame *game : games) {
+        const core::games::LibraryGame &g = *game;
         Shelved s;
         s.stop = "home.game." + g.entry.game_id;
         s.game_id = g.entry.game_id;

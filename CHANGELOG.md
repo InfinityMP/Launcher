@@ -4,6 +4,11 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- Home shows your games by when you last played them, the latest first.
+- Closing the window leaves the launcher in the system tray. Settings > General says whether it does that or quits, and Quit on Home always ends it.
+- The launcher can start with the system, in the system tray. It is off until you turn it on in Settings > General.
+- Starting the launcher again shows the one that is already open instead of opening a second one.
+
 ## 0.2.1 (2026-12-27)
 
 - Games you can play with people on a Nintendo Switch have a CROSS PLAY badge: on Home, under Add a game and on their page.

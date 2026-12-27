@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <utility>
 
 #include "backends/imgui_impl_sdl3.h"
 #include "backends/imgui_impl_sdlrenderer3.h"
@@ -62,6 +63,7 @@ void SdlHost::SteamKeyboardHint() {
 bool SdlHost::Open(const HostOptions &options) {
     SDL_SetHint(SDL_HINT_APP_ID, "infinity-launcher");
     SDL_SetHint(SDL_HINT_APP_NAME, "Infinity Launcher");
+    SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0"); // what closing the window does is the player's choice
     SteamKeyboardHint();
     if (!InitVideo()) {
         error_ = std::string("SDL could not start: ") + SDL_GetError();
@@ -81,6 +83,7 @@ bool SdlHost::Open(const HostOptions &options) {
         }
     }
     never_show_ = options.hidden;
+    away_ = options.away && !options.hidden;
     // Game Mode (or Big Picture): always full screen; a desktop, the Deck's Desktop Mode too: a window
     const bool fullscreen = options.fullscreen || (FullscreenOnly() && !options.hidden);
     // hidden until its first frame is drawn: shown at creation it would be black for as long as the start takes
@@ -177,7 +180,10 @@ void SdlHost::EndFrame(const kit::Ui &ui) {
     SDL_RenderClear(renderer_);
     ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), renderer_);
     // shown right before its first frame is presented (an unmapped Wayland surface may wait forever for a frame)
-    if (!shown_ && !never_show_) SDL_ShowWindow(window_), shown_ = true;
+    if (!shown_ && !never_show_) {
+        SDL_ShowWindow(window_), shown_ = true;
+        if (std::exchange(to_front_, false)) SDL_RaiseWindow(window_);
+    }
 }
 
 void SdlHost::Present() { SDL_RenderPresent(renderer_); }
@@ -195,6 +201,27 @@ void SdlHost::ToRenderCoordinates(SDL_Event *event) const { SDL_ConvertEventToRe
 bool SdlHost::IsFullscreen() const { return window_ && (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0; }
 
 bool SdlHost::FullscreenOnly() const { return core::platform::CurrentSteamSession().Console(); }
+
+void SdlHost::Hide() {
+    if (away_ || never_show_) return;
+    SDL_HideWindow(window_);
+    away_ = true, shown_ = false;
+}
+
+void SdlHost::Return() {
+    if (std::exchange(away_, false)) {
+        to_front_ = true;
+        return;
+    }
+    if (never_show_ || !shown_) return;
+    if (SDL_GetWindowFlags(window_) & SDL_WINDOW_MINIMIZED) SDL_RestoreWindow(window_);
+    SDL_RaiseWindow(window_);
+}
+
+bool SdlHost::InFront() const {
+    const SDL_WindowFlags flags = window_ ? SDL_GetWindowFlags(window_) : 0;
+    return !away_ && (flags & SDL_WINDOW_INPUT_FOCUS) && !(flags & SDL_WINDOW_MINIMIZED);
+}
 
 void SdlHost::SetFullscreen(bool on) {
     if (!on && FullscreenOnly()) return; // Game Mode has no windows

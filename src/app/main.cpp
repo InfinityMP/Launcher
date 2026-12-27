@@ -19,6 +19,7 @@
 #include "core/identity/NplnIdentity.h"
 #include "core/log/Log.h"
 #include "core/platform/Candidate.h"
+#include "core/platform/OneLauncher.h"
 #include "core/platform/Paths.h"
 #include "core/online/ServerChoice.h"
 #include "core/online/ServerDirectory.h"
@@ -129,6 +130,13 @@ int main(int argc, char *argv[]) {
     const bool moved = options.data.fixed || config::FinishDataMove(options.program_dir, {}, &move_error, &stayed);
     if (!moved && !stayed.empty()) options.data.folder = stayed; // this run keeps it where it still is
     infinity::core::platform::UseLauncherDataDir(options.data.folder);
+    // a launcher over this data already, its window in the tray perhaps: that one shows, and this start ends
+    std::unique_ptr<infinity::core::platform::OneLauncher> one;
+    const bool windowed = !options.drive_template && options.setup.empty() && options.screenshot.empty() && options.page.empty();
+    if (windowed) {
+        one = std::make_unique<infinity::core::platform::OneLauncher>(options.data.folder);
+        if (!one->First() && (options.tray || one->CallTheOther())) return 0;
+    }
     SetUpLogging();
     log::Info("Infinity Launcher {} starting", INFINITY_VERSION);
     log::Info("data: {}{}", infinity::core::platform::ToUtf8(options.data.folder), options.data.from.empty() ? "" : " (" + options.data.from + ")");
@@ -191,10 +199,13 @@ int main(int argc, char *argv[]) {
     }
     int code = 0;
     bool restart = false;
+    std::erase(args, "--tray"); // started again, it opens its window, unless it ended in the tray
     {
-        infinity::app::Application app(options, packs);
+        infinity::app::Application app(options, packs, one.get());
         code = app.Run();
+        one.reset(); // from here on another one may start: this one has no window, and may wait for a game to end
         restart = app.WantsRestart();
+        if (app.RestartsInTray()) args.push_back("--tray");
         // an update downloaded: infinity-updater installs it once this process ends (and starts the launcher again)
         if (app.HandOffUpdate(restart, args)) restart = false;
     } // the window closed, the services stopped

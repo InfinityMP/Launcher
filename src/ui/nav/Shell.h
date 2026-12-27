@@ -2,6 +2,7 @@
 
 #include "core/games/LibraryNews.h"
 #include "core/games/NewGames.h"
+#include "core/games/PlayedGames.h"
 #include "core/i18n/GameTexts.h"
 #include "core/identity/Session.h"
 #include "core/online/Endpoints.h"
@@ -24,6 +25,7 @@ struct ShellServices {
     core::update::IUpdates &updates; // the launcher's own
     core::games::ILibraryNews &library; // the games: whether there are others now, or why there are none
     core::games::INewGames &new_games; // those that came, to be announced
+    const core::games::PlayedGames &played; // when each was last played: the order they are in
     const core::i18n::IGameTexts &game_texts;
     core::identity::IPrivacyConsent &consent;
 };

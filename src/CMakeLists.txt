@@ -92,7 +92,9 @@ add_library(infinity_core STATIC
     core/identity/SignInService.cpp
     core/log/Log.cpp
     core/platform/Paths.cpp
+    core/platform/AutoStart.cpp
     core/platform/Candidate.cpp
+    core/platform/OneLauncher.cpp
     core/platform/ChildEnvironment.cpp
     core/platform/SteamSession.cpp
     core/system/SteamInstalls.cpp
@@ -179,7 +181,10 @@ add_library(infinity_ui STATIC
 target_include_directories(infinity_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(infinity_ui PUBLIC infinity_core infinity_kit SDL3::SDL3-static)
 if(WIN32)
-    target_link_libraries(infinity_ui PRIVATE ole32) # the audio endpoints' ids (MMDevice API)
+    target_sources(infinity_ui PRIVATE ui/host/SystemTray_win.cpp)
+    target_link_libraries(infinity_ui PRIVATE ole32 shell32) # the audio endpoints' ids (MMDevice API); the tray
+else()
+    target_sources(infinity_ui PRIVATE ui/host/SystemTray_linux.cpp)
 endif()
 infinity_warnings(infinity_ui)
 

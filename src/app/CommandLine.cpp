@@ -43,6 +43,8 @@ ParseResult ParseCommandLine(const std::vector<std::string> &args) {
             o.show_version = true;
         } else if (arg == "--fullscreen") {
             o.fullscreen = true;
+        } else if (arg == "--tray") {
+            o.tray = true;
         } else if (arg == "--setup") {
             if (!value(&o.setup)) return result;
         } else if (arg == "--copy") {
@@ -120,6 +122,7 @@ ParseResult ParseCommandLine(const std::vector<std::string> &args) {
 std::string Usage() {
     return "Usage: infinity-launcher [options]\n"
            "  --fullscreen          start full screen\n"
+           "  --tray                start in the system tray, without the window\n"
            "  --setup <game>        set up a game (by its id: mkw) without a window, then quit\n"
            "  --copy <path>         your copy of the game, for --setup\n"
            "  --input <id>=<file>   another file --setup needs, repeated (nsp.keys, nsp.game and nsp.update: the copy as NSP files)\n"

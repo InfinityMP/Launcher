@@ -7,6 +7,7 @@
 #include "core/online/Endpoints.h"
 #include "core/update/SelfUpdate.h"
 #include "ui/nav/Appearance.h"
+#include "ui/nav/Background.h"
 #include "ui/nav/DataFolder.h"
 #include "ui/nav/InterfaceSize.h"
 #include "ui/nav/Languages.h"
@@ -16,7 +17,7 @@
 namespace infinity::ui {
 
 // The launcher's own settings (the dock's Settings), a category per page beside them: General (the language: the
-// computer's or one the player picks), Appearance (light or dark, and the size: a handheld's or smaller), Online
+// computer's or one the player picks; what closing the window does; whether it starts with the system), Appearance (light or dark, and the size: a handheld's or smaller), Online
 // services (the Identity Provider, which takes a restart, and the Beholder; a community one marked as such), Data (the
 // launcher's data folder, opened, or moved beside the launcher or to the user's folder; the library's folder, opened, or
 // moved with its games to another, as Steam moves a library) and About (the version, its updates, where the community is).
@@ -26,7 +27,7 @@ class LauncherSettingsPage final : public IPage {
 
     LauncherSettingsPage(ILanguages &languages, IInterfaceSize &size, IAppearance &appearance, core::online::IEndpoints &endpoints,
                          core::update::IUpdates &updates, IAppControl &app, IDataFolder &data, core::games::IGameService &games,
-                         const core::i18n::ITextCatalog &text);
+                         IBackground &background, const core::i18n::ITextCatalog &text);
 
     std::string_view Id() const override { return kId; }
     void Frame(kit::Ui &ui) override;
@@ -40,6 +41,7 @@ class LauncherSettingsPage final : public IPage {
     IAppControl &app_;
     IDataFolder &data_;
     core::games::IGameService &games_;
+    IBackground &background_;
     const core::i18n::ITextCatalog &text_;
     int category_ = 0;
     std::string identity_, beholder_; // the fields: what is in use, or what was typed

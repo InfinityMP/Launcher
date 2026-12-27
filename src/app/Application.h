@@ -10,6 +10,7 @@
 #include "app/EmbeddedArt.h"
 #include "app/GameComposition.h"
 #include "app/Appearance.h"
+#include "app/Background.h"
 #include "app/FirstRun.h"
 #include "app/HomeLayout.h"
 #include "app/InterfaceSize.h"
@@ -20,6 +21,7 @@
 #include "core/games/LibraryNews.h"
 #include "core/games/LiveLibrary.h"
 #include "core/games/NewGames.h"
+#include "core/games/PlayedGames.h"
 #include "core/games/LaunchAdapter.h"
 #include "core/i18n/TextCatalog.h"
 #include "core/online/Seats.h"
@@ -27,6 +29,7 @@
 #include "core/identity/Friends.h"
 #include "core/identity/IdentityApi.h"
 #include "core/identity/SignInService.h"
+#include "core/platform/OneLauncher.h"
 #include "core/mods/ModSource.h"
 #include "ui/host/SdlHost.h"
 #include "ui/host/SdlInput.h"
@@ -57,8 +60,9 @@ namespace infinity::app {
 // The composition root: builds the services, registers the pages, opens the window and runs the frame loop.
 class Application final : public ui::IAppControl, public ui::IDataFolder, public core::games::ILibraryNews {
   public:
-    // packs: the game library under the apps Infinity lists (--library; else empty); it outlives this.
-    Application(Options options, const core::games::PackSet &packs);
+    // packs: the game library under the apps Infinity lists (--library; else empty); it outlives this. one: this launcher
+    // among those started over its data (null: a run of its own, a screenshot's).
+    Application(Options options, const core::games::PackSet &packs, core::platform::OneLauncher *one = nullptr);
     // The process's exit code.
     int Run();
 
@@ -79,6 +83,8 @@ class Application final : public ui::IAppControl, public ui::IDataFolder, public
     }
     // The launcher asked to start again once this one is gone (main does it, after the window closed).
     bool WantsRestart() const { return restart_; }
+    // That one starts in the system tray, as this one was when it ended.
+    bool RestartsInTray() const { return restart_in_tray_; }
     // As it ends: a downloaded update of the launcher handed to infinity-updater (true: started; it starts the launcher
     // again when relaunch, so this one must not).
     bool HandOffUpdate(bool relaunch, const std::vector<std::string> &args) { return updates_ && updates_->HandOff(relaunch, args); }
@@ -107,10 +113,13 @@ class Application final : public ui::IAppControl, public ui::IDataFolder, public
     std::unique_ptr<core::games::GameWords> TheirWords(); // live_'s, as far as they are here
     void TakeWords();
     void HandleEvents();
+    void CloseWindow();   // its close button: into the tray, or the end
+    void LookBeyond();    // each turn, the window there or not: what the tray, another start of the launcher and the games say
     std::string_view FirstPage() const;
 
     Options options_;
     const core::games::PackSet &packs_;                     // main's
+    core::platform::OneLauncher *one_;                      // main's
     std::shared_ptr<const std::vector<core::games::DescribedApp>> merged_; // the apps live_ has
     std::unique_ptr<core::games::LiveLibrary> live_;        // the apps' games: what everything here reads its games from
     std::shared_ptr<const core::games::AppTextsByApp> worded_; // the texts words_ has
@@ -118,6 +127,8 @@ class Application final : public ui::IAppControl, public ui::IDataFolder, public
     size_t missing_ = 0;                                    // the player's games that are not in live_
     std::filesystem::path data_dir_; // the launcher's own files: settings.json, shares.txt
     std::unique_ptr<core::settings::ISettings> settings_; // settings.json
+    std::unique_ptr<core::games::PlayedGames> played_;    // when each game was last played
+    std::unique_ptr<Background> background_; // the tray: made once the window is open
     std::unique_ptr<core::online::IEndpoints> endpoints_; // the Identity Provider and the Beholder
     std::unique_ptr<Localization> localization_;
     std::unique_ptr<Appearance> appearance_;
@@ -172,7 +183,8 @@ class Application final : public ui::IAppControl, public ui::IDataFolder, public
     kit::Ui ui_;
     ui::PageRegistry pages_;
     ui::PageStack stack_{pages_};
-    bool quit_ = false, restart_ = false, reload_ = false;
+    bool quit_ = false, restart_ = false, restart_in_tray_ = false, reload_ = false;
+    std::string title_; // the window's and the tray's
     std::string reload_page_;           // RequestReload's
     bool text_input_ = false;           // the system's text input is on (a field edited in place)
     ui::SdlClipboard clipboard_;

@@ -13,9 +13,9 @@ namespace infinity::ui {
 
 LauncherSettingsPage::LauncherSettingsPage(ILanguages &languages, IInterfaceSize &size, IAppearance &appearance, core::online::IEndpoints &endpoints,
                                            core::update::IUpdates &updates, IAppControl &app, IDataFolder &data, core::games::IGameService &games,
-                                           const core::i18n::ITextCatalog &text)
+                                           IBackground &background, const core::i18n::ITextCatalog &text)
     : languages_(languages), size_(size), appearance_(appearance), endpoints_(endpoints), updates_(updates), app_(app), data_(data),
-      games_(games), text_(text),
+      games_(games), background_(background), text_(text),
       identity_(endpoints.Identity()), beholder_(endpoints.Beholder()), drive_(endpoints.FileDrive()) {}
 
 void LauncherSettingsPage::Frame(kit::Ui &ui) {
@@ -51,8 +51,9 @@ void LauncherSettingsPage::Frame(kit::Ui &ui) {
     ui.HintBar({{kit::Pad::Back, Fill(text_, "hint.back")}, {kit::Pad::Accept, Fill(text_, "hint.select")}});
 }
 
-// The computer's language first, then each one in its own script.
+// The computer's language first, then each one in its own script; then the launcher without its window.
 float LauncherSettingsPage::General(kit::Ui &ui, float x0, float y, float x1) {
+    const float top = y;
     const std::vector<LanguageOption> languages = languages_.Options();
     std::vector<std::string> options{Fill(text_, "launcher.settings.language.system", {{"language", languages_.SystemName()}})};
     int index = 0;
@@ -68,7 +69,31 @@ float LauncherSettingsPage::General(kit::Ui &ui, float x0, float y, float x1) {
     const int before = index;
     const kit::Reply r = ui.ChoiceRow(row, options, &index, x0, y, x1);
     if (r.changed && index != before) languages_.Choose(index == 0 ? "" : languages[static_cast<size_t>(index - 1)].code);
-    return r.h;
+    y += r.h;
+    if (background_.HasTray()) {
+        const std::vector<std::string> ways{Fill(text_, "launcher.settings.close.tray"), Fill(text_, "launcher.settings.close.quit")};
+        int way = background_.ClosesToTray() ? 0 : 1;
+        kit::RowSpec close;
+        close.id = "settings.close";
+        close.icon = "close";
+        close.label = Fill(text_, "launcher.settings.close");
+        close.captions.push_back({Fill(text_, "launcher.settings.close.caption"), 0});
+        const kit::Reply c = ui.ChoiceRow(close, ways, &way, x0, y, x1);
+        if (c.changed) background_.CloseToTray(way == 0);
+        y += c.h;
+    }
+    if (background_.CanStartWithSystem()) {
+        bool on = background_.StartsWithSystem();
+        kit::RowSpec start;
+        start.id = "settings.autostart";
+        start.icon = "monitor";
+        start.label = Fill(text_, "launcher.settings.autostart");
+        start.captions.push_back({Fill(text_, background_.HasTray() ? "launcher.settings.autostart.caption" : "launcher.settings.autostart.caption.window"), 0});
+        const kit::Reply s = ui.ToggleRow(start, &on, x0, y, x1);
+        if (s.changed) background_.StartWithSystem(on);
+        y += s.h;
+    }
+    return y - top;
 }
 
 // Light or dark (the system's first, saying which it is now), then the size: automatic first (what it is here), then each percent.

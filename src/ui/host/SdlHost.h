@@ -16,6 +16,7 @@ struct HostOptions {
     int width = 0, height = 0; // 0: 1280 x 720 at the display's scale, at most 90 % of its usable area
     bool fullscreen = false;   // also the default under Steam's Game Mode / Big Picture
     bool hidden = false;       // never shown (screenshots on a desktop session)
+    bool away = false;         // not shown until Return (started in the system tray)
     std::span<const unsigned char> icon; // the window's, a PNG. Windows takes the program's own, in every size
 };
 
@@ -53,6 +54,12 @@ class SdlHost {
     // it in the Deck's Desktop Mode too).
     bool FullscreenOnly() const;
     void SetFullscreen(bool on);
+    // The window put away (the launcher is in the system tray), and back: shown with the next frame drawn, in front.
+    void Hide();
+    void Return();
+    bool IsAway() const { return away_; }
+    // The player looks at it: shown, not minimised, and it has the keyboard.
+    bool InFront() const;
     SDL_Window *Window() const { return window_; }
     SDL_Renderer *Renderer() const { return renderer_; }
 
@@ -63,7 +70,7 @@ class SdlHost {
 
     SDL_Window *window_ = nullptr;
     SDL_Renderer *renderer_ = nullptr;
-    bool imgui_ = false, shown_ = false, never_show_ = false;
+    bool imgui_ = false, shown_ = false, never_show_ = false, away_ = false, to_front_ = false;
     kit::FontSet *fonts_ = nullptr;
     std::vector<kit::FontFallback> fallbacks_;
     float font_scale_ = 0, want_scale_ = 0;

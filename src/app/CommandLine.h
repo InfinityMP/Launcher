@@ -16,6 +16,7 @@ struct Options {
     int screenshot_frame = 30;          // --shot-frame <n>: which frame (the first ones animate in)
     int width = 0, height = 0;          // --size <w>x<h>
     bool fullscreen = false;            // --fullscreen
+    bool tray = false;                  // --tray: start without the window, in the system tray (what starts with the system)
     std::string setup;                  // --setup <game>: set it up without a window, then quit
     std::filesystem::path copy;         // --copy <file or folder>: the player's copy for --setup
     core::games::InputPaths inputs;     // --input <id>=<file>, repeated: the other files --setup needs (nsp.keys, nsp.game, nsp.update)
