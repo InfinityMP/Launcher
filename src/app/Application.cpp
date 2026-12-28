@@ -526,7 +526,7 @@ int Application::Run() {
     drive_downloader_ = std::make_unique<core::system::HttpDownloader>();
     drive_ = std::make_unique<core::drive::FileDriveFetch>(*drive_downloader_);
     files_downloader_ = std::make_unique<core::system::HttpDownloader>();
-    app_files_ = std::make_unique<core::games::AppFiles>(*files_downloader_, data_dir_ / "tools", core::games::CurrentHost(games_->System()).platform,
+    app_files_ = std::make_unique<core::games::AppFiles>(*files_downloader_, [](const std::string &repo) { return std::make_unique<core::update::GitHubReleases>(repo); }, data_dir_ / "tools", core::games::CurrentHost(games_->System()).platform,
                                                          [shooting](const fs::path &program) { return shooting || core::platform::RunProgram(program); });
     updates_ = std::make_unique<core::update::SelfUpdater>(*releases_, *update_downloader_, INFINITY_VERSION, shooting ? fs::path() : data_dir_);
     pictures_ = std::make_unique<RemotePictures>(host_.Renderer(), data_dir_ / "cache" / "avatars", data_dir_ / "cache" / "mods");

@@ -40,8 +40,22 @@ std::string ProgramIn(const std::vector<system::ArchiveEntry> &entries, Platform
     return best ? best->name : std::string();
 }
 
-AppFiles::AppFiles(system::IDownloader &downloader, fs::path root, Platform system, Start start)
-    : downloader_(downloader), root_(std::move(root)), system_(system), start_(std::move(start)) {
+const update::ReleaseAsset *FileWith(const update::Release &release, std::string_view name) {
+    const auto lower = [](std::string_view text) {
+        std::string out(text);
+        for (char &ch : out)
+            if (ch >= 'A' && ch <= 'Z') ch = static_cast<char>(ch + 32);
+        return out;
+    };
+    const std::string wanted = lower(name);
+    const update::ReleaseAsset *best = nullptr;
+    for (const update::ReleaseAsset &a : release.assets)
+        if (lower(a.name).find(wanted) != std::string::npos && (!best || a.name.size() < best->name.size())) best = &a;
+    return best;
+}
+
+AppFiles::AppFiles(system::IDownloader &downloader, update::LatestReleases::SourceFor releases, fs::path root, Platform system, Start start)
+    : downloader_(downloader), releases_(std::move(releases)), root_(std::move(root)), system_(system), start_(std::move(start)) {
     worker_ = std::thread([this] { Work(); });
 }
 
@@ -62,7 +76,7 @@ std::optional<AppFiles::Note> AppFiles::ReadNote(const AppFile &f) const {
     std::ifstream in(NoteFile(f), std::ios::binary);
     Note n;
     std::string kind;
-    if (!std::getline(in, n.repo) || !std::getline(in, n.tag) || !std::getline(in, n.name) || !std::getline(in, n.sha256) || !std::getline(in, kind)) return std::nullopt;
+    if (!std::getline(in, n.repo) || !std::getline(in, n.wanted) || !std::getline(in, n.file) || !std::getline(in, kind)) return std::nullopt;
     std::getline(in, n.program);
     n.unpacked = kind == "unpacked";
     std::error_code ec;
@@ -75,10 +89,9 @@ AppFileHere AppFiles::Here(const AppFile &f) {
     if (fresh) it->second = ReadNote(f);
     AppFileHere out;
     out.folder = Folder(f);
-    if (!it->second) return out;
+    if (!it->second || it->second->repo != f.repo || it->second->wanted != f.name) return out; // another is listed since
     const Note &n = *it->second;
     out.here = true;
-    out.latest = n.repo == f.file.repo && n.tag == f.file.tag && n.name == f.file.name && n.sha256 == f.file.sha256;
     if (!n.program.empty()) out.program = out.folder / platform::FromUtf8(n.program);
     return out;
 }
@@ -101,7 +114,7 @@ bool AppFiles::Fetch(const AppFile &f) {
         std::lock_guard lock(mutex_);
         if (busy_ || queued_) return false;
         cancel_ = false;
-        now_ = {AppFilesSnapshot::Phase::Downloading, f.app, f.id, 0, f.file.size, {}};
+        now_ = {AppFilesSnapshot::Phase::Downloading, f.app, f.id, 0, 0, {}};
         queued_ = f;
     }
     wake_.notify_all();
@@ -138,6 +151,15 @@ void AppFiles::Work() {
 }
 
 std::string AppFiles::Take(const AppFile &f) {
+    const auto source = releases_(f.repo);
+    const std::optional<update::Release> latest = source ? source->Latest() : std::nullopt;
+    if (!latest) return "no release of " + f.repo;
+    const update::ReleaseAsset *asset = FileWith(*latest, f.name);
+    if (!asset || system::SafeRelative(asset->name, "") != asset->name) return "no " + f.name + " in " + f.repo + " " + latest->tag;
+    {
+        std::lock_guard lock(mutex_);
+        now_.total = asset->size;
+    }
     const fs::path folder = Folder(f);
     fs::path coming = folder;
     coming += ".new";
@@ -145,9 +167,10 @@ std::string AppFiles::Take(const AppFile &f) {
     fs::remove_all(coming, ec); // of another version, maybe: never gone on with
     fs::create_directories(coming, ec);
     system::DownloadRequest get;
-    get.url = f.file.Url();
-    get.destination = coming / platform::FromUtf8(f.file.name);
-    if (!f.file.sha256.empty()) get.expected_size = f.file.size, get.expected_sha256 = f.file.sha256;
+    ReleaseAsset at;
+    at.repo = f.repo, at.tag = latest->tag, at.name = asset->name;
+    get.url = at.Url();
+    get.destination = coming / platform::FromUtf8(asset->name);
     system::DownloadResult got;
     for (int attempt = 0; attempt < kAttempts && !cancel_; ++attempt) {
         const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(attempt ? 1 << attempt : 0);
@@ -165,8 +188,8 @@ std::string AppFiles::Take(const AppFile &f) {
     };
     if (cancel_ || !got.Ok()) return fail(got.error);
 
-    Note now{f.file.repo, f.file.tag, f.file.name, f.file.sha256, {}, false};
-    now.unpacked = mods::HasFormat(f.file.name, system::ReadableArchiveFormats()); // by its name: an .apk is a ZIP too, and stays whole
+    Note now{f.repo, f.name, asset->name, {}, false};
+    now.unpacked = f.program && mods::HasFormat(asset->name, system::ReadableArchiveFormats());
     const std::optional<Note> before = ReadNote(f);
     fs::create_directories(folder, ec);
     if (now.unpacked) {
@@ -181,15 +204,15 @@ std::string AppFiles::Take(const AppFile &f) {
         if (!result.ok) return fail(result.error);
         now.program = ProgramIn(*entries, system_);
     } else {
-        fs::rename(get.destination, folder / platform::FromUtf8(f.file.name), ec); // over the one there
+        fs::rename(get.destination, folder / platform::FromUtf8(asset->name), ec); // over the one there
         if (ec) return fail(ec.message());
-        if (before && !before->unpacked && before->name != f.file.name) fs::remove(folder / platform::FromUtf8(before->name), ec); // the version before
-        if (IsProgramOf(f.file.name, system_)) now.program = f.file.name;
+        if (before && !before->unpacked && before->file != asset->name) fs::remove(folder / platform::FromUtf8(before->file), ec); // the version before
+        if (f.program && IsProgramOf(asset->name, system_)) now.program = asset->name;
     }
     if (!now.program.empty() && system_ != Platform::WindowsX64)
         fs::permissions(folder / platform::FromUtf8(now.program), fs::perms::owner_exec | fs::perms::group_exec | fs::perms::others_exec, fs::perm_options::add, ec);
     std::ofstream note(NoteFile(f), std::ios::binary | std::ios::trunc);
-    note << now.repo << '\n' << now.tag << '\n' << now.name << '\n' << now.sha256 << '\n' << (now.unpacked ? "unpacked" : "file") << '\n' << now.program << '\n';
+    note << now.repo << '\n' << now.wanted << '\n' << now.file << '\n' << (now.unpacked ? "unpacked" : "file") << '\n' << now.program << '\n';
     note.close();
     fs::remove_all(coming, ec);
     return note.fail() ? "its note could not be written" : std::string();

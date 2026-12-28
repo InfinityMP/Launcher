@@ -31,7 +31,7 @@ class ExtrasView {
     float Platforms(kit::Ui &ui, const core::games::AppExtras &extras, bool enabled, uint32_t accent, float x0, float y);
     // In the place of the bar with Play, for the console chosen; its height.
     float ConsoleBar(kit::Ui &ui, const core::games::AppExtras &extras, core::games::Platform system, uint32_t accent, float x0, float y, float x1);
-    float Tools(kit::Ui &ui, const core::games::AppExtras &extras, uint32_t accent, float x0, float y, float x1);
+    float Tools(kit::Ui &ui, const core::games::AppExtras &extras, core::games::Platform system, uint32_t accent, float x0, float y, float x1);
 
   private:
     enum class Platform { Pc, Switch, Ps5 };

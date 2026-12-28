@@ -17,20 +17,21 @@
 #include "core/games/GameDescriptor.h"
 #include "core/system/Archive.h"
 #include "core/system/Download.h"
+#include "core/update/LatestReleases.h"
 
 namespace infinity::core::games {
 
-// A file an app has beside the game: one of its tools, or the program for a console (AppExtras.h). Each has a folder of its own,
-// named by the two. One with a SHA-256 is held to it.
+// A file an app has beside the game: one of its tools, or the program for a console (ListedFile). Each has a folder of its own,
+// named by the two.
 struct AppFile {
     std::string app, id;
-    ReleaseAsset file;
+    std::string repo, name; // of its repository's latest release, the file with `name` in its own
+    bool program = false;   // unpacked when it is an archive, and started; else kept as it came
 };
 
 // What of it is on this computer.
 struct AppFileHere {
-    bool here = false;              // some version of it
-    bool latest = false;            // the one asked about
+    bool here = false;
     std::filesystem::path folder;
     std::filesystem::path program;  // what can be started of it on this system; empty: nothing
 };
@@ -48,7 +49,7 @@ struct AppFilesSnapshot {
 class IAppFiles {
   public:
     virtual ~IAppFiles() = default;
-    // Downloads it, over the version that is there. One at a time: false while one comes.
+    // Downloads it from the latest release, over the one that is there. One at a time: false while one comes.
     virtual bool Fetch(const AppFile &file) = 0;
     virtual void Cancel() = 0;
     virtual AppFilesSnapshot Snapshot() const = 0;
@@ -63,12 +64,15 @@ bool IsProgramOf(std::string_view name, Platform system);
 // reporter beside it is smaller). "" none.
 std::string ProgramIn(const std::vector<system::ArchiveEntry> &entries, Platform system);
 
-// In <root>/<app>/<id>, with a note beside it of what it is. An archive is unpacked there; a newer version goes over the one before,
+// Of a release's files, the one named so, else the shortest name with it in (its .sha256 or .zsync is longer); any case. null: none.
+const update::ReleaseAsset *FileWith(const update::Release &release, std::string_view name);
+
+// In <root>/<app>/<id>, with a note beside it of what it is. A program's archive is unpacked there; a newer version goes over the one before,
 // so that what the program keeps beside itself stays.
 class AppFiles final : public IAppFiles {
   public:
     using Start = std::function<bool(const std::filesystem::path &program)>;
-    AppFiles(system::IDownloader &downloader, std::filesystem::path root, Platform system, Start start);
+    AppFiles(system::IDownloader &downloader, update::LatestReleases::SourceFor releases, std::filesystem::path root, Platform system, Start start);
     ~AppFiles() override;
     AppFiles(const AppFiles &) = delete;
     AppFiles &operator=(const AppFiles &) = delete;
@@ -81,8 +85,8 @@ class AppFiles final : public IAppFiles {
     void Wait() const; // until none comes (tests)
 
   private:
-    struct Note { // of the version that is there
-        std::string repo, tag, name, sha256;
+    struct Note { // of what is there
+        std::string repo, wanted, file; // the name listed, and the file it was
         std::string program; // in its folder ("" none)
         bool unpacked = false;
     };
@@ -93,6 +97,7 @@ class AppFiles final : public IAppFiles {
     std::string Take(const AppFile &f); // why it failed; "" it is there
 
     system::IDownloader &downloader_;
+    const update::LatestReleases::SourceFor releases_;
     const std::filesystem::path root_;
     const Platform system_;
     const Start start_;

@@ -36,8 +36,11 @@ const char *IconOf(const std::string &name) {
 }
 
 // Beside a console's program, so that no tool's id can be taken for it.
-AppFile Ps5File(const AppExtras &extras, const core::games::ReleaseAsset &file) { return {extras.app, "ps5", file}; }
-AppFile ToolFile(const AppExtras &extras, const AppTool &tool) { return {extras.app, "tool-" + tool.id, tool.file}; }
+AppFile Ps5File(const AppExtras &extras, const core::games::ListedFile &file) { return {extras.app, "ps5", file.repo, file.name, true}; }
+AppFile ToolFile(const AppExtras &extras, const AppTool &tool, core::games::Platform system) {
+    const core::games::ListedFile *file = FileFor(tool.files, system);
+    return {extras.app, "tool-" + tool.id, file ? file->repo : "", file ? file->name : "", file && file->program};
+}
 std::string KeyOf(const AppFile &f) { return f.app + "/" + f.id; }
 
 std::string ProgressText(const core::i18n::ITextCatalog &text, const AppFilesSnapshot &s) {
@@ -112,7 +115,7 @@ float ExtrasView::ConsoleBar(kit::Ui &ui, const AppExtras &extras, core::games::
     const auto &pal = ui.theme.pal;
     const auto &type = ui.theme.type;
     const bool ps5 = platform_ == Platform::Ps5;
-    const core::games::ReleaseAsset *program = ps5 ? extras.Ps5Program(system) : nullptr;
+    const core::games::ListedFile *program = ps5 ? FileFor(extras.on_ps5, system) : nullptr;
     const AppFile file = program ? Ps5File(extras, *program) : AppFile{};
     const AppFilesSnapshot s = files_.Snapshot();
     const bool coming = program && s.Busy() && s.About(file);
@@ -168,7 +171,7 @@ float ExtrasView::ConsoleBar(kit::Ui &ui, const AppExtras &extras, core::games::
     } else if (coming) {
         starting_ = {};
         files_.Cancel();
-    } else if (const AppFileHere here = files_.Here(file); here.latest && !here.program.empty()) {
+    } else if (const AppFileHere here = files_.Here(file); !here.program.empty()) {
         Start(file);
     } else if (files_.Fetch(file)) {
         starting_ = file, not_started_.clear();
@@ -176,9 +179,9 @@ float ExtrasView::ConsoleBar(kit::Ui &ui, const AppExtras &extras, core::games::
     return h;
 }
 
-float ExtrasView::Tools(kit::Ui &ui, const AppExtras &extras, uint32_t accent, float x0, float y, float x1) {
+float ExtrasView::Tools(kit::Ui &ui, const AppExtras &extras, core::games::Platform system, uint32_t accent, float x0, float y, float x1) {
     const float top = y;
-    for (const AppTool &t : extras.tools) y += Tool(ui, ToolFile(extras, t), t, accent, x0, y, x1) + 20;
+    for (const AppTool &t : extras.ToolsFor(system)) y += Tool(ui, ToolFile(extras, t, system), t, accent, x0, y, x1) + 20;
     return y - top;
 }
 
@@ -203,9 +206,9 @@ float ExtrasView::Tool(kit::Ui &ui, const AppFile &file, const AppTool &tool, ui
     if (link) acts.push_back({"link", "tools.open", true, [this, url = tool.url] { app_.OpenUrl(url); }});
     else if (coming) acts.push_back({"close", "setup.cancel", true, [this] { files_.Cancel(); }});
     else {
-        if (!here.latest) acts.push_back({here.here ? "refresh" : "download", here.here ? "game.setup.update" : "tools.download", !s.Busy(), fetch});
         if (!here.program.empty()) acts.push_back(open);
         if (here.here) acts.push_back(folder);
+        acts.push_back({"download", "tools.download", !s.Busy(), fetch}); // once here: the latest again, for one that does not update itself
     }
 
     std::vector<kit::ButtonSpec> buttons;
@@ -220,8 +223,7 @@ float ExtrasView::Tool(kit::Ui &ui, const AppFile &file, const AppTool &tool, ui
     }
 
     const float in = 32, tile = 68, tx = x0 + in + tile + 24, tw = std::max(240.0f, bx - 40 - tx);
-    std::string source = link ? tool.url.substr(8, tool.url.find('/', 8) - 8) : tool.file.repo + " · " + tool.file.name;
-    if (!link && tool.file.size) source += " · " + BytesText(tool.file.size);
+    const std::string source = link ? tool.url.substr(8, tool.url.find('/', 8) - 8) : file.repo + " · " + file.name;
     const std::string problem = link ? "" : Problem(file, tool.name);
     const auto lines = [&](const std::string &t) { return t.empty() ? 0.0f : static_cast<float>(ui.Lines(kit::Weight::Regular, type.caption, t, tw).size()) * type.caption_line; };
     const float text_h = 42 + lines(tool.about) + 32 + lines(problem), h = std::max(132.0f, text_h + 52);

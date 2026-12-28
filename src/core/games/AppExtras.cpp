@@ -12,17 +12,29 @@ namespace {
 
 constexpr size_t kMostTools = 12;
 
-// A file of a release, as far as an address and a file name may go. Its size and hash are the caller's to ask for.
-std::optional<ReleaseAsset> ReadFile(yyjson_val *v) {
-    ReleaseAsset f;
-    f.repo = json::Str(v, "repo"), f.tag = json::Str(v, "tag"), f.name = json::Str(v, "name");
-    f.size = json::U64(v, "size"), f.sha256 = json::Str(v, "sha256");
-    if (!IsRepo(f.repo) || !Plain(f.tag, "-._+/", 100) || f.tag.find("..") != std::string::npos) return std::nullopt;
-    if (!Plain(f.name, "-._+@", 200) || f.name.front() == '.' || f.name.back() == '.') return std::nullopt;
-    if (!f.sha256.empty() && !IsHash(f.sha256)) return std::nullopt;
+// What else the list tells of a file (its release, its size, its hash) is left alone: ListedFile.
+std::optional<ListedFile> ReadFile(yyjson_val *v) {
+    ListedFile f;
+    f.repo = json::Str(v, "repo"), f.name = json::Str(v, "name");
+    if (!IsRepo(f.repo) || !Plain(f.name, "-._+@", 200)) return std::nullopt;
+    if (const std::string system = json::Str(v, "system"); !system.empty())
+        if (f.system = ParsePlatform(system); !f.system) return std::nullopt;
     return f;
 }
 
+// Programs, one for each system.
+std::vector<ListedFile> ReadPrograms(yyjson_val *list) {
+    std::vector<ListedFile> out;
+    size_t i, n;
+    yyjson_val *v;
+    if (!yyjson_is_arr(list)) return out;
+    yyjson_arr_foreach(list, i, n, v) {
+        auto f = ReadFile(v);
+        const bool known = f && std::any_of(out.begin(), out.end(), [&](const ListedFile &o) { return o.system == f->system; });
+        if (f && !known) f->program = true, out.push_back(std::move(*f));
+    }
+    return out;
+}
 bool IsPage(std::string_view url) {
     return url.starts_with("https://") && url.size() > 8 && url.size() <= 2000 &&
            std::all_of(url.begin(), url.end(), [](char c) { return c > ' ' && c < 0x7F && c != '"' && c != '<' && c != '>' && c != '\\'; });
@@ -32,29 +44,21 @@ std::optional<AppTool> ReadTool(yyjson_val *v) {
     AppTool t;
     t.id = json::Str(v, "id"), t.icon = json::Str(v, "icon"), t.url = json::Str(v, "url");
     t.name = online::CleanText(json::Str(v, "name"), 60), t.about = online::CleanText(json::Str(v, "about"), 300);
-    yyjson_val *file = json::Get(v, "file");
-    if (!Plain(t.id, "-", 40) || t.name.empty() || t.url.empty() == !yyjson_is_obj(file)) return std::nullopt; // one of the two
-    if (!t.url.empty()) return IsPage(t.url) ? std::optional(t) : std::nullopt;
-    auto f = ReadFile(file);
-    if (!f) return std::nullopt;
-    t.file = std::move(*f);
-    t.file.sha256.clear(); // told for nearly every file, and not held to: a tool is taken as its developer lists it
+    t.files = ReadPrograms(json::Get(v, "files"));
+    if (yyjson_val *file = json::Get(v, "file"); t.files.empty() && yyjson_is_obj(file)) // no program: for any system
+        if (auto f = ReadFile(file)) t.files.push_back(std::move(*f));
+    if (!Plain(t.id, "-", 40) || t.name.empty() || t.url.empty() == t.files.empty()) return std::nullopt; // one of the two
+    if (!t.url.empty() && !IsPage(t.url)) return std::nullopt;
     return t;
 }
 
 void ReadCrossPlay(yyjson_val *list, AppExtras &out) {
-    size_t i, n, j, m;
-    yyjson_val *p, *file;
+    size_t i, n;
+    yyjson_val *p;
     yyjson_arr_foreach(list, i, n, p) {
         const std::string platform = json::Str(p, "platform");
         if (platform == "switch") out.on_switch = true;
-        yyjson_val *files = json::Get(p, "files");
-        if (platform != "ps5" || !yyjson_is_arr(files)) continue;
-        yyjson_arr_foreach(files, j, m, file) {
-            const auto system = ParsePlatform(json::Str(file, "system"));
-            auto f = ReadFile(file);
-            if (system && f && f->size && !f->sha256.empty() && !out.Ps5Program(*system)) out.on_ps5.push_back({*system, std::move(*f)});
-        }
+        if (platform == "ps5") out.on_ps5 = ReadPrograms(json::Get(p, "files"));
     }
 }
 
@@ -71,10 +75,20 @@ std::optional<ExtrasByApp> ReadSwitchList(yyjson_val *root) {
 
 } // namespace
 
-const ReleaseAsset *AppExtras::Ps5Program(Platform system) const {
-    for (const ConsoleProgram &p : on_ps5)
-        if (p.system == system) return &p.file;
-    return nullptr;
+const ListedFile *FileFor(const std::vector<ListedFile> &files, Platform system) {
+    const ListedFile *any = nullptr;
+    for (const ListedFile &f : files) {
+        if (f.system == system) return &f;
+        if (!f.system) any = &f;
+    }
+    return any;
+}
+
+std::vector<AppTool> AppExtras::ToolsFor(Platform system) const {
+    std::vector<AppTool> out;
+    for (const AppTool &t : tools)
+        if (!t.url.empty() || FileFor(t.files, system)) out.push_back(t);
+    return out;
 }
 
 std::optional<ExtrasByApp> ParseExtras(std::string_view text) {

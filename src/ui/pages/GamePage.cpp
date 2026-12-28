@@ -131,11 +131,12 @@ void GamePage::Frame(kit::Ui &ui) {
     // recomp that loads them, its installation last
     const bool community_tabs = !profile.server_game.empty();
     const auto extras = games_.Extras(g.entry.game_id);
+    const core::games::Platform system = core::games::CurrentHost(games_.System()).platform;
     std::vector<TabDef> tabs;
     for (const TabDef &t : kTabs) {
         if ((t.tab == Tab::Lobbies || t.tab == Tab::Board) ? community_tabs
             : t.tab == Tab::Mods                          ? g.facts.installed && profile.mods.has_value()
-            : t.tab == Tab::Tools                         ? extras && !extras->tools.empty()
+            : t.tab == Tab::Tools                         ? extras && !extras->ToolsFor(system).empty()
             : t.tab == Tab::Servers                       ? community_tabs && profile.mod && profile.mod->online
                                                           : true)
             tabs.push_back(t);
@@ -173,7 +174,7 @@ void GamePage::Frame(kit::Ui &ui) {
     if (here) extras_.BackToPc();
     extras_.Follow();
     const bool console = extras && extras_.OnConsole(*extras);
-    if (console) y += extras_.ConsoleBar(ui, *extras, core::games::CurrentHost(games_.System()).platform, accent, x0, y, x1);
+    if (console) y += extras_.ConsoleBar(ui, *extras, system, accent, x0, y, x1);
     else y += ActionBar(ui, g, plan, community, accent, x0, y, x1);
     if (extras && extras->CrossPlay()) y += 22 + extras_.Platforms(ui, *extras, !here, accent, x0 + 8, y + 22);
     if (!console) y += Notes(ui, g, plan, x0 + 8, y + 18, x1);
@@ -191,7 +192,7 @@ void GamePage::Frame(kit::Ui &ui) {
     case Tab::Board: y += boards_.Draw(ui, profile, community, accent, &scope_, x0, y, x1); break;
     case Tab::Soon: y += Soon(ui, tabs[static_cast<size_t>(at)], accent, x0, y, x1); break;
     case Tab::Mods: y += mods_.Flow(ui, x0 + 8, y, x1 - 8, accent, hints); break;
-    case Tab::Tools: y += extras_.Tools(ui, *extras, accent, x0, y, x1); break;
+    case Tab::Tools: y += extras_.Tools(ui, *extras, system, accent, x0, y, x1); break;
     case Tab::Servers: {
         const bool playing = play.game_id == g.entry.game_id &&
                              (play.phase == PlaySnapshot::Phase::Running || play.phase == PlaySnapshot::Phase::Preparing);
