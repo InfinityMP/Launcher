@@ -683,6 +683,19 @@ float Ui::HintGlyph(Pad b, float x, float cy, float k) {
     return ButtonGlyph(family, GlyphFor(b, face_layout_), x, cy, 42 * k, 1, key);
 }
 
+float Ui::ButtonHint(Pad b, float x, float cy, float k) {
+    const float w = ButtonHintWidth(b, k), h = (21 + 10) * k;
+    HintBox box;
+    box.r = Rect{x, std::max(cy - h, clip_y0_), x + w, std::min(cy + h, clip_y1_)};
+    box.button = b;
+    box.layer = CurrentLayer();
+    if (box.layer == stack_.back().uid && !hover_hint_.empty() && hover_hint_ == HintKey(&box) && box.r.Has(mx_, my_))
+        RectFill(x, cy - h, x + w, cy + h, pressed_ && !dragged_ && press_hint_ == hover_hint_ ? theme.pal.pressed : theme.pal.hover, 12 * k);
+    if (box.r.y1 > box.r.y0) hints_.push_back(box);
+    HintGlyph(b, x + 14 * k, cy, k);
+    return w;
+}
+
 void Ui::HintBar(const std::vector<Hint> &hints, float top, bool picture, float k) {
     const Palette &p = theme.pal;
     const float m = theme.m.margin;

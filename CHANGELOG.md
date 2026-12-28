@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- The tabs of a game's page are one line that scrolls when they don't all fit, with the mouse wheel, a drag, or Q and E (LB and RB on a controller), which are now shown at its two ends. The ends fade out where there is more.
+
 ## 0.3.0 (2026-12-27)
 
 - Home shows your games by when you last played them, the latest first.

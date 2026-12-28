@@ -10,6 +10,7 @@
 #include <cmath>
 #include <iterator>
 #include <limits>
+#include <utility>
 
 #include "kit_icons.h"
 
@@ -72,7 +73,8 @@ void Ui::BeginFrame(ImDrawList *dl, float pixel_w, float pixel_h, const Input &i
     closed_.clear();
     region_stack_.clear();
     group_.clear();
-    clip_y0_ = -FLT_MAX, clip_y1_ = FLT_MAX;
+    clip_x0_ = clip_y0_ = -FLT_MAX, clip_x1_ = clip_y1_ = FLT_MAX;
+    strip_ = {};
     PushLayer("", Rect{0, 0, stage_.w, stage_.h}, false, 0);
 }
 
@@ -264,7 +266,7 @@ Reply Ui::Stop(const std::string &id, const Rect &r, unsigned flags) {
     s.id = id;
     s.group = group_;
     s.r = r;
-    s.vy0 = clip_y0_, s.vy1 = clip_y1_;
+    s.vx0 = clip_x0_, s.vx1 = clip_x1_, s.vy0 = clip_y0_, s.vy1 = clip_y1_;
     s.layer = CurrentLayer();
     s.flags = flags;
     stops_.push_back(std::move(s));
@@ -434,7 +436,7 @@ const Ui::StopBox *Ui::StopAt(float x, float y) const {
     const uint32_t top = stack_.back().uid;
     const StopBox *hit = nullptr;
     for (const StopBox &s : prev_stops_)
-        if (s.layer == top && x >= s.r.x0 && x < s.r.x1 && y >= std::max(s.r.y0, s.vy0) && y < std::min(s.r.y1, s.vy1)) hit = &s; // the last drawn is on top
+        if (s.layer == top && x >= std::max(s.r.x0, s.vx0) && x < std::min(s.r.x1, s.vx1) && y >= std::max(s.r.y0, s.vy0) && y < std::min(s.r.y1, s.vy1)) hit = &s; // the last drawn is on top
     return hit;
 }
 
@@ -447,11 +449,30 @@ const Ui::HintBox *Ui::HintAt(float x, float y) const {
 
 bool Ui::HintPressed(const std::string &id) const { return !id.empty() && std::find(hints_pressed_.begin(), hints_pressed_.end(), id) != hints_pressed_.end(); }
 
-const Ui::RegionBox *Ui::RegionAt(float x, float y) const {
+const Ui::RegionBox *Ui::RegionAt(float x, float y, bool across) const {
     const uint32_t top = stack_.back().uid;
     for (const RegionBox &r : prev_regions_)
-        if (r.layer == top && r.r.Has(x, y)) return &r; // an inner viewer was closed, and listed, before the one around it
+        if (r.layer == top && r.across == across && r.r.Has(x, y)) return &r; // an inner viewer was closed, and listed, before the one around it
     return nullptr;
+}
+
+// The wheel, 80 units a notch, added to where it was going. Over a strip it moves that, and the page around it only once the
+// strip has been at its end for a moment: one long turn does not run on into the page.
+void Ui::Wheel(float notches) {
+    const RegionBox *r = RegionAt(mx_, my_);
+    if (const RegionBox *strip = RegionAt(mx_, my_, true); strip && strip->max > 0) {
+        const float target = scroll_[strip->key].target;
+        const bool moves = notches > 0 ? target > 0.5f : target < strip->max - 0.5f;
+        if (!moves && strip_wheel_at_ && now_ - strip_wheel_at_ < 400) {
+            strip_wheel_at_ = now_;
+            return;
+        }
+        if (moves) r = strip, strip_wheel_at_ = now_ ? now_ : 1;
+    }
+    if (!r) return;
+    Spring &sc = scroll_[r->key];
+    sc.target = std::clamp(sc.target - notches * 80.0f, 0.0f, r->max);
+    if (!r->across) scrolled_at_ = now_ ? now_ : 1;
 }
 
 // The pointer: everything acts when the press is let go, and only if it was a tap (it stayed within the slop); a drag
@@ -481,7 +502,7 @@ void Ui::HandlePointer(const Input &in) {
         hands_ = kind;
         pressed_ = true;
         dragged_ = false;
-        press_x_ = mx_, press_y_ = my_, drag_y_ = my_;
+        press_x_ = mx_, press_y_ = my_, drag_x_ = mx_, drag_y_ = my_;
         press_toast_ = ToastBoxAt(mx_, my_); // a card is over everything: the press is its own
         const StopBox *st = press_toast_.empty() ? StopAt(mx_, my_) : nullptr;
         press_id_ = st ? st->id : std::string();
@@ -495,20 +516,21 @@ void Ui::HandlePointer(const Input &in) {
     } else if (pressed_) {
         if (!dragged_ && std::max(std::fabs(mx_ - press_x_), std::fabs(my_ - press_y_)) > theme.m.tap_slop) {
             dragged_ = true; // no click when it is let go
-            drag_y_ = press_y_;
-            const RegionBox *r = RegionAt(press_x_, press_y_);
+            drag_x_ = press_x_, drag_y_ = press_y_;
+            const RegionBox *r = std::fabs(mx_ - press_x_) > std::fabs(my_ - press_y_) ? RegionAt(press_x_, press_y_, true) : nullptr; // sideways: a strip's
+            if (!r || r->max <= 0) r = RegionAt(press_x_, press_y_);
             drag_region_ = r ? r->key : std::string();
         }
         if (dragged_ && !drag_region_.empty()) {
             for (const RegionBox &r : prev_regions_) {
                 if (r.key != drag_region_) continue;
                 Spring &sc = scroll_[r.key];
-                sc.target = sc.pos = std::clamp(sc.pos + (drag_y_ - my_), 0.0f, r.max); // the content follows the pointer
+                sc.target = sc.pos = std::clamp(sc.pos + (r.across ? drag_x_ - mx_ : drag_y_ - my_), 0.0f, r.max); // the content follows the pointer
                 sc.vel = 0;
-                scrolled_at_ = now_ ? now_ : 1;
+                if (!r.across) scrolled_at_ = now_ ? now_ : 1;
                 break;
             }
-            drag_y_ = my_;
+            drag_x_ = mx_, drag_y_ = my_;
         }
     }
     if (up_edge && pressed_) {
@@ -534,13 +556,7 @@ void Ui::HandlePointer(const Input &in) {
         press_tap_ = false;
         // TODO(native-ui): a flick coasts 0.4 s after the release (ScrollMotion.CoastTime); a drag stops dead here
     }
-    if (in.wheel != 0) { // 80 units a notch, added to where it was going
-        if (const RegionBox *r = RegionAt(mx_, my_)) {
-            Spring &sc = scroll_[r->key];
-            sc.target = std::clamp(sc.target - in.wheel * 80.0f, 0.0f, r->max);
-            scrolled_at_ = now_ ? now_ : 1;
-        }
-    }
+    if (in.wheel != 0) Wheel(in.wheel);
     if (in.pointer_back) {
         hands_ = Hands::Mouse;
         HandleButton(Pad::Back, false);
@@ -567,7 +583,7 @@ void Ui::StickScroll(const Input &in) {
     const uint32_t top = stack_.back().uid;
     const RegionBox *pane = nullptr;
     for (const RegionBox &r : prev_regions_) {
-        if (r.layer != top || r.rail || r.max <= 0) continue;
+        if (r.layer != top || r.rail || r.across || r.max <= 0) continue;
         if (!pane || r.r.W() * r.r.H() > pane->r.W() * pane->r.H()) pane = &r;
     }
     if (!pane) return;
@@ -720,12 +736,13 @@ void Ui::ScaleAbout(int from, float cx, float cy, float k) {
 }
 
 // An opacity mask on what was drawn since `from`, fading out over `fade` units at an edge scrolled past (its outer 40%
-// clear).
-void Ui::FadeEdges(int from, float top, float bottom, float fade, bool at_top, bool at_bottom) {
+// clear). across: the edges are the left and the right one.
+void Ui::FadeEdges(int from, float top, float bottom, float fade, bool at_top, bool at_bottom, bool across) {
     if (!(at_top || at_bottom) || bottom <= top) return;
     const float h = bottom - top, edge = std::min(0.45f, fade / h), clear = edge * 0.4f;
     for (int i = from; i < dl_->VtxBuffer.Size; ++i) {
-        const float t = (dl_->VtxBuffer[i].pos.y / stage_.scale - top) / h;
+        const ImVec2 &at = dl_->VtxBuffer[i].pos;
+        const float t = ((across ? at.x : at.y) / stage_.scale - top) / h;
         float k = 1;
         if (at_top && t < edge) k = std::min(k, (t - clear) / (edge - clear));
         if (at_bottom && t > 1 - edge) k = std::min(k, ((1 - clear) - t) / (edge - clear));
@@ -950,6 +967,43 @@ void Ui::EndScroll(float content_height) {
         const float ty = track0 + (track1 - track0 - th) * (drawn_at / max);
         RectFill(r.view.x1 - 8, ty, r.view.x1, ty + th, theme.pal.text_faint, 4);
     }
+}
+
+float Ui::BeginStrip(const std::string &key, const Rect &view, float bleed) {
+    strip_ = {key, view, Mark(), clip_x0_, clip_x1_, true};
+    dl_->PushClipRect(P(view.x0, view.y0 - bleed), P(view.x1, view.y1 + bleed), true);
+    clip_x0_ = std::max(clip_x0_, view.x0), clip_x1_ = std::min(clip_x1_, view.x1);
+    return scroll_[key].pos;
+}
+
+void Ui::EndStrip(float content_width, const std::string &shown, const Rect &shown_at) {
+    if (!strip_.open) return;
+    const Strip s = std::exchange(strip_, {});
+    dl_->PopClipRect();
+    clip_x0_ = s.clip_x0, clip_x1_ = s.clip_x1;
+    Spring &sc = scroll_[s.key];
+    const float view = s.view.W(), max = std::max(0.0f, content_width - view), drawn_at = sc.pos;
+    RegionBox box;
+    box.key = s.key;
+    box.r = Rect{s.view.x0, std::max(s.view.y0, clip_y0_), s.view.x1, std::min(s.view.y1, clip_y1_)};
+    box.max = max;
+    box.layer = CurrentLayer();
+    box.across = true;
+    regions_.push_back(std::move(box));
+    // another one shown, or another width: into view, with some of the next one; the wheel may then move it away again
+    const std::string now = shown + "@" + std::to_string(std::lround(view)) + "/" + std::to_string(std::lround(content_width));
+    if (const auto [last, first] = strip_shown_.try_emplace(s.key); last->second != now) {
+        last->second = now;
+        const float c0 = shown_at.x0 + drawn_at - s.view.x0, c1 = shown_at.x1 + drawn_at - s.view.x0;
+        const float pad = std::min(120.0f, std::max(0.0f, (view - (c1 - c0)) / 2));
+        if (c0 - sc.target < pad) sc.target = c0 - pad;
+        else if (c1 - sc.target > view - pad) sc.target = c1 - view + pad;
+        sc.target = std::clamp(sc.target, 0.0f, max);
+        if (first) sc.pos = sc.target, sc.vel = 0, animating_ = true; // there from the start, at the next frame
+    }
+    Glide(sc, dt_, max, theme.motion.scroll_glide / 1000.0f);
+    if (sc.pos != sc.target || sc.vel != 0) animating_ = true;
+    if (max > 0) FadeEdges(s.first_vtx, s.view.x0, s.view.x1, 110, drawn_at > 0.5f, drawn_at < max - 0.5f, true);
 }
 
 } // namespace kit

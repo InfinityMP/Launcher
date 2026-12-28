@@ -57,6 +57,7 @@ add_executable(infinity_tests
     core/GameRecordsTest.cpp
     core/HttpStreamTest.cpp
     ui/PageStackTest.cpp
+    ui/StripTest.cpp
     ui/ChangelogTest.cpp)
 target_compile_definitions(infinity_tests PRIVATE INFINITY_VERSION="${INFINITY_FULL_VERSION}" INFINITY_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 # InfinityMP's own games, for the tests (the launcher has none built in: its games are the apps Infinity lists): every file of

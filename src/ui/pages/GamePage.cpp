@@ -585,55 +585,45 @@ float GamePage::Notes(kit::Ui &ui, const core::games::LibraryGame &g, const core
     return y - top;
 }
 
-// The tabs, as pills: the one shown filled in the game's colour; moving the focus onto one shows it. Too many for the
-// width: smaller text and room first, then without their icons.
+// The tabs, as pills: the one shown filled in the game's colour; moving the focus onto one shows it. A line that scrolls, with
+// the buttons that go through it at its two ends: too many for the width run on under them, faded there.
 float GamePage::Tabs(kit::Ui &ui, const std::vector<TabDef> &tabs, uint32_t accent, float x0, float y, float x1) {
     const auto &pal = ui.theme.pal;
-    const float h = 66, gap = 12;
-    struct Fit {
-        float em, pad, icon, badge_em;
-    };
-    const Fit fits[] = {{28, 30, 34, 18}, {24, 20, 28, 16}, {24, 20, 0, 16}};
-    auto width = [&](const Fit &f, const TabDef &t) {
-        const float bw = t.soon ? ui.TextWidth(kit::Weight::Bold, f.badge_em, Fill(text_, "game.tab.soon")) + 2 * f.badge_em * 0.65f + 10 : 0;
-        return f.pad + (f.icon > 0 ? f.icon + 12 : 0) + ui.TextWidth(kit::Weight::Bold, f.em, Fill(text_, t.label)) + bw + f.pad;
-    };
-    const Fit *fit = &fits[0];
-    for (const Fit &f : fits) {
-        fit = &f;
-        float total = -gap;
-        for (const TabDef &t : tabs) total += width(f, t) + gap;
-        if (total <= x1 - x0) break;
-    }
-    float x = x0;
+    const float h = 66, gap = 12, em = 28, pad = 30, icon = 34, badge_em = 18;
+    const float ring = 14; // the focus ring's room at the line's ends
+    const kit::Rect line{x0 + ui.ButtonHintWidth(kit::Pad::LB), y, x1 - ui.ButtonHintWidth(kit::Pad::RB), y + h};
+    ui.ButtonHint(kit::Pad::LB, x0, y + h / 2);
+    ui.ButtonHint(kit::Pad::RB, line.x1, y + h / 2);
+    const float start = line.x0 + ring - ui.BeginStrip("game.tabs", line);
+    float x = start;
+    std::string shown;
+    kit::Rect shown_at;
     ui.BeginGroup("game.tabs");
     for (const TabDef &t : tabs) {
-        const std::string label = Fill(text_, t.label);
-        const float w = width(*fit, t);
+        const std::string label = Fill(text_, t.label), badge = t.soon ? Fill(text_, "game.tab.soon") : std::string();
+        const float bw = t.soon ? ui.TextWidth(kit::Weight::Bold, badge_em, badge) + 2 * badge_em * 0.65f : 0;
+        const float w = pad + icon + 12 + ui.TextWidth(kit::Weight::Bold, em, label) + (t.soon ? bw + 10 : 0) + pad;
         const bool on = Shown(t);
         const kit::Rect r{x, y, x + w, y + h};
+        if (on) shown = t.key, shown_at = r;
         const kit::Reply reply = cards::Card(ui, "game.tab." + t.key, r, on ? Mix(pal.surface, accent, 0.18f) : 0, on ? WithAlpha(accent, 0.5f) : 0,
                                              h / 2);
         if ((reply.activated || reply.focused) && !on) Show(t);
-        float tx = x + fit->pad;
-        if (fit->icon > 0) {
-            ui.Icon(t.icon, tx, y + (h - fit->icon) / 2, fit->icon, on ? Mix(accent, pal.text, 0.25f) : pal.text_muted, 2.2f);
-            tx += fit->icon + 12;
-        }
-        ui.Text(kit::Weight::Bold, fit->em, tx, y + (h - fit->em * kit::kLine) / 2, on ? pal.text : pal.text_muted, label);
+        ui.Icon(t.icon, x + pad, y + (h - icon) / 2, icon, on ? Mix(accent, pal.text, 0.25f) : pal.text_muted, 2.2f);
+        ui.Text(kit::Weight::Bold, em, x + pad + icon + 12, y + (h - em * kit::kLine) / 2, on ? pal.text : pal.text_muted, label);
         if (t.soon) { // "coming soon", after the label
-            const std::string badge = Fill(text_, "game.tab.soon");
-            const float bh = fit->badge_em * 1.75f, bw = ui.TextWidth(kit::Weight::Bold, fit->badge_em, badge) + 2 * fit->badge_em * 0.65f;
-            const float bx = x + w - fit->pad - bw, by = y + (h - bh) / 2;
+            const float bh = badge_em * 1.75f, bx = x + w - pad - bw, by = y + (h - bh) / 2;
             ui.RectFill(bx, by, bx + bw, by + bh, WithAlpha(accent, on ? 0.95f : 0.75f), bh / 2);
-            ui.Text(kit::Weight::Bold, fit->badge_em, bx + fit->badge_em * 0.65f, by + (bh - fit->badge_em * kit::kLine) / 2, cards::OnColour(accent), badge);
+            ui.Text(kit::Weight::Bold, badge_em, bx + badge_em * 0.65f, by + (bh - badge_em * kit::kLine) / 2, cards::OnColour(accent), badge);
         }
         x += w + gap;
     }
     ui.EndGroup();
+    ui.EndStrip(x - gap - start + 2 * ring, shown, shown_at);
     ui.RectFill(x0, y + h + 20, x1, y + h + 21.5f, pal.rule);
     return h + 21.5f + 40;
 }
+
 // A tab still to come: a card saying so, in the game's colour.
 float GamePage::Soon(kit::Ui &ui, const TabDef &t, uint32_t accent, float x0, float y, float x1) {
     const auto &pal = ui.theme.pal;

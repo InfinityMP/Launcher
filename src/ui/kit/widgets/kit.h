@@ -413,6 +413,12 @@ class Ui {
     // ---- scrolling: draw the content at y - offset between the two; EndScroll takes how high the content was
     float BeginScroll(const std::string &key, const Rect &view, const ScrollSpec &spec = ScrollSpec());
     void EndScroll(float content_height);
+    // A line of stops that may be wider than its place (a page's tabs), inside a scroll viewer or not: draw it at
+    // x - offset between the two. The wheel over it and a sideways drag move it; its ends fade while there is more that
+    // way. `shown`: the one that is chosen, kept in view whenever it changes, and where it was drawn. bleed: how far over and
+    // under the line it may draw (a focus card is higher than its stop).
+    float BeginStrip(const std::string &key, const Rect &view, float bleed = 24);
+    void EndStrip(float content_width, const std::string &shown, const Rect &shown_at);
 
     // ---- widgets (x, y: the top left; rows run from x0 to x1)
     float ButtonWidth(const ButtonSpec &b) const;
@@ -463,6 +469,9 @@ class Ui {
     void HintBar(const std::vector<Hint> &hints, float top = -1, bool picture = true, float k = 1);
     // The hints alone, right to left from x1, centred on cy (a card's own hints).
     void HintRow(const std::vector<Hint> &hints, float x1, float cy, float k = 1);
+    // A button's glyph alone, a button for the pointer as a hint is (what LB and RB do, at the ends of the tabs). Its width.
+    float ButtonHint(Pad b, float x, float cy, float k = 1);
+    float ButtonHintWidth(Pad b, float k = 1) const { return 28 * k + HintGlyphWidth(b, k); }
     // A drawer (DrawerSpec): the dim, its layer, the sheet and its header. Its body; the content goes from the
     // header's bottom (theme.m.header) down.
     Rect BeginDrawer(const DrawerSpec &d);
@@ -512,7 +521,8 @@ class Ui {
     struct StopBox {
         std::string id, group;
         Rect r;
-        float vy0 = -FLT_MAX, vy1 = FLT_MAX; // what of it can be seen (a scroll viewer's clip)
+        float vx0 = -FLT_MAX, vx1 = FLT_MAX; // what of it can be seen (a strip's clip, a scroll viewer's)
+        float vy0 = -FLT_MAX, vy1 = FLT_MAX;
         uint32_t layer = 0;
         unsigned flags = 0;
     };
@@ -528,6 +538,14 @@ class Ui {
         float max = 0;
         uint32_t layer = 0;
         bool rail = false;
+        bool across = false; // a strip: it moves sideways
+    };
+    struct Strip { // the one being drawn
+        std::string key;
+        Rect view;
+        int first_vtx = 0;
+        float clip_x0 = 0, clip_x1 = 0;
+        bool open = false;
     };
     struct Region {
         std::string key;
@@ -594,7 +612,8 @@ class Ui {
     const StopBox *StopAt(float x, float y) const;
     const HintBox *HintAt(float x, float y) const;
     static std::string HintKey(const HintBox *h) { return h ? std::to_string(static_cast<int>(h->button)) + ":" + h->id : std::string(); }
-    const RegionBox *RegionAt(float x, float y) const;
+    const RegionBox *RegionAt(float x, float y, bool across = false) const;
+    void Wheel(float notches);
     const StopBox *Nearest(const StopBox &from, Pad dir) const;
     void MoveFocus(uint32_t layer, const std::string &id, const std::string &group);
     void ProcessInput(const Input &in);
@@ -609,7 +628,7 @@ class Ui {
     float TweenTo(const std::string &key, float to, float duration_ms);
     ImU32 RingColour(float u, float v, float alpha) const;
     void GradientStroke(float x0, float y0, float x1, float y1, float r, float width, float alpha, float bx0, float by0, float bx1, float by1);
-    void FadeEdges(int from, float top, float bottom, float fade, bool at_top, bool at_bottom);
+    void FadeEdges(int from, float top, float bottom, float fade, bool at_top, bool at_bottom, bool across = false);
     // kit_widgets.cpp
     float Captions(const std::vector<Caption> &captions, float x0, float y, float x1); // under a row at y: the whole height
     GlyphStyle GlyphLook(float a, const char *key) const;
@@ -670,7 +689,8 @@ class Ui {
     std::vector<HintBox> hints_, prev_hints_;
     std::vector<RegionBox> regions_, prev_regions_;
     std::vector<Region> region_stack_;
-    float clip_y0_ = -FLT_MAX, clip_y1_ = FLT_MAX;
+    float clip_x0_ = -FLT_MAX, clip_x1_ = FLT_MAX, clip_y0_ = -FLT_MAX, clip_y1_ = FLT_MAX;
+    Strip strip_;
     std::vector<Event> events_;
     uint32_t unhandled_ = 0;
     std::string dismissed_layer_;
@@ -684,15 +704,17 @@ class Ui {
     Pad rep_dir_ = Pad::Count;
     uint64_t rep_since_ = 0, rep_next_ = 0;
     bool mouse_known_ = false, pressed_ = false, dragged_ = false, was_down_ = false;
-    float mx_ = 0, my_ = 0, moved_x_ = 0, moved_y_ = 0, press_x_ = 0, press_y_ = 0, drag_y_ = 0;
+    float mx_ = 0, my_ = 0, moved_x_ = 0, moved_y_ = 0, press_x_ = 0, press_y_ = 0, drag_x_ = 0, drag_y_ = 0;
     std::string press_id_, drag_region_, hover_;
     bool press_scrim_ = false, press_tap_ = false;
     std::string press_hint_, hover_hint_; // HintKey of the hint under the press, the pointer
     std::vector<std::string> hints_pressed_; // the ids of hints without a button clicked this frame
     uint64_t scrolled_at_ = 0, stick_since_ = 0;
+    uint64_t strip_wheel_at_ = 0; // when the wheel last moved a strip
 
     // what lives between frames
     std::map<std::string, Spring> scroll_;
+    std::map<std::string, std::string> strip_shown_; // what each strip was last moved to show, and its width then
     std::map<std::string, Spring> follows_;
     std::map<std::string, TweenSlot> tweens_;
     std::vector<Modal> modals_;
