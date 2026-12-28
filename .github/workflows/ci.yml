@@ -19,8 +19,10 @@ env:
   APPIMAGE_RUNTIME_VERSION: "20251108"
   APPIMAGE_RUNTIME_SHA256: "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d"
 
+# Each commit of main is built and tested once. A version tag builds nothing: it releases what main's run made of that commit.
 jobs:
   windows:
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -78,6 +80,7 @@ jobs:
             shots/
 
   linux:
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -142,6 +145,7 @@ jobs:
 
   # A version tag (v0.2.0, the project's VERSION) makes a draft release with the launcher's files under the names
   # its updater looks for; GitHub records each file's SHA-256, which the updater checks. Publishing it is by hand.
+  # The programs are the ones main's run built and tested, of this very commit; without such a run there is no release.
   # Every download comes with infinity-updater:
   # - the packages (what players download, and what infinity-updater installs): a ZIP for each system with the
   #   launcher, infinity-updater, CHANGELOG.md, README.md, LICENSE and, when the release has one, packaging/update.json (its post-install steps); never
@@ -150,10 +154,10 @@ jobs:
   # - each program alone: a launcher downloaded alone fetches infinity-updater from the release before it updates.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows, linux]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      actions: read # main's run and its files
     steps:
       - uses: actions/checkout@v4
       - name: The tag is the project's version, and CHANGELOG.md has its section
@@ -165,9 +169,19 @@ jobs:
           # the release's notes: its section of CHANGELOG.md ("## 0.2.0 (2027-01-10)" up to the next "## ")
           awk -v v="$version" '/^## /{on = ($2 == v)} on && !/^## /' CHANGELOG.md > notes.md
           grep -q '[^[:space:]]' notes.md || { echo "CHANGELOG.md has no section for $version"; exit 1; }
+      - name: main passed for this commit
+        id: main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh run list --workflow ci.yml --branch main --event push --status success --commit "$(git rev-parse HEAD)" --json databaseId --jq '.[0].databaseId // empty')
+          test -n "$run" || { echo "CI on main has not passed for $(git rev-parse HEAD): once it has, run this again"; exit 1; }
+          echo "run=$run" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
+          run-id: ${{ steps.main.outputs.run }}
+          github-token: ${{ github.token }}
       - name: The release's files
         run: |
           win=artifacts/infinity-launcher-windows/build/windows/bin lin=artifacts/infinity-launcher-linux/build/linux

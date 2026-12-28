@@ -18,9 +18,9 @@ every download carries it, and each GitHub release's notes come from it.
 
 1. Set `VERSION` in `CMakeLists.txt` (the launcher's only version; Settings > About and the update check read it).
 2. Move `## Unreleased` into the version's section in `CHANGELOG.md`, as above.
-3. Commit both, push, and wait for CI on `main` to pass.
-4. Tag `v<version>` and push the tag. CI builds every package and drafts the release, its notes taken from the
-   version's section of `CHANGELOG.md`. Publishing the draft is done by hand.
+3. Commit both, push to `main` (no pull request), and wait for CI to pass: it builds and tests each commit once.
+4. Tag `v<version>` on that commit and push the tag. CI packs what `main`'s run built, which takes a run that passed, and
+   drafts the release, its notes taken from the version's section of `CHANGELOG.md`. Publishing the draft is done by hand.
 
 **A release candidate** (`0.2.0-rc.1`): `INFINITY_CANDIDATE` in `CMakeLists.txt` says `rc.1` ("" in a finished version), the
 changelog has a section of that name, and the tag is `v0.2.0-rc.1`, which CI drafts as a pre-release. Leave it marked so: no
