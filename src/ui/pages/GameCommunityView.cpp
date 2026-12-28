@@ -113,9 +113,9 @@ float GameCommunityView::LobbyCard(kit::Ui &ui, const Lobby &lobby, int n, uint3
         for (const auto &p : lobby.players) {
             lobby_players_.push_back(p.name);
             kit::ModalChoice choice;
-            const std::string console = LookOf(p.on).name;
-            choice.label = console.empty() ? p.name : p.name + " \xC2\xB7 " + console;
+            choice.label = p.name;
             choice.art = Face(p.name, p.avatar);
+            choice.mark = LookOf(p.on).icon;
             if (p.count > 1) choice.caption = "\xC3\x97" + std::to_string(p.count);
             modal.choices.push_back(std::move(choice));
         }

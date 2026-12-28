@@ -168,6 +168,12 @@ Reply Ui::Row(const RowSpec &r, float x0, float y, float x1) {
         right -= 40;
     }
     if (right < x1 - pad) right -= 32;
+    if (!r.mark.empty()) {
+        const float size = 34, gap = 14;
+        right -= size + gap; // kept for it, however long the label
+        const float mx = x + std::min(TextWidth(Weight::Regular, em, r.label), std::max(10.0f, right - x)) + gap;
+        IconFill(r.mark, mx, y + (r.subtitle.empty() ? h0 / 2 : 13 + em * kLine / 2) - size / 2, size, r.enabled ? p.text_muted : p.text_faint, focused ? p.focus_fill : p.background);
+    }
     if (r.subtitle.empty()) {
         TextFit(Weight::Regular, em, x, cy - em * kLine / 2, fg, r.label, std::max(10.0f, right - x));
     } else { // two lines in the row's height

@@ -237,6 +237,7 @@ void Ui::DrawModal(const Modal &modal) {
             rs.label = m.choices[i].label;
             rs.check = m.choices[i].selected;
             rs.art = m.choices[i].art;
+            rs.mark = m.choices[i].mark;
             rs.is_default = static_cast<int>(i) == default_choice;
             if (!m.choices[i].caption.empty()) rs.captions.push_back({m.choices[i].caption, 0});
             const Reply reply = Row(rs, x0 + 112 + 14, cy, x1 - 112 - 22);

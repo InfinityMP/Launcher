@@ -121,6 +121,7 @@ struct RowSpec {
     uint32_t state = 0;       // a dot of this colour at the icon's corner (0: none)
     uint32_t value_colour = 0; // the value at the right (0: the accent)
     std::string subtitle = {}; // a second line under the label, muted
+    std::string mark = {};     // a solid icon after the label, muted
 };
 
 struct RangeSpec {
@@ -242,6 +243,7 @@ struct ModalChoice {
     std::string label, caption;
     bool selected = false;
     Art art = {}; // a face or a picture at its left
+    std::string mark = {}; // a solid icon after the label
 };
 // A modal card: a title, a body (its text, then paragraphs in their own tone), a list of options and / or buttons,
 // and the Bottom button (Cancel / Close). Back and a tap beside the card answer as the Bottom button.
