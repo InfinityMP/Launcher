@@ -9,6 +9,7 @@
 #include "core/games/AppFiles.h"
 #include "core/games/InstallInspector.h"
 #include "core/i18n/TextCatalog.h"
+#include "core/online/PortalApi.h"
 #include "core/update/LatestReleases.h"
 #include "ui/nav/Navigator.h"
 
@@ -21,12 +22,11 @@ namespace infinity::ui {
 // "Cross-play with Nintendo Switch, PlayStation 5"; "" for an app on no console (or null).
 std::string CrossPlayTip(const core::i18n::ITextCatalog &text, const core::games::AppExtras *extras);
 
-// A console by the network's word for it ("switch", "ps5"): its name, the same in every language, and its solid icon; both ""
-// for any other word.
+// A console: its name, the same in every language, and its solid icon; both "" for the PC.
 struct ConsoleLook {
     const char *name = "", *icon = "";
 };
-ConsoleLook LookOf(std::string_view console);
+ConsoleLook LookOf(core::online::PlaysOn on);
 
 // What a game's app has besides the game here (AppExtras.h), on the game's page: which platform it is to be played on, what a
 // console's players do instead of Play, and the tools' tab.

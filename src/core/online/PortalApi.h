@@ -65,9 +65,11 @@ struct Leaderboard {
     const OwnBoard *Own() const { return boards && board < boards->size() ? &(*boards)[board] : nullptr; }
 };
 
+enum class PlaysOn { Pc = 1, Switch = 2, Ps5 = 3 }; // the network's numbers
+
 struct LobbyPlayer {
     std::string name, avatar;
-    std::string console; // "switch", "ps5": what they play on, as their game says of itself; "" the PC, or not told
+    PlaysOn on = PlaysOn::Pc; // as their game says of itself; the PC too when it does not, or says a number that is not here
     int count = 1;
 };
 

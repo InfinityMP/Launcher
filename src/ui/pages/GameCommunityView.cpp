@@ -69,7 +69,7 @@ float GameCommunityView::LobbyCard(kit::Ui &ui, const Lobby &lobby, int n, uint3
         c.fill = Mix(pal.surface, pal.text, 0.07f);
         c.fg = pal.text;
         c.face = Face(p.name, p.avatar);
-        c.mark = LookOf(p.console).icon;
+        c.mark = LookOf(p.on).icon;
         chips.push_back(std::move(c));
     }
     if (lobby.more_players > 0) {
@@ -113,7 +113,7 @@ float GameCommunityView::LobbyCard(kit::Ui &ui, const Lobby &lobby, int n, uint3
         for (const auto &p : lobby.players) {
             lobby_players_.push_back(p.name);
             kit::ModalChoice choice;
-            const std::string console = LookOf(p.console).name;
+            const std::string console = LookOf(p.on).name;
             choice.label = console.empty() ? p.name : p.name + " \xC2\xB7 " + console;
             choice.art = Face(p.name, p.avatar);
             if (p.count > 1) choice.caption = "\xC3\x97" + std::to_string(p.count);
@@ -151,7 +151,7 @@ float GameCommunityView::LobbyCard(kit::Ui &ui, const Lobby &lobby, int n, uint3
         cards::DrawChip(ui, c, at[i].first, at[i].second);
         if (!*c.mark) continue; // only a player's chip has one, and theirs come first
         const kit::Rect mark = cards::ChipMark(ui, c, at[i].first, at[i].second);
-        if (ui.HoveredAt(id, mark)) ui.ShowMarkTip(LookOf(lobby.players[i].console).name, mark, false);
+        if (ui.HoveredAt(id, mark)) ui.ShowMarkTip(LookOf(lobby.players[i].on).name, mark, false);
     }
     if (room) { // what the card does, or why it does nothing
         const std::string words = join ? Fill(text_, "game.room.join") : Fill(text_, "game.room." + problem, {{"version", lobby.version}});

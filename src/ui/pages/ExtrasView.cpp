@@ -65,10 +65,12 @@ std::string CrossPlayTip(const core::i18n::ITextCatalog &text, const AppExtras *
     return Fill(text, "game.crossplay.tip", {{"platforms", names}});
 }
 
-ConsoleLook LookOf(std::string_view console) {
-    if (console == "switch") return {kSwitch, "fill.handheld"};
-    if (console == "ps5") return {kPs5, "fill.gamepad"};
-    return {};
+ConsoleLook LookOf(core::online::PlaysOn on) {
+    switch (on) {
+    case core::online::PlaysOn::Switch: return {kSwitch, "fill.handheld"};
+    case core::online::PlaysOn::Ps5: return {kPs5, "fill.gamepad"};
+    default: return {};
+    }
 }
 
 bool ExtrasView::Has(const AppExtras &extras, Platform p) {
