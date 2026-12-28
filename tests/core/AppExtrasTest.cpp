@@ -110,6 +110,9 @@ TEST_CASE("app extras: the network's own sample (tests/fixtures/extras.json)") {
     CHECK_FALSE(FileFor(apps->at("starblazer").on_ps5, Platform::LinuxX64));
     REQUIRE((!apps->at("windrunner").CrossPlay() && apps->at("windrunner").tools.size() == 1));
     CHECK((!racer.tools[0].files[0].program && racer.on_ps5[0].program));
+    const std::vector<ListedFile> &editor = apps->at("windrunner").tools[0].files; // a program, for both
+    REQUIRE((FileFor(editor, Platform::WindowsX64) && FileFor(editor, Platform::LinuxX64)));
+    CHECK((FileFor(editor, Platform::WindowsX64)->program && FileFor(editor, Platform::LinuxX64)->program));
 }
 
 TEST_CASE("app extras: a tool is a page, or a file for each system") {
