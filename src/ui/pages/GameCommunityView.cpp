@@ -6,6 +6,7 @@
 
 #include "ui/kit/widgets/kit.h"
 #include "ui/pages/Cards.h"
+#include "ui/pages/ExtrasView.h"
 #include "ui/pages/PageText.h"
 
 namespace infinity::ui {
@@ -68,6 +69,7 @@ float GameCommunityView::LobbyCard(kit::Ui &ui, const Lobby &lobby, int n, uint3
         c.fill = Mix(pal.surface, pal.text, 0.07f);
         c.fg = pal.text;
         c.face = Face(p.name, p.avatar);
+        c.mark = LookOf(p.console).icon;
         chips.push_back(std::move(c));
     }
     if (lobby.more_players > 0) {
@@ -98,8 +100,8 @@ float GameCommunityView::LobbyCard(kit::Ui &ui, const Lobby &lobby, int n, uint3
     const bool pick = on_player && !lobby.players.empty();
     const std::string problem = room ? room_problem(lobby) : "";
     const bool join = room && problem.empty();
-    const kit::Reply reply = cards::Card(ui, "game.lobby." + (room ? lobby.code : std::to_string(n)), r, fill,
-                                         live ? WithAlpha(accent, 0.55f) : WithAlpha(pal.rule, 1), 22, pick || join ? 0u : kit::kStopInert);
+    const std::string id = "game.lobby." + (room ? lobby.code : std::to_string(n));
+    const kit::Reply reply = cards::Card(ui, id, r, fill, live ? WithAlpha(accent, 0.55f) : WithAlpha(pal.rule, 1), 22, pick || join ? 0u : kit::kStopInert);
     if (reply.activated && join) {
         on_join(lobby);
     } else if (reply.activated && pick) { // its players, one to open
@@ -111,7 +113,8 @@ float GameCommunityView::LobbyCard(kit::Ui &ui, const Lobby &lobby, int n, uint3
         for (const auto &p : lobby.players) {
             lobby_players_.push_back(p.name);
             kit::ModalChoice choice;
-            choice.label = p.name;
+            const std::string console = LookOf(p.console).name;
+            choice.label = console.empty() ? p.name : p.name + " \xC2\xB7 " + console;
             choice.art = Face(p.name, p.avatar);
             if (p.count > 1) choice.caption = "\xC3\x97" + std::to_string(p.count);
             modal.choices.push_back(std::move(choice));
@@ -146,6 +149,9 @@ float GameCommunityView::LobbyCard(kit::Ui &ui, const Lobby &lobby, int n, uint3
         cards::Chip c = chips[i];
         if (cards::ChipWidth(ui, c) > x1 - x0 - 2 * pad) c.text = c.text.substr(0, 16) + "\xE2\x80\xA6";
         cards::DrawChip(ui, c, at[i].first, at[i].second);
+        if (!*c.mark) continue; // only a player's chip has one, and theirs come first
+        const kit::Rect mark = cards::ChipMark(ui, c, at[i].first, at[i].second);
+        if (ui.HoveredAt(id, mark)) ui.ShowMarkTip(LookOf(lobby.players[i].console).name, mark, false);
     }
     if (room) { // what the card does, or why it does nothing
         const std::string words = join ? Fill(text_, "game.room.join") : Fill(text_, "game.room." + problem, {{"version", lobby.version}});

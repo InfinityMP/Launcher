@@ -38,11 +38,22 @@ kit::Reply Card(kit::Ui &ui, const std::string &id, const kit::Rect &r, uint32_t
     return reply;
 }
 
+namespace {
+constexpr float kMarkGap = 8;
+float MarkSize(const Chip &c) { return c.height * 0.55f; }
+} // namespace
+
 float ChipWidth(const kit::Ui &ui, const Chip &c) {
     float w = ui.TextWidth(c.weight, c.em, c.text) + c.height * 0.75f;
     if (c.face.Set()) w += c.height - 8;
     else if (c.dot) w += 18;
+    if (*c.mark) w += MarkSize(c) + kMarkGap;
     return w;
+}
+
+kit::Rect ChipMark(const kit::Ui &ui, const Chip &c, float x, float y) {
+    const float size = MarkSize(c), x1 = x + ChipWidth(ui, c) - c.height * 0.375f + 2, y0 = y + (c.height - size) / 2;
+    return {x1 - size, y0, x1, y0 + size};
 }
 
 float DrawChip(kit::Ui &ui, const Chip &c, float x, float y) {
@@ -57,6 +68,10 @@ float DrawChip(kit::Ui &ui, const Chip &c, float x, float y) {
         tx += 18;
     }
     ui.Text(c.weight, c.em, tx, y + (h - c.em * kit::kLine) / 2, c.fg, c.text);
+    if (*c.mark) {
+        const kit::Rect at = ChipMark(ui, c, x, y);
+        ui.IconFill(c.mark, at.x0, at.y0, at.W(), Mix(c.fg, c.fill, 0.25f), c.fill);
+    }
     return w;
 }
 

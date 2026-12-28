@@ -21,11 +21,13 @@ struct Chip {
     uint32_t fill = 0, fg = 0;
     kit::Art face = {};      // a face at its left
     uint32_t dot = 0;        // a dot at its left (0: none)
+    const char *mark = "";   // a solid icon at its right ("": none)
     float em = 22, height = 44;
     kit::Weight weight = kit::Weight::SemiBold;
 };
 float ChipWidth(const kit::Ui &ui, const Chip &c);
 float DrawChip(kit::Ui &ui, const Chip &c, float x, float y); // its width
+kit::Rect ChipMark(const kit::Ui &ui, const Chip &c, float x, float y); // where its mark is
 // A ranked game's grade ("S+", "B-"): the letter's hue, as the portal paints it
 uint32_t GradeHue(const std::string &grade);
 float DrawGrade(kit::Ui &ui, const std::string &grade, float x, float cy, float em = 24); // its width

@@ -118,6 +118,7 @@ std::vector<LobbyPlayer> Players(yyjson_val *arr) {
         p.name = json::Str(v, "name");
         p.avatar = json::Str(v, "avatar");
         if (p.avatar.empty()) p.avatar = json::Str(v, "avatarUrl");
+        if (const std::string on = json::Str(v, "platform"); on == "switch" || on == "ps5") p.console = on;
         p.count = Int(v, "count", 1);
         if (!p.name.empty()) out.push_back(std::move(p));
     }

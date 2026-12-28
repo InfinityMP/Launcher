@@ -65,6 +65,12 @@ std::string CrossPlayTip(const core::i18n::ITextCatalog &text, const AppExtras *
     return Fill(text, "game.crossplay.tip", {{"platforms", names}});
 }
 
+ConsoleLook LookOf(std::string_view console) {
+    if (console == "switch") return {kSwitch, "fill.handheld"};
+    if (console == "ps5") return {kPs5, "fill.gamepad"};
+    return {};
+}
+
 bool ExtrasView::Has(const AppExtras &extras, Platform p) {
     return p == Platform::Pc || (p == Platform::Switch ? extras.on_switch : !extras.on_ps5.empty());
 }

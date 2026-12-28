@@ -67,6 +67,7 @@ struct Leaderboard {
 
 struct LobbyPlayer {
     std::string name, avatar;
+    std::string console; // "switch", "ps5": what they play on, as their game says of itself; "" the PC, or not told
     int count = 1;
 };
 

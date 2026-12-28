@@ -23,4 +23,5 @@ TEST_CASE("icon paths read SVG's relative commands and packed numbers") {
     CHECK(two[1].points[0].x == doctest::Approx(14));
     CHECK(kit::HasIcon("brand.discord"));
     CHECK(kit::HasIcon("brand.github"));
+    CHECK((kit::HasIcon("fill.handheld") && kit::HasIcon("fill.gamepad"))); // a player's console, in a lobby
 }

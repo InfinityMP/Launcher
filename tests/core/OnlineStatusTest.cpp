@@ -82,13 +82,17 @@ TEST_CASE("portal: the launcher API's answers read") {
 
     const auto lobbies = ParseLobbies(R"({"supported":true,"at":1796083200000,"players":{"online":9,"inLobbies":7,"searching":1},
         "lobbies":[{"kindName":"Race","stateName":"Racing","capacity":24,"taken":3,"course":{"id":1,"name":"Peach Beach"},
-                    "players":[{"name":"Ana","avatar":null,"count":2}],"morePlayers":0}],"idle":[{"name":"Di","avatar":null,"count":1}]})");
+                    "players":[{"name":"Ana","avatar":null,"count":2},{"name":"Bo","platform":"switch"},{"name":"Cy","platform":"ps5"},
+                               {"name":"Di","platform":"pc"},{"name":"Ed","platform":"toaster"},{"name":"Flo","platform":5}],"morePlayers":0}],"idle":[{"name":"Di","avatar":null,"count":1}]})");
     REQUIRE(lobbies);
     CHECK(lobbies->known);
     CHECK(lobbies->online == 9);
     REQUIRE(lobbies->lobbies.size() == 1);
     CHECK(lobbies->lobbies[0].course == "Peach Beach");
+    REQUIRE(lobbies->lobbies[0].players.size() == 6);
     CHECK(lobbies->lobbies[0].players[0].count == 2);
+    const char *consoles[] = {"", "switch", "ps5", "", "", ""}; // the PC, one not told and one not known are the same: no console
+    for (size_t i = 0; i < 6; ++i) CHECK(lobbies->lobbies[0].players[i].console == consoles[i]);
     CHECK(lobbies->idle.size() == 1);
 
     const auto profile = ParseProfile(R"({"name":"Ana","avatarUrl":null,"relation":"owner","online":true,
