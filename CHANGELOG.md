@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+## 0.4.1 (2026-12-28)
+
 - When a game's PlayStation 5 program has an update, a red dot on PlayStation 5 and on the Installation tab says so, and you get it in that tab. Launch opens the one you have, and a new release with the very same program is no update.
 
 ## 0.4.0 (2026-12-28)
