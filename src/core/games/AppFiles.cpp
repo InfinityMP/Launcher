@@ -78,7 +78,7 @@ std::optional<AppFiles::Note> AppFiles::ReadNote(const AppFile &f) const {
     std::ifstream in(NoteFile(f), std::ios::binary);
     Note n;
     std::string kind;
-    if (!std::getline(in, n.repo) || !std::getline(in, n.wanted) || !std::getline(in, n.file) || !std::getline(in, kind)) return std::nullopt;
+    if (!std::getline(in, n.repo) || !std::getline(in, n.wanted) || !std::getline(in, n.file) || !std::getline(in, n.tag) || !std::getline(in, kind)) return std::nullopt;
     std::getline(in, n.program);
     n.unpacked = kind == "unpacked";
     std::error_code ec;
@@ -111,12 +111,13 @@ bool AppFiles::Run(const AppFile &f) {
     return false;
 }
 
-bool AppFiles::Fetch(const AppFile &f) {
+bool AppFiles::Queue(const AppFile &f, bool if_other) {
     {
         std::lock_guard lock(mutex_);
         if (busy_ || queued_) return false;
         cancel_ = false;
-        now_ = {AppFilesSnapshot::Phase::Downloading, f.app, f.id, 0, 0, {}};
+        if_other_ = if_other;
+        now_ = {AppFilesSnapshot::Phase::Checking, f.app, f.id, 0, 0, {}};
         queued_ = f;
     }
     wake_.notify_all();
@@ -139,9 +140,10 @@ void AppFiles::Work() {
         wake_.wait(lock, [&] { return stop_ || queued_; });
         if (stop_) return;
         const AppFile f = std::move(*queued_);
+        const bool if_other = if_other_;
         queued_.reset(), busy_ = true;
         lock.unlock();
-        const std::string error = Take(f);
+        const std::string error = Take(f, if_other);
         log::Info("app files: {} of {}: {}", f.id, f.app, cancel_ ? "stopped" : error.empty() ? "here" : error);
         lock.lock();
         busy_ = false;
@@ -152,20 +154,26 @@ void AppFiles::Work() {
     }
 }
 
-std::string AppFiles::Take(const AppFile &f) {
+std::string AppFiles::Take(const AppFile &f, bool if_other) {
+    std::error_code ec;
+    const std::optional<Note> before = ReadNote(f);
+    const bool keep = if_other && before && before->repo == f.repo && before->wanted == f.name && !before->program.empty() &&
+                      fs::exists(Folder(f) / platform::FromUtf8(before->program), ec);
     const auto source = releases_(f.repo);
     const std::optional<update::Release> latest = source ? source->Latest() : std::nullopt;
+    if (cancel_) return "stopped";
+    if (keep && (!latest || latest->tag == before->tag)) return {};
     if (!latest) return "no release of " + f.repo;
     const update::ReleaseAsset *asset = FileWith(*latest, f.name, f.program ? std::optional(system_) : std::nullopt);
+    if (!asset && keep) return {}; // the latest came without it: the one here goes on
     if (!asset || system::SafeRelative(asset->name, "") != asset->name) return "no " + f.name + " in " + f.repo + " " + latest->tag;
     {
         std::lock_guard lock(mutex_);
-        now_.total = asset->size;
+        now_.phase = AppFilesSnapshot::Phase::Downloading, now_.total = asset->size;
     }
     const fs::path folder = Folder(f);
     fs::path coming = folder;
     coming += ".new";
-    std::error_code ec;
     fs::remove_all(coming, ec); // of another version, maybe: never gone on with
     fs::create_directories(coming, ec);
     system::DownloadRequest get;
@@ -190,9 +198,8 @@ std::string AppFiles::Take(const AppFile &f) {
     };
     if (cancel_ || !got.Ok()) return fail(got.error);
 
-    Note now{f.repo, f.name, asset->name, {}, false};
+    Note now{f.repo, f.name, asset->name, latest->tag, {}, false};
     now.unpacked = f.program && mods::HasFormat(asset->name, system::ReadableArchiveFormats());
-    const std::optional<Note> before = ReadNote(f);
     fs::create_directories(folder, ec);
     if (now.unpacked) {
         {
@@ -214,7 +221,7 @@ std::string AppFiles::Take(const AppFile &f) {
     if (!now.program.empty() && system_ != Platform::WindowsX64)
         fs::permissions(folder / platform::FromUtf8(now.program), fs::perms::owner_exec | fs::perms::group_exec | fs::perms::others_exec, fs::perm_options::add, ec);
     std::ofstream note(NoteFile(f), std::ios::binary | std::ios::trunc);
-    note << now.repo << '\n' << now.wanted << '\n' << now.file << '\n' << (now.unpacked ? "unpacked" : "file") << '\n' << now.program << '\n';
+    note << now.repo << '\n' << now.wanted << '\n' << now.file << '\n' << now.tag << '\n' << (now.unpacked ? "unpacked" : "file") << '\n' << now.program << '\n';
     note.close();
     fs::remove_all(coming, ec);
     return note.fail() ? "its note could not be written" : std::string();

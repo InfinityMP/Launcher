@@ -44,6 +44,7 @@ AppFile ToolFile(const AppExtras &extras, const AppTool &tool, core::games::Plat
 std::string KeyOf(const AppFile &f) { return f.app + "/" + f.id; }
 
 std::string ProgressText(const core::i18n::ITextCatalog &text, const AppFilesSnapshot &s) {
+    if (s.phase == AppFilesSnapshot::Phase::Checking) return Fill(text, "game.update.checking");
     if (s.phase == AppFilesSnapshot::Phase::Unpacking) return Fill(text, "setup.stage.unpack");
     return s.total ? std::format("{} / {}", BytesText(s.received), BytesText(s.total)) : BytesText(s.received);
 }
@@ -171,9 +172,7 @@ float ExtrasView::ConsoleBar(kit::Ui &ui, const AppExtras &extras, core::games::
     } else if (coming) {
         starting_ = {};
         files_.Cancel();
-    } else if (const AppFileHere here = files_.Here(file); !here.program.empty()) {
-        Start(file);
-    } else if (files_.Fetch(file)) {
+    } else if (files_.Refresh(file)) { // always the latest release's, then started (Follow)
         starting_ = file, not_started_.clear();
     }
     return h;

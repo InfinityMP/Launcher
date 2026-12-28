@@ -239,6 +239,25 @@ TEST_CASE("app files: the latest release's, taken as it is, and what it does to 
     CHECK(files.Snapshot().phase == AppFilesSnapshot::Phase::Failed);
     CHECK(files.Here(f).here);
 
+    // Refresh (Launch): downloads only from another release than the one here
+    const auto refresh = [&] {
+        const size_t before = hub.asked.size();
+        REQUIRE(files.Refresh(f));
+        files.Wait();
+        CHECK(files.Snapshot().phase == AppFilesSnapshot::Phase::Ready);
+        return hub.asked.size() - before;
+    };
+    CHECK(refresh() == 0); // offline: the one here
+    hub.repos["a/b"] = {"v2", {{"Edit-2.exe", "two again"}}};
+    CHECK((refresh() == 0 && Read(files.Here(f).program) == "two"));
+    hub.repos["a/b"] = {"v3", {{"notes.txt", "x"}}};
+    CHECK(refresh() == 0); // a release without it
+    hub.repos["a/b"] = {"v3", {{"Edit-3.exe", "three"}}};
+    CHECK((refresh() == 1 && Read(files.Here(f).program) == "three"));
+    CHECK(refresh() == 0);
+    fs::remove(files.Here(f).program);
+    CHECK((refresh() == 1 && Read(files.Here(f).program) == "three")); // gone from its folder: again
+
     fs::remove(files.Here(f).program); // deleted by hand: it can be had again
     CHECK_FALSE(files.Run(f));
     CHECK_FALSE(files.Here(f).here);

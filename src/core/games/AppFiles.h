@@ -37,12 +37,12 @@ struct AppFileHere {
 };
 
 struct AppFilesSnapshot {
-    enum class Phase { Idle, Downloading, Unpacking, Ready, Failed };
+    enum class Phase { Idle, Checking, Downloading, Unpacking, Ready, Failed }; // Checking: which release is the latest
     Phase phase = Phase::Idle;
     std::string app, id;            // what it is about
     uint64_t received = 0, total = 0; // total 0: not known
     std::string error;              // Failed; "" when the player stopped it
-    bool Busy() const { return phase == Phase::Downloading || phase == Phase::Unpacking; }
+    bool Busy() const { return phase == Phase::Checking || phase == Phase::Downloading || phase == Phase::Unpacking; }
     bool About(const AppFile &f) const { return app == f.app && id == f.id; }
 };
 
@@ -51,6 +51,9 @@ class IAppFiles {
     virtual ~IAppFiles() = default;
     // Downloads it from the latest release, over the one that is there. One at a time: false while one comes.
     virtual bool Fetch(const AppFile &file) = 0;
+    // The same, only when the latest release is another than the one it came from; it stays as it is when that cannot be told
+    // (offline). Ready either way.
+    virtual bool Refresh(const AppFile &file) = 0;
     virtual void Cancel() = 0;
     virtual AppFilesSnapshot Snapshot() const = 0;
     virtual AppFileHere Here(const AppFile &file) = 0;
@@ -78,7 +81,8 @@ class AppFiles final : public IAppFiles {
     AppFiles(const AppFiles &) = delete;
     AppFiles &operator=(const AppFiles &) = delete;
 
-    bool Fetch(const AppFile &file) override;
+    bool Fetch(const AppFile &file) override { return Queue(file, false); }
+    bool Refresh(const AppFile &file) override { return Queue(file, true); }
     void Cancel() override { cancel_ = true; }
     AppFilesSnapshot Snapshot() const override;
     AppFileHere Here(const AppFile &file) override;
@@ -87,15 +91,16 @@ class AppFiles final : public IAppFiles {
 
   private:
     struct Note { // of what is there
-        std::string repo, wanted, file; // the name listed, and the file it was
+        std::string repo, wanted, file, tag; // the name listed, the file it was, and its release
         std::string program; // in its folder ("" none)
         bool unpacked = false;
     };
     std::filesystem::path Folder(const AppFile &f) const;
     std::filesystem::path NoteFile(const AppFile &f) const;
     std::optional<Note> ReadNote(const AppFile &f) const;
+    bool Queue(const AppFile &f, bool if_other);
     void Work();
-    std::string Take(const AppFile &f); // why it failed; "" it is there
+    std::string Take(const AppFile &f, bool if_other); // why it failed; "" it is there
 
     system::IDownloader &downloader_;
     const update::LatestReleases::SourceFor releases_;
@@ -105,6 +110,7 @@ class AppFiles final : public IAppFiles {
     mutable std::mutex mutex_;
     mutable std::condition_variable wake_, idle_;
     std::optional<AppFile> queued_;
+    bool if_other_ = false; // of what is queued: Refresh
     bool busy_ = false, stop_ = false;
     std::atomic<bool> cancel_{false};
     AppFilesSnapshot now_;
