@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- When a game's PlayStation 5 program has an update, a red dot on PlayStation 5 and on the Installation tab says so, and you get it in that tab. Launch opens the one you have, and a new release with the very same program is no update.
+
 ## 0.4.0 (2026-12-28)
 
 - **Platform.** The page of a game with cross-play lets you choose where to play it. Nintendo Switch says how the game is patched there and downloads Infinity's app for it; on PlayStation 5, Play becomes Launch, which gets the latest version of the game's PlayStation 5 program and opens it on your computer.

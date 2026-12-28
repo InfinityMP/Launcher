@@ -32,6 +32,7 @@ class Hub final : public system::IDownloader {
     };
     std::map<std::string, Latest> repos;
     std::vector<system::DownloadRequest> asked;
+    std::string sha256; // what it says each file is; "": nothing
 
     update::LatestReleases::SourceFor Releases() {
         return [this](const std::string &repo) { return std::make_unique<Source>(*this, repo); };
@@ -58,7 +59,7 @@ class Hub final : public system::IDownloader {
             if (it == hub_.repos.end()) return std::nullopt;
             update::Release r;
             r.tag = it->second.tag;
-            for (const auto &[name, data] : it->second.files) r.assets.push_back({name, "", data.size(), ""}); // no hash: not asked for
+            for (const auto &[name, data] : it->second.files) r.assets.push_back({name, "", data.size(), hub_.sha256});
             return r;
         }
 
@@ -286,27 +287,44 @@ TEST_CASE("app files: the latest release's, taken as it is, and what it does to 
     CHECK(files.Snapshot().phase == AppFilesSnapshot::Phase::Failed);
     CHECK(files.Here(f).here);
 
-    // Refresh (Launch): downloads only from another release than the one here
-    const auto refresh = [&] {
-        const size_t before = hub.asked.size();
-        REQUIRE(files.Refresh(f));
-        files.Wait();
-        CHECK(files.Snapshot().phase == AppFilesSnapshot::Phase::Ready);
-        return hub.asked.size() - before;
-    };
-    CHECK(refresh() == 0); // offline: the one here
-    hub.repos["a/b"] = {"v2", {{"Edit-2.exe", "two again"}}};
-    CHECK((refresh() == 0 && Read(files.Here(f).program) == "two"));
-    hub.repos["a/b"] = {"v3", {{"notes.txt", "x"}}};
-    CHECK(refresh() == 0); // a release without it
-    hub.repos["a/b"] = {"v3", {{"Edit-3.exe", "three"}}};
-    CHECK((refresh() == 1 && Read(files.Here(f).program) == "three"));
-    CHECK(refresh() == 0);
-    fs::remove(files.Here(f).program);
-    CHECK((refresh() == 1 && Read(files.Here(f).program) == "three")); // gone from its folder: again
-
     fs::remove(files.Here(f).program); // deleted by hand: it can be had again
     CHECK_FALSE(files.Run(f));
     CHECK_FALSE(files.Here(f).here);
+    fs::remove_all(root);
+}
+TEST_CASE("app files: the latest release has another file, or the very same one again") {
+    const fs::path root = fs::temp_directory_path() / "infinity-tests" / "app-files-update";
+    fs::remove_all(root);
+    const std::string one(64, 'a'), two(64, 'b');
+    Hub hub;
+    hub.sha256 = one;
+    hub.repos["a/b"] = {"v1.2", {{"PS5-Setup.exe", "one"}}};
+    const AppFile f{"kartmp", "ps5", "a/b", "PS5-Setup", true};
+    const auto release = [](const std::string &version, const std::string &name, const std::string &sha256) {
+        update::Release r;
+        r.tag = "v" + version, r.version = version;
+        r.assets.push_back({name, "", 3, sha256});
+        return r;
+    };
+    {
+        AppFiles files(hub, hub.Releases(), root, Platform::WindowsX64, [](const fs::path &) { return true; });
+        CHECK_FALSE(CompareWith(release("1.3", "PS5-Setup.exe", two), f, files.Here(f), Platform::WindowsX64).other); // not here at all
+        REQUIRE(files.Fetch(f));
+        files.Wait();
+    }
+    AppFiles files(hub, hub.Releases(), root, Platform::WindowsX64, [](const fs::path &) { return true; }); // the next start
+    AppFileHere here = files.Here(f);
+    REQUIRE((here.here && here.tag == "v1.2" && here.sha256 == one));
+    const auto compare = [&](const update::Release &r) { return CompareWith(r, f, here, Platform::WindowsX64); };
+    CHECK((!compare(release("1.3", "PS5-Setup.exe", one)).other && compare(release("1.3", "PS5-Setup.exe", one)).version == "1.3")); // attached again
+    CHECK_FALSE(compare(release("1.3", "PS5-Setup-1.3.exe", one)).other); // under another name too
+    CHECK((compare(release("1.3", "PS5-Setup.exe", two)).other && compare(release("1.3", "PS5-Setup.exe", two)).version == "1.2"));
+    CHECK(compare(release("1.2", "PS5-Setup.exe", two)).other);        // replaced in its release
+    CHECK_FALSE(compare(release("1.1", "PS5-Setup.exe", two)).other);  // an answer from before it came
+    CHECK_FALSE(compare(release("1.3", "notes.txt", two)).other);      // a release without it
+    CHECK_FALSE(compare(release("1.3", "PS5-Setup.AppImage", two)).other);
+    CHECK((compare(release("1.3", "PS5-Setup.exe", "")).other && !compare(release("1.2", "PS5-Setup.exe", "")).other)); // no digest: by the version
+    here.sha256.clear(); // came with launcher 0.4.0, which did not note it
+    CHECK((compare(release("1.3", "PS5-Setup.exe", one)).other && !compare(release("1.2", "PS5-Setup.exe", one)).other));
     fs::remove_all(root);
 }

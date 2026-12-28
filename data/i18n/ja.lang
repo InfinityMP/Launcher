@@ -311,6 +311,7 @@ game.switch.about = ゲームへのパッチは、Homebrewを実行できるSwit
 game.switch.download = {file} をダウンロード
 game.ps5.launch = 起動
 game.ps5.about = 「起動」を押すと、このゲームのPlayStation 5用プログラムをダウンロードして、このパソコンで開きます。画面の手順に従ってから、本体で遊んでください。
+game.ps5.update = このゲームのPlayStation 5用プログラムにアップデートがあります。「{tab}」タブでダウンロードできます。
 game.ps5.none = このゲームのPlayStation 5用プログラムは、このシステムに対応していません。
 game.tab.tools = ツール
 tools.download = ダウンロード

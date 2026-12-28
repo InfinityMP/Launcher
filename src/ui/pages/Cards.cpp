@@ -99,6 +99,12 @@ std::string Amount(int64_t value, bool time) {
     return std::format("{}:{:02}:{:02}", Thousands(value / kHour), value / 60'000 % 60, value / 1000 % 60);
 }
 
+void NewsDot(kit::Ui &ui, const kit::Rect &pill) {
+    const float r = 8, edge = 3, cx = pill.x1 - 17, cy = pill.y0 + 13;
+    ui.RectFill(cx - r - edge, cy - r - edge, cx + r + edge, cy + r + edge, ui.theme.pal.background, r + edge);
+    ui.RectFill(cx - r, cy - r, cx + r, cy + r, ui.theme.pal.bad, r);
+}
+
 void StateChip(kit::Ui &ui, const std::string &text, uint32_t dot, float x, float y, float max) {
     const auto &pal = ui.theme.pal;
     const float em = 20, h = 36, inner = h * 0.375f + 18;

@@ -311,6 +311,7 @@ game.switch.about = Il gioco viene modificato direttamente sulla Switch, che dev
 game.switch.download = Scarica {file}
 game.ps5.launch = Avvia
 game.ps5.about = Avvia scarica il programma PlayStation 5 di questo gioco e lo apre qui, sul tuo computer. Segui i suoi passaggi, poi gioca sulla console.
+game.ps5.update = C'è un aggiornamento del programma PlayStation 5 di questo gioco. Scaricalo nella scheda {tab}.
 game.ps5.none = Il programma PlayStation 5 di questo gioco non è fatto per questo sistema.
 game.tab.tools = Strumenti
 tools.download = Scarica

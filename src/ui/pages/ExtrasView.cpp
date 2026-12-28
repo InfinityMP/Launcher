@@ -73,13 +73,49 @@ void ExtrasView::Start(const AppFile &file) {
     not_started_ = files_.Run(file) ? std::string() : KeyOf(file);
 }
 
-void ExtrasView::Follow() {
-    if (starting_.app.empty()) return;
-    const AppFilesSnapshot s = files_.Snapshot();
-    if (s.Busy() && s.About(starting_)) return;
-    const AppFile file = std::exchange(starting_, {});
-    if (s.About(file) && s.phase == AppFilesSnapshot::Phase::Ready) Start(file);
+void ExtrasView::Get(const AppFile &file, bool start) {
+    if (files_.Fetch(file)) coming_ = file, start_ = start, not_started_.clear();
 }
+
+void ExtrasView::Stop() {
+    coming_ = {};
+    files_.Cancel();
+}
+
+void ExtrasView::Follow() {
+    if (coming_.app.empty()) return;
+    const AppFilesSnapshot s = files_.Snapshot();
+    if (s.Busy() && s.About(coming_)) return;
+    const AppFile file = std::exchange(coming_, {});
+    if (!s.About(file) || s.phase != AppFilesSnapshot::Phase::Ready) return;
+    releases_.Ask(file.repo, true); // what was known may be from before the release it came from
+    if (start_) Start(file);
+}
+
+std::optional<ExtrasView::Ps5Program> ExtrasView::Ps5(const AppExtras &extras, core::games::Platform system) {
+    const core::games::ListedFile *listed = FileFor(extras.on_ps5, system);
+    if (!listed) return std::nullopt;
+    Ps5Program out;
+    out.file = Ps5File(extras, *listed);
+    const AppFileHere here = files_.Here(out.file);
+    if (!here.here) return std::nullopt;
+    releases_.Ask(out.file.repo);
+    const core::update::LatestSnapshot latest = releases_.Snapshot(out.file.repo);
+    const AppFilesSnapshot s = files_.Snapshot();
+    out.name = here.program.empty() ? listed->name : core::platform::ToUtf8(here.program.filename());
+    out.version = core::update::TagVersion(here.tag);
+    out.asked = latest.phase;
+    out.coming = s.Busy() && s.About(out.file), out.able = !s.Busy();
+    if (out.coming) out.progress = ProgressText(text_, s);
+    else out.problem = Problem(out.file, out.name);
+    if (latest.phase != core::update::AskPhase::Known || !latest.release) return out;
+    const core::games::AppFileUpdate update = CompareWith(*latest.release, out.file, here, system);
+    out.version = update.version;
+    if (update.other) out.newer = latest.release->version;
+    return out;
+}
+
+std::string ExtrasView::UpdateText() const { return Fill(text_, "game.ps5.update", {{"tab", Fill(text_, "game.tab.install")}}); }
 
 std::string ExtrasView::Problem(const AppFile &file, const std::string &name) const {
     if (const AppFilesSnapshot s = files_.Snapshot(); s.About(file) && s.phase == AppFilesSnapshot::Phase::Failed && !s.error.empty())
@@ -87,7 +123,7 @@ std::string ExtrasView::Problem(const AppFile &file, const std::string &name) co
     return not_started_ == KeyOf(file) ? Fill(text_, "tools.not_started", {{"name", name}}) : std::string();
 }
 
-float ExtrasView::Platforms(kit::Ui &ui, const AppExtras &extras, bool enabled, uint32_t accent, float x0, float y) {
+float ExtrasView::Platforms(kit::Ui &ui, const AppExtras &extras, bool enabled, bool ps5_update, uint32_t accent, float x0, float y) {
     const auto &pal = ui.theme.pal;
     const float h = 56, em = 24, pad = 26;
     const float keep = ui.SetAlpha(ui.Alpha() * (enabled ? 1.0f : 0.45f));
@@ -105,6 +141,11 @@ float ExtrasView::Platforms(kit::Ui &ui, const AppExtras &extras, bool enabled, 
         const kit::Reply r = cards::Card(ui, c.id, kit::Rect{x, y, x + w, y + h}, on ? Mix(pal.surface, accent, 0.18f) : pal.surface,
                                          on ? WithAlpha(accent, 0.6f) : WithAlpha(pal.rule, 1), h / 2, enabled ? 0u : kit::kStopInert);
         ui.Text(kit::Weight::Bold, em, x + pad, y + (h - em * kit::kLine) / 2, on ? pal.text : pal.text_muted, c.name);
+        if (ps5_update && c.platform == Platform::Ps5) {
+            const kit::Rect pill{x, y, x + w, y + h};
+            cards::NewsDot(ui, pill);
+            if (!on && (r.focused || r.hovered)) ui.ShowTip(UpdateText(), pill); // once chosen, the bar says it
+        }
         if (r.activated && enabled) platform_ = c.platform;
         x += w + 22; // the focus ring's room
     }
@@ -112,7 +153,8 @@ float ExtrasView::Platforms(kit::Ui &ui, const AppExtras &extras, bool enabled, 
     return h;
 }
 
-float ExtrasView::ConsoleBar(kit::Ui &ui, const AppExtras &extras, core::games::Platform system, uint32_t accent, float x0, float y, float x1) {
+float ExtrasView::ConsoleBar(kit::Ui &ui, const AppExtras &extras, core::games::Platform system, bool ps5_update, uint32_t accent, float x0, float y,
+                             float x1) {
     const auto &pal = ui.theme.pal;
     const auto &type = ui.theme.type;
     const bool ps5 = platform_ == Platform::Ps5;
@@ -127,7 +169,7 @@ float ExtrasView::ConsoleBar(kit::Ui &ui, const AppExtras &extras, core::games::
     uint32_t fill = accent;
     if (ps5) {
         icon = coming ? "close" : "fill.play", label = Fill(text_, coming ? "setup.cancel" : "game.ps5.launch");
-        about = Fill(text_, program ? "game.ps5.about" : "game.ps5.none");
+        about = program && ps5_update ? UpdateText() : Fill(text_, program ? "game.ps5.about" : "game.ps5.none");
         if (coming) fill = Mix(pal.surface_alt, pal.text, 0.12f);
         else if (program) problem = Problem(file, program->name);
     }
@@ -170,10 +212,10 @@ float ExtrasView::ConsoleBar(kit::Ui &ui, const AppExtras &extras, core::games::
     if (!ps5) {
         app_.OpenUrl(std::string(core::online::kSwitchApp));
     } else if (coming) {
-        starting_ = {};
-        files_.Cancel();
-    } else if (files_.Refresh(file)) { // always the latest release's, then started (Follow)
-        starting_ = file, not_started_.clear();
+        Stop();
+    } else { // the one here; another is only taken when the player asks for it, in the installation's tab
+        if (files_.Here(file).here) Start(file);
+        if (!files_.Here(file).here) Get(file, true); // never downloaded, or found gone from its folder
     }
     return h;
 }

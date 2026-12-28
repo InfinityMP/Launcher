@@ -311,6 +311,7 @@ game.switch.about = Le jeu est patché sur la Switch elle-même, qui doit pouvoi
 game.switch.download = Télécharger {file}
 game.ps5.launch = Lancer
 game.ps5.about = Lancer télécharge le programme PlayStation 5 de ce jeu et l'ouvre ici, sur votre ordinateur. Suivez ses étapes, puis jouez sur la console.
+game.ps5.update = Une mise à jour du programme PlayStation 5 de ce jeu est disponible. Téléchargez-la dans l'onglet {tab}.
 game.ps5.none = Le programme PlayStation 5 de ce jeu n'existe pas pour ce système.
 game.tab.tools = Outils
 tools.download = Télécharger

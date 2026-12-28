@@ -310,6 +310,7 @@ game.switch.about = O jogo é modificado na própria Switch, que tem de consegui
 game.switch.download = Transferir {file}
 game.ps5.launch = Executar
 game.ps5.about = Executar transfere o programa de PlayStation 5 deste jogo e abre-o aqui, no seu computador. Siga os passos e depois jogue na consola.
+game.ps5.update = Há uma atualização do programa de PlayStation 5 deste jogo. Transfira-a no separador {tab}.
 game.ps5.none = O programa de PlayStation 5 deste jogo não foi feito para este sistema.
 game.tab.tools = Ferramentas
 tools.download = Transferir

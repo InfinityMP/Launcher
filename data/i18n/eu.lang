@@ -311,6 +311,7 @@ game.switch.about = Jokoa Switch-ean bertan adabakitzen da; homebrew exekutatzek
 game.switch.download = Deskargatu {file}
 game.ps5.launch = Abiarazi
 game.ps5.about = Abiarazi botoiak joko honen PlayStation 5 programa deskargatu eta hemen irekitzen du, zure ordenagailuan. Jarraitu haren urratsak, eta gero jokatu kontsolan.
+game.ps5.update = Joko honen PlayStation 5 programak eguneraketa bat du. Deskargatu «{tab}» fitxan.
 game.ps5.none = Joko honen PlayStation 5 programa ez dago sistema honetarako egina.
 game.tab.tools = Tresnak
 tools.download = Deskargatu

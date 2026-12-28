@@ -311,6 +311,7 @@ game.switch.about = Game di-patch langsung di Switch yang bisa menjalankan homeb
 game.switch.download = Unduh {file}
 game.ps5.launch = Jalankan
 game.ps5.about = Jalankan mengunduh program PlayStation 5 untuk game ini dan membukanya di sini, di komputermu. Ikuti langkah-langkahnya, lalu main di konsol.
+game.ps5.update = Program PlayStation 5 untuk game ini punya pembaruan. Unduh di tab {tab}.
 game.ps5.none = Program PlayStation 5 untuk game ini tidak dibuat untuk sistem ini.
 game.tab.tools = Alat
 tools.download = Unduh

@@ -310,6 +310,7 @@ game.switch.about = Oyun, homebrew çalıştırabilen Switch'in kendisinde yamal
 game.switch.download = {file} dosyasını indir
 game.ps5.launch = Çalıştır
 game.ps5.about = Çalıştır, bu oyunun PlayStation 5 programını indirir ve burada, bilgisayarında açar. Adımlarını izle, sonra konsolda oyna.
+game.ps5.update = Bu oyunun PlayStation 5 programı için bir güncelleme var. {tab} sekmesinden indirebilirsin.
 game.ps5.none = Bu oyunun PlayStation 5 programı bu sistem için yapılmamış.
 game.tab.tools = Araçlar
 tools.download = İndir

@@ -311,6 +311,7 @@ game.switch.about = 게임 패치는 홈브루를 실행할 수 있는 Switch �
 game.switch.download = {file} 다운로드
 game.ps5.launch = 실행
 game.ps5.about = 실행을 누르면 이 게임의 PlayStation 5 프로그램을 다운로드하여 이 컴퓨터에서 엽니다. 안내에 따라 진행한 다음 콘솔에서 플레이하세요.
+game.ps5.update = 이 게임의 PlayStation 5 프로그램 업데이트가 있습니다. ‘{tab}’ 탭에서 다운로드하세요.
 game.ps5.none = 이 게임의 PlayStation 5 프로그램은 이 시스템을 지원하지 않습니다.
 game.tab.tools = 도구
 tools.download = 다운로드

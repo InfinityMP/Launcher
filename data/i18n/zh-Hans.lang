@@ -311,6 +311,7 @@ game.switch.about = 游戏补丁在可运行自制软件的 Switch 主机上安�
 game.switch.download = 下载 {file}
 game.ps5.launch = 启动
 game.ps5.about = 点击“启动”会下载此游戏的 PlayStation 5 程序，并在这台电脑上打开。按照步骤操作，然后在主机上游玩。
+game.ps5.update = 此游戏的 PlayStation 5 程序有更新。请在“{tab}”标签页中下载。
 game.ps5.none = 此游戏的 PlayStation 5 程序不支持此系统。
 game.tab.tools = 工具
 tools.download = 下载

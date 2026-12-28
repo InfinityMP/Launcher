@@ -311,6 +311,7 @@ game.switch.about = Game được vá ngay trên máy Switch có thể chạy ho
 game.switch.download = Tải {file}
 game.ps5.launch = Khởi chạy
 game.ps5.about = Khởi chạy sẽ tải chương trình PlayStation 5 của game này và mở ngay tại đây, trên máy tính của bạn. Làm theo các bước rồi chơi trên máy console.
+game.ps5.update = Chương trình PlayStation 5 của game này có bản cập nhật. Tải về trong thẻ {tab}.
 game.ps5.none = Chương trình PlayStation 5 của game này không dành cho hệ thống này.
 game.tab.tools = Công cụ
 tools.download = Tải xuống

@@ -311,6 +311,7 @@ game.switch.about = El joc s'apedaça a la mateixa Switch, que ha de poder execu
 game.switch.download = Baixa {file}
 game.ps5.launch = Executa
 game.ps5.about = Executa baixa el programa de PlayStation 5 d'aquest joc i l'obre aquí, a l'ordinador. Segueix-ne els passos i després juga a la consola.
+game.ps5.update = Hi ha una actualització del programa de PlayStation 5 d'aquest joc. Baixa-la a la pestanya {tab}.
 game.ps5.none = El programa de PlayStation 5 d'aquest joc no està fet per a aquest sistema.
 game.tab.tools = Eines
 tools.download = Baixa

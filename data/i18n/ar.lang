@@ -311,6 +311,7 @@ game.switch.about = يتم ترقيع اللعبة على جهاز Switch نفس
 game.switch.download = تنزيل {file}
 game.ps5.launch = تشغيل
 game.ps5.about = يقوم زر التشغيل بتنزيل برنامج PlayStation 5 لهذه اللعبة وفتحه هنا على حاسوبك. اتبع خطواته ثم العب على الجهاز.
+game.ps5.update = يتوفر تحديث لبرنامج PlayStation 5 لهذه اللعبة. نزّله من علامة التبويب «{tab}».
 game.ps5.none = برنامج PlayStation 5 لهذه اللعبة غير متوفر لهذا النظام.
 game.tab.tools = الأدوات
 tools.download = تنزيل

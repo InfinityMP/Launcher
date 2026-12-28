@@ -311,6 +311,7 @@ game.switch.about = Gra jest łatana na samym Switchu, który musi obsługiwać 
 game.switch.download = Pobierz {file}
 game.ps5.launch = Uruchom
 game.ps5.about = Uruchom pobiera program tej gry dla PlayStation 5 i otwiera go tutaj, na komputerze. Wykonaj jego kroki, a potem graj na konsoli.
+game.ps5.update = Program tej gry dla PlayStation 5 ma aktualizację. Pobierz ją na karcie {tab}.
 game.ps5.none = Program tej gry dla PlayStation 5 nie jest dostępny dla tego systemu.
 game.tab.tools = Narzędzia
 tools.download = Pobierz

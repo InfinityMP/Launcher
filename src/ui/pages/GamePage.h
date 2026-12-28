@@ -58,8 +58,10 @@ class GamePage final : public IPage {
     // quick: an update that builds only the recomp's own part (update_minutes), not the game from the copy
     void Progress(kit::Ui &ui, const core::games::SetupSnapshot &s, float x0, float cy, float x1, uint32_t accent, bool quick = false);
     float Notes(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1);
-    float Tabs(kit::Ui &ui, const std::vector<TabDef> &tabs, uint32_t accent, float x0, float y, float x1);
-    float Install(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, uint32_t accent, float x0, float y, float x1);
+    // install_news: the installation has an update to take, which its tab tells
+    float Tabs(kit::Ui &ui, const std::vector<TabDef> &tabs, bool install_news, uint32_t accent, float x0, float y, float x1);
+    float Install(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, const std::optional<ExtrasView::Ps5Program> &ps5,
+                  uint32_t accent, float x0, float y, float x1);
     // Infinity's own recomp's latest release and its own online mod's, queued by themselves for the next setup (the main
     // button then updates).
     void AutoQueue(const core::games::LibraryGame &g);
@@ -84,6 +86,13 @@ class GamePage final : public IPage {
     };
     PartUpdate UpdateOf(kit::Ui &ui, const core::games::LibraryGame &g, Part part);
     float PartCard(kit::Ui &ui, const core::games::LibraryGame &g, Part part, uint32_t accent, float x0, float y, float x1);
+    // The PlayStation 5 program's card, as theirs.
+    float Ps5Card(kit::Ui &ui, const ExtrasView::Ps5Program &ps5, uint32_t accent, float x0, float y, float x1);
+    struct PartLook {
+        const char *id, *icon;
+        std::string kind; // over its name
+    };
+    float DrawPart(kit::Ui &ui, const PartLook &look, const PartInfo &info, const PartUpdate &update, bool able, uint32_t accent, float x0, float y, float x1);
     bool Busy(const core::games::LibraryGame &g) const; // a setup runs, or the game does
     // "Other versions": every release of the part, listed once GitHub answered.
     float VersionsRow(kit::Ui &ui, const core::games::LibraryGame &g, Part part, bool busy, float x0, float y, float x1);

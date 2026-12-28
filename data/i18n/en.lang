@@ -311,6 +311,7 @@ game.switch.about = The game is patched on the Switch itself, one that runs home
 game.switch.download = Download {file}
 game.ps5.launch = Launch
 game.ps5.about = Launch downloads this game's PlayStation 5 program and opens it here, on your computer. Follow its steps, then play on the console.
+game.ps5.update = This game's PlayStation 5 program has an update. Get it in the {tab} tab.
 game.ps5.none = This game's PlayStation 5 program isn't made for this system.
 game.tab.tools = Tools
 tools.download = Download

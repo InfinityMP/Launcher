@@ -310,6 +310,7 @@ game.switch.about = เกมจะถูกแพตช์บนเครื่
 game.switch.download = ดาวน์โหลด {file}
 game.ps5.launch = เปิดใช้
 game.ps5.about = ปุ่มนี้จะดาวน์โหลดโปรแกรม PlayStation 5 ของเกมนี้และเปิดที่นี่บนคอมพิวเตอร์ของคุณ ทำตามขั้นตอนแล้วเล่นบนเครื่องคอนโซล
+game.ps5.update = โปรแกรม PlayStation 5 ของเกมนี้มีอัปเดต ดาวน์โหลดได้ที่แท็บ{tab}
 game.ps5.none = โปรแกรม PlayStation 5 ของเกมนี้ไม่ได้ทำมาสำหรับระบบนี้
 game.tab.tools = เครื่องมือ
 tools.download = ดาวน์โหลด

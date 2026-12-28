@@ -311,6 +311,7 @@ game.switch.about = 遊戲修補程式在可執行自製軟體的 Switch 主機�
 game.switch.download = 下載 {file}
 game.ps5.launch = 啟動
 game.ps5.about = 按下「啟動」會下載此遊戲的 PlayStation 5 程式，並在這台電腦上開啟。依照步驟操作，然後在主機上遊玩。
+game.ps5.update = 此遊戲的 PlayStation 5 程式有更新。請在「{tab}」分頁中下載。
 game.ps5.none = 此遊戲的 PlayStation 5 程式不支援此系統。
 game.tab.tools = 工具
 tools.download = 下載

@@ -33,6 +33,9 @@ std::string Thousands(int64_t value); // 5675 -> "5,675"
 // A number of a game's own leaderboard: "1,200", or a time (milliseconds) as "1:23.456", from an hour on as "1:30:00".
 std::string Amount(int64_t value, bool time);
 
+// "Something is new behind this": a small red dot in the top right corner of a pill.
+void NewsDot(kit::Ui &ui, const kit::Rect &pill);
+
 // A state in a pill: a dot of its colour and its word, at most max wide (the word cut with "…"); its height is 36.
 void StateChip(kit::Ui &ui, const std::string &text, uint32_t dot, float x, float y, float max);
 

@@ -311,6 +311,7 @@ game.switch.about = El juego se parchea en la propia Switch, que debe poder ejec
 game.switch.download = Descargar {file}
 game.ps5.launch = Ejecutar
 game.ps5.about = Ejecutar descarga el programa de PlayStation 5 de este juego y lo abre aquí, en tu ordenador. Sigue sus pasos y después juega en la consola.
+game.ps5.update = Hay una actualización del programa de PlayStation 5 de este juego. Descárgala en la pestaña {tab}.
 game.ps5.none = El programa de PlayStation 5 de este juego no está hecho para este sistema.
 game.tab.tools = Herramientas
 tools.download = Descargar

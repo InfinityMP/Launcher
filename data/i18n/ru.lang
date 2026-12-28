@@ -310,6 +310,7 @@ game.switch.about = Патч ставится на самой Switch, на ко�
 game.switch.download = Скачать {file}
 game.ps5.launch = Запустить
 game.ps5.about = Кнопка скачает программу этой игры для PlayStation 5 и откроет её здесь, на компьютере. Выполните её шаги, а затем играйте на консоли.
+game.ps5.update = Вышло обновление программы этой игры для PlayStation 5. Скачайте его на вкладке «{tab}».
 game.ps5.none = Программа этой игры для PlayStation 5 не сделана для этой системы.
 game.tab.tools = Инструменты
 tools.download = Скачать

@@ -60,7 +60,7 @@ GamePage::GamePage(INavigator &navigator, IAppControl &app, core::games::IGameSe
     : navigator_(navigator), app_(app), games_(games), art_(art), selection_(selection), community_(community), releases_(releases), consent_(consent),
       drive_(drive), endpoints_(endpoints), text_(text),
       view_(pictures, servers, server_choice, text), boards_(view_, community, pictures, text), mods_(app, games, mods, mod_source, pictures, text),
-      extras_(app, files, text) {
+      extras_(app, files, releases, text) {
     // a leaderboard's or a lobby's player: their profile
     view_.on_player = [this](const std::string &name) {
         selection_.player = name;
@@ -174,12 +174,14 @@ void GamePage::Frame(kit::Ui &ui) {
     if (here) extras_.BackToPc();
     extras_.Follow();
     const bool console = extras && extras_.OnConsole(*extras);
-    if (console) y += extras_.ConsoleBar(ui, *extras, system, accent, x0, y, x1);
+    const auto ps5 = extras ? extras_.Ps5(*extras, system) : std::nullopt;
+    const bool ps5_update = ps5 && !ps5->newer.empty();
+    if (console) y += extras_.ConsoleBar(ui, *extras, system, ps5_update, accent, x0, y, x1);
     else y += ActionBar(ui, g, plan, community, accent, x0, y, x1);
-    if (extras && extras->CrossPlay()) y += 22 + extras_.Platforms(ui, *extras, !here, accent, x0 + 8, y + 22);
+    if (extras && extras->CrossPlay()) y += 22 + extras_.Platforms(ui, *extras, !here, ps5_update, accent, x0 + 8, y + 22);
     if (!console) y += Notes(ui, g, plan, x0 + 8, y + 18, x1);
     y += 36;
-    if (tabs.size() > 1) y += Tabs(ui, tabs, accent, x0, y, x1);
+    if (tabs.size() > 1) y += Tabs(ui, tabs, ps5_update, accent, x0, y, x1);
     switch (tab_) {
     case Tab::Lobbies:
         view_.room_problem = [&](const core::online::Lobby &room) {
@@ -199,7 +201,7 @@ void GamePage::Frame(kit::Ui &ui) {
         y += view_.Servers(ui, profile, !playing, accent, x0, y, x1);
         break;
     }
-    case Tab::Install: y += Install(ui, g, plan, accent, x0, y, x1); break;
+    case Tab::Install: y += Install(ui, g, plan, ps5, accent, x0, y, x1); break;
     }
     ui.EndScroll(y + off + 60);
     if (tab_ == Tab::Mods) mods_.Overlays(ui, hints);
@@ -607,7 +609,7 @@ float GamePage::Notes(kit::Ui &ui, const core::games::LibraryGame &g, const core
 
 // The tabs, as pills: the one shown filled in the game's colour; moving the focus onto one shows it. A line that scrolls, with
 // the buttons that go through it at its two ends: too many for the width run on under them, faded there.
-float GamePage::Tabs(kit::Ui &ui, const std::vector<TabDef> &tabs, uint32_t accent, float x0, float y, float x1) {
+float GamePage::Tabs(kit::Ui &ui, const std::vector<TabDef> &tabs, bool install_news, uint32_t accent, float x0, float y, float x1) {
     const auto &pal = ui.theme.pal;
     const float h = 66, gap = 12, em = 28, pad = 30, icon = 34, badge_em = 18;
     const float ring = 14; // the focus ring's room at the line's ends
@@ -636,6 +638,7 @@ float GamePage::Tabs(kit::Ui &ui, const std::vector<TabDef> &tabs, uint32_t acce
             ui.RectFill(bx, by, bx + bw, by + bh, WithAlpha(accent, on ? 0.95f : 0.75f), bh / 2);
             ui.Text(kit::Weight::Bold, badge_em, bx + badge_em * 0.65f, by + (bh - badge_em * kit::kLine) / 2, cards::OnColour(accent), badge);
         }
+        if (install_news && t.tab == Tab::Install) cards::NewsDot(ui, r);
         x += w + gap;
     }
     ui.EndGroup();
@@ -752,17 +755,47 @@ GamePage::PartUpdate GamePage::UpdateOf(kit::Ui &ui, const core::games::LibraryG
 // The recomp's card or its online mod's: what it is, whose, the version, and at its foot whether there is a newer one, which
 // pressing the card installs (or asks for).
 float GamePage::PartCard(kit::Ui &ui, const core::games::LibraryGame &g, Part part, uint32_t accent, float x0, float y, float x1) {
+    const bool recomp = part == Part::Recomp, alone = recomp && !g.facts.game->infinity.mod;
+    const PartLook look{recomp ? "game.part.recomp" : "game.part.mod", recomp ? "program" : "globe",
+                        Fill(text_, !recomp ? "game.stat.mod" : alone ? "game.stat.recomp.multiplayer" : "game.stat.recomp")};
+    return DrawPart(ui, look, About(g, part), UpdateOf(ui, g, part), !Busy(g), accent, x0, y, x1);
+}
+
+float GamePage::Ps5Card(kit::Ui &ui, const ExtrasView::Ps5Program &ps5, uint32_t accent, float x0, float y, float x1) {
+    using Phase = core::update::AskPhase;
     const auto &pal = ui.theme.pal;
-    const PartInfo info = About(g, part);
-    const PartUpdate update = UpdateOf(ui, g, part);
-    const bool recomp = part == Part::Recomp, able = update.act && !Busy(g);
+    PartInfo info;
+    info.name = ps5.name, info.version = ps5.version, info.installed = true;
+    info.author = ps5.file.repo.substr(0, ps5.file.repo.find('/'));
+    PartUpdate update;
+    update.note = ps5.problem;
+    const auto ask = [this, &ps5] { extras_.AskPs5(ps5); };
+    if (ps5.coming) {
+        update.state = ps5.progress + " · " + Fill(text_, "setup.cancel"), update.colour = pal.text_muted, update.busy = true;
+        update.act = [this] { extras_.Stop(); };
+    } else if (!ps5.newer.empty()) {
+        update.state = Fill(text_, "game.update.install", {{"version", ps5.newer}}), update.install = true;
+        update.act = [this, &ps5] { extras_.UpdatePs5(ps5); };
+    } else if (ps5.asked == Phase::Checking) {
+        update.state = Fill(text_, "game.update.checking"), update.colour = pal.text_muted, update.busy = true;
+    } else if (ps5.asked == Phase::Failed) {
+        update.state = Fill(text_, "game.update.failed"), update.colour = pal.warn, update.act = ask;
+    } else {
+        const bool known = ps5.asked == Phase::Known;
+        update.state = Fill(text_, known ? "game.update.latest" : "game.update.check"), update.colour = known ? pal.good : 0, update.act = ask;
+    }
+    return DrawPart(ui, {"game.part.ps5", "gamepad", "PLAYSTATION 5"}, info, update, ps5.coming || ps5.able, accent, x0, y, x1);
+}
+
+float GamePage::DrawPart(kit::Ui &ui, const PartLook &look, const PartInfo &info, const PartUpdate &update, bool able, uint32_t accent, float x0, float y,
+                         float x1) {
+    const auto &pal = ui.theme.pal;
+    able = able && update.act;
     const float h = 236, in = 32, tx = x0 + in + 92, right = x1 - in;
-    const kit::Reply r = cards::Card(ui, recomp ? "game.part.recomp" : "game.part.mod", kit::Rect{x0, y, x1, y + h}, pal.surface, WithAlpha(pal.rule, 1), 24,
-                                     able ? 0u : kit::kStopInert);
+    const kit::Reply r = cards::Card(ui, look.id, kit::Rect{x0, y, x1, y + h}, pal.surface, WithAlpha(pal.rule, 1), 24, able ? 0u : kit::kStopInert);
     ui.RectFill(x0 + in, y + 30, x0 + in + 68, y + 98, WithAlpha(accent, 0.18f), 18);
-    ui.Icon(recomp ? "program" : "globe", x0 + in + 14, y + 44, 40, Mix(accent, pal.text, 0.25f), 2.2f);
-    const bool alone = recomp && !g.facts.game->infinity.mod;
-    ui.TextFit(kit::Weight::Bold, 19, tx, y + 24, pal.text_faint, Fill(text_, !recomp ? "game.stat.mod" : alone ? "game.stat.recomp.multiplayer" : "game.stat.recomp"), right - tx);
+    ui.Icon(look.icon, x0 + in + 14, y + 44, 40, Mix(accent, pal.text, 0.25f), 2.2f);
+    ui.TextFit(kit::Weight::Bold, 19, tx, y + 24, pal.text_faint, look.kind, right - tx);
     ui.TextFit(kit::Weight::ExtraBold, 30, tx, y + 48, pal.text, info.name, right - tx);
     std::string by = info.author.empty() ? "" : Fill(text_, "game.mod.by", {{"authors", info.author}});
     if (info.community) by += (by.empty() ? "" : " · ") + Fill(text_, "game.mod.community");
@@ -786,7 +819,8 @@ float GamePage::PartCard(kit::Ui &ui, const core::games::LibraryGame &g, Part pa
 
 // The recomp and its online mod, each a card; under them only what is wrong and what can be done about it, the choice of
 // another recomp or mod where there is one, its setup again; the rest behind "More options".
-float GamePage::Install(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, uint32_t accent, float x0, float y, float x1) {
+float GamePage::Install(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, const std::optional<ExtrasView::Ps5Program> &ps5,
+                        uint32_t accent, float x0, float y, float x1) {
     const auto &pal = ui.theme.pal;
     const auto &facts = g.facts;
     const core::games::InfinityProfile &profile = facts.game->infinity;
@@ -795,6 +829,7 @@ float GamePage::Install(kit::Ui &ui, const core::games::LibraryGame &g, const co
     float h = PartCard(ui, g, Part::Recomp, accent, x0, y, left);
     if (mod) h = std::max(h, PartCard(ui, g, Part::Mod, accent, mid + gap / 2, y, x1));
     y += h + 26;
+    if (ps5) y += Ps5Card(ui, *ps5, accent, x0, y, x1) + 26;
 
     const auto wrong = [&](const char *id, const std::string &label, const std::string &value) {
         kit::RowSpec row;

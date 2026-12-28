@@ -311,6 +311,7 @@ game.switch.about = Het spel wordt op de Switch zelf gepatcht; die moet homebrew
 game.switch.download = {file} downloaden
 game.ps5.launch = Starten
 game.ps5.about = Starten downloadt het PlayStation 5-programma van dit spel en opent het hier, op je computer. Volg de stappen en speel daarna op de console.
+game.ps5.update = Er is een update voor het PlayStation 5-programma van dit spel. Download die op het tabblad {tab}.
 game.ps5.none = Het PlayStation 5-programma van dit spel is niet gemaakt voor dit systeem.
 game.tab.tools = Hulpmiddelen
 tools.download = Downloaden

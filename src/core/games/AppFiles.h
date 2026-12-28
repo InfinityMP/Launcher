@@ -34,6 +34,7 @@ struct AppFileHere {
     bool here = false;
     std::filesystem::path folder;
     std::filesystem::path program;  // what can be started of it on this system; empty: nothing
+    std::string tag, sha256;        // the release it came from, and what GitHub said its file was then ("": it did not)
 };
 
 struct AppFilesSnapshot {
@@ -51,9 +52,6 @@ class IAppFiles {
     virtual ~IAppFiles() = default;
     // Downloads it from the latest release, over the one that is there. One at a time: false while one comes.
     virtual bool Fetch(const AppFile &file) = 0;
-    // The same, only when the latest release is another than the one it came from; it stays as it is when that cannot be told
-    // (offline). Ready either way.
-    virtual bool Refresh(const AppFile &file) = 0;
     virtual void Cancel() = 0;
     virtual AppFilesSnapshot Snapshot() const = 0;
     virtual AppFileHere Here(const AppFile &file) = 0;
@@ -73,6 +71,15 @@ std::string ProgramIn(const std::vector<system::ArchiveEntry> &entries, Platform
 // program_for: only what that system can start, or an archive: "Kart" is Kart-Setup.exe on Windows, though Kart.AppImage is shorter.
 const update::ReleaseAsset *FileWith(const update::Release &release, std::string_view name, std::optional<Platform> program_for = {});
 
+// The one here against the latest release, which may carry the very same file again: that is no update.
+struct AppFileUpdate {
+    bool other = false;  // the latest release has another
+    std::string version; // of the one here; the latest's when that has the same file
+};
+// GitHub's digests tell; without them, a newer version is another. A release older than the one here (an answer kept from before
+// it came) or without the file is none.
+AppFileUpdate CompareWith(const update::Release &latest, const AppFile &file, const AppFileHere &here, Platform system);
+
 // In <root>/<app>/<id>, with a note beside it of what it is. A program's archive is unpacked there; a newer version goes over the one before,
 // so that what the program keeps beside itself stays.
 class AppFiles final : public IAppFiles {
@@ -83,8 +90,7 @@ class AppFiles final : public IAppFiles {
     AppFiles(const AppFiles &) = delete;
     AppFiles &operator=(const AppFiles &) = delete;
 
-    bool Fetch(const AppFile &file) override { return Queue(file, false); }
-    bool Refresh(const AppFile &file) override { return Queue(file, true); }
+    bool Fetch(const AppFile &file) override;
     void Cancel() override { cancel_ = true; }
     AppFilesSnapshot Snapshot() const override;
     AppFileHere Here(const AppFile &file) override;
@@ -97,13 +103,13 @@ class AppFiles final : public IAppFiles {
         std::string repo, wanted, file, tag; // the name listed, the file it was, and its release
         std::string program; // in its folder ("" none)
         bool unpacked = false;
+        std::string sha256; // the release's word for it, to know the same file in another release; nothing is checked against it
     };
     std::filesystem::path Folder(const AppFile &f) const;
     std::filesystem::path NoteFile(const AppFile &f) const;
     std::optional<Note> ReadNote(const AppFile &f) const;
-    bool Queue(const AppFile &f, bool if_other);
     void Work();
-    std::string Take(const AppFile &f, bool if_other); // why it failed; "" it is there
+    std::string Take(const AppFile &f); // why it failed; "" it is there
 
     system::IDownloader &downloader_;
     const update::LatestReleases::SourceFor releases_;
@@ -113,7 +119,6 @@ class AppFiles final : public IAppFiles {
     mutable std::mutex mutex_;
     mutable std::condition_variable wake_, idle_;
     std::optional<AppFile> queued_;
-    bool if_other_ = false; // of what is queued: Refresh
     bool busy_ = false, stop_ = false;
     std::atomic<bool> cancel_{false};
     AppFilesSnapshot now_;
