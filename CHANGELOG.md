@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+## 0.4.2 (2026-12-28)
+
 - A lobby shows who plays on a console: a small icon beside the name of a player on Nintendo Switch or PlayStation 5, on the lobby's card and in its list of players. It appears as each game's servers start telling which console a player is on.
 
 ## 0.4.1 (2026-12-28)
