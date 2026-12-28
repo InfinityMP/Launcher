@@ -272,12 +272,14 @@ TEST_CASE("approved mods: the list is asked for when it is old, and the last one
 TEST_CASE("approved mods: who plays with a Nintendo Switch is the console's own list, and is kept") {
     const auto said = [](const std::string &entries) { return R"({"format":1,"platform":"switch","patches":[)" + entries + "]}"; };
     const std::string ok = R"({"state":"ok","app":"starblazer","version":"1.0.0"})", away = R"({"state":"withdrawn","scope":"app","app":"spaceracer","reason":"x"})";
-    CHECK(ParseCrossPlay(said(ok + "," + away)) == CrossPlayApps{"starblazer"});
-    CHECK(ParseCrossPlay(said(R"({"state":"paused","app":"starblazer"},{"state":"ok","app":"../x"},{"state":"ok"})"))->empty());
-    CHECK(ParseCrossPlay(said(""))->empty());
-    CHECK_FALSE(ParseCrossPlay(""));
-    CHECK_FALSE(ParseCrossPlay(R"({"format":1,"platform":"pc","patches":[]})")); // the other list
-    CHECK_FALSE(ParseCrossPlay(R"({"format":2,"platform":"switch","patches":[]})"));
+    const auto apps = ParseExtras(said(ok + "," + away));
+    REQUIRE((apps && apps->size() == 1 && apps->contains("starblazer")));
+    CHECK((apps->at("starblazer").on_switch && apps->at("starblazer").on_ps5.empty() && apps->at("starblazer").tools.empty()));
+    CHECK(ParseExtras(said(R"({"state":"paused","app":"starblazer"},{"state":"ok","app":"../x"},{"state":"ok"})"))->empty());
+    CHECK(ParseExtras(said(""))->empty());
+    CHECK_FALSE(ParseExtras(""));
+    CHECK_FALSE(ParseExtras(R"({"format":1,"platform":"pc","patches":[]})")); // the other list
+    CHECK_FALSE(ParseExtras(R"({"format":2,"platform":"switch","patches":[]})"));
 
     const fs::path root = fs::temp_directory_path() / "infinity-tests" / "crossplay", kept = root / "approved-mods.json";
     fs::remove_all(root);
@@ -292,7 +294,7 @@ TEST_CASE("approved mods: who plays with a Nintendo Switch is the console's own 
     };
     {
         ApprovedMods mods(list, kept, {kKey}, {}, {}, {}, crossplay);
-        CHECK(mods.Snapshot().crossplay == nullptr);
+        CHECK(mods.Snapshot().extras == nullptr);
         const auto ask = [&](std::optional<std::string> says, int calls) { // it comes after the answer
             { std::lock_guard lock(mutex); answer = std::move(says); }
             mods.Ask(true);
@@ -301,7 +303,7 @@ TEST_CASE("approved mods: who plays with a Nintendo Switch is the console's own 
                 std::this_thread::sleep_for(std::chrono::milliseconds(10));
             }
             std::this_thread::sleep_for(std::chrono::milliseconds(50));
-            return mods.Snapshot().crossplay;
+            return mods.Snapshot().extras;
         };
         const auto first = ask(said(ok), 1);
         REQUIRE(first);
@@ -313,8 +315,8 @@ TEST_CASE("approved mods: who plays with a Nintendo Switch is the console's own 
     }
     {
         ApprovedMods offline([]() -> std::optional<std::string> { return std::nullopt; }, kept, {kKey}, {}, {}, {}, crossplay);
-        REQUIRE(offline.Snapshot().crossplay); // the next start, before anybody is asked
-        CHECK(offline.Snapshot().crossplay->contains("starblazer"));
+        REQUIRE(offline.Snapshot().extras); // the next start, before anybody is asked
+        CHECK(offline.Snapshot().extras->contains("starblazer"));
     }
     fs::remove_all(root);
 }

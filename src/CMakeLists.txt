@@ -58,6 +58,8 @@ add_library(infinity_core STATIC
     core/games/GameCommands.cpp
     core/games/GameDescriptor.cpp
     core/games/GameLibrary.cpp
+    core/games/AppExtras.cpp
+    core/games/AppFiles.cpp
     core/games/AppTexts.cpp
     core/games/FirstApps.cpp
     core/games/LiveLibrary.cpp
@@ -123,8 +125,8 @@ else()
     target_link_libraries(infinity_core PRIVATE infinity_smb2)
 endif()
 if(WIN32)
-    target_sources(infinity_core PRIVATE core/system/HttpStream_win.cpp core/system/Process_win.cpp)
-    target_link_libraries(infinity_core PRIVATE winhttp iphlpapi) # iphlpapi: the network the top bar shows
+    target_sources(infinity_core PRIVATE core/system/HttpStream_win.cpp core/system/Process_win.cpp core/platform/DesktopOpen_win.cpp)
+    target_link_libraries(infinity_core PRIVATE winhttp iphlpapi shell32) # iphlpapi: the network the top bar shows; shell32: a program started
 else()
     target_sources(infinity_core PRIVATE core/system/HttpStream_posix.cpp core/system/Process_posix.cpp core/platform/DesktopOpen_posix.cpp)
     target_link_libraries(infinity_core PRIVATE dl)
@@ -150,6 +152,7 @@ add_library(infinity_ui STATIC
     ui/pages/LauncherSettingsPage.cpp
     ui/pages/PrivacyPage.cpp
     ui/pages/ChangelogPage.cpp
+    ui/pages/ExtrasView.cpp
     ui/pages/FriendsPanel.cpp
     ui/pages/GalleryPage.cpp
     ui/pages/Cards.cpp

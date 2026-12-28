@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "core/drive/FileDrive.h"
+#include "core/games/AppFiles.h"
 #include "core/games/GameService.h"
 #include "core/i18n/TextCatalog.h"
 #include "core/identity/Session.h"
@@ -17,6 +18,7 @@
 #include "ui/nav/Navigator.h"
 #include "ui/nav/Page.h"
 #include "ui/nav/Pictures.h"
+#include "ui/pages/ExtrasView.h"
 #include "ui/pages/GameCommunityView.h"
 #include "ui/pages/GamePages.h"
 #include "ui/pages/LeaderboardView.h"
@@ -31,7 +33,7 @@ namespace infinity::ui {
 class GamePage final : public IPage {
   public:
     static constexpr std::string_view kId = "game";
-    enum class Tab { Lobbies, Board, Soon, Mods, Servers, Install }; // Soon: one of the game's tabs still to come
+    enum class Tab { Lobbies, Board, Soon, Mods, Tools, Servers, Install }; // Soon: one of the game's tabs still to come
     struct TabDef {
         Tab tab;
         std::string key, icon, label;
@@ -41,8 +43,8 @@ class GamePage final : public IPage {
     GamePage(INavigator &navigator, IAppControl &app, core::games::IGameService &games, IGameArt &art, GameSelection &selection,
              core::online::IServerDirectory &servers, core::online::IServerChoice &server_choice, core::online::IGameCommunity &community,
              core::update::ILatestReleases &releases, IRemotePictures &pictures, core::mods::IModManager &mods, core::mods::IModSource &mod_source,
-             core::identity::IPrivacyConsent &consent, core::drive::IFileDriveFetch &drive, const core::online::IEndpoints &endpoints,
-             const core::i18n::ITextCatalog &text);
+             core::identity::IPrivacyConsent &consent, core::drive::IFileDriveFetch &drive, core::games::IAppFiles &files,
+             const core::online::IEndpoints &endpoints, const core::i18n::ITextCatalog &text);
 
     std::string_view Id() const override { return kId; }
     void OnEnter() override;
@@ -157,6 +159,8 @@ class GamePage final : public IPage {
     GameCommunityView view_;
     LeaderboardView boards_; // the leaderboard tab; draws its global board with view_
     ModsView mods_;
+    ExtrasView extras_; // its consoles and tools
+    bool OnlyHere(const core::games::LibraryGame &g) const; // the game or its setup runs or is about to: the bar is this computer's
     Tab tab_ = Tab::Install;
     bool more_ = false; // the installation's other options are open
     std::string soon_key_;                  // which of the game's tabs still to come, when tab_ is Soon

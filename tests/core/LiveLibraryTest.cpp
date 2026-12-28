@@ -538,10 +538,10 @@ class Processes final : public system::IProcessLauncher {
 class Says final : public IApprovedMods {
   public:
     void Ask(bool) override {}
-    ApprovedSnapshot Snapshot() const override { return {update::AskPhase::Known, std::make_shared<const ApprovedList>(list), nullptr, nullptr, std::make_shared<const CrossPlayApps>(crossplay)}; }
+    ApprovedSnapshot Snapshot() const override { return {update::AskPhase::Known, std::make_shared<const ApprovedList>(list), nullptr, nullptr, std::make_shared<const ExtrasByApp>(extras)}; }
     void Wait(std::chrono::milliseconds) const override {}
     ApprovedList list;
-    CrossPlayApps crossplay;
+    ExtrasByApp extras;
 };
 
 void MakeZip(const fs::path &zip, const std::map<std::string, std::string> &entries) {
@@ -1028,12 +1028,12 @@ TEST_CASE("live library: a game goes from one online mod to another and back, ea
     REQUIRE(l.service->UseApp("kart", "kartmp", &error));
     l.Compose();
     CHECK(l.service->ModsOf("kart")[0].in_use);
-    CHECK_FALSE(l.service->CrossPlay("kart")); // not known
-    l.list.crossplay = {"racersmp"};
-    CHECK_FALSE(l.service->CrossPlay("kart")); // the other one's, not the one it is played with
-    l.list.crossplay = {"kartmp"};
-    CHECK(l.service->CrossPlay("kart"));
-    CHECK_FALSE(l.service->CrossPlay("nothing"));
+    CHECK_FALSE(l.service->Extras("kart")); // not known
+    l.list.extras = {{"racersmp", AppExtras{"racersmp", true, {}, {}}}};
+    CHECK_FALSE(l.service->Extras("kart")); // the other one's, not the one it is played with
+    l.list.extras = {{"kartmp", AppExtras{"kartmp", true, {}, {}}}};
+    CHECK(l.service->Extras("kart"));
+    CHECK_FALSE(l.service->Extras("nothing"));
     REQUIRE(l.service->Plan("kart").install_mod);
     MakeZip(l.downloads.source, {{"kartmp/mod.json", R"({"version":"2.0.0","keep":["mine.ini"]})"}, {"kartmp/mine.ini", "default"}});
     REQUIRE(l.SetUp("kart", l.root / "copy.iso").phase == SetupSnapshot::Phase::Done);

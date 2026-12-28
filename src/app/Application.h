@@ -17,6 +17,7 @@
 #include "app/InterfaceSize.h"
 #include "app/Localization.h"
 #include "core/drive/FileDrive.h"
+#include "core/games/AppFiles.h"
 #include "core/games/AppTexts.h"
 #include "core/games/GameService.h"
 #include "core/games/LibraryNews.h"
@@ -180,6 +181,8 @@ class Application final : public ui::IAppControl, public ui::IDataFolder, public
     std::unique_ptr<core::system::IDownloader> update_downloader_;
     std::unique_ptr<core::system::IDownloader> drive_downloader_;
     std::unique_ptr<core::drive::FileDriveFetch> drive_; // the player's file drive: a game's files for its setup
+    std::unique_ptr<core::system::IDownloader> files_downloader_;
+    std::unique_ptr<core::games::AppFiles> app_files_; // the apps' tools and consoles' programs
     std::unique_ptr<core::update::IUpdates> updates_;
     std::unique_ptr<core::games::INewGames> new_games_; // the games the player has not heard of
     std::unique_ptr<ui::SdlInput> input_;

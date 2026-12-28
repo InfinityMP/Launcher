@@ -1,8 +1,13 @@
 #pragma once
 
+#include <filesystem>
 #include <string>
 
 namespace infinity::core::platform {
+
+// Starts a program in its own folder, as a double-click does: it goes on by itself, and Windows asks for what it needs (an
+// installer's administrator rights). On Linux without what is the launcher's own package's in its environment. false: it did not start.
+bool RunProgram(const std::filesystem::path &program);
 
 #if !defined(_WIN32)
 // Hands an address (a web page, a file:// folder, a steam:// link) to the desktop's own program: xdg-open, else

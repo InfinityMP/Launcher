@@ -18,6 +18,7 @@
 #include "core/mods/GameBanana.h"
 #include "core/log/Log.h"
 #include "core/platform/Candidate.h"
+#include "core/platform/DesktopOpen.h"
 #include "core/platform/Paths.h"
 #include "ui/explorer/MachineFiles.h"
 #include "ui/host/DesktopLinks.h"
@@ -297,7 +298,7 @@ void Application::RegisterPages() {
                     [this] { return std::make_unique<ui::AddGamePage>(stack_, *this, *games_, composition_->ComingSoon(), *new_games_, *art_, localization_->GameTexts(), selection_, Text()); });
     pages_.Register(std::string(ui::GamePage::kId),
                     [this] { return std::make_unique<ui::GamePage>(stack_, *this, *games_, *art_, selection_, *servers_, *server_choice_, *records_, *recomp_releases_, *pictures_,
-                                                composition_->Mods(), *mod_source_, *friends_, *drive_, *endpoints_, Text());
+                                                composition_->Mods(), *mod_source_, *friends_, *drive_, *app_files_, *endpoints_, Text());
     });
     pages_.Register(std::string(ui::GameSettingsPage::kId),
                     [this] { return std::make_unique<ui::GameSettingsPage>(*games_, selection_, Text(), localization_->GameTexts(), *input_); });
@@ -524,6 +525,9 @@ int Application::Run() {
     update_downloader_ = std::make_unique<core::system::HttpDownloader>();
     drive_downloader_ = std::make_unique<core::system::HttpDownloader>();
     drive_ = std::make_unique<core::drive::FileDriveFetch>(*drive_downloader_);
+    files_downloader_ = std::make_unique<core::system::HttpDownloader>();
+    app_files_ = std::make_unique<core::games::AppFiles>(*files_downloader_, data_dir_ / "tools", core::games::CurrentHost(games_->System()).platform,
+                                                         [shooting](const fs::path &program) { return shooting || core::platform::RunProgram(program); });
     updates_ = std::make_unique<core::update::SelfUpdater>(*releases_, *update_downloader_, INFINITY_VERSION, shooting ? fs::path() : data_dir_);
     pictures_ = std::make_unique<RemotePictures>(host_.Renderer(), data_dir_ / "cache" / "avatars", data_dir_ / "cache" / "mods");
     media_devices_ = std::make_unique<ui::media::SdlMediaDevices>();
