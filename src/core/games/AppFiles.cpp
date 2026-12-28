@@ -111,6 +111,15 @@ bool AppFiles::Run(const AppFile &f) {
     return false;
 }
 
+bool AppFiles::RunAt(const fs::path &program) {
+    std::error_code ec;
+    if (system_ != Platform::WindowsX64) // a mod's ZIP made on Windows does not say it may be run
+        fs::permissions(program, fs::perms::owner_exec | fs::perms::group_exec | fs::perms::others_exec, fs::perm_options::add, ec);
+    const bool ok = fs::is_regular_file(program, ec) && start_(program);
+    log::Info("app files: {} {}", platform::ToUtf8(program.filename()), ok ? "started" : "did not start");
+    return ok;
+}
+
 bool AppFiles::Queue(const AppFile &f, bool if_other) {
     {
         std::lock_guard lock(mutex_);

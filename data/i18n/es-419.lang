@@ -318,6 +318,7 @@ tools.open = Abrir
 tools.folder = Mostrar en la carpeta
 tools.failed = La descarga falló. {detail}
 tools.not_started = {name} no se inició.
+tools.inside.missing = Viene con los archivos del juego y todavía no está. Primero configura o actualiza el juego.
 game.stat.mod = MOD EN LÍNEA
 game.stat.recomp = RECOMP
 game.stat.recomp.multiplayer = RECOMP CON MULTIJUGADOR

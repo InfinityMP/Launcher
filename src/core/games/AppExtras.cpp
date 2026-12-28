@@ -2,9 +2,13 @@
 
 #include <algorithm>
 
+#include "core/games/AppFiles.h"
+#include "core/games/InstallInspector.h"
 #include "core/games/JsonRead.h"
 #include "core/games/NetworkNames.h"
 #include "core/online/Untrusted.h"
+#include "core/platform/Paths.h"
+#include "core/system/Archive.h"
 
 namespace infinity::core::games {
 
@@ -22,6 +26,20 @@ std::optional<ListedFile> ReadFile(yyjson_val *v) {
     return f;
 }
 
+// A program that came with the game: {"system","in":"recomp" or "mod","path"}.
+std::optional<ListedFile> ReadInside(yyjson_val *v) {
+    ListedFile f;
+    const std::string in = json::Str(v, "in");
+    f.system = ParsePlatform(json::Str(v, "system"));
+    f.name = json::Str(v, "path");
+    if (!f.system || (in != "recomp" && in != "mod")) return std::nullopt;
+    f.in = in == "mod" ? ListedFile::In::Mod : ListedFile::In::Recomp;
+    const bool plain = !f.name.empty() && f.name.size() <= 200 && std::none_of(f.name.begin(), f.name.end(), [](char c) { return static_cast<unsigned char>(c) < 0x20 || c == '\\'; });
+    if (!plain || system::SafeRelative(f.name, "").empty()) return std::nullopt; // never out of its folder
+    if (*f.system == Platform::WindowsX64 && !IsProgramOf(f.name, *f.system)) return std::nullopt;
+    return f;
+}
+
 // Programs, one for each system.
 std::vector<ListedFile> ReadPrograms(yyjson_val *list) {
     std::vector<ListedFile> out;
@@ -29,12 +47,13 @@ std::vector<ListedFile> ReadPrograms(yyjson_val *list) {
     yyjson_val *v;
     if (!yyjson_is_arr(list)) return out;
     yyjson_arr_foreach(list, i, n, v) {
-        auto f = ReadFile(v);
+        auto f = json::Get(v, "in") ? ReadInside(v) : ReadFile(v);
         const bool known = f && std::any_of(out.begin(), out.end(), [&](const ListedFile &o) { return o.system == f->system; });
         if (f && !known) f->program = true, out.push_back(std::move(*f));
     }
     return out;
 }
+
 bool IsPage(std::string_view url) {
     return url.starts_with("https://") && url.size() > 8 && url.size() <= 2000 &&
            std::all_of(url.begin(), url.end(), [](char c) { return c > ' ' && c < 0x7F && c != '"' && c != '<' && c != '>' && c != '\\'; });
@@ -58,7 +77,9 @@ void ReadCrossPlay(yyjson_val *list, AppExtras &out) {
     yyjson_arr_foreach(list, i, n, p) {
         const std::string platform = json::Str(p, "platform");
         if (platform == "switch") out.on_switch = true;
-        if (platform == "ps5") out.on_ps5 = ReadPrograms(json::Get(p, "files"));
+        if (platform != "ps5") continue;
+        out.on_ps5 = ReadPrograms(json::Get(p, "files"));
+        std::erase_if(out.on_ps5, [](const ListedFile &f) { return f.in != ListedFile::In::Release; }); // Launch gets the latest release's
     }
 }
 
@@ -82,6 +103,18 @@ const ListedFile *FileFor(const std::vector<ListedFile> &files, Platform system)
         if (!f.system) any = &f;
     }
     return any;
+}
+
+std::filesystem::path InsideOf(const InstallFacts &facts, const ListedFile &file) {
+    if (file.in == ListedFile::In::Release || !facts.game) return {};
+    std::filesystem::path folder = facts.install;
+    if (file.in == ListedFile::In::Mod) {
+        if (!facts.game->infinity.mod || !facts.mod_installed) return {};
+        folder = facts.ModsDir() / platform::FromUtf8(facts.game->infinity.mod->id);
+    }
+    const std::filesystem::path relative = system::SafeRelative(file.name, "");
+    std::error_code ec;
+    return !folder.empty() && !relative.empty() && std::filesystem::is_regular_file(folder / relative, ec) ? folder / relative : std::filesystem::path();
 }
 
 std::vector<AppTool> AppExtras::ToolsFor(Platform system) const {

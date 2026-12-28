@@ -318,6 +318,7 @@ tools.open = Mở
 tools.folder = Hiện trong thư mục
 tools.failed = Tải xuống thất bại. {detail}
 tools.not_started = {name} không khởi động được.
+tools.inside.missing = Công cụ này đi kèm với tệp của game và chưa có ở đó. Hãy thiết lập hoặc cập nhật game trước.
 game.stat.mod = MOD TRỰC TUYẾN
 game.stat.recomp = RECOMP
 game.stat.recomp.multiplayer = RECOMP CÓ NHIỀU NGƯỜI CHƠI

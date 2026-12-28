@@ -318,6 +318,7 @@ tools.open = Obre
 tools.folder = Mostra a la carpeta
 tools.failed = La baixada ha fallat. {detail}
 tools.not_started = {name} no s'ha iniciat.
+tools.inside.missing = Ve amb els fitxers del joc i encara no hi és. Primer configura o actualitza el joc.
 game.stat.mod = MOD EN LÍNIA
 game.stat.recomp = RECOMP
 game.stat.recomp.multiplayer = RECOMP AMB MULTIJUGADOR

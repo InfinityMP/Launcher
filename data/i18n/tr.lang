@@ -317,6 +317,7 @@ tools.open = Aç
 tools.folder = Klasörde göster
 tools.failed = İndirme başarısız oldu. {detail}
 tools.not_started = {name} başlamadı.
+tools.inside.missing = Oyunun kendi dosyalarıyla gelir ve henüz orada değil. Önce oyunu kur veya güncelle.
 game.stat.mod = ÇEVRİMİÇİ MOD
 game.stat.recomp = RECOMP
 game.stat.recomp.multiplayer = ÇOK OYUNCULU RECOMP

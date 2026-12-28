@@ -318,6 +318,7 @@ tools.open = Ouvrir
 tools.folder = Afficher dans le dossier
 tools.failed = Le téléchargement a échoué. {detail}
 tools.not_started = {name} n'a pas démarré.
+tools.inside.missing = Il est fourni avec les fichiers du jeu et n'est pas encore là. Installez ou mettez d'abord le jeu à jour.
 game.stat.mod = MOD EN LIGNE
 game.stat.recomp = RECOMP
 game.stat.recomp.multiplayer = RECOMP AVEC MULTIJOUEUR

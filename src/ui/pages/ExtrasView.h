@@ -5,6 +5,7 @@
 
 #include "core/games/AppExtras.h"
 #include "core/games/AppFiles.h"
+#include "core/games/InstallInspector.h"
 #include "core/i18n/TextCatalog.h"
 #include "ui/nav/Navigator.h"
 
@@ -31,12 +32,18 @@ class ExtrasView {
     float Platforms(kit::Ui &ui, const core::games::AppExtras &extras, bool enabled, uint32_t accent, float x0, float y);
     // In the place of the bar with Play, for the console chosen; its height.
     float ConsoleBar(kit::Ui &ui, const core::games::AppExtras &extras, core::games::Platform system, uint32_t accent, float x0, float y, float x1);
-    float Tools(kit::Ui &ui, const core::games::AppExtras &extras, core::games::Platform system, uint32_t accent, float x0, float y, float x1);
+    // facts: where the tools that came with the game are; setting_up: its files are being changed, so none of them starts.
+    float Tools(kit::Ui &ui, const core::games::AppExtras &extras, core::games::Platform system, const core::games::InstallFacts &facts, bool setting_up,
+                uint32_t accent, float x0, float y, float x1);
 
   private:
     enum class Platform { Pc, Switch, Ps5 };
     static bool Has(const core::games::AppExtras &extras, Platform p);
-    float Tool(kit::Ui &ui, const core::games::AppFile &file, const core::games::AppTool &tool, uint32_t accent, float x0, float y, float x1);
+    struct Inside { // a tool that came with the game
+        bool is = false, enabled = false;
+        std::filesystem::path program; // "": not there (yet)
+    };
+    float Tool(kit::Ui &ui, const core::games::AppFile &file, const core::games::AppTool &tool, const Inside &inside, uint32_t accent, float x0, float y, float x1);
     void Start(const core::games::AppFile &file);
     // Why its download or its start failed; "" neither did.
     std::string Problem(const core::games::AppFile &file, const std::string &name) const;

@@ -178,20 +178,26 @@ float ExtrasView::ConsoleBar(kit::Ui &ui, const AppExtras &extras, core::games::
     return h;
 }
 
-float ExtrasView::Tools(kit::Ui &ui, const AppExtras &extras, core::games::Platform system, uint32_t accent, float x0, float y, float x1) {
+float ExtrasView::Tools(kit::Ui &ui, const AppExtras &extras, core::games::Platform system, const core::games::InstallFacts &facts, bool setting_up, uint32_t accent,
+                        float x0, float y, float x1) {
     const float top = y;
-    for (const AppTool &t : extras.ToolsFor(system)) y += Tool(ui, ToolFile(extras, t, system), t, accent, x0, y, x1) + 20;
+    for (const AppTool &t : extras.ToolsFor(system)) {
+        Inside inside;
+        if (const core::games::ListedFile *file = FileFor(t.files, system); file && file->in != core::games::ListedFile::In::Release)
+            inside = {true, !setting_up, InsideOf(facts, *file)};
+        y += Tool(ui, ToolFile(extras, t, system), t, inside, accent, x0, y, x1) + 20;
+    }
     return y - top;
 }
 
 // One of them: what it is at the left; at the right what can be done with it.
-float ExtrasView::Tool(kit::Ui &ui, const AppFile &file, const AppTool &tool, uint32_t accent, float x0, float y, float x1) {
+float ExtrasView::Tool(kit::Ui &ui, const AppFile &file, const AppTool &tool, const Inside &inside, uint32_t accent, float x0, float y, float x1) {
     const auto &pal = ui.theme.pal;
     const auto &type = ui.theme.type;
     const bool link = !tool.url.empty();
     const AppFilesSnapshot s = files_.Snapshot();
     const bool coming = !link && s.Busy() && s.About(file);
-    const AppFileHere here = link ? AppFileHere{} : files_.Here(file);
+    const AppFileHere here = link || inside.is ? AppFileHere{} : files_.Here(file);
 
     struct Act {
         const char *icon, *label;
@@ -203,7 +209,11 @@ float ExtrasView::Tool(kit::Ui &ui, const AppFile &file, const AppTool &tool, ui
     const Act folder{"folder", "tools.folder", true, [this, here] { app_.OpenFolder(core::platform::ToUtf8(here.folder)); }};
     const auto fetch = [this, file] { if (files_.Fetch(file)) not_started_.clear(); };
     if (link) acts.push_back({"link", "tools.open", true, [this, url = tool.url] { app_.OpenUrl(url); }});
-    else if (coming) acts.push_back({"close", "setup.cancel", true, [this] { files_.Cancel(); }});
+    else if (inside.is) {
+        const bool there = !inside.program.empty();
+        acts.push_back({"play", "tools.open", there && inside.enabled, [this, file, program = inside.program] { not_started_ = files_.RunAt(program) ? std::string() : KeyOf(file); }});
+        if (there) acts.push_back({"folder", "tools.folder", true, [this, at = inside.program.parent_path()] { app_.OpenFolder(core::platform::ToUtf8(at)); }});
+    } else if (coming) acts.push_back({"close", "setup.cancel", true, [this] { files_.Cancel(); }});
     else {
         if (!here.program.empty()) acts.push_back(open);
         if (here.here) acts.push_back(folder);
@@ -222,8 +232,9 @@ float ExtrasView::Tool(kit::Ui &ui, const AppFile &file, const AppTool &tool, ui
     }
 
     const float in = 32, tile = 68, tx = x0 + in + tile + 24, tw = std::max(240.0f, bx - 40 - tx);
-    const std::string source = link ? tool.url.substr(8, tool.url.find('/', 8) - 8) : file.repo + " · " + file.name;
-    const std::string problem = link ? "" : Problem(file, tool.name);
+    const std::string source = link ? tool.url.substr(8, tool.url.find('/', 8) - 8) : inside.is ? file.name : file.repo + " · " + file.name;
+    const bool missing = inside.is && inside.program.empty();
+    const std::string problem = link ? "" : missing ? Fill(text_, "tools.inside.missing") : Problem(file, tool.name);
     const auto lines = [&](const std::string &t) { return t.empty() ? 0.0f : static_cast<float>(ui.Lines(kit::Weight::Regular, type.caption, t, tw).size()) * type.caption_line; };
     const float text_h = 42 + lines(tool.about) + 32 + lines(problem), h = std::max(132.0f, text_h + 52);
     cards::Card(ui, "", kit::Rect{x0, y, x1, y + h}, pal.surface, WithAlpha(pal.rule, 1), 24);
@@ -242,7 +253,7 @@ float ExtrasView::Tool(kit::Ui &ui, const AppFile &file, const AppTool &tool, ui
         ui.TextFit(kit::Weight::Regular, 20, tx, ty + 4, pal.text_faint, source, tw);
     }
     ty += 32;
-    if (!problem.empty()) ui.TextWrap(kit::Weight::Regular, type.caption, tx, ty, pal.bad, problem, tw, type.caption_line);
+    if (!problem.empty()) ui.TextWrap(kit::Weight::Regular, type.caption, tx, ty, missing ? pal.text_muted : pal.bad, problem, tw, type.caption_line);
 
     // The whole row is the first one's stop, up to its button's end: the buttons' widths differ, and going down from the tabs would
     // skip the tools whose button is farther to the side.

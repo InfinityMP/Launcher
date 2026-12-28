@@ -318,6 +318,7 @@ tools.open = Open
 tools.folder = Show in folder
 tools.failed = The download failed. {detail}
 tools.not_started = {name} did not start.
+tools.inside.missing = It comes with the game's own files, and isn't there yet. Set up or update the game first.
 game.stat.mod = ONLINE MOD
 game.stat.recomp = RECOMP
 game.stat.recomp.multiplayer = RECOMP WITH MULTIPLAYER

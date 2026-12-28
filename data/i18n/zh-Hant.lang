@@ -318,6 +318,7 @@ tools.open = 開啟
 tools.folder = 在資料夾中顯示
 tools.failed = 下載失敗。{detail}
 tools.not_started = {name} 未能啟動。
+tools.inside.missing = 它隨遊戲檔案一起提供，目前還沒有。請先設定或更新遊戲。
 game.stat.mod = 連線 MOD
 game.stat.recomp = RECOMP
 game.stat.recomp.multiplayer = 含多人模式的 RECOMP

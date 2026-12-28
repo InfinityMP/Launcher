@@ -318,6 +318,7 @@ tools.open = Відкрити
 tools.folder = Показати в папці
 tools.failed = Не вдалося завантажити. {detail}
 tools.not_started = Не вдалося запустити: {name}.
+tools.inside.missing = Входить до файлів гри, і його ще немає. Спочатку встановіть або оновіть гру.
 game.stat.mod = ОНЛАЙН-МОД
 game.stat.recomp = РЕКОМП
 game.stat.recomp.multiplayer = РЕКОМП ІЗ МУЛЬТИПЛЕЄРОМ

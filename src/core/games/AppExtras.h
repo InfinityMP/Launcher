@@ -1,5 +1,6 @@
 #pragma once
 
+#include <filesystem>
 #include <map>
 #include <memory>
 #include <optional>
@@ -15,14 +16,21 @@ namespace infinity::core::games {
 // From the Identity Provider (GET /identity/v1/extras); one without that list yet has the Switch's alone
 // (GET /identity/v1/crossplay/switch), read here too.
 
+struct InstallFacts;
+
 // A file of a repository's latest release: the one whose name has `name` in it. Which release that is is found when it is
-// downloaded, and nothing of it is checked: these programs change often, and update themselves.
+// downloaded, and nothing of it is checked: these programs change often, and update themselves. Or a program that came with the
+// game: `name` is then its path in the recomp's folder or the mod's, with "/" between its parts, and there is no repository.
 struct ListedFile {
+    enum class In { Release, Recomp, Mod };
     std::optional<Platform> system; // none: for any
     std::string repo, name;
+    In in = In::Release;
     bool program = false; // to be started: itself, or the .exe or .AppImage in it (an archive); else only shown in its folder
 };
 const ListedFile *FileFor(const std::vector<ListedFile> &files, Platform system); // null: none for that computer
+// Where a program that came with the game is in this install; "" when it is not there (yet).
+std::filesystem::path InsideOf(const InstallFacts &facts, const ListedFile &file);
 
 // A companion of the mod: a program for each system, or a page.
 struct AppTool {

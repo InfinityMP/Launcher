@@ -318,6 +318,7 @@ tools.open = فتح
 tools.folder = إظهار في المجلد
 tools.failed = فشل التنزيل. {detail}
 tools.not_started = لم يبدأ {name}.
+tools.inside.missing = تأتي مع ملفات اللعبة نفسها، وليست موجودة بعد. قم بإعداد اللعبة أو تحديثها أولاً.
 game.stat.mod = مود الأونلاين
 game.stat.recomp = RECOMP
 game.stat.recomp.multiplayer = ‏RECOMP مع لعب جماعي

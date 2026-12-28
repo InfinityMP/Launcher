@@ -318,6 +318,7 @@ tools.open = Otwórz
 tools.folder = Pokaż w folderze
 tools.failed = Pobieranie nie powiodło się. {detail}
 tools.not_started = Nie udało się uruchomić: {name}.
+tools.inside.missing = Jest częścią plików gry i jeszcze go nie ma. Najpierw skonfiguruj lub zaktualizuj grę.
 game.stat.mod = MOD ONLINE
 game.stat.recomp = RECOMP
 game.stat.recomp.multiplayer = RECOMP Z TRYBEM WIELOOSOBOWYM

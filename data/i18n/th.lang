@@ -317,6 +317,7 @@ tools.open = เปิด
 tools.folder = แสดงในโฟลเดอร์
 tools.failed = ดาวน์โหลดไม่สำเร็จ {detail}
 tools.not_started = {name} ไม่เริ่มทำงาน
+tools.inside.missing = มาพร้อมกับไฟล์ของเกมและยังไม่มีอยู่ ตั้งค่าหรืออัปเดตเกมก่อน
 game.stat.mod = ม็อดออนไลน์
 game.stat.recomp = RECOMP
 game.stat.recomp.multiplayer = RECOMP พร้อมโหมดผู้เล่นหลายคน

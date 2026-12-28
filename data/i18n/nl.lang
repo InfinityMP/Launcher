@@ -318,6 +318,7 @@ tools.open = Openen
 tools.folder = In map tonen
 tools.failed = Het downloaden is mislukt. {detail}
 tools.not_started = {name} is niet gestart.
+tools.inside.missing = Het hoort bij de bestanden van het spel en is er nog niet. Stel het spel eerst in of werk het bij.
 game.stat.mod = ONLINE-MOD
 game.stat.recomp = RECOMP
 game.stat.recomp.multiplayer = RECOMP MET MULTIPLAYER

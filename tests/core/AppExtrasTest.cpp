@@ -7,6 +7,7 @@
 
 #include "core/games/AppExtras.h"
 #include "core/games/AppFiles.h"
+#include "core/games/InstallInspector.h"
 
 using namespace infinity::core;
 using namespace infinity::core::games;
@@ -140,6 +141,46 @@ TEST_CASE("app extras: a tool is a page, or a file for each system") {
     for (const char *name : {"", "../x.exe", "a/b.exe", "a b.exe"})
         CHECK(tools(R"({"id":"x","name":"X","file":{"repo":"a/b","name":")" + std::string(name) + "\"}}").tools.empty());
     CHECK(tools(R"({"id":"x","name":"X","url":"https://a.b"},{"id":"x","name":"Y","url":"https://a.b"})").tools.size() == 1);
+}
+
+TEST_CASE("app extras: a tool that came with the game, in the recomp's folder or the mod's") {
+    const auto tool = [](const std::string &files) {
+        const auto apps = ParseExtras(App("", R"({"id":"x","name":"X","files":[)" + files + "]}"));
+        return apps && apps->contains("kartmp") ? apps->at("kartmp").tools[0].files : std::vector<ListedFile>{};
+    };
+    const auto in = [](const std::string &system, const std::string &folder, const std::string &path) {
+        return R"({"system":")" + system + R"(","in":")" + folder + R"(","path":")" + path + "\"}";
+    };
+    const auto files = tool(in("windows-x64", "mod", "tools/My Editor.exe") + "," + in("linux-x64", "recomp", "editor"));
+    REQUIRE(files.size() == 2);
+    CHECK((files[0].in == ListedFile::In::Mod && files[0].name == "tools/My Editor.exe" && files[0].program && files[1].in == ListedFile::In::Recomp));
+    CHECK(tool(in("windows-x64", "mod", "a.exe") + "," + File("linux-x64", "a.AppImage")).size() == 2); // each system its own way
+    for (const char *path : {"", "../a.exe", "a/../../b.exe", "/a.exe", "C:/a.exe", "a\\\\b.exe", "tools/", "a.bat"}) CHECK(tool(in("windows-x64", "mod", path)).empty());
+    CHECK((tool(in("windows-x64", "windows", "a.exe")).empty() && tool(in("", "mod", "a.exe")).empty()));
+    CHECK(ParseExtras(App(R"({"platform":"ps5","files":[)" + in("windows-x64", "mod", "a.exe") + "]}", ""))->empty()); // Launch is the latest release's
+
+    const fs::path root = fs::temp_directory_path() / "infinity-tests" / "inside";
+    fs::remove_all(root);
+    GameDescriptor game;
+    InstallFacts facts;
+    facts.game = &game, facts.install = root / "game", facts.paths.mods = root / "elsewhere"; // a player's own mods folder
+    const auto put = [](const fs::path &p) { fs::create_directories(p.parent_path()), std::ofstream(p) << "x"; };
+    CHECK(InsideOf(facts, files[1]).empty()); // not installed
+    put(root / "game" / "editor");
+    CHECK(InsideOf(facts, files[1]) == root / "game" / "editor");
+    put(root / "elsewhere" / "kart" / "tools" / "My Editor.exe");
+    CHECK(InsideOf(facts, files[0]).empty()); // a game without a mod
+    game.infinity.mod.emplace().id = "kart";
+    CHECK(InsideOf(facts, files[0]).empty()); // its mod not installed
+    facts.mod_installed = true;
+    CHECK(InsideOf(facts, files[0]) == root / "elsewhere" / "kart" / "tools" / "My Editor.exe");
+
+    Hub hub;
+    fs::path ran;
+    AppFiles apps(hub, hub.Releases(), root / "tools", Platform::WindowsX64, [&](const fs::path &p) { return ran = p, true; });
+    CHECK((apps.RunAt(InsideOf(facts, files[0])) && ran.filename() == "My Editor.exe" && hub.asked.empty()));
+    CHECK_FALSE(apps.RunAt(root / "game" / "gone.exe"));
+    fs::remove_all(root);
 }
 
 TEST_CASE("app files: the file of a release with the name listed in its own") {

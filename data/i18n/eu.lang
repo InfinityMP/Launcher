@@ -318,6 +318,7 @@ tools.open = Ireki
 tools.folder = Erakutsi karpetan
 tools.failed = Deskargak huts egin du. {detail}
 tools.not_started = {name} ez da abiarazi.
+tools.inside.missing = Jokoaren fitxategiekin dator, eta oraindik ez dago hor. Konfiguratu edo eguneratu jokoa lehenik.
 game.stat.mod = LINEAKO MODA
 game.stat.recomp = RECOMP
 game.stat.recomp.multiplayer = JOKALARI ANITZEKO RECOMP

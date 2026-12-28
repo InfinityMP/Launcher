@@ -317,6 +317,7 @@ tools.open = Открыть
 tools.folder = Показать в папке
 tools.failed = Не удалось скачать. {detail}
 tools.not_started = Не удалось запустить: {name}.
+tools.inside.missing = Входит в файлы игры, и его пока нет. Сначала установите или обновите игру.
 game.stat.mod = ОНЛАЙН-МОД
 game.stat.recomp = РЕКОМП
 game.stat.recomp.multiplayer = РЕКОМП С МУЛЬТИПЛЕЕРОМ

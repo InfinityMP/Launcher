@@ -317,6 +317,7 @@ tools.open = Abrir
 tools.folder = Mostrar na pasta
 tools.failed = A transferência falhou. {detail}
 tools.not_started = {name} não foi iniciado.
+tools.inside.missing = Vem com os ficheiros do jogo e ainda não está lá. Configure ou atualize primeiro o jogo.
 game.stat.mod = MOD ONLINE
 game.stat.recomp = RECOMP
 game.stat.recomp.multiplayer = RECOMP COM MULTIJOGADOR

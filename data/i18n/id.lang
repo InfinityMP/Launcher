@@ -318,6 +318,7 @@ tools.open = Buka
 tools.folder = Tampilkan di folder
 tools.failed = Unduhan gagal. {detail}
 tools.not_started = {name} tidak berjalan.
+tools.inside.missing = Alat ini disertakan dalam file game dan belum ada. Siapkan atau perbarui game terlebih dahulu.
 game.stat.mod = MOD ONLINE
 game.stat.recomp = RECOMP
 game.stat.recomp.multiplayer = RECOMP DENGAN MULTIPEMAIN

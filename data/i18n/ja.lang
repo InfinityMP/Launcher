@@ -318,6 +318,7 @@ tools.open = 開く
 tools.folder = フォルダーで表示
 tools.failed = ダウンロードに失敗しました。{detail}
 tools.not_started = {name} は起動しませんでした。
+tools.inside.missing = ゲームのファイルに含まれるツールで、まだありません。先にゲームをセットアップするか更新してください。
 game.stat.mod = オンラインMOD
 game.stat.recomp = RECOMP
 game.stat.recomp.multiplayer = マルチプレイ対応 RECOMP

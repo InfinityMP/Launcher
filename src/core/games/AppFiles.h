@@ -59,6 +59,8 @@ class IAppFiles {
     virtual AppFileHere Here(const AppFile &file) = 0;
     // Starts its program, which goes on by itself. false: it could not be.
     virtual bool Run(const AppFile &file) = 0;
+    // The same for a program that came with the game (InsideOf).
+    virtual bool RunAt(const std::filesystem::path &program) = 0;
 };
 
 // Whether a file of that name is a program of the system: an .exe on Windows, an .AppImage on Linux.
@@ -87,6 +89,7 @@ class AppFiles final : public IAppFiles {
     AppFilesSnapshot Snapshot() const override;
     AppFileHere Here(const AppFile &file) override;
     bool Run(const AppFile &file) override;
+    bool RunAt(const std::filesystem::path &program) override;
     void Wait() const; // until none comes (tests)
 
   private:

@@ -192,7 +192,7 @@ void GamePage::Frame(kit::Ui &ui) {
     case Tab::Board: y += boards_.Draw(ui, profile, community, accent, &scope_, x0, y, x1); break;
     case Tab::Soon: y += Soon(ui, tabs[static_cast<size_t>(at)], accent, x0, y, x1); break;
     case Tab::Mods: y += mods_.Flow(ui, x0 + 8, y, x1 - 8, accent, hints); break;
-    case Tab::Tools: y += extras_.Tools(ui, *extras, system, accent, x0, y, x1); break;
+    case Tab::Tools: y += extras_.Tools(ui, *extras, system, g.facts, games_.Setup().phase == SetupSnapshot::Phase::Running && games_.SetupGame() == g.entry.game_id, accent, x0, y, x1); break;
     case Tab::Servers: {
         const bool playing = play.game_id == g.entry.game_id &&
                              (play.phase == PlaySnapshot::Phase::Running || play.phase == PlaySnapshot::Phase::Preparing);
