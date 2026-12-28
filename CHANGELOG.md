@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+## 0.4.0 (2026-12-28)
+
 - **Platform.** The page of a game with cross-play lets you choose where to play it. Nintendo Switch says how the game is patched there and downloads Infinity's app for it; on PlayStation 5, Play becomes Launch, which gets the latest version of the game's PlayStation 5 program and opens it on your computer.
 - **Tools.** A game's page has a tab with the tools its developer lists: download one, then open it or see it in its folder. Some come with the game or its mod and are ready to open, and some are web pages.
 - Cross-play now says which consoles you can meet: Nintendo Switch, PlayStation 5, or both.
