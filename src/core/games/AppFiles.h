@@ -65,7 +65,8 @@ bool IsProgramOf(std::string_view name, Platform system);
 std::string ProgramIn(const std::vector<system::ArchiveEntry> &entries, Platform system);
 
 // Of a release's files, the one named so, else the shortest name with it in (its .sha256 or .zsync is longer); any case. null: none.
-const update::ReleaseAsset *FileWith(const update::Release &release, std::string_view name);
+// program_for: only what that system can start, or an archive: "Kart" is Kart-Setup.exe on Windows, though Kart.AppImage is shorter.
+const update::ReleaseAsset *FileWith(const update::Release &release, std::string_view name, std::optional<Platform> program_for = {});
 
 // In <root>/<app>/<id>, with a note beside it of what it is. A program's archive is unpacked there; a newer version goes over the one before,
 // so that what the program keeps beside itself stays.

@@ -40,7 +40,7 @@ std::string ProgramIn(const std::vector<system::ArchiveEntry> &entries, Platform
     return best ? best->name : std::string();
 }
 
-const update::ReleaseAsset *FileWith(const update::Release &release, std::string_view name) {
+const update::ReleaseAsset *FileWith(const update::Release &release, std::string_view name, std::optional<Platform> program_for) {
     const auto lower = [](std::string_view text) {
         std::string out(text);
         for (char &ch : out)
@@ -49,8 +49,10 @@ const update::ReleaseAsset *FileWith(const update::Release &release, std::string
     };
     const std::string wanted = lower(name);
     const update::ReleaseAsset *best = nullptr;
-    for (const update::ReleaseAsset &a : release.assets)
+    for (const update::ReleaseAsset &a : release.assets) {
+        if (program_for && !IsProgramOf(a.name, *program_for) && !mods::HasFormat(a.name, system::ReadableArchiveFormats())) continue;
         if (lower(a.name).find(wanted) != std::string::npos && (!best || a.name.size() < best->name.size())) best = &a;
+    }
     return best;
 }
 
@@ -154,7 +156,7 @@ std::string AppFiles::Take(const AppFile &f) {
     const auto source = releases_(f.repo);
     const std::optional<update::Release> latest = source ? source->Latest() : std::nullopt;
     if (!latest) return "no release of " + f.repo;
-    const update::ReleaseAsset *asset = FileWith(*latest, f.name);
+    const update::ReleaseAsset *asset = FileWith(*latest, f.name, f.program ? std::optional(system_) : std::nullopt);
     if (!asset || system::SafeRelative(asset->name, "") != asset->name) return "no " + f.name + " in " + f.repo + " " + latest->tag;
     {
         std::lock_guard lock(mutex_);

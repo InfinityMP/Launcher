@@ -149,6 +149,11 @@ TEST_CASE("app files: the file of a release with the name listed in its own") {
     CHECK(FileWith(r, ".appimage")->name == "Kart-1.2.AppImage");
     CHECK(FileWith(r, "kart.zip")->name == "kart.zip");
     CHECK_FALSE(FileWith(r, "Editor"));
+    CHECK(FileWith(r, "kart-")->name == "Kart-1.2.AppImage");
+    CHECK(FileWith(r, "kart-", Platform::WindowsX64)->name == "Kart-PS5-Setup-1.2.exe"); // though the other name is shorter
+    CHECK(FileWith(r, "kart-", Platform::LinuxX64)->name == "Kart-1.2.AppImage");
+    CHECK(FileWith(r, "kart.", Platform::WindowsX64)->name == "kart.zip");
+    CHECK_FALSE(FileWith(r, ".appimage", Platform::WindowsX64));
 }
 
 TEST_CASE("app files: the program of an archive is the one nearest its top, then the largest") {
