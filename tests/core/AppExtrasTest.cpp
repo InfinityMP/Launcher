@@ -109,11 +109,17 @@ TEST_CASE("app extras: the network's own sample (tests/fixtures/extras.json)") {
     REQUIRE(racer.tools.size() == 2);
     CHECK((racer.tools[0].icon == "phone" && racer.tools[0].files.size() == 1 && racer.tools[1].url == "https://example.com/spaceracer/maps"));
     CHECK_FALSE(FileFor(apps->at("starblazer").on_ps5, Platform::LinuxX64));
-    REQUIRE((!apps->at("windrunner").CrossPlay() && apps->at("windrunner").tools.size() == 1));
+    REQUIRE((!apps->at("windrunner").CrossPlay() && apps->at("windrunner").tools.size() == 3));
     CHECK((!racer.tools[0].files[0].program && racer.on_ps5[0].program));
     const std::vector<ListedFile> &editor = apps->at("windrunner").tools[0].files; // a program, for both
     REQUIRE((FileFor(editor, Platform::WindowsX64) && FileFor(editor, Platform::LinuxX64)));
     CHECK((FileFor(editor, Platform::WindowsX64)->program && FileFor(editor, Platform::LinuxX64)->program));
+    using In = ListedFile::In;
+    const std::vector<ListedFile> &viewer = apps->at("windrunner").tools[1].files, &paint = apps->at("windrunner").tools[2].files; // came with the game
+    REQUIRE((viewer.size() == 2 && paint.size() == 2));
+    CHECK((FileFor(viewer, Platform::WindowsX64)->in == In::Recomp && FileFor(viewer, Platform::WindowsX64)->name == "tools/Replay Viewer.exe"));
+    CHECK((FileFor(viewer, Platform::LinuxX64)->in == In::Mod && FileFor(viewer, Platform::LinuxX64)->name == "bin/replay-viewer"));
+    CHECK((FileFor(paint, Platform::WindowsX64)->in == In::Recomp && FileFor(paint, Platform::LinuxX64)->in == In::Release)); // each its own way
 }
 
 TEST_CASE("app extras: a tool is a page, or a file for each system") {
