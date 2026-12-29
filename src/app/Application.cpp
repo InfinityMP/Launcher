@@ -77,7 +77,7 @@ class ShotReleases final : public core::update::IReleaseSource {
 // INFINITY_SHOT_PRESS, for a picture of what comes after a page's buttons: "down down accept wait accept", one every 20 frames.
 uint32_t ShotPress(int frame) {
     static constexpr std::pair<std::string_view, kit::Pad> kNames[] = {{"up", kit::Pad::Up}, {"down", kit::Pad::Down}, {"left", kit::Pad::Left},
-        {"right", kit::Pad::Right}, {"accept", kit::Pad::Accept}, {"back", kit::Pad::Back}, {"lb", kit::Pad::LB}, {"rb", kit::Pad::RB}};
+        {"right", kit::Pad::Right}, {"accept", kit::Pad::Accept}, {"back", kit::Pad::Back}, {"lb", kit::Pad::LB}, {"rb", kit::Pad::RB}, {"y", kit::Pad::Y}};
     const char *script = SDL_getenv("INFINITY_SHOT_PRESS");
     if (!script || frame < 40 || frame % 20) return 0;
     std::istringstream words(script);

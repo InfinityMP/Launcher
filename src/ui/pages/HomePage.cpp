@@ -49,6 +49,11 @@ HomePage::HomePage(INavigator &navigator, IAppControl &app, core::identity::ISig
             if (g.infinity.server_game == game) return g.Name();
         return std::string();
     };
+    friends_.texts_of = [this](const std::string &game) -> std::shared_ptr<const core::i18n::ITextCatalog> {
+        for (const core::games::LibraryGame &g : games_.Games())
+            if (g.facts.game && g.facts.game->infinity.server_game == game) return shell_.game_texts.OverEnglish(g.entry.game_id);
+        return nullptr;
+    };
     friends_.can_answer = [this](const core::identity::Invitation &inv) { return GameOf(inv) && !Busy(); };
     friends_.answer = [this](const core::identity::Invitation &inv) { Answer(inv); };
 }
@@ -342,8 +347,9 @@ void HomePage::Invitations(kit::Ui &ui) {
         if (pressed == card.id && can) Answer(inv);
         latest = std::max(latest, inv.at);
         if (inv.at <= told_ || show_friends_) continue; // the sidebar lists it
-        card.title = inv.from;
-        card.body = friends_.Words(inv);
+        const std::string called = friends_.Called(inv);
+        card.title = called.empty() ? inv.from : friends_.GameName(inv.game, inv.game_name);
+        card.body = called.empty() ? friends_.Words(inv) : called; // it names who calls
         card.avatar = true;
         card.avatar_name = inv.from;
         card.pressable = can;

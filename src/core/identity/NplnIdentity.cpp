@@ -216,9 +216,9 @@ ApiResult<std::string> NplnIdentityApi::MakePlayKey(const std::string &presence_
 
 // Asked for here, not with seatapi_friends_wait: that one keeps nothing of where a friend plays.
 ApiResult<FriendList> NplnIdentityApi::Friends(const std::string &token, const std::string &since) {
-    constexpr size_t kMost = 128 * 1024;   // 100 friends who play (some 600 bytes each) and 100 requests
+    constexpr size_t kMost = 128 * 1024;   // 100 friends who play (some 800 bytes each) and 100 requests
     constexpr int kWaiting = 35000;        // the provider holds a request with since for about 25 s
-    const std::string url = origin_ + "/identity/v1/friends" + (since.empty() ? "" : "?since=" + since);
+    const std::string url = origin_ + "/identity/v1/friends?detail=1" + (since.empty() ? "" : "&since=" + since);
     std::string text(kMost, '\0');
     ApiResult<FriendList> result;
     result.status = Ask("GET", url, token, nullptr, &text, since.empty() ? kAtOnce : kWaiting);
@@ -232,7 +232,7 @@ ApiResult<FriendList> NplnIdentityApi::Friends(const std::string &token, const s
 }
 
 ApiResult<std::vector<Invitation>> NplnIdentityApi::Invitations(const std::string &token) {
-    std::string text(16 * 1024, '\0'); // 16 of some 150 bytes
+    std::string text(16 * 1024, '\0'); // 16 of some 350 bytes
     ApiResult<std::vector<Invitation>> result;
     result.status = Ask("GET", origin_ + "/identity/v1/invites/waiting", token, nullptr, &text, kAtOnce);
     if (result.status.Ok()) result.value = ParseInvitations(text);

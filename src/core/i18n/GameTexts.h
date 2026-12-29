@@ -18,6 +18,9 @@ class IGameTexts {
     virtual ~IGameTexts() = default;
     // The game's texts, by its id ("mkw"); null when it has none in the language (the manifest's English is shown).
     virtual std::shared_ptr<const ITextCatalog> For(std::string_view game_id) const = 0;
+    // The same over the game's own English ("en" in its file), for what no manifest says: activity.* and notice.*
+    // (core/identity/Saying.h). Null when it has neither.
+    virtual std::shared_ptr<const ITextCatalog> OverEnglish(std::string_view game_id) const = 0;
 };
 
 // One file of data/games/<game>/i18n/<code>.lang.
@@ -40,9 +43,10 @@ class GameTextShelf final : public IGameTexts {
     // Another game library's files, in the same language.
     void Replace(std::vector<GameTextFile> files) {
         files_ = std::move(files);
-        loaded_.clear();
+        loaded_.clear(), over_english_.clear();
     }
     std::shared_ptr<const ITextCatalog> For(std::string_view game_id) const override;
+    std::shared_ptr<const ITextCatalog> OverEnglish(std::string_view game_id) const override;
     // Calls fn(text) for every text of the language in use, as drawn (the glyphs its font needs).
     void ForEachText(const std::function<void(const std::string &)> &fn) const;
 
@@ -52,7 +56,7 @@ class GameTextShelf final : public IGameTexts {
     std::vector<GameTextFile> files_;
     std::string code_ = "en";
     Rewrite rewrite_;
-    mutable std::map<std::string, std::shared_ptr<const ITextCatalog>, std::less<>> loaded_; // by game, this language's
+    mutable std::map<std::string, std::shared_ptr<const ITextCatalog>, std::less<>> loaded_, over_english_; // by game, this language's
 };
 
 // The language whose file a language uses for what its own lacks ("pt" -> "pt-BR", "es-419" -> "es"), among codes; ""

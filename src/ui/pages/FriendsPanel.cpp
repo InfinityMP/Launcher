@@ -84,6 +84,7 @@ std::pair<std::string, uint32_t> FriendsPanel::Status(kit::Ui &ui, const Friends
 float FriendsPanel::Person(kit::Ui &ui, const FriendEntry &f, const std::string &kind, float x0, float y, float x1) {
     const auto &pal = ui.theme.pal;
     kit::RowSpec row;
+    std::string body; // the card's, when it is not the row's second line
     row.id = "friends." + kind + "." + f.name;
     row.label = f.name;
     row.art.avatar = true;
@@ -97,6 +98,7 @@ float FriendsPanel::Person(kit::Ui &ui, const FriendEntry &f, const std::string 
     } else if (f.state == FriendEntry::State::Playing) {
         const std::string game = GameName(f.game, f.game_name);
         row.subtitle = game.empty() ? Fill(text_, "friends.playing.unknown") : Fill(text_, "friends.playing", {{"game", game}});
+        if (const std::string doing = Doing(f); !doing.empty()) body = doing + "\n" + row.subtitle, row.subtitle = doing + (game.empty() ? "" : " · " + game);
         row.state = pal.good;
     } else if (f.state == FriendEntry::State::Online) {
         row.subtitle = Fill(text_, "friends.state.online");
@@ -112,7 +114,7 @@ float FriendsPanel::Person(kit::Ui &ui, const FriendEntry &f, const std::string 
         kit::ModalSpec modal;
         modal.id = "friends.modal";
         modal.title = f.name;
-        modal.body = kind == "incoming" ? Fill(text_, "friends.wants.body", {{"name", f.name}}) : row.subtitle;
+        modal.body = kind == "incoming" ? Fill(text_, "friends.wants.body", {{"name", f.name}}) : body.empty() ? row.subtitle : body;
         const auto offer = [&](Act act, const char *words, kit::ButtonKind look) {
             kit::ModalAction action;
             action.label = Fill(text_, words);
@@ -137,6 +139,14 @@ float FriendsPanel::Person(kit::Ui &ui, const FriendEntry &f, const std::string 
     return r.h;
 }
 
+std::string FriendsPanel::Doing(const FriendEntry &f) const {
+    return f.detail.key.empty() || !texts_of ? "" : core::identity::WordsOf(texts_of(f.game).get(), "activity", f.detail, f.name);
+}
+
+std::string FriendsPanel::Called(const Invitation &inv) const {
+    return inv.say.key.empty() || !texts_of ? "" : core::identity::WordsOf(texts_of(inv.game).get(), "notice", inv.say, inv.from);
+}
+
 std::string FriendsPanel::Words(const Invitation &inv) const {
     const std::string name = GameName(inv.game, inv.game_name);
     return Fill(text_, "friends.invites", {{"game", name.empty() ? inv.game : name}});
@@ -147,6 +157,8 @@ float FriendsPanel::Invited(kit::Ui &ui, const FriendsSnapshot &s, const Invitat
     row.id = "friends.invited." + inv.from + "." + inv.game;
     row.label = inv.from;
     row.subtitle = Words(inv);
+    const std::string called = Called(inv);
+    if (!called.empty()) row.captions.push_back({called, 0}); // it may take two lines
     row.state = ui.theme.pal.accent;
     row.art.avatar = true;
     row.art.name = inv.from;
@@ -160,7 +172,7 @@ float FriendsPanel::Invited(kit::Ui &ui, const FriendsSnapshot &s, const Invitat
         kit::ModalSpec modal;
         modal.id = "friends.modal";
         modal.title = inv.from;
-        modal.body = row.subtitle;
+        modal.body = called.empty() ? row.subtitle : called + "\n" + row.subtitle;
         const auto offer = [&](Act act, const char *words) {
             kit::ModalAction action;
             action.label = Fill(text_, words);

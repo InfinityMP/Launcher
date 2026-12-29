@@ -94,6 +94,7 @@ add_library(infinity_core STATIC
     core/identity/LauncherAccounts.cpp
     core/identity/NplnIdentity.cpp
     core/identity/QrCode.cpp
+    core/identity/Saying.cpp
     core/identity/SignInService.cpp
     core/log/Log.cpp
     core/platform/Paths.cpp

@@ -4,6 +4,9 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- **See what your friends are doing in their game.** The Friends list says it in the game's own words, such as being in a crew room with 2 of 4 players, for the games that tell it.
+- **Friends can call you for something.** An invitation can now say what it is for, such as help in a raid, on Home and in the Friends list.
+
 ## 0.4.4 (2026-12-29)
 
 - **Your .nup files are joined or split for you.** When a Switch 2 game needs the base game and its update in one file and yours are separate, or the other way round, the launcher makes the files it needs. It asks first, shows every step as it goes, compares every byte with your files, and only then deletes the ones it replaced. If a file is missing, or is another game's, it says so before anything starts.

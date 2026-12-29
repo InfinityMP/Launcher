@@ -4,6 +4,8 @@
 #include <string>
 #include <vector>
 
+#include "core/identity/Saying.h"
+
 namespace infinity::core::identity {
 
 // How a call to the Identity Provider ended. status 0: no answer (offline, DNS, TLS, timeout).
@@ -64,6 +66,7 @@ struct FriendEntry {
     std::string game, game_name;  // Playing: the game's id and its name ("" when the server has none)
     std::string avatar_url;       // Discord's CDN only; "" none
     std::string place = {};       // Playing on the Infinity SDK, where the player can follow: PlaceAt's ("" nowhere)
+    Saying detail = {};           // Playing: what they do there, as the game says
 };
 
 struct FriendList {
@@ -77,6 +80,7 @@ struct FriendList {
 struct Invitation {
     std::string from, game, game_name; // the game's id and the provider's name for it ("" when it has none)
     uint64_t at = 0;                   // when it was sent, by the provider's clock
+    Saying say = {};                   // what it is for, as the game says; nothing: a plain invitation
 };
 
 // A player's profile as the provider shows it to the signed-in player (its social part: no game numbers). Presence is

@@ -152,6 +152,9 @@ TEST_CASE("game texts: the language in use, then its kin, then the manifest; Eng
                          {"mkw", "pt", "vsync = Sincronização vertical\n"},
                          {"mkw", "ar", "bloom = \u0628\u064A\u062A\n"}});
     CHECK(shelf.For("mkw") == nullptr); // English: the manifest's own words
+    REQUIRE(shelf.OverEnglish("mkw")); // what no manifest says is asked for so
+    CHECK(shelf.OverEnglish("mkw")->Get("bloom") == "Bloom");
+    CHECK(shelf.OverEnglish("starfox") == nullptr);
 
     shelf.Use("pt-BR", nullptr);
     REQUIRE(shelf.For("mkw"));
@@ -164,9 +167,12 @@ TEST_CASE("game texts: the language in use, then its kin, then the manifest; Eng
 
     shelf.Use("es", nullptr);
     CHECK(shelf.For("mkw") == nullptr);
+    CHECK(shelf.OverEnglish("mkw")->Get("bloom") == "Bloom");
 
     shelf.Use("ar", [](const std::string &v) { return ShapeArabic(v); }); // drawn as the launcher's own Arabic
     CHECK(shelf.For("mkw")->Get("bloom") == "\uFE91\uFEF4\uFE96");
+    CHECK(shelf.OverEnglish("mkw")->Get("bloom") == "\uFE91\uFEF4\uFE96"); // its own first
+    CHECK(shelf.OverEnglish("mkw")->Get("vsync") == "V-Sync");
     int texts = 0;
     shelf.ForEachText([&](const std::string &) { ++texts; });
     CHECK(texts == 1);

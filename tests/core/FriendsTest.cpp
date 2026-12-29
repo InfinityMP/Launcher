@@ -388,6 +388,48 @@ TEST_CASE("friends: the provider's answer read, and where a friend can be follow
     CHECK_FALSE(ParseFriends(R"({"error":{"code":"X"}})"));
 }
 
+TEST_CASE("friends: what a friend does, and what an invitation is for, whole or not at all") {
+    const auto list = ParseFriends(R"({"cursor":1,"friends":[
+      {"name":"Ann","state":"playing","game":"raiders","detail":{"key":"crew","params":{"members":2,"of":4}}},
+      {"name":"Bob","state":"playing","game":"raiders","detail":{"key":"raid"}},
+      {"name":"Cid","state":"online","detail":{"key":"raid"}},
+      {"name":"Dan","state":"playing","game":"raiders","detail":{"key":"Raid!"}},
+      {"name":"Eve","state":"playing","game":"raiders","detail":{"key":"raid","params":{"of":10000}}},
+      {"name":"Fay","state":"playing","game":"raiders","detail":{"key":"raid","params":{"player":1}}},
+      {"name":"Gil","state":"playing","game":"raiders","detail":{"key":"raid","params":{"a":1,"b":2,"c":3,"d":4,"e":5}}},
+      {"name":"Hal","state":"playing","game":"raiders","detail":{"key":"raid","params":{"of":"four"}}},
+      {"name":"Ida","state":"playing","game":"raiders","detail":"raid"}]})");
+    REQUIRE(list);
+    REQUIRE(list->friends.size() == 9);
+    CHECK(list->friends[0].detail == Saying{"crew", {{"members", 2}, {"of", 4}}});
+    CHECK(list->friends[1].detail == Saying{"raid", {}});
+    for (size_t i = 2; i < 9; ++i) CHECK_MESSAGE(list->friends[i].detail == Saying{}, list->friends[i].name);
+    const auto calls = ParseInvitations(R"({"invites":[{"from":"Ann","game":"raiders","at":2,"say":{"key":"rescue"}},{"from":"Bob","game":"raiders","at":1,"say":{"key":""}}]})");
+    REQUIRE(calls.size() == 2);
+    CHECK(calls[0].say.key == "rescue");
+    CHECK(calls[1].say == Saying{});
+}
+
+TEST_CASE("friends: a game's words for it, only when they can be said whole") {
+    using infinity::core::i18n::LangCatalog;
+    const LangCatalog texts = LangCatalog::Parse("activity.crew = Crew room ({members}/{of})\nnotice.rescue = {player} needs you, {player}!\nactivity.odd = 100% {\n"
+                                                 "activity.two = one\\ntwo\nactivity.long = " + std::string(101, 'x') + "\nactivity.wide = " + [] {
+                                                     std::string s;
+                                                     for (int i = 0; i < 100; ++i) s += "レ";
+                                                     return s;
+                                                 }());
+    CHECK(WordsOf(&texts, "activity", {"crew", {{"members", 2}, {"of", 4}}}, "Ann") == "Crew room (2/4)");
+    CHECK(WordsOf(&texts, "activity", {"crew", {{"members", 2}}}, "Ann").empty()); // a number that was not sent
+    CHECK(WordsOf(&texts, "notice", {"rescue", {}}, "Ann") == "Ann needs you, Ann!");
+    CHECK(WordsOf(&texts, "activity", {"rescue", {}}, "Ann").empty()); // of the other kind
+    CHECK(WordsOf(&texts, "activity", {"odd", {}}, "Ann") == "100% {");
+    CHECK(WordsOf(&texts, "activity", {"two", {}}, "Ann").empty());
+    CHECK(WordsOf(&texts, "activity", {"long", {}}, "Ann").empty());
+    CHECK(WordsOf(&texts, "activity", {"wide", {}}, "Ann").size() == 300); // letters, not bytes
+    CHECK(WordsOf(&texts, "activity", {}, "Ann").empty());
+    CHECK(WordsOf(nullptr, "activity", {"crew", {}}, "Ann").empty());
+}
+
 TEST_CASE("places: only what may be handed to a game") {
     using infinity::core::online::IsPlace;
     using infinity::core::online::PlaceAt;

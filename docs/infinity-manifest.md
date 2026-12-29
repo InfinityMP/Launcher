@@ -167,6 +167,12 @@ Its pictures come from the SteamGridDB number that you give with the app on Infi
 | `<setting id>.help` | Its help |
 | `<setting id>.choice.<n>` | The name of a choice, `0` the first. Numbers, sizes, names and "Off" / "On" need none |
 | `group.<group id>` | The name of a category |
+| `activity.<key>` | What a player does in the game, for their friends: `In a crew room ({members}/{of})` |
+| `notice.<key>` | What a player calls their friends for: `{player} called for help in a raid. Join in!` |
+
+The last two are for what a mod tells Infinity while it runs: a key, and at most four numbers. They are one line of at most 100 letters,
+with `{player}` and the numbers' names where those go. Infinity shows no other words for them, so each is under `"en"` too, the only texts
+that need an English one here.
 
 The languages are `ar`, `ca`, `de`, `es`, `es-419`, `eu`, `fr`, `gl`, `id`, `it`, `ja`, `ko`, `nl`, `pl`, `pt`, `pt-BR`, `ru`,
 `th`, `tr`, `uk`, `vi`, `zh-Hans` and `zh-Hant`. What a language lacks is shown in English. The file has at most 2 MB, a key at

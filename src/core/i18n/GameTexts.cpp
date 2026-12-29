@@ -19,7 +19,7 @@ std::string KinLanguage(std::string_view code, const std::vector<std::string_vie
 void GameTextShelf::Use(std::string code, Rewrite rewrite) {
     code_ = std::move(code);
     rewrite_ = std::move(rewrite);
-    loaded_.clear();
+    loaded_.clear(), over_english_.clear();
 }
 
 std::shared_ptr<LangCatalog> GameTextShelf::Load(std::string_view game, std::string_view code) const {
@@ -45,6 +45,14 @@ std::shared_ptr<const ITextCatalog> GameTextShelf::For(std::string_view game_id)
         else out = own ? own : kin;
     }
     loaded_.emplace(std::string(game_id), out);
+    return out;
+}
+
+std::shared_ptr<const ITextCatalog> GameTextShelf::OverEnglish(std::string_view game_id) const {
+    if (const auto it = over_english_.find(game_id); it != over_english_.end()) return it->second;
+    const std::shared_ptr<const ITextCatalog> own = For(game_id), english = Load(game_id, "en");
+    std::shared_ptr<const ITextCatalog> out = own && english ? std::make_shared<FallbackCatalog>(own, english) : own ? own : english;
+    over_english_.emplace(std::string(game_id), out);
     return out;
 }
 

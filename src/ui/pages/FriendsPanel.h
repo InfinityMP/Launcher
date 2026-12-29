@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -33,7 +34,10 @@ class FriendsPanel {
         const std::string ours = name_of ? name_of(game) : std::string();
         return ours.empty() ? theirs : ours;
     }
+    // The texts of the player's game with that id on the network (unset, or null: not theirs, or it has none).
+    std::function<std::shared_ptr<const core::i18n::ITextCatalog>(const std::string &game)> texts_of;
     std::string Words(const core::identity::Invitation &inv) const; // "Invites you to ..."
+    std::string Called(const core::identity::Invitation &inv) const; // what it is for, in the game's words ("" it does not say)
 
     // Opens a person's profile (unset: a person's card offers none).
     std::function<void(const std::string &gamertag)> open_profile;
@@ -47,6 +51,7 @@ class FriendsPanel {
   private:
     enum class Act { Join, Answer, Profile, Accept, Remove }; // Answer: an invitation; Remove: decline, cancel or end
     void Do(Act act);
+    std::string Doing(const core::identity::FriendEntry &f) const; // where in their game a friend is, in its words ("" not said)
     std::pair<std::string, uint32_t> Status(kit::Ui &ui, const core::identity::FriendsSnapshot &s) const;
     float Person(kit::Ui &ui, const core::identity::FriendEntry &f, const std::string &kind, float x0, float y, float x1);
     float Invited(kit::Ui &ui, const core::identity::FriendsSnapshot &s, const core::identity::Invitation &inv, float x0, float y, float x1);
