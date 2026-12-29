@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+## 0.4.6 (2026-12-29)
+
 - **The launcher takes far less memory.** On Windows it used about 2 GB from the moment it opened; it now uses about 130 MB.
 
 ## 0.4.5 (2026-12-29)
