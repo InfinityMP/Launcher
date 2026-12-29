@@ -4,6 +4,9 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- **Long names in the file browser can be read whole.** The name of the file you are on, with the controller or the mouse, moves sideways to its end and back. Two files whose names differ only at the end can now be told apart.
+- Opening a folder in the file browser starts at its first line, not at the line you were on in the folder before.
+
 ## 0.4.3 (2026-12-29)
 
 - **Uninstall from the game's page.** The bin on a game's page now uninstalls it, and you choose what goes: the game's files, your saves, its settings and the game file you gave. Saves and settings stay unless you choose them. With nothing chosen the game only leaves Home, as before.

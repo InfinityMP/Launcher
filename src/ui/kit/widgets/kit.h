@@ -373,6 +373,9 @@ class Ui {
     float TextWidth(Weight w, float em, const std::string &t) const;
     void Text(Weight w, float em, float x, float y, uint32_t col, const std::string &t, float a = 1);
     void TextFit(Weight w, float em, float x, float y, uint32_t col, const std::string &t, float max, float a = 1); // one line, cut with "…"
+    // As TextFit, for the name of the stop `id`: while that stop has the focus or the pointer, a name too long for its
+    // place moves sideways in it, to its end and back, so all of it can be read.
+    void TextRoll(const std::string &id, Weight w, float em, float x, float y, uint32_t col, const std::string &t, float max, float a = 1);
     std::vector<std::string> Lines(Weight w, float em, const std::string &t, float max) const;
     // Wrapped text, each line `line_h` high; its height.
     float TextWrap(Weight w, float em, float x, float y, uint32_t col, const std::string &t, float max, float line_h, float a = 1);
@@ -601,6 +604,9 @@ class Ui {
         Tween tween;
         uint64_t used = 0;
     };
+    struct RollSlot { // a name moving in its place
+        uint64_t since = 0, frame = 0;
+    };
 
     // kit_ui.cpp
     ImFont *Font(Weight w, float em) const { return FontFor(fonts_, w, em); }
@@ -719,6 +725,7 @@ class Ui {
     std::map<std::string, std::string> strip_shown_; // what each strip was last moved to show, and its width then
     std::map<std::string, Spring> follows_;
     std::map<std::string, TweenSlot> tweens_;
+    std::map<std::string, RollSlot> rolls_; // by the stop's id and the name
     std::vector<Modal> modals_;
     std::vector<std::pair<std::string, ModalResult>> modal_results_;
     Keyboard kb_;
@@ -728,5 +735,9 @@ class Ui {
     IClipboard *clipboard_ = nullptr;
     KeyboardResult kb_result_;
 };
+
+// How far left a name is, `over` wider than its place, `ms` after it began to move (Ui::TextRoll): still for a moment,
+// to its end, still there, back.
+float RollAt(uint64_t ms, float over);
 
 } // namespace kit

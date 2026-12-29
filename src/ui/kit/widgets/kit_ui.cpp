@@ -109,6 +109,7 @@ void Ui::EndFrame() {
             animating_ = true;
         }
     }
+    std::erase_if(rolls_, [this](const auto &r) { return r.second.frame != frame_; });
     if ((frame_ & 511) == 511) {
         for (auto it = tweens_.begin(); it != tweens_.end();) it = it->second.used + 600 < frame_ ? tweens_.erase(it) : std::next(it);
     }
@@ -610,6 +611,35 @@ void Ui::TextFit(Weight w, float em, float x, float y, uint32_t col, const std::
     ImFont *f = Font(w, em);
     if (!f) return;
     Text(w, em, x, y, col, Trim(f, Px(em, stage_.scale), t, std::max(1.0f, max) * stage_.scale), a);
+}
+
+float RollAt(uint64_t ms, float over) {
+    constexpr float kStill = 700, kStillAtEnd = 1300, kOut = 0.11f, kBack = 0.45f; // ms, units a ms
+    if (over <= 0) return 0;
+    const float out = over / kOut, back = over / kBack;
+    float t = std::fmod(static_cast<float>(ms), kStill + out + kStillAtEnd + back);
+    if ((t -= kStill) <= 0) return 0;
+    if (t < out) return t * kOut;
+    if ((t -= out + kStillAtEnd) <= 0) return over;
+    return std::max(0.0f, over - t * kBack);
+}
+
+void Ui::TextRoll(const std::string &id, Weight w, float em, float x, float y, uint32_t col, const std::string &t, float max, float a) {
+    const float over = TextWidth(w, em, t) - max;
+    if (over <= 0 || !dl_ || !(Focused(id) || Hovered(id))) {
+        TextFit(w, em, x, y, col, t, max, a);
+        return;
+    }
+    RollSlot &slot = rolls_[id + "\n" + t];
+    if (slot.frame + 1 != frame_) slot.since = now_; // it had neither at the last frame: from the start
+    slot.frame = frame_;
+    const float at = RollAt(now_ - slot.since, over);
+    const int from = Mark();
+    dl_->PushClipRect(P(x, y - em), P(x + max, y + 2 * em), true);
+    Text(w, em, x - at, y, col, t, a);
+    dl_->PopClipRect();
+    FadeEdges(from, x, x + max, em, at > 0.5f, at < over - 0.5f, true);
+    animating_ = true;
 }
 
 std::vector<std::string> Ui::Lines(Weight w, float em, const std::string &t, float max) const {

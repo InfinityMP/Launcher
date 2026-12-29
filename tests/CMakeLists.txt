@@ -58,6 +58,7 @@ add_executable(infinity_tests
     core/GameRecordsTest.cpp
     core/HttpStreamTest.cpp
     ui/PageStackTest.cpp
+    ui/RollTest.cpp
     ui/StripTest.cpp
     ui/ChangelogTest.cpp)
 target_compile_definitions(infinity_tests PRIVATE INFINITY_VERSION="${INFINITY_FULL_VERSION}" INFINITY_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")

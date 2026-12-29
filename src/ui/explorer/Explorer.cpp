@@ -736,9 +736,9 @@ struct Explorer {
                 if (ui.Focused(id) || ui.Focused(eid)) editable_focused = true;
             }
             if (detail.empty()) {
-                ui.TextFit(here ? Weight::SemiBold : Weight::Regular, 24, tx, y + (kPlaceRow - 24 * kLine) / 2, here ? p.accent : p.text, label, tw);
+                ui.TextRoll(id, here ? Weight::SemiBold : Weight::Regular, 24, tx, y + (kPlaceRow - 24 * kLine) / 2, here ? p.accent : p.text, label, tw);
             } else {
-                ui.TextFit(here ? Weight::SemiBold : Weight::Regular, 24, tx, y + 4, here ? p.accent : p.text, label, tw);
+                ui.TextRoll(id, here ? Weight::SemiBold : Weight::Regular, 24, tx, y + 4, here ? p.accent : p.text, label, tw);
                 ui.TextFit(Weight::Regular, 19, tx, y + 4 + 24 * kLine - 4, p.text_muted, detail, tw);
             }
             if (ui.Stop(id, Rect{r.x0, r.y0, editable ? x1 - 60 : r.x1, r.y1}).activated) {
@@ -773,7 +773,8 @@ struct Explorer {
         const std::string &f = ui.Focus();
         if (f.rfind("ex.e:", 0) == 0) focused = atoi(f.c_str() + 5);
         int want = -1;
-        if (st.focus_pending) {
+        const bool pending = st.focus_pending; // a folder opened below sets it anew, for the next frame
+        if (pending) {
             want = 0;
             for (size_t i = 0; i < st.lines.size(); ++i)
                 if (!st.focus_path.empty() && Lower(st.lines[i].path) == Lower(st.focus_path)) want = static_cast<int>(i);
@@ -796,7 +797,7 @@ struct Explorer {
                 ui.Icon(FileIcon(e, drives), rx0 + 18, y + (kRow - 34) / 2, 34, accent ? p.accent : p.text_muted, 1.9f, a);
                 const float nx = rx0 + 18 + 34 + 18;
                 const float name_r = drives ? size_r - 200 : e.detail.empty() ? mod_r - kModCol + 12 : size_r - 200;
-                ui.TextFit(Weight::Regular, 26, nx, y + (kRow - 26 * kLine) / 2, p.text, e.name, std::max(40.0f, name_r - nx), a);
+                ui.TextRoll(id, Weight::Regular, 26, nx, y + (kRow - 26 * kLine) / 2, p.text, e.name, std::max(40.0f, name_r - nx), a);
                 const float ty = y + (kRow - 21 * kLine) / 2;
                 if (!e.detail.empty()) {
                     ui.Text(Weight::Regular, 21, size_r - ui.TextWidth(Weight::Regular, 21, e.detail), ty, p.text_muted, e.detail, a);
@@ -829,7 +830,7 @@ struct Explorer {
         if (want >= 0 && !st.lines.empty()) {
             ui.SetFocus("ex.e:" + std::to_string(std::min<size_t>(static_cast<size_t>(want), st.lines.size() - 1)));
             st.focus_pending = false;
-        } else if (st.focus_pending) {
+        } else if (pending) {
             st.focus_pending = false;
         }
         if (st.focus_zone == "list" && !st.lines.empty()) {
