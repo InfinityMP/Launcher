@@ -24,6 +24,38 @@ TEST_CASE("Recomp Launcher prepare protocol") {
     CHECK_FALSE(p->Parse("progress soon"));
 }
 
+TEST_CASE("SPR Recomp's setup says it in JSON lines, run by Recomp Launcher's protocol") {
+    auto p = MakeSetupProtocolParser(SetupProtocol::RecompLauncher);
+    const auto steps = p->Parse(R"({"type": "start", "t": 0.0, "mode": "install", "steps": ["check", "dkb_data", "compile", "later"]})");
+    REQUIRE(steps);
+    CHECK(steps->kind == Kind::Steps);
+    CHECK(steps->count == 4);
+    const auto step = p->Parse(R"({"type": "step", "t": 0.1, "step": "dkb_data", "state": "started"})");
+    REQUIRE(step);
+    CHECK(step->kind == Kind::Step);
+    CHECK(step->step == "romfs"); // the launcher's name for it
+    CHECK_FALSE(p->Parse(R"({"type": "step", "t": 3, "step": "dkb_data", "state": "done", "seconds": 2.9})"));
+    CHECK(p->Parse(R"({"type": "step", "t": 3, "step": "check", "state": "skipped", "reason": "current"})")->kind == Kind::Skip);
+    CHECK(p->Parse(R"({"type": "step", "t": 3, "step": "later", "state": "started"})")->step.empty()); // one we have no words for
+
+    const auto half = p->Parse(R"({"type": "progress", "t": 4, "step": "compile", "phase": "compile", "done": 50, "total": 100, "unit": "objects"})");
+    REQUIRE(half);
+    CHECK(half->kind == Kind::Progress);
+    CHECK_FALSE(half->whole);
+    CHECK(half->fraction == doctest::Approx(0.5));
+    CHECK(p->Parse(R"({"type": "progress", "t": 5, "step": "compile", "phase": "link", "done": 0, "total": 9})")->fraction == doctest::Approx(0.5)); // not back
+    CHECK_FALSE(p->Parse(R"({"type": "progress", "t": 5, "step": "compile", "phase": "dkb_run"})"));
+
+    const auto error = p->Parse(R"({"type": "error", "t": 0.1, "id": "spr.dest_unrelated", "params": {"path": "C:\\Games\\x"}})");
+    REQUIRE(error);
+    CHECK(error->kind == Kind::Error);
+    CHECK(error->label == "spr.dest_unrelated (path: C:\\Games\\x)");
+    CHECK(p->Parse(R"({"type": "error", "id": "spr.x", "message": "Choose an empty folder."})")->label == "Choose an empty folder.");
+    CHECK_FALSE(p->Parse(R"({"type": "end", "t": 0.17, "result": "failed", "seconds": 0.2})"));
+    CHECK_FALSE(p->Parse("{not json"));
+    CHECK_FALSE(p->Parse("{}"));
+}
+
 TEST_CASE("SpaceAnimalsRecomp setup lines") {
     auto p = MakeSetupProtocolParser(SetupProtocol::StarFoxLines);
     const auto steps = p->Parse("@etapes verifier,extraire,compiler");

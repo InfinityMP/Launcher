@@ -599,6 +599,7 @@ bool SetupJob::Build(const SetupRequest &request) {
     }
     if (!code || *code != 0) {
         const SetupSnapshot now = Snapshot();
+        for (const std::string &line : now.tail) log::Info("setup said: {}", line); // why, for whoever looks into it
         // no error said in the protocol: its last words (MK8-online prints "MK8-online: <why>" on stderr)
         std::string error_text = now.error;
         if (error_text.empty()) {

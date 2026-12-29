@@ -2,6 +2,7 @@
 #include <charconv>
 #include <string>
 
+#include "core/games/JsonRead.h"
 #include "core/games/SetupEvents.h"
 
 namespace infinity::core::games {
@@ -36,12 +37,70 @@ SetupEvent Make(Kind kind, std::string step = {}, std::string label = {}) {
     return e;
 }
 
+// SPR Recomp's setup (its installer/events.py) says everything as one JSON object a line, whoever started it: "start" with the
+// ids of its steps, "step", "progress" within a step, "error" with an id and params, and an "end" that only says "failed".
+class JsonLinesReader {
+  public:
+    std::optional<SetupEvent> Parse(std::string_view line) {
+        const json::Doc doc(line);
+        yyjson_val *root = doc.Root();
+        const std::string type = json::Str(root, "type");
+        if (type == "start") {
+            SetupEvent e = Make(Kind::Steps);
+            e.count = static_cast<int>(json::Strings(root, "steps").size());
+            return e.count ? std::optional(e) : std::nullopt;
+        }
+        if (type == "step") {
+            const std::string state = json::Str(root, "state");
+            if (state != "started" && state != "skipped") return std::nullopt; // "done": the next one starts, or the end comes
+            furthest_ = 0;
+            return Make(state == "started" ? Kind::Step : Kind::Skip, OurName(json::Str(root, "step")));
+        }
+        if (type == "progress") {
+            const double done = json::Num(root, "done"), total = json::Num(root, "total");
+            if (total <= 0) return std::nullopt;
+            furthest_ = std::max(furthest_, std::clamp(done / total, 0.0, 1.0)); // a step's phases each count from 0: never back
+            SetupEvent e = Make(Kind::Progress);
+            e.fraction = furthest_;
+            return e;
+        }
+        if (type == "error") {
+            std::string said = json::Str(root, "message");
+            if (said.empty()) {
+                said = json::Str(root, "id");
+                std::string with;
+                for (const auto &[name, value] : json::Map(root, "params")) with += (with.empty() ? "" : ", ") + name + ": " + value;
+                if (!with.empty()) said += " (" + with + ")";
+            }
+            SetupEvent e = Make(Kind::Error, {}, std::move(said));
+            e.code = "failed";
+            return e;
+        }
+        return std::nullopt;
+    }
+
+  private:
+    // Its steps by the names the launcher has words for ("setup.step."); "" for one it has none for.
+    static std::string OurName(std::string_view step) {
+        static constexpr std::pair<std::string_view, std::string_view> kNames[] = {
+            {"check", "check"},     {"extract", "romfs"},   {"dkb_data", "romfs"},      {"dkb_translator", "shaders"}, {"lift", "generate"},
+            {"compile", "compile"}, {"prepare", "shaders"}, {"dkb_shaders", "shaders"}, {"dkb_verify", "check"},       {"cleanup", "cleanup"}};
+        for (const auto &[theirs, ours] : kNames)
+            if (theirs == step) return std::string(ours);
+        return {};
+    }
+
+    double furthest_ = 0; // of the step it is at
+};
+
 // Recomp Launcher's prepare protocol (its docs/DEVELOPERS.md): every other line is log. Success is exit code 0; the
 // process runner says Done, not a line.
 class RecompLauncherParser final : public ISetupProtocolParser {
   public:
     std::optional<SetupEvent> Parse(std::string_view raw) override {
-        const auto [word, rest] = Split(Trim(raw));
+        const std::string_view line = Trim(raw);
+        if (line.starts_with('{')) return json_.Parse(line);
+        const auto [word, rest] = Split(line);
         if (word == "progress") {
             const auto [value, text] = Split(rest);
             double f = 0;
@@ -59,6 +118,9 @@ class RecompLauncherParser final : public ISetupProtocolParser {
         }
         return std::nullopt;
     }
+
+  private:
+    JsonLinesReader json_;
 };
 
 // SpaceAnimalsRecomp: recomp/launcher/preparer.py (its words are French: étape = step, progrès, sauté = skipped,

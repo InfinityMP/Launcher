@@ -38,6 +38,7 @@ class ISetupProtocolParser {
 
 // RecompLauncher: Recomp Launcher's prepare protocol, which mkw-recomp (--recomplauncher) and mtf-recompiled (--prepare)
 // speak: "progress <0..1> <text>" (the whole setup) and "wrong-input <id> <reason>" (the copy is not the right one).
+// SPR Recomp's setup is run the same way and says it in JSON lines instead; both are read.
 // StarFoxLines: SpaceAnimalsRecomp's preparer.py: "@etapes a,b,c", "@etape <id>", "@progres <0..1>", "@info <text>",
 // "@ok <id>", "@saute <id>", "@fini <seconds>", "@erreur <text>".
 std::unique_ptr<ISetupProtocolParser> MakeSetupProtocolParser(SetupProtocol protocol);

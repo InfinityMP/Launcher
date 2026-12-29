@@ -214,6 +214,13 @@ TEST_CASE("setup: a refused copy, a failed build and a bad download say why") {
     CHECK(s.error_code == "build");
     CHECK(s.tail.back() == "OSError: no space left");
 
+    // SPR Recomp's: why it failed, not the line that only says that it did
+    processes.lines = {R"({"type": "error", "t": 0.1, "id": "spr.dest_unrelated", "params": {"path": "x"}})", R"({"type": "end", "t": 0.17, "result": "failed"})"};
+    REQUIRE(job.Start(req));
+    s = WaitDone(job);
+    CHECK(s.error_code == "build");
+    CHECK(s.error == "spr.dest_unrelated (path: x)");
+
     downloads.fail_hash = true;
     req.install_mod = true;
     req.build = false;
