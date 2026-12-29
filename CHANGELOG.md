@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+## 0.4.4 (2026-12-29)
+
 - **Your .nup files are joined or split for you.** When a Switch 2 game needs the base game and its update in one file and yours are separate, or the other way round, the launcher makes the files it needs. It asks first, shows every step as it goes, compares every byte with your files, and only then deletes the ones it replaced. If a file is missing, or is another game's, it says so before anything starts.
 - A setup now shows how much is done, how fast it goes and the time left while it copies files too, not only while it downloads.
 - **Long names in the file browser can be read whole.** The name of the file you are on, with the controller or the mouse, moves sideways to its end and back. Two files whose names differ only at the end can now be told apart.
