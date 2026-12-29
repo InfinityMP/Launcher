@@ -97,6 +97,7 @@ add_library(infinity_core STATIC
     core/identity/Saying.cpp
     core/identity/SignInService.cpp
     core/log/Log.cpp
+    core/platform/MappedFile.cpp
     core/platform/Paths.cpp
     core/platform/AutoStart.cpp
     core/platform/Candidate.cpp

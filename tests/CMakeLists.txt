@@ -59,6 +59,7 @@ add_executable(infinity_tests
     core/GameRecordsTest.cpp
     core/HttpStreamTest.cpp
     ui/PageStackTest.cpp
+    ui/FontMemoryTest.cpp
     ui/RollTest.cpp
     ui/StripTest.cpp
     ui/ChangelogTest.cpp)

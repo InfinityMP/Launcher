@@ -111,17 +111,25 @@ const Want kWants[] = {
     {Weight::ExtraBold, 56}, // Text.Display
 };
 
+// A face of the caller's bytes, which stay theirs. ImGui copies the whole file for every size when it is told so before it
+// is added (30 sizes of the system's CJK fonts: 2 GB), so it is told after.
+ImFont *AddBorrowed(ImFontAtlas &atlas, const FontData &face, float px, ImFontConfig config, const ImWchar *ranges) {
+    config.FontDataOwnedByAtlas = true;
+    ImFont *font = atlas.AddFontFromMemoryTTF(const_cast<void *>(face.data), static_cast<int>(face.size), px, &config, ranges);
+    atlas.Sources.back().FontDataOwnedByAtlas = false;
+    return font;
+}
+
 ImFont *AddFace(FontSet &set, const FontSpec &spec, Weight weight, float px, const ImWchar *ranges) {
     FontData face = spec.faces[static_cast<int>(weight)];
     if (!face.data || !face.size) face = EmbeddedNunito(weight);
     ImFont *font = nullptr;
     if (face.data && face.size >= 1024) {
         ImFontConfig config;
-        config.FontDataOwnedByAtlas = false; // the caller's bytes
         config.OversampleH = 1;              // baked at the size drawn, snapped to pixels: as sharp, a quarter of the memory
         config.OversampleV = 1;
         config.PixelSnapH = true;
-        font = set.atlas->AddFontFromMemoryTTF(const_cast<void *>(face.data), static_cast<int>(face.size), px, &config, ranges);
+        font = AddBorrowed(*set.atlas, face, px, config, ranges);
     }
     if (!font) {
         set.nunito = false;
@@ -131,12 +139,11 @@ ImFont *AddFace(FontSet &set, const FontSpec &spec, Weight weight, float px, con
         if (!fb.font.data || fb.font.size < 1024 || !fb.ranges) continue;
         ImFontConfig merge;
         merge.MergeMode = true;
-        merge.FontDataOwnedByAtlas = false;
         merge.OversampleH = 1;
         merge.OversampleV = 1;
         merge.PixelSnapH = true;
         merge.GlyphOffset.y = fb.offset_y * px;
-        set.atlas->AddFontFromMemoryTTF(const_cast<void *>(fb.font.data), static_cast<int>(fb.font.size), px * fb.size_scale, &merge, fb.ranges);
+        AddBorrowed(*set.atlas, fb.font, px * fb.size_scale, merge, fb.ranges);
     }
     return font;
 }

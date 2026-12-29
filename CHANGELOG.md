@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- **The launcher takes far less memory.** On Windows it used about 2 GB from the moment it opened; it now uses about 130 MB.
+
 ## 0.4.5 (2026-12-29)
 
 - **See what your friends are doing in their game.** The Friends list says it in the game's own words, such as being in a crew room with 2 of 4 players, for the games that tell it.

@@ -133,6 +133,7 @@ bool SdlHost::BuildFonts(kit::Ui &ui, float scale) {
     if (!fonts_ || !io.Fonts->Build()) return false;
     ImGui_ImplSDLRenderer3_DestroyFontsTexture();
     if (!ImGui_ImplSDLRenderer3_CreateFontsTexture()) return false;
+    io.Fonts->ClearTexData(); // the texture has them now
     ui.SetFonts(fonts_);
     font_scale_ = scale;
     log::Info("window: fonts baked at {:.2f}, atlas {}x{}", scale, io.Fonts->TexWidth, io.Fonts->TexHeight);

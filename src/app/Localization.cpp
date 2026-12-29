@@ -3,12 +3,12 @@
 #include <SDL3/SDL.h>
 
 #include <algorithm>
-#include <fstream>
-#include <sstream>
 #include <system_error>
+#include <utility>
 
 #include "app/EmbeddedData.h"
 #include "core/log/Log.h"
+#include "core/platform/MappedFile.h"
 #include "core/platform/Paths.h"
 #include "core/games/JsonRead.h"
 
@@ -70,12 +70,6 @@ fs::path FindSystemFont(const SystemFontPlace &place) {
     return {};
 }
 
-std::string ReadFile(const fs::path &file) {
-    std::ifstream in(file, std::ios::binary);
-    std::ostringstream s;
-    s << in.rdbuf();
-    return s.str();
-}
 
 // What the computer's settings ask for, in their order ("pt-BR", "en-US").
 std::vector<std::string> PreferredLocales() {
@@ -99,7 +93,8 @@ void AddText(ImFontGlyphRangesBuilder &b, std::string_view text) { b.AddText(tex
 
 struct Localization::SystemFont {
     std::string code;
-    std::string data; // the file, alive while the atlas uses it
+    core::platform::MappedFile file; // alive while the atlas uses it: up to 20 MB, for the few letters drawn from it
+    SystemFont(std::string language, const fs::path &path) : code(std::move(language)), file(path) {}
 };
 
 Localization::Localization(core::settings::ISettings &settings, std::vector<core::i18n::GameTextFile> games)
@@ -184,13 +179,11 @@ std::vector<kit::FontFallback> Localization::Fonts() {
         for (const auto &f : system_fonts_)
             if (f->code == place.code) font = f.get();
         if (!font) {
-            auto loaded = std::make_unique<SystemFont>();
-            loaded->code = place.code;
-            if (const fs::path file = FindSystemFont(place); !file.empty()) loaded->data = ReadFile(file);
-            if (loaded->data.empty()) core::log::Info("language: no system font for {}", place.code);
-            font = system_fonts_.emplace_back(std::move(loaded)).get();
+            font = system_fonts_.emplace_back(std::make_unique<SystemFont>(place.code, FindSystemFont(place))).get();
+            if (font->file.Bytes().empty()) core::log::Info("language: no system font for {}", place.code);
         }
-        if (font->data.size() < 1024) continue;
+        const std::string_view bytes = font->file.Bytes();
+        if (bytes.size() < 1024) continue;
         ImFontGlyphRangesBuilder b;
         AddText(b, NameOf(place.code));
         if (current_ == place.code && own_) {
@@ -201,7 +194,7 @@ std::vector<kit::FontFallback> Localization::Fonts() {
         b.BuildRanges(&built);
         auto &r = ranges_.emplace_back(built.begin(), built.end());
         kit::FontFallback fb;
-        fb.font = {font->data.data(), font->data.size()};
+        fb.font = {bytes.data(), bytes.size()};
         fb.ranges = r.data();
         out.push_back(fb);
     }
