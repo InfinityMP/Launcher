@@ -19,6 +19,7 @@ add_executable(infinity_tests
     core/RunnersTest.cpp
     core/SteamLinuxTest.cpp
     core/NspExtractorTest.cpp
+    core/NupTest.cpp
     core/SetupJobTest.cpp
     core/SetupPlannerTest.cpp
     core/SetupProtocolsTest.cpp

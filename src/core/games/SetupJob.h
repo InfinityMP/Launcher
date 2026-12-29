@@ -1,6 +1,7 @@
 #pragma once
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <memory>
@@ -11,6 +12,7 @@
 
 #include "core/games/GameCommands.h"
 #include "core/games/GameDescriptor.h"
+#include "core/games/NupLayout.h"
 #include "core/games/Placeholders.h"
 #include "core/system/Download.h"
 #include "core/system/Process.h"
@@ -25,6 +27,7 @@ struct SetupRequest {
     std::filesystem::path install;        // {install}
     RecompPaths paths;                    // the parts the player keeps elsewhere (empty: the recomp's own places)
     std::filesystem::path copy;         // the player's copy ("" when not needed)
+    NupWork nups;                       // the player's .nup files made into those the setup wants, before all else (copy and others name them already)
     std::filesystem::path keep_copy;    // the copy is the launcher's own, soon cleared: it is moved here first ("": it stays where it is)
     std::vector<std::filesystem::path> spent; // the launcher's own copies nothing reads after the setup: removed once it is done
     // what the player picked on another computer (a share, mounted or not): copied to its place in the install first, so
@@ -48,13 +51,13 @@ struct SetupRequest {
 
 struct SetupSnapshot {
     enum class Phase { Idle, Running, Done, Failed, Cancelled };
-    enum class Stage { None, Download, Unpack, Mod, Copy, Extract, Build }; // Copy: to its lasting place
+    enum class Stage { None, Nup, Download, Unpack, Mod, Copy, Extract, Build }; // Nup: .nup files joined or split; Copy: to its lasting place
     Phase phase = Phase::Idle;
     Stage stage = Stage::None;
     double overall = 0;                   // 0..1, the whole job
     double stage_fraction = 0;            // 0..1, the current stage
     std::string label;                    // what the recomp says it does ("Copying RomFS")
-    uint64_t received = 0, total = 0;     // Download
+    uint64_t received = 0, total = 0;     // bytes, of Nup's step, Download or Copy (total 0: not known)
     double bytes_per_second = 0;
     bool mod_installed = false;           // the online mod's step is done, whatever becomes of the rest
     std::string error_code;               // "download", "hash", "unpack", "build", "wrong-input", "missing"...
@@ -81,7 +84,9 @@ class SetupJob {
     bool Steps(SetupRequest &request, const std::filesystem::path &extracted);
     // The copy given as NSP files (NspExtractor.h), extracted into a folder that then is the copy.
     bool ExtractCopy(SetupRequest &request, const std::filesystem::path &extracted);
+    bool MakeNups(const NupWork &work);
     bool KeepCopy(SetupRequest &request);
+    void Bytes(uint64_t done, uint64_t total, std::chrono::steady_clock::time_point since, uint64_t before = 0);
     bool CopyFromShare(const SetupRequest &request);
     bool Fetch(const ReleaseAsset &asset, const std::filesystem::path &dir, std::filesystem::path *file);
     void PointManifestAtOurs(const SetupRequest &request);

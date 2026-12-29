@@ -135,6 +135,9 @@ class GamePage final : public IPage {
     void CopyChosen(kit::Ui &ui, const core::games::LibraryGame &g, const std::string &copy, std::optional<bool> in_place);
     void AskNextInput(kit::Ui &ui, const core::games::LibraryGame &g);
     void PickInput(const core::games::LibraryGame &g);
+    bool AskAboutNups(kit::Ui &ui, const core::games::LibraryGame &g);
+    void PickNup(const core::games::LibraryGame &g);
+    std::string BytesDone(uint64_t done, uint64_t total, double speed) const;
     void ChooseCopyMode(kit::Ui &ui, const core::games::LibraryGame &g, const std::string &copy);
     // Starts the setup, once the player has answered for each license its build needs.
     void StartSetup(kit::Ui &ui, const std::string &copy, bool in_place);
@@ -194,6 +197,8 @@ class GamePage final : public IPage {
     std::optional<bool> picked_in_place_;   // how it is read, when the player was not to be asked
     core::games::InputPaths other_inputs_;  // the setup's other files the player gave
     std::vector<std::string> skipped_inputs_; // the optional ones the player went without
+    bool nup_agreed_ = false;               // the player said yes to their .nup files being joined or split
+    std::filesystem::path nup_wrong_;       // the .nup that does not do; "" one is missing
     std::string asking_input_;              // the input being asked for
     std::filesystem::path offered_input_;   // the file offered for it; "" none
     core::games::ManifestOption asking_terms_;  // the license being asked about, and the setup that waits for the answer

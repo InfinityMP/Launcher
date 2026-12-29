@@ -58,6 +58,22 @@ std::optional<ReleaseAsset> ReadAsset(yyjson_val *v, std::string *error) {
     return a;
 }
 
+// ManifestRules.h held it to its shape.
+NupCopy ReadNupCopy(yyjson_val *v) {
+    NupCopy c;
+    c.title_id = std::strtoull(Str(v, "title_id").c_str(), nullptr, 16);
+    size_t i, n, j, m;
+    yyjson_val *input, *versions, *version;
+    yyjson_val *inputs = Get(v, "inputs");
+    if (!yyjson_is_obj(inputs)) return c;
+    yyjson_obj_foreach(inputs, i, n, input, versions) {
+        std::vector<uint32_t> &out = c.inputs[Str(input)];
+        yyjson_arr_foreach(versions, j, m, version) out.push_back(static_cast<uint32_t>(yyjson_get_uint(version)));
+        std::sort(out.begin(), out.end());
+    }
+    return c;
+}
+
 ModLoading ReadModLoading(yyjson_val *v) {
     ModLoading m;
     m.gamebanana = static_cast<int>(Num(v, "gamebanana"));
@@ -281,6 +297,7 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
     p.data_places = Strings(root, "data_places");
     p.data_env = Str(root, "data_env");
     if (yyjson_val *nsp = Get(root, "nsp_copy"); yyjson_is_obj(nsp)) p.nsp_copy = NspCopy{Str(nsp, "title_id"), Str(nsp, "update")};
+    if (yyjson_val *nup = Get(root, "nup_copy"); yyjson_is_obj(nup)) p.nup_copy = ReadNupCopy(nup);
     if (yyjson_val *player = Get(root, "player_folder"); yyjson_is_obj(player)) {
         PlayerFolder f{Str(player, "file"), Str(player, "key"), Str(player, "folder"), Str(player, "first")};
         if (f.file.empty() || f.key.empty() || f.folder.empty() || f.first.empty()) {

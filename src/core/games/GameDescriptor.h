@@ -71,6 +71,13 @@ struct NspCopy {
     std::string update;                      // the update the recomp is for, as the player knows it ("2.1.0"); "" none
 };
 
+// The player's copy is .nup files: which titles of the game each file the setup asks for holds (NupLayout.h). Several of
+// them in one is a stacked package; the player may have them in other files than the setup wants.
+struct NupCopy {
+    uint64_t title_id = 0;                                // the base game's
+    std::map<std::string, std::vector<uint32_t>> inputs;  // input id -> versions, the base game (0) first
+};
+
 // The Infinity multiplayer mod for the game: a zip that is its folder, or holds it as <id>/, unpacked as
 // <mods folder>/<id>/ (an update keeps the files its mod.json lists in "keep", and its online settings).
 struct ModSpec {
@@ -281,6 +288,7 @@ struct InfinityProfile {
     std::string data_env;
     std::optional<InPlaceSetup> in_place;    // the copy may stay where it is (null: always copied, or never needed)
     std::optional<NspCopy> nsp_copy;         // the copy may be given as NSP files (null: only what its setup takes)
+    std::optional<NupCopy> nup_copy;         // the .nup files its setup wants (null: they are given as the player has them)
     uint64_t disk_bytes = 0;                 // free space the setup needs
     uint64_t memory_bytes = 0;               // RAM the game needs to run well
     int setup_minutes = 0;                   // about how long the first build takes (0 unknown)

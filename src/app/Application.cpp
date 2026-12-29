@@ -383,12 +383,13 @@ void Application::PickFolder(const std::string &id, const std::string &title) {
     picked_[id] = std::nullopt;
 }
 
-void Application::PickFile(const std::string &id, const std::string &title, const std::string &extensions) {
+void Application::PickFile(const std::string &id, const std::string &title, const std::string &extensions, const std::string &beside) {
     ui::ExplorerRequest req;
     req.mode = ui::ExplorerMode::PickFile;
     req.purpose = id;
     req.title = title; // under the list, the explorer names the file asked for
     req.icon = "file";
+    req.start = beside;
     for (size_t at = 0; at <= extensions.size();) {
         const size_t end = std::min(extensions.find(';', at), extensions.size());
         if (end > at) req.exts.push_back(extensions.substr(at, end - at));

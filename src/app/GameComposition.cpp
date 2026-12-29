@@ -51,6 +51,7 @@ namespace {
 
 const char *StageName(SetupSnapshot::Stage s) {
     switch (s) {
+    case SetupSnapshot::Stage::Nup: return "nup";
     case SetupSnapshot::Stage::Download: return "download";
     case SetupSnapshot::Stage::Unpack: return "unpack";
     case SetupSnapshot::Stage::Mod: return "mod";
@@ -168,6 +169,14 @@ int RunHeadlessSetup(core::games::IGameService &games, const std::string &game_i
         in_place = in_place || (!copy.empty() && games.Find(game_id)->facts.game->infinity.in_place.has_value()); // kept in the drive's folder
     if (!plan.Empty()) {
         for (const std::string &option : accept) games.AcceptTerms(game_id, option);
+        if (const auto look = plan.build ? games.LookAtNups(game_id, copy, inputs) : std::nullopt; look && look->verdict == core::games::NupLook::Verdict::Convert) {
+            for (const auto &o : look->work.outputs) std::printf("setup %s: makes %s\n", game_id.c_str(), core::platform::ToUtf8(o.file).c_str());
+            for (const fs::path &f : look->work.replaced) std::printf("setup %s: then deletes %s\n", game_id.c_str(), core::platform::ToUtf8(f).c_str());
+            if (std::find(accept.begin(), accept.end(), "nup") == accept.end()) {
+                std::fprintf(stderr, "setup: the game needs its .nup files in another way. To make them, and delete those they replace: --accept nup\n");
+                return 3;
+            }
+        }
         if (!games.StartSetup(game_id, copy, inputs, in_place, &error)) {
             std::fprintf(stderr, "setup: %s\n", error.c_str());
             if (error == "terms")

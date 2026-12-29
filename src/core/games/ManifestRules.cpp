@@ -137,6 +137,27 @@ std::string OfRepos(yyjson_val *repos, const char *name) {
     return {};
 }
 
+// The titles of a Switch 2 game that each of the setup's files holds.
+std::string OfNups(yyjson_val *nups) {
+    if (!nups) return {};
+    if (!yyjson_is_obj(nups)) return "\"nup_copy\" is an object with \"title_id\" and \"inputs\"";
+    const std::string id = json::Str(nups, "title_id");
+    if (id.size() != 16 || !std::all_of(id.begin(), id.end(), [](unsigned char c) { return std::isxdigit(c); }) || !id.ends_with("000"))
+        return "\"title_id\" in \"nup_copy\" is the base game's: 16 of 0-9 and A-F, the last three 0";
+    yyjson_val *inputs = json::Get(nups, "inputs"), *input, *versions, *version;
+    const std::string wrong = "\"inputs\" in \"nup_copy\" has the versions that each .nup of the setup holds, each once, such as {\"game\": [0, 65536]}";
+    if (!yyjson_is_obj(inputs) || !yyjson_obj_size(inputs) || yyjson_obj_size(inputs) > 8) return wrong;
+    std::set<uint64_t> seen;
+    size_t i, n, j, m;
+    yyjson_obj_foreach(inputs, i, n, input, versions) {
+        if (!yyjson_is_arr(versions) || !yyjson_arr_size(versions) || yyjson_arr_size(versions) > 8) return wrong;
+        yyjson_arr_foreach(versions, j, m, version)
+            if (!yyjson_is_uint(version) || yyjson_get_uint(version) > UINT32_MAX || !seen.insert(yyjson_get_uint(version)).second) return wrong;
+    }
+    if (!yyjson_obj_get(inputs, "game")) return wrong;
+    return {};
+}
+
 // The release's file with its words in other languages.
 std::string OfTexts(yyjson_val *texts) {
     if (!texts) return {};
@@ -178,6 +199,7 @@ std::string BrokenRule(yyjson_val *m) {
     for (const char *key : {"known_repos", "accepted_repos"})
         if (auto wrong = OfRepos(json::Get(m, key), key); !wrong.empty()) return wrong;
     if (auto wrong = OfTexts(json::Get(m, "texts")); !wrong.empty()) return wrong;
+    if (auto wrong = OfNups(json::Get(m, "nup_copy")); !wrong.empty()) return wrong;
     if (yyjson_val *mod = json::Get(m, "mod")) {
         if (!yyjson_is_obj(mod)) return "\"mod\" is not an object";
         if (!ValidPackId(json::Str(mod, "id"))) return "\"id\" in \"mod\" is not a folder's name: at most 40 of a-z, 0-9, - and _";

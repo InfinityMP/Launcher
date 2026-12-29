@@ -96,7 +96,7 @@ class Application final : public ui::IAppControl, public ui::IDataFolder, public
     bool OpenUrl(const std::string &url) override;
     void OpenFolder(const std::string &folder) override;
     void PickFolder(const std::string &id, const std::string &title) override;
-    void PickFile(const std::string &id, const std::string &title, const std::string &extensions) override;
+    void PickFile(const std::string &id, const std::string &title, const std::string &extensions, const std::string &beside) override;
     std::optional<std::string> TakePicked(const std::string &id) override;
     bool IsShareCopy(const std::string &path) const override;
 

@@ -36,6 +36,7 @@ namespace {
 // How much of the whole job each stage is, roughly by time (a build is most of it).
 double Weight(Stage s) {
     switch (s) {
+    case Stage::Nup: return 0.5;
     case Stage::Download: return 0.15;
     case Stage::Unpack: return 0.05;
     case Stage::Mod: return 0.02;
@@ -67,6 +68,7 @@ bool SetupJob::Start(SetupRequest request) {
         state_ = SetupSnapshot{};
         state_.phase = Phase::Running;
         stages_.clear();
+        if (!request.nups.outputs.empty()) stages_.push_back(Stage::Nup);
         if (!request.keep_copy.empty()) stages_.push_back(Stage::Copy);
         if (request.package) stages_.push_back(Stage::Download), stages_.push_back(Stage::Unpack);
         if (request.install_mod && request.game->infinity.mod) stages_.push_back(Stage::Mod);
@@ -167,14 +169,77 @@ bool SetupJob::ExtractCopy(SetupRequest &request, const fs::path &extracted) {
     return true;
 }
 
+// The bytes of what runs now, and their speed; before: those there already when it began.
+void SetupJob::Bytes(uint64_t done, uint64_t total, std::chrono::steady_clock::time_point since, uint64_t before) {
+    const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - since).count();
+    Update([&](SetupSnapshot &s) {
+        s.received = done, s.total = total;
+        s.bytes_per_second = seconds > 0.5 && done > before ? static_cast<double>(done - before) / seconds : 0;
+    });
+}
+
+// The files are made and compared one after another; the player's own go only when all of them are right.
+bool SetupJob::MakeNups(const NupWork &work) {
+    using Step = NupProgress::Step;
+    Update([](SetupSnapshot &s) { s.stage = Stage::Nup, s.label = "nup-read"; });
+    Progress(0);
+    std::vector<fs::path> made;
+    std::error_code ec;
+    const auto undo = [&] {
+        for (const fs::path &file : made) fs::remove(file, ec);
+        return false;
+    };
+    const double each = 1.0 / static_cast<double>(work.outputs.size());
+    for (const NupOutput &out : work.outputs) {
+        log::Info("setup: making {} of {} titles", platform::ToUtf8(out.file), out.titles.size());
+        auto since = std::chrono::steady_clock::now();
+        auto told = since;
+        Step step = Step::Read;
+        NupFault fault;
+        const bool ok = MakeNup(
+            out.file, out.titles,
+            [&](const NupProgress &p) {
+                const auto now = std::chrono::steady_clock::now();
+                const bool begins = p.step != step;
+                if (begins) {
+                    step = p.step, since = now;
+                    Update([&](SetupSnapshot &s) { s.label = step == Step::Read ? "nup-read" : step == Step::Check ? "nup-check" : work.splits ? "nup-split" : "nup-join"; });
+                }
+                if (step == Step::Read) return;
+                if (!begins && p.done != p.total && now - told < std::chrono::milliseconds(100)) return;
+                told = now;
+                Bytes(p.done, p.total, since);
+                const double part = p.total ? static_cast<double>(p.done) / static_cast<double>(p.total) : 1;
+                Progress(each * (static_cast<double>(made.size()) + (step == Step::Check ? 0.5 : 0) + part / 2));
+            },
+            cancel_, &fault);
+        if (!ok) {
+            Fail(fault.code, fault.detail);
+            return undo();
+        }
+        made.push_back(out.file);
+    }
+    if (cancel_) return Fail("cancelled", ""), undo();
+    Update([](SetupSnapshot &s) { s.label = "nup-clean", s.received = s.total = 0; });
+    for (const fs::path &file : work.replaced) {
+        log::Info("setup: {} is in the new files, whole: removed", platform::ToUtf8(file));
+        if (!fs::remove(file, ec) || ec) log::Warning("setup: {} could not be removed: {}", platform::ToUtf8(file), ec.message()); // in use, or read-only: it stays
+    }
+    Update([](SetupSnapshot &s) { s.label.clear(); });
+    Progress(1);
+    return true;
+}
+
 bool SetupJob::KeepCopy(SetupRequest &request) {
-    Update([](SetupSnapshot &s) { s.stage = Stage::Copy; });
+    Update([](SetupSnapshot &s) { s.stage = Stage::Copy, s.received = s.total = 0, s.bytes_per_second = 0; });
     Progress(0);
     system::TreeFailures failed;
     const fs::path kept = request.install / "game-files";
     system::RemoveTree(kept, {}, failed); // the one an earlier setup kept there
     std::string error = failed.empty() ? "" : platform::ToUtf8(failed.front().first) + ": " + failed.front().second.message();
-    if (!failed.empty() || !config::MoveWhole(request.copy, request.keep_copy, [this](const config::DataMoveProgress &p) {
+    const auto since = std::chrono::steady_clock::now();
+    if (!failed.empty() || !config::MoveWhole(request.copy, request.keep_copy, [&](const config::DataMoveProgress &p) {
+            Bytes(p.done, p.total, since);
             if (p.total) Progress(static_cast<double>(p.done) / static_cast<double>(p.total));
         }, &error)) {
         Fail("disk", error);
@@ -221,11 +286,7 @@ bool SetupJob::CopyFromShare(const SetupRequest &request) {
     const auto started = std::chrono::steady_clock::now();
     uint64_t copied = 0; // this time, for the speed
     auto told = [&] {
-        const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
-        Update([&](SetupSnapshot &s) {
-            s.received = done;
-            s.bytes_per_second = seconds > 0.5 ? static_cast<double>(copied) / seconds : 0;
-        });
+        Bytes(done, total, started, done - copied);
         if (total) Progress(static_cast<double>(done) / static_cast<double>(total));
     };
     std::vector<char> buffer(8u << 20);
@@ -278,6 +339,7 @@ bool SetupJob::CopyFromShare(const SetupRequest &request) {
 bool SetupJob::Steps(SetupRequest &request, const fs::path &extracted) {
     std::error_code ec;
     fs::create_directories(request.install, ec);
+    if (!request.nups.outputs.empty() && !MakeNups(request.nups)) return false;
     // first: a download that fails then leaves the copy where the library says it is
     if (!request.keep_copy.empty() && !KeepCopy(request)) return false;
     if (request.package) {
@@ -300,7 +362,7 @@ bool SetupJob::Steps(SetupRequest &request, const fs::path &extracted) {
 }
 
 bool SetupJob::Fetch(const ReleaseAsset &asset, const fs::path &dir, fs::path *file) {
-    Update([](SetupSnapshot &s) { s.stage = Stage::Download; });
+    Update([](SetupSnapshot &s) { s.stage = Stage::Download, s.received = s.total = 0, s.bytes_per_second = 0; });
     Progress(0);
     *file = dir / asset.name;
     system::DownloadRequest req;

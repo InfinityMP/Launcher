@@ -160,7 +160,7 @@ void Ui::DrawModal(const Modal &modal) {
         for (auto &line : Lines(wt, 27, para.text, inner - 20)) body.push_back({std::move(line), para.tone});
     }
     const float body_full = static_cast<float>(body.size()) * 40;
-    float body_view = std::min(330.0f, body_full); // past it the body scrolls
+    float body_view = std::min(480.0f, body_full); // past it, or past the screen, the body scrolls
     float choices_h = 0;
     for (const ModalChoice &c : m.choices)
         choices_h += row + (c.caption.empty() ? 0.0f : 14 + 36 * static_cast<float>(Lines(Weight::Regular, 25, c.caption, inner - 76).size()) + 20);

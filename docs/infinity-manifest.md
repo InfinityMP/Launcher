@@ -134,6 +134,7 @@ All of it is optional:
 | `disk_bytes`, `memory_bytes`, `setup_minutes`, `update_minutes` | What a setup takes |
 | `rooms`, `sdk`, `track_records`, `mastery`, `soon_tabs` | What its page shows of its online play |
 | `options`, `key_bindings` | More options than `recomp` has, and the keys a player can choose |
+| `nup_copy` | For a Switch 2 game whose setup takes `.nup` files: what each one holds. `title_id` is the base game's, and `inputs` has the versions in each of the setup's inputs: `{ "title_id": "0400380020056000", "inputs": { "game": [0, 65536] } }` for the base game and its update in one file, `{ "game": [0], "update": [65536] }` for one each. The launcher then joins or splits the player's files, whichever way they have them |
 | `texts` | Its words in other languages, below |
 
 Its pictures come from the SteamGridDB number that you give with the app on Infinity's site.

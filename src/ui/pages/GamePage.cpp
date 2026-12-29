@@ -28,6 +28,7 @@ namespace {
 
 const char *StageKey(SetupSnapshot::Stage s) {
     switch (s) {
+    case SetupSnapshot::Stage::Nup: return "setup.stage.nup";
     case SetupSnapshot::Stage::Download: return "setup.stage.download";
     case SetupSnapshot::Stage::Unpack: return "setup.stage.unpack";
     case SetupSnapshot::Stage::Mod: return "setup.stage.mod";
@@ -550,10 +551,21 @@ void GamePage::Progress(kit::Ui &ui, const SetupSnapshot &s, float x0, float cy,
     std::string detail = s.label;
     // a setup's own step ("romfs"): its words in the player's language, when the catalog has them
     if (const auto step = text_.Find("setup.step." + s.label); step && !s.label.empty()) detail = std::string(*step);
-    if (s.stage == SetupSnapshot::Stage::Download && s.total)
-        detail = std::format("{} / {}", BytesText(s.received), BytesText(s.total)) +
-                 (s.bytes_per_second > 0 ? std::format(" · {}/s", BytesText(static_cast<uint64_t>(s.bytes_per_second))) : "");
-    if (!detail.empty()) ui.TextFit(kit::Weight::Regular, 22, x0, cy + 18, pal.text_muted, detail, x1 - x0);
+    using Stage = SetupSnapshot::Stage;
+    if (s.total && (s.stage == Stage::Download || s.stage == Stage::Copy || s.stage == Stage::Nup))
+        detail = (s.stage == Stage::Download || detail.empty() ? "" : detail + " · ") + BytesDone(s.received, s.total, s.bytes_per_second);
+    if (!detail.empty()) ui.TextFit(kit::Weight::Regular, 22, x0, cy + 18, pal.text_muted, detail, x1 - x0 - 40);
+    ui.Spinner(x1 - 12, cy + 30, 16); // it is at work, also while the numbers stand still
+}
+
+// "3.2 GB / 14.1 GB · 210 MB/s · 0m 52s left"
+std::string GamePage::BytesDone(uint64_t done, uint64_t total, double speed) const {
+    std::string out = std::format("{} / {}", BytesText(done), BytesText(total));
+    if (speed <= 0) return out;
+    out += std::format(" · {}/s", BytesText(static_cast<uint64_t>(speed)));
+    if (total <= done) return out;
+    const auto left = static_cast<uint64_t>(static_cast<double>(total - done) / speed);
+    return out + " · " + Fill(text_, "game.drive.left", {{"time", left >= 3600 ? std::format("{}h {:02}m", left / 3600, left / 60 % 60) : std::format("{}m {:02}s", left / 60, left % 60)}});
 }
 
 // Under the bar: what Play needs first, why it could not start, how the game ended, or how the setup failed.
@@ -1239,6 +1251,7 @@ void GamePage::BeginSetup(kit::Ui &ui, const core::games::LibraryGame &g, const 
     if (games_.TakesNsp(g.entry.game_id))
         modal.paras.push_back({Fill(text_, "game.copy.need.nsp", {{"game", g.facts.game->Name()}}), kit::ModalPara::Warning});
     else if (need && !need->label.empty()) modal.paras.push_back({need->label, kit::ModalPara::Warning});
+    if (g.facts.game->infinity.nup_copy) modal.paras.push_back({Fill(text_, "game.copy.need.nup"), kit::ModalPara::Plain});
     kit::ModalAction choose;
     choose.label = Fill(text_, "game.copy.need.choose");
     choose.kind = kit::ButtonKind::Primary;
@@ -1306,14 +1319,8 @@ void GamePage::DriveProgress(kit::Ui &ui, const core::drive::DriveSnapshot &s, f
     }
     std::string detail = s.name;
     if (s.phase == Phase::Downloading) {
-        detail += s.total ? std::format(" · {} / {}", BytesText(s.received), BytesText(s.total)) : std::format(" · {}", BytesText(s.received));
-        if (s.bytes_per_second > 0) {
-            detail += std::format(" · {}/s", BytesText(static_cast<uint64_t>(s.bytes_per_second)));
-            if (s.total > s.received) {
-                const auto left = static_cast<uint64_t>(static_cast<double>(s.total - s.received) / s.bytes_per_second);
-                detail += " · " + Fill(text_, "game.drive.left", {{"time", left >= 3600 ? std::format("{}h {:02}m", left / 3600, left / 60 % 60) : std::format("{}m {:02}s", left / 60, left % 60)}});
-            }
-        }
+        if (s.total) detail += " · " + BytesDone(s.received, s.total, s.bytes_per_second);
+        else detail += std::format(" · {}", BytesText(s.received)) + (s.bytes_per_second > 0 ? std::format(" · {}/s", BytesText(static_cast<uint64_t>(s.bytes_per_second))) : "");
         if (s.retry) detail += " · " + Fill(text_, "game.drive.retry", {{"count", std::to_string(s.retry)}});
     }
     if (!detail.empty()) ui.TextFit(kit::Weight::Regular, 22, x0, cy + 18, pal.text_muted, detail, x1 - x0 - 40);
@@ -1469,6 +1476,8 @@ void GamePage::Refused(const std::string &error) {
         error_detail_ = core::platform::ToUtf8(core::games::MissingData(g->facts));
     else if (g && error == "missing")
         if (const auto *input = core::games::MissingInput(g->facts.Manifest(), other_inputs_)) error_detail_ = input->label.empty() ? input->id : input->label;
+    if (error == "nup-read" || error == "nup-other")
+        if (const auto look = games_.LookAtNups(selection_.game_id, core::platform::FromUtf8(picked_copy_), other_inputs_)) error_detail_ = core::platform::ToUtf8(look->file.filename());
 }
 
 bool GamePage::AskSaves(kit::Ui &ui, const core::games::LibraryGame &g, After after) {
@@ -1507,12 +1516,14 @@ void GamePage::TakeSavesAnswer(kit::Ui &ui) {
 void GamePage::CopyChosen(kit::Ui &ui, const core::games::LibraryGame &g, const std::string &copy, std::optional<bool> in_place) {
     picked_copy_ = copy, picked_in_place_ = in_place, same_inputs_ = false;
     other_inputs_.clear(), skipped_inputs_.clear();
+    nup_agreed_ = false;
     AskNextInput(ui, g);
 }
 
 // The next of the setup's files the player has not given nor gone without: what it is, the one given before when there
 // is one, chosen or (an optional one) skipped. None left: the setup starts.
 void GamePage::AskNextInput(kit::Ui &ui, const core::games::LibraryGame &g) {
+    if (AskAboutNups(ui, g)) return;
     for (const core::games::ManifestInput &input : Inputs(g)) {
         if (other_inputs_.contains(input.id) ||
             std::find(skipped_inputs_.begin(), skipped_inputs_.end(), input.id) != skipped_inputs_.end())
@@ -1551,6 +1562,57 @@ void GamePage::AskNextInput(kit::Ui &ui, const core::games::LibraryGame &g) {
     }
     if (picked_in_place_) StartSetup(ui, picked_copy_, *picked_in_place_);
     else ChooseCopyMode(ui, g, picked_copy_);
+}
+
+// The .nup files given so far, for a game whose setup wants them in a certain way. true: something was asked (another file,
+// a right one, or whether to join or split them) and the answer goes on from there.
+bool GamePage::AskAboutNups(kit::Ui &ui, const core::games::LibraryGame &g) {
+    using V = core::games::NupLook::Verdict;
+    const auto look = games_.LookAtNups(g.entry.game_id, core::platform::FromUtf8(picked_copy_), other_inputs_);
+    if (!look) return false;
+    const auto &want = *g.facts.game->infinity.nup_copy;
+    kit::ModalSpec modal;
+    kit::ModalAction action;
+    action.kind = kit::ButtonKind::Primary;
+    if (!look->Good()) {
+        const bool missing = look->verdict == V::NeedsBase || look->verdict == V::NeedsUpdate;
+        if (missing && std::any_of(want.inputs.begin(), want.inputs.end(), [&](const auto &i) { return i.first != "game" && !other_inputs_.contains(i.first); }))
+            return false; // the setup has a question of its own for it, which comes next
+        const char *why = look->verdict == V::NeedsBase ? "nup-base" : look->verdict == V::NeedsUpdate ? "nup-update" : look->verdict == V::OtherGame ? "nup-other" : "nup-read";
+        nup_wrong_ = look->file;
+        modal.id = "game.nup.more";
+        modal.title = Fill(text_, missing ? "game.nup.missing.title" : "game.nup.wrong.title");
+        modal.body = Fill(text_, std::string("setup.error.") + why, {{"game", g.facts.game->Name()}, {"detail", core::platform::ToUtf8(look->file.filename())}});
+        action.label = Fill(text_, missing ? "game.input.choose" : "game.copy.again.other");
+    } else {
+        for (const auto &[id, versions] : want.inputs) // in a file given already: not asked for
+            if (id != "game" && !other_inputs_.contains(id)) other_inputs_[id] = core::platform::FromUtf8(picked_copy_);
+        if (look->verdict == V::Ready || nup_agreed_) return false;
+        const auto names = [&](const auto &files, auto &&of) {
+            std::string out;
+            for (const auto &f : files) out += (out.empty() ? "" : "\n") + core::platform::ToUtf8(of(f).filename());
+            return out;
+        };
+        modal.id = "game.nup.convert";
+        modal.title = Fill(text_, look->work.splits ? "game.nup.split.title" : "game.nup.join.title");
+        modal.paras.push_back({Fill(text_, look->work.splits ? "game.nup.split.body" : "game.nup.join.body", {{"game", g.facts.game->Name()}}), kit::ModalPara::Plain});
+        modal.paras.push_back({names(look->work.outputs, [](const core::games::NupOutput &o) { return o.file; }), kit::ModalPara::Plain});
+        if (!look->work.replaced.empty())
+            modal.paras.push_back({Fill(text_, "game.nup.deleted") + "\n" + names(look->work.replaced, [](const fs::path &f) { return f; }), kit::ModalPara::Warning});
+        modal.paras.push_back({Fill(text_, "game.nup.space", {{"size", BytesText(look->work.bytes)}}), kit::ModalPara::Plain});
+        action.label = Fill(text_, look->work.splits ? "game.nup.split.yes" : "game.nup.join.yes");
+    }
+    modal.actions = {action};
+    modal.bottom = Fill(text_, "common.cancel");
+    ui.OpenModal(modal);
+    return true;
+}
+
+// After "game.nup.more": the file that is wrong is asked for again, one that is missing comes besides those given.
+void GamePage::PickNup(const core::games::LibraryGame &g) {
+    if (!nup_wrong_.empty() && core::platform::ToUtf8(nup_wrong_) == picked_copy_) return PickCopy(g, true);
+    if (!nup_wrong_.empty()) std::erase_if(other_inputs_, [&](const auto &i) { return i.second == nup_wrong_; });
+    app_.PickFile("game.nup", Fill(text_, "game.nup.pick", {{"game", g.facts.game->Name()}}), "nup", picked_copy_);
 }
 
 void GamePage::PickInput(const core::games::LibraryGame &g) {
@@ -1592,6 +1654,19 @@ void GamePage::ChooseCopyMode(kit::Ui &ui, const core::games::LibraryGame &g, co
 void GamePage::Modals(kit::Ui &ui, const core::games::LibraryGame &g) {
     if (const auto picked = app_.TakePicked("game.copy"); picked && !picked->empty()) {
         CopyChosen(ui, g, *picked, std::nullopt);
+        return;
+    }
+    if (const auto picked = app_.TakePicked("game.nup"); picked && !picked->empty()) {
+        std::string id = core::games::kNupMore;
+        for (int i = 2; other_inputs_.contains(id); ++i) id = core::games::kNupMore + std::to_string(i);
+        other_inputs_[id] = core::platform::FromUtf8(*picked);
+        AskNextInput(ui, g);
+        return;
+    }
+    if (const auto r = ui.PollModal("game.nup.more"); r.state == kit::ModalResult::Action) PickNup(g);
+    if (const auto r = ui.PollModal("game.nup.convert"); r.state == kit::ModalResult::Action) {
+        nup_agreed_ = true;
+        AskNextInput(ui, g);
         return;
     }
     if (const auto picked = app_.TakePicked("game.input"); picked && !picked->empty()) {

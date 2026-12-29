@@ -44,7 +44,7 @@ class IAppControl {
     // chose ("" when they cancelled); nullopt while it is open or when nothing was asked under id.
     // extensions: the files it shows ("nup;nx"); empty: any.
     virtual void PickFolder(const std::string &id, const std::string &title) = 0;
-    virtual void PickFile(const std::string &id, const std::string &title, const std::string &extensions) = 0;
+    virtual void PickFile(const std::string &id, const std::string &title, const std::string &extensions, const std::string &beside = {}) = 0; // beside: a file it opens at
     virtual std::optional<std::string> TakePicked(const std::string &id) = 0;
     // A picked path is a copy the launcher made of what was picked in a network share it reads itself (no folder of the
     // share on this machine): it cannot be used where it is (in place), only copied.

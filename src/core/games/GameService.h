@@ -87,6 +87,10 @@ class IGameService {
     // refuses ("terms") while a required one is among them, and leaves out what another would add.
     virtual std::vector<ManifestOption> TermsToAccept(std::string_view game_id) const = 0;
     virtual void AcceptTerms(std::string_view game_id, std::string_view option_id) = 0; // remembered for its later builds
+    // For a game whose setup wants its .nup files in a certain way: what the ones given are, and what has to be done with
+    // them first, which StartSetup does (others may have more of them than the setup asks for: kNupMore). nullopt when
+    // there is nothing to look at: the copy is none, or not a .nup.
+    virtual std::optional<NupLook> LookAtNups(std::string_view game_id, const std::filesystem::path &copy, const InputPaths &others) const = 0;
     // Whether the player's copy may be the game's NSP files, extracted by the launcher (others: NspExtractor.h's ids, with
     // no copy).
     virtual bool TakesNsp(std::string_view game_id) const = 0;
@@ -182,6 +186,7 @@ class GameService final : public IGameService {
                     std::string *error) override;
     std::vector<ManifestOption> TermsToAccept(std::string_view game_id) const override;
     void AcceptTerms(std::string_view game_id, std::string_view option_id) override;
+    std::optional<NupLook> LookAtNups(std::string_view game_id, const std::filesystem::path &copy, const InputPaths &others) const override;
     bool TakesNsp(std::string_view game_id) const override;
     std::filesystem::path SharedInput(std::string_view shared) const override;
     void ChooseRelease(std::string_view game_id, const ReleaseAsset &asset, ChosenBy by) override;

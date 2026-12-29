@@ -7,6 +7,7 @@
 #include <system_error>
 
 #include "core/games/NspExtractor.h"
+#include "core/games/NupLayout.h"
 #include "core/games/RecompSupport.h"
 #include "core/games/Uninstall.h"
 #include "core/log/Log.h"
@@ -644,7 +645,7 @@ std::string GameService::PrefixDir(std::string_view game_id) const {
     return platform::ToUtf8(data_dir_ / "prefixes" / std::string(game_id));
 }
 
-bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, const InputPaths &others, bool in_place,
+bool GameService::StartSetup(std::string_view game_id, const fs::path &copy_given, const InputPaths &others_given, bool in_place,
                              std::string *error) {
     RememberSetup();
     const LibraryGame *g = library_.Find(game_id);
@@ -669,10 +670,39 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
         if (error) *error = "community";
         return false;
     }
-    if (plan.needs_copy && MissingInput(g->facts.Manifest(), others)) { // said now, not by a build that fails
+    // .nup files that are not as the setup wants them are joined or split by it first: from here on, copy and others are
+    // the files it makes, which are not there yet
+    fs::path copy = copy_given;
+    InputPaths others = others_given;
+    NupWork nups;
+    if (plan.build)
+        if (const auto look = LookAtNups(game_id, copy, others)) {
+            using V = NupLook::Verdict;
+            if (!look->Good()) {
+                if (error) *error = look->verdict == V::NeedsBase ? "nup-base" : look->verdict == V::NeedsUpdate ? "nup-update" : look->verdict == V::OtherGame ? "nup-other" : "nup-read";
+                return false;
+            }
+            nups = look->work;
+            for (const auto &[id, file] : look->given) (id == "game" ? copy : others[id]) = file;
+        }
+    std::erase_if(others, [](const auto &i) { return i.first.starts_with(kNupMore); });
+    InputPaths on_disk = others; // what is there now: for a file to be made, one it is made of
+    for (auto &[id, file] : on_disk)
+        if (nups.Makes(file)) file = nups.outputs.front().titles.front().from;
+    if (plan.needs_copy && MissingInput(g->facts.Manifest(), on_disk)) { // said now, not by a build that fails
         if (error) *error = "missing";
         return false;
     }
+    if (!nups.outputs.empty() && FreeBytes(nups.outputs.front().file.parent_path()) < nups.bytes) {
+        if (error) *error = "nup-space";
+        return false;
+    }
+    const auto is_file = [&](const fs::path &p) {
+        std::error_code none;
+        return nups.Makes(p) || fs::is_regular_file(p, none);
+    };
+    const auto bytes_of = [&](const fs::path &p) { return nups.Makes(p) ? nups.bytes : CopyBytes(p); };
+    const auto on_network = [&](const fs::path &p) { return PathOnNetwork(nups.Makes(p) ? p.parent_path() : p); };
     std::vector<std::string> option_args;
     if (plan.build)
         for (const ManifestOption &o : SetupOptions(*g->facts.game, plan.platform)) {
@@ -706,33 +736,34 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
     };
     if (reads_copy && system::PathWithin(copy, shares)) {
         if (const auto here = SpaceOf(copy), there = SpaceOf(req.install); here && there && here->capacity != there->capacity &&
-            there->available < CopyBytes(copy) + (plan.package ? DiskNeed(*g->facts.game, true) : 0)) {
+            there->available < bytes_of(copy) + (plan.package ? DiskNeed(*g->facts.game, true) : 0)) {
             if (error) *error = "disk-space"; // another disk: it is copied there
             return false;
         }
         // a file keeps its name (a package is known by it), a folder is game-files itself
-        req.keep_copy = fs::is_regular_file(copy, ec) ? kept / copy.filename() : kept;
+        req.keep_copy = is_file(copy) ? kept / copy.filename() : kept;
     }
     spend(copy);
     for (const auto &[id, file] : others) spend(file);
+    for (const fs::path &file : nups.replaced) spend(file);
     // Picked on another computer (a share open as a folder: \\server, a mapped drive, Linux's cifs, kio-fuse or GVfs):
     // the setup reads its files many times, in small pieces, which over the network takes hours. They are copied to
     // this disk first. A game that reads its copy each time keeps it in game-files; the rest goes once it is set up.
     const fs::path fetched = g->facts.install / ".infinity-share";
     if (plan.build) {
-        if (!copy.empty() && req.keep_copy.empty() && PathOnNetwork(copy)) {
-            req.copy = reads_copy ? (fs::is_regular_file(copy, ec) ? kept / copy.filename() : kept) : fetched / "copy" / copy.filename();
+        if (!copy.empty() && req.keep_copy.empty() && on_network(copy)) {
+            req.copy = reads_copy ? (is_file(copy) ? kept / copy.filename() : kept) : fetched / "copy" / copy.filename();
             req.from_share.emplace_back(copy, req.copy);
         }
         for (auto &[id, file] : req.others)
-            if (PathOnNetwork(file)) {
+            if (on_network(file)) {
                 const fs::path here = fetched / id / file.filename();
                 req.from_share.emplace_back(file, here);
                 file = here;
             }
         if (!req.from_share.empty()) {
             uint64_t bytes = 0;
-            for (const auto &[from, to] : req.from_share) bytes += CopyBytes(from);
+            for (const auto &[from, to] : req.from_share) bytes += bytes_of(from);
             if (FreeBytes(req.install) < bytes + (plan.package ? DiskNeed(*g->facts.game, in_place) : 0)) {
                 if (error) *error = "disk-space";
                 return false;
@@ -768,6 +799,7 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy, con
         if (error) *error = "no-runner";
         return false;
     }
+    req.nups = std::move(nups);
     if (!setup_.Start(req)) {
         if (error) *error = "busy";
         return false;
@@ -821,6 +853,24 @@ void GameService::AcceptTerms(std::string_view game_id, std::string_view option_
         log::Info("setup: {}: the player accepted {} ({})", entry.game_id, o.license.empty() ? o.id : o.license, o.license_url);
         return;
     }
+}
+
+std::optional<NupLook> GameService::LookAtNups(std::string_view game_id, const fs::path &copy, const InputPaths &others) const {
+    const LibraryGame *g = library_.Find(game_id);
+    if (!g || !g->facts.game || !g->facts.game->infinity.nup_copy || !IsNup(copy)) return std::nullopt;
+    const NupCopy &want = *g->facts.game->infinity.nup_copy;
+    std::vector<fs::path> files{copy};
+    for (const auto &[id, file] : others)
+        if ((want.inputs.contains(id) || id.starts_with(kNupMore)) && IsNup(file)) files.push_back(file);
+    NupLook look = games::LookAtNups(want, files);
+    // another game was set up from one of them, and may still read it there: that one stays
+    const auto used = [&](const LibraryEntry &e, const fs::path &file) {
+        return e.game_id != game_id && (e.copy == file || std::any_of(e.inputs.begin(), e.inputs.end(), [&](const auto &i) { return i.second == file; }));
+    };
+    std::erase_if(look.work.replaced, [&](const fs::path &file) {
+        return std::any_of(library_.Games().begin(), library_.Games().end(), [&](const LibraryGame &other) { return used(other.entry, file); });
+    });
+    return look;
 }
 
 bool GameService::TakesNsp(std::string_view game_id) const {
