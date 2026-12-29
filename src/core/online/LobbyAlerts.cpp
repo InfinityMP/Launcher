@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <charconv>
+#include <ctime>
 #include <utility>
 
 #include "core/log/Log.h"
@@ -18,6 +19,17 @@ bool InQuietHours(std::string_view hours, int hour) {
     const auto second = std::from_chars(first.ptr + 1, end, until);
     if (second.ec != std::errc() || second.ptr != end || from < 0 || from > 23 || until < 0 || until > 23) return false;
     return from <= until ? hour >= from && hour < until : hour >= from || hour < until;
+}
+
+bool QuietNow(const AlertSettings &settings) {
+    const std::time_t now = std::time(nullptr);
+    std::tm here{};
+#ifdef _WIN32
+    localtime_s(&here, &now);
+#else
+    localtime_r(&now, &here);
+#endif
+    return InQuietHours(settings.Quiet(), here.tm_hour);
 }
 
 LobbyAlerts::LobbyAlerts(Source source, milliseconds least) : source_(std::move(source)), least_(least), worker_([this] { Work(); }) {}

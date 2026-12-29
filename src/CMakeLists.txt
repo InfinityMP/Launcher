@@ -170,6 +170,7 @@ add_library(infinity_ui STATIC
     ui/media/SdlMedia.cpp
     ui/pages/GetModsView.cpp
     ui/pages/HomePage.cpp
+    ui/pages/InvitationText.cpp
     ui/pages/LeaderboardView.cpp
     ui/pages/ModsView.cpp
     ui/pages/NewGameView.cpp
@@ -213,6 +214,7 @@ add_executable(infinity-launcher WIN32
     app/InterfaceSize.cpp
     app/DeviceStatusPoller.cpp
     app/GameComposition.cpp
+    app/FriendNotices.cpp
     app/LobbyNotices.cpp
     app/Localization.cpp
     app/main.cpp)

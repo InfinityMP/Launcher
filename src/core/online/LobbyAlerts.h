@@ -30,6 +30,9 @@ class AlertSettings {
     void Turn(bool on) { settings_.Set("alerts", on ? "" : "off"); }
     bool Wants(const std::string &game_id) const { return On() && settings_.Get("alerts." + game_id) != "off"; }
     void Want(const std::string &game_id, bool on) { settings_.Set("alerts." + game_id, on ? "" : "off"); }
+    // a friend's invitation ("alerts.friends": "off"), whatever of the lobbies
+    bool OfFriends() const { return settings_.Get("alerts.friends") != "off"; }
+    void TurnFriends(bool on) { settings_.Set("alerts.friends", on ? "" : "off"); }
     std::string Quiet() const { return settings_.Get("alerts.quiet"); }
     void KeepQuiet(const std::string &hours) { settings_.Set("alerts.quiet", hours); }
 
@@ -39,6 +42,8 @@ class AlertSettings {
 
 // An hour of the day (0 to 23) in "22-8": from the first on, until the second. "" or not such a text: never. Pure.
 bool InQuietHours(std::string_view hours, int hour);
+// It is one of the player's quiet hours, by this computer's clock.
+bool QuietNow(const AlertSettings &settings);
 
 // Asks for the alerts on a thread of its own, as often as the site says and only while the player can be told: until then it
 // keeps its place, and what is still true when they are back is told then. A site without alerts is asked every half hour: it

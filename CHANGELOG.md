@@ -5,7 +5,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 ## Unreleased
 
 - **See what your friends are doing in their game.** The Friends list says it in the game's own words, such as being in a crew room with 2 of 4 players, for the games that tell it.
-- **Friends can call you for something.** An invitation can now say what it is for, such as help in a raid, on Home and in the Friends list.
+- **Friends can call you for something.** An invitation can now say what it is for, such as help in a raid.
+- **Invitations reach you outside the launcher.** When a friend invites you and the launcher is behind other windows or in the system tray, Windows or your Linux desktop shows the notification; press it to join them. In the launcher it now shows on every page, not only on Home. One that comes while you play is shown after the game, if it still waits. Settings > Notifications turns them off, and the quiet hours hold for them too.
 
 ## 0.4.4 (2026-12-29)
 

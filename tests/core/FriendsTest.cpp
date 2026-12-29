@@ -6,6 +6,7 @@
 #include <thread>
 
 #include "core/identity/Friends.h"
+#include "core/identity/NewInvitations.h"
 #include "core/identity/FriendsAnswer.h"
 #include "core/online/Untrusted.h"
 
@@ -408,6 +409,23 @@ TEST_CASE("friends: what a friend does, and what an invitation is for, whole or 
     REQUIRE(calls.size() == 2);
     CHECK(calls[0].say.key == "rescue");
     CHECK(calls[1].say == Saying{});
+}
+
+TEST_CASE("friends: an invitation is told once, again when it is sent again, and later when nobody took it") {
+    NewInvitations fresh;
+    const Invitation first{"Marina", "kartmp", "Kart", 100, {}}, second{"Pearl", "kartmp", "Kart", 200, {}};
+    CHECK(fresh.Take({}).empty());
+    REQUIRE(fresh.Take({first}).size() == 1);
+    CHECK(fresh.Take({first}).empty());
+    const auto more = fresh.Take({second, first});
+    REQUIRE(more.size() == 1);
+    CHECK(more[0].from == "Pearl");
+    Invitation again = first;
+    again.at = 300;
+    REQUIRE(fresh.Take({again, second}).size() == 1);
+    CHECK(fresh.Take({second}).empty()); // the last one answered: nothing new in what is left
+    NewInvitations held; // while the player played, nobody asked
+    CHECK(held.Take({again, second}).size() == 2);
 }
 
 TEST_CASE("friends: a game's words for it, only when they can be said whole") {

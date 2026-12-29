@@ -98,9 +98,18 @@ float LauncherSettingsPage::General(kit::Ui &ui, float x0, float y, float x1) {
     return y - top;
 }
 
-// Whether the player is told of the lobbies that open, when not, and in which of their games.
+// Whether the player is told of their friends' invitations and of the lobbies that open, when not, and in which of their games.
 float LauncherSettingsPage::Alerts(kit::Ui &ui, float x0, float y, float x1) {
     const float top = y;
+    bool friends = alerts_.OfFriends();
+    kit::RowSpec invited;
+    invited.id = "settings.alerts.friends";
+    invited.icon = "friends";
+    invited.label = Fill(text_, "launcher.settings.alerts.friends");
+    invited.captions.push_back({Fill(text_, "launcher.settings.alerts.friends.caption"), 0});
+    const kit::Reply f = ui.ToggleRow(invited, &friends, x0, y, x1);
+    y += f.h;
+    if (f.changed) alerts_.TurnFriends(friends);
     bool on = alerts_.On();
     kit::RowSpec all;
     all.id = "settings.alerts";
@@ -110,7 +119,7 @@ float LauncherSettingsPage::Alerts(kit::Ui &ui, float x0, float y, float x1) {
     const kit::Reply a = ui.ToggleRow(all, &on, x0, y, x1);
     y += a.h;
     if (a.changed) alerts_.Turn(on);
-    if (!on) return y - top;
+    if (!on && !friends) return y - top;
 
     static constexpr std::pair<int, int> kHours[] = {{21, 7}, {22, 8}, {23, 8}, {0, 8}, {0, 10}};
     std::vector<std::string> names{Fill(text_, "launcher.settings.alerts.quiet.never")}, hours{""};
@@ -131,7 +140,7 @@ float LauncherSettingsPage::Alerts(kit::Ui &ui, float x0, float y, float x1) {
 
     bool first = true;
     for (const core::games::LibraryGame &g : games_.Games()) {
-        if (!g.facts.game || g.facts.game->infinity.server_game.empty()) continue;
+        if (!on || !g.facts.game || g.facts.game->infinity.server_game.empty()) continue;
         if (std::exchange(first, false)) y += ui.Section(Fill(text_, "launcher.settings.alerts.games"), x0, y, x1);
         bool wanted = alerts_.Wants(g.entry.game_id);
         kit::RowSpec row;

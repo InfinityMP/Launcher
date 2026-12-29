@@ -1,7 +1,6 @@
 #include "app/LobbyNotices.h"
 
 #include <algorithm>
-#include <ctime>
 #include <string_view>
 
 #include "ui/pages/PageText.h"
@@ -11,17 +10,6 @@ namespace infinity::app {
 namespace {
 
 constexpr std::string_view kKey = "lobby.";
-
-int HourNow() {
-    const std::time_t now = std::time(nullptr);
-    std::tm here{};
-#ifdef _WIN32
-    localtime_s(&here, &now);
-#else
-    localtime_r(&now, &here);
-#endif
-    return here.tm_hour;
-}
 
 } // namespace
 
@@ -35,7 +23,7 @@ std::optional<std::string> LobbyNotices::Look(const core::games::IGameService &g
     using Play = core::games::PlaySnapshot::Phase;
     const Play play = games.Playing().phase;
     const bool busy = play == Play::Preparing || play == Play::Running || games.Setup().phase == core::games::SetupSnapshot::Phase::Running;
-    const bool can = settings_.On() && !busy && (in_front || (notifier && notifier->PlayerFree())) && !core::online::InQuietHours(settings_.Quiet(), HourNow());
+    const bool can = settings_.On() && !busy && (in_front || (notifier && notifier->PlayerFree())) && !core::online::QuietNow(settings_);
     alerts_.CanTell(can);
     if (can) {
         const std::vector<std::string> follows = alerts_.Follows();

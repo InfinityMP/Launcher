@@ -77,7 +77,7 @@ class ShotReleases final : public core::update::IReleaseSource {
 // INFINITY_SHOT_PRESS, for a picture of what comes after a page's buttons: "down down accept wait accept", one every 20 frames.
 uint32_t ShotPress(int frame) {
     static constexpr std::pair<std::string_view, kit::Pad> kNames[] = {{"up", kit::Pad::Up}, {"down", kit::Pad::Down}, {"left", kit::Pad::Left},
-        {"right", kit::Pad::Right}, {"accept", kit::Pad::Accept}, {"back", kit::Pad::Back}, {"lb", kit::Pad::LB}, {"rb", kit::Pad::RB}, {"y", kit::Pad::Y}};
+        {"right", kit::Pad::Right}, {"accept", kit::Pad::Accept}, {"back", kit::Pad::Back}, {"lb", kit::Pad::LB}, {"rb", kit::Pad::RB}, {"y", kit::Pad::Y}, {"select", kit::Pad::Select}};
     const char *script = SDL_getenv("INFINITY_SHOT_PRESS");
     if (!script || frame < 40 || frame % 20) return 0;
     std::istringstream words(script);
@@ -462,6 +462,7 @@ void Application::LookBeyond() {
         const std::string pressed = tray->TakePressed();
         if (asked == ui::ISystemTray::Asked::Open || !pressed.empty()) open = true;
         if (const auto game = LobbyNotices::GameOf(pressed)) OpenLobbies(*game);
+        if (const auto invitation = FriendNotices::InvitationOf(pressed)) OpenInvitation(*invitation);
         // started with the system, on a desktop that turns out to have no tray: the window is all there is
         if (host_.IsAway() && !tray->Here() && SDL_GetTicks() > 30000) open = true;
     }
@@ -469,6 +470,9 @@ void Application::LookBeyond() {
     friends_->Quiet(host_.IsAway());
     if (notices_)
         if (const auto game = notices_->Look(*games_, background_->Tray(), ui_, host_.InFront(), Text())) OpenLobbies(*game);
+    if (friend_notices_)
+        if (const auto invitation = friend_notices_->Look(*friends_, *games_, localization_->GameTexts(), background_->Tray(), ui_, host_.InFront() || !options_.screenshot.empty(), Text()))
+            OpenInvitation(*invitation);
 }
 
 void Application::OpenLobbies(const std::string &game_id) {
@@ -480,6 +484,13 @@ void Application::OpenLobbies(const std::string &game_id) {
     selection_.game_id = game_id;
     if (here) selection_.tab = "lobbies";
     stack_.Push(here ? ui::GamePage::kId : ui::AddGamePage::kId); // one they only follow is there to be added
+}
+
+void Application::OpenInvitation(const std::string &invitation) {
+    if (signin_->Snapshot().phase != core::identity::SignInSnapshot::Phase::SignedIn) return;
+    if (ui_.AnyModal() || ui_.KeyboardOpen() || explorer_.open) return; // as above: Friends has it still
+    selection_.invitation = invitation;
+    stack_.Reset(ui::HomePage::kId);
 }
 
 int Application::Run() {
@@ -514,6 +525,7 @@ int Application::Run() {
     device_ = std::make_unique<DeviceStatusPoller>();
     online_ = std::make_unique<core::online::PortalStatusPoller>([this] { return portal_->Status(); });
     if (options_.screenshot.empty()) notices_ = std::make_unique<LobbyNotices>(*settings_, [this](std::optional<int64_t> after) { return portal_->Alerts(after); });
+    friend_notices_ = std::make_unique<FriendNotices>(*settings_);
     // a screenshot run asks GitHub nothing (INFINITY_SHOT_RELEASE: a made-up latest release of every repository), unless
     // INFINITY_SHOT_ONLINE
     const bool shooting = !options_.screenshot.empty() && !SDL_getenv("INFINITY_SHOT_ONLINE");
@@ -605,6 +617,7 @@ int Application::Run() {
     if (const auto update = updates_->Snapshot(); update.phase == core::update::UpdateSnapshot::Phase::Ready && core::update::CompareVersions(update.version, updates_->Current()) < 0 && background_->StartsWithSystem())
         background_->StartWithSystem(false);
     notices_.reset();
+    friend_notices_.reset();
     stack_.Clear();       // the settings page has it
     background_.reset();  // the icon goes now: what is left may wait for a game to end
     return exit_code;
