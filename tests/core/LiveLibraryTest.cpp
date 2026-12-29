@@ -673,6 +673,10 @@ TEST_CASE("live library: a game's words in other languages come from its app's r
             for (int i = 0; i < 500 && fetched < calls; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
             std::this_thread::sleep_for(std::chrono::milliseconds(50));
         };
+        const auto comes = [&](const char *language, const char *key, const char *words_now) { // they are kept on the disk first
+            for (int i = 0; i < 1000 && shown(mods, language, key) != words_now; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            return shown(mods, language, key) == words_now;
+        };
         ask(1);
         REQUIRE(mods.Snapshot().apps->size() == 1); // the game is there without them
         CHECK(mods.Snapshot().list->builds.size() == 1);
@@ -682,7 +686,7 @@ TEST_CASE("live library: a game's words in other languages come from its app's r
         CHECK(shown(mods, "pt-BR", "fps").empty());
         words = kTexts1;
         ask(3);
-        CHECK(shown(mods, "pt-BR", "fps") == "Quadros");
+        CHECK(comes("pt-BR", "fps", "Quadros"));
         CHECK(shown(mods, "pt-BR", "game.about") == "Corridas");
         CHECK(shown(mods, "de", "fps") == "Bilder");
         const auto same = mods.Snapshot().texts;
@@ -695,7 +699,7 @@ TEST_CASE("live library: a game's words in other languages come from its app's r
         CHECK(shown(mods, "pt-BR", "game.about") == "Corridas");
         words = kTexts2;
         ask(5);
-        CHECK(shown(mods, "pt-BR", "game.about") == "Corridas de novo");
+        CHECK(comes("pt-BR", "game.about", "Corridas de novo"));
         CHECK(shown(mods, "de", "fps").empty());
     }
     entry.clear();
