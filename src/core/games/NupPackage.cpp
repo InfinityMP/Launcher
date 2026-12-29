@@ -9,6 +9,7 @@
 #include <set>
 #include <system_error>
 #include <tuple>
+#include <utility>
 
 #if defined(_WIN32)
 #include <io.h>
