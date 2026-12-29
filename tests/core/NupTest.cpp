@@ -388,15 +388,20 @@ TEST_CASE("nup: a setup joins the player's files first, is given the new one, an
     const fs::path root = Root("nup-setup"), files = root / "files";
     const fs::path base = files / "Raiders [v0].nup", update = files / "Raiders [v65536].nup";
     Write(base, {BaseGame()}), Write(update, {Loose(Update())});
+#if defined(_WIN32)
+    const std::string exe = ".exe";
+#else
+    const std::string exe; // a Windows program would need Proton here
+#endif
     const std::string manifest = R"({"format":1,"name":"T","repo":"t/recomp","inputs":[{"id":"game","label":"x","formats":[{"type":"file","extensions":["nup"]}]}],
-        "start":{"program":["game.exe"]},"prepare":{"program":["prepare.exe"],"args":["--nup={input:game}"],"done":["{install}/built"]}})";
+        "start":{"program":["game)" + exe + R"("]},"prepare":{"program":["prepare)" + exe + R"("],"args":["--nup={input:game}"],"done":["{install}/built"]}})";
     const BuiltInCatalog catalog(std::vector<GameFiles>{{manifest, R"({"id":"test","name":"Test","repo":"t/recomp","nup_copy":{"title_id":"0400380020056000","inputs":{"game":[0,65536]}}})"}});
     REQUIRE(catalog.Find("test"));
     MemoryStore store;
     LibraryEntry e;
     e.game_id = "test", e.install = root / "test";
     fs::create_directories(e.install);
-    for (const char *f : {"game.exe", "prepare.exe"}) std::ofstream(e.install / f) << "x";
+    for (const char *f : {"game", "prepare"}) std::ofstream(e.install / (f + exe)) << "x";
     store.entries.push_back(e);
     GameLibrary library(catalog, store, root / "no-rl");
     NoProbe probe;
