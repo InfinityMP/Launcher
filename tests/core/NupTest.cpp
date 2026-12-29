@@ -395,7 +395,8 @@ TEST_CASE("nup: a setup joins the player's files first, is given the new one, an
 #endif
     const std::string manifest = R"({"format":1,"name":"T","repo":"t/recomp","inputs":[{"id":"game","label":"x","formats":[{"type":"file","extensions":["nup"]}]}],
         "start":{"program":["game)" + exe + R"("]},"prepare":{"program":["prepare)" + exe + R"("],"args":["--nup={input:game}"],"done":["{install}/built"]}})";
-    const BuiltInCatalog catalog(std::vector<GameFiles>{{manifest, R"({"id":"test","name":"Test","repo":"t/recomp","nup_copy":{"title_id":"0400380020056000","inputs":{"game":[0,65536]}}})"}});
+    const std::string build = R"([{"repo":"t/recomp","tag":"v1","name":"t.zip","size":1,"sha256":")" + std::string(64, '1') + R"("}])"; // for either system
+    const BuiltInCatalog catalog(std::vector<GameFiles>{{manifest, R"({"id":"test","name":"Test","repo":"t/recomp","packages":{"windows-x64":)" + build + R"(,"linux-x64":)" + build + R"(},"nup_copy":{"title_id":"0400380020056000","inputs":{"game":[0,65536]}}})"}});
     REQUIRE(catalog.Find("test"));
     MemoryStore store;
     LibraryEntry e;
