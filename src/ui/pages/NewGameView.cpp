@@ -115,6 +115,7 @@ void NewGameView::Frame(kit::Ui &ui) {
         ++at_, leaving_ = 0, shown_ = now;
         if (!IsOpen()) return;
     }
+    if (leaving_ || now < shown_ + 3000) ui.Move(); // it comes and goes as smoothly as the screen can show
     if (ui.LayerDismissed(kLayer)) answered_ = true;
 
     const auto &pal = ui.theme.pal;

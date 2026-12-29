@@ -60,6 +60,7 @@ add_executable(infinity_tests
     core/HttpStreamTest.cpp
     ui/PageStackTest.cpp
     ui/FontMemoryTest.cpp
+    ui/FramePaceTest.cpp
     ui/RollTest.cpp
     ui/StripTest.cpp
     ui/ChangelogTest.cpp)

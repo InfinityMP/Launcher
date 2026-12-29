@@ -860,7 +860,7 @@ void Ui::DrawKeyboardInPlace() {
         const float cx = tx + caret_w;
         RectFill(cx - 1, cy - em * 0.62f, cx + 2, cy + em * 0.62f, p.accent, 1.5f);
     }
-    animating_ = true; // the caret blinks
+    turning_ = true; // the caret blinks
     const Reply r = Stop("kb.inplace", b, kStopTap | kStopDefault);
     if (r.tapped) { // a press places the caret; dragging selects from there
         const size_t at = KbIndexAt(r.tap_x);

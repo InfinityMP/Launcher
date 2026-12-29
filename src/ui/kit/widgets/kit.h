@@ -342,7 +342,13 @@ class Ui {
     // A hint without a button (Hint.button Pad::Count) with this id was clicked or tapped since the frame began.
     bool HintPressed(const std::string &id) const;
     // Something will move by itself next frame (an animation, a spring, a toast): a host that sleeps should not.
-    bool Animating() const { return animating_; }
+    bool Animating() const { return animating_ || turning_; }
+    // The same without what never ends: the focus ring's turning, a spinner, a caret.
+    bool Moving() const { return animating_; }
+    // What a page moves by itself, without the kit's own springs and tweens.
+    void Move() { animating_ = true; }
+    // Whether the ring turns: not in a window the player is not in.
+    void TurnRing(bool on) { ring_turns_ = on; }
 
     // ---- focus
     const std::string &Focus() const;
@@ -681,7 +687,7 @@ class Ui {
     float alpha_ = 1;
     uint64_t now_ = 0, last_now_ = 0, frame_ = 0;
     float dt_ = 0;
-    bool drawing_ = false, animating_ = false;
+    bool drawing_ = false, animating_ = false, turning_ = false, ring_turns_ = true;
     float ring_angle_ = 0;
     const std::string none_;
 

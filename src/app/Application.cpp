@@ -13,6 +13,7 @@
 #include "app/InterfaceSize.h"
 #include "app/RemotePictures.h"
 #include "app/EmbeddedData.h"
+#include "app/FramePace.h"
 #include "app/Localization.h"
 #include "core/identity/NplnIdentity.h"
 #include "core/mods/GameBanana.h"
@@ -422,6 +423,44 @@ bool Application::IsShareCopy(const std::string &path) const {
     return !path.empty() && ui::PathUnder(path, core::platform::ToUtf8(data_dir_ / "cache" / "shares"));
 }
 
+namespace {
+
+// What the player does, however small: the next frames come at once. A stick at rest trembles, and a controller tells of its
+// sensors all the time.
+bool OfThePlayer(const SDL_Event &e) {
+    switch (e.type) {
+    case SDL_EVENT_GAMEPAD_AXIS_MOTION: return e.gaxis.value > 8000 || e.gaxis.value < -8000;
+    case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+    case SDL_EVENT_GAMEPAD_BUTTON_UP:
+    case SDL_EVENT_WINDOW_FOCUS_GAINED:
+    case SDL_EVENT_WINDOW_RESIZED: return true;
+    default: return (e.type >= SDL_EVENT_KEY_DOWN && e.type <= SDL_EVENT_MOUSE_WHEEL) || (e.type >= SDL_EVENT_FINGER_DOWN && e.type <= SDL_EVENT_FINGER_CANCELED);
+    }
+}
+
+// What a frame need not come sooner for.
+bool Tells(const SDL_Event &e) {
+    const bool controller = e.type >= SDL_EVENT_JOYSTICK_AXIS_MOTION && e.type <= SDL_EVENT_GAMEPAD_STEAM_HANDLE_UPDATED;
+    return !controller || OfThePlayer(e) || e.type == SDL_EVENT_GAMEPAD_ADDED || e.type == SDL_EVENT_GAMEPAD_REMOVED;
+}
+
+} // namespace
+
+// Until the next frame is due (FramePace.h), or something comes. What a stick held aside does goes on: it is the player's.
+void Application::Rest(uint64_t frame_began, const kit::Input &in) {
+    const uint64_t now = SDL_GetTicks();
+    if (in.held || in.pointer_down || in.stick_x != 0 || in.stick_y != 0 || in.scroll_y != 0) touched_ms_ = now;
+    FramePace pace;
+    pace.minimised = (SDL_GetWindowFlags(host_.Window()) & SDL_WINDOW_MINIMIZED) != 0;
+    pace.active = host_.InFront();
+    pace.moving = ui_.Moving();
+    pace.quiet_ms = now - std::min(now, touched_ms_);
+    const uint64_t due = frame_began + static_cast<uint64_t>(FrameEvery(pace));
+    woken_ = false;
+    for (uint64_t at = SDL_GetTicks(); at < due && !woken_ && !quit_; at = SDL_GetTicks())
+        if (SDL_WaitEventTimeout(nullptr, static_cast<Sint32>(due - at))) HandleEvents();
+}
+
 void Application::HandleEvents() {
     const bool shooting = !options_.screenshot.empty();
     SDL_Event e;
@@ -431,6 +470,8 @@ void Application::HandleEvents() {
         if (e.type == SDL_EVENT_SYSTEM_THEME_CHANGED && appearance_ && appearance_->SystemChanged()) ApplyTheme();
         if (e.type == SDL_EVENT_GAMEPAD_ADDED || e.type == SDL_EVENT_GAMEPAD_REMOVED) input_->RefreshPads();
         if (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_F11 && !e.key.repeat) ToggleFullscreen();
+        if (OfThePlayer(e)) touched_ms_ = SDL_GetTicks();
+        woken_ |= Tells(e);
         if (shooting) continue; // a screenshot run ignores the player's input
         host_.ToRenderCoordinates(&e);
         input_->Event(e);
@@ -587,6 +628,8 @@ int Application::Run() {
         if (!options_.screenshot.empty()) in.pressed |= ShotPress(frame), ShotPointer(frame, in);
         games_->LibraryMove(); // a library being moved: the list follows each game to its new folder
         ui_.SetPadFamily(input_->Family(), input_->Layout());
+        const uint64_t began = SDL_GetTicks();
+        ui_.TurnRing(host_.InFront() || !options_.screenshot.empty());
         float pw = 0, ph = 0;
         ImDrawList *draw_list = host_.BeginFrame(ui_, in.now_ms, &pw, &ph);
         ui_.BeginFrame(draw_list, pw, ph, in);
@@ -612,6 +655,7 @@ int Application::Run() {
         }
         host_.Present();
         stack_.Commit(&ui_, SDL_GetTicks());
+        if (options_.screenshot.empty()) Rest(began, in);
     }
     // an older version goes in: one from before the tray does not know what the system would start it with
     if (const auto update = updates_->Snapshot(); update.phase == core::update::UpdateSnapshot::Phase::Ready && core::update::CompareVersions(update.version, updates_->Current()) < 0 && background_->StartsWithSystem())

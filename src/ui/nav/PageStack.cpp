@@ -45,7 +45,7 @@ void PageStack::Frame(kit::Ui &ui) {
 
     const int mark = ui.Mark();
     page.Frame(ui);
-    if (t < 1.0f) ui.Shift(mark, slide_ ? (1.0f - t) * 80.0f : 0.0f, 0.0f, t);
+    if (t < 1.0f) ui.Shift(mark, slide_ ? (1.0f - t) * 80.0f : 0.0f, 0.0f, t), ui.Move();
 
     if (ui.Pressed(kit::Pad::Back) && !page.OnBack() && entries_.size() > 1) Pop();
 }

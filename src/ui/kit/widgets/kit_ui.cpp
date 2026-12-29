@@ -49,9 +49,9 @@ void Ui::BeginFrame(ImDrawList *dl, float pixel_w, float pixel_h, const Input &i
     now_ = input.now_ms;
     dt_ = input.dt > 0 ? input.dt : frame_ && now_ > last_now_ ? static_cast<float>(now_ - last_now_) / 1000.0f : 0.0f;
     dt_ = std::clamp(dt_, 0.0f, 0.1f);
-    ring_angle_ = static_cast<float>(now_ % static_cast<uint64_t>(std::max(1.0f, theme.motion.ring_turn))) / std::max(1.0f, theme.motion.ring_turn) * kTwoPi;
+    if (ring_turns_) ring_angle_ = static_cast<float>(now_ % static_cast<uint64_t>(std::max(1.0f, theme.motion.ring_turn))) / std::max(1.0f, theme.motion.ring_turn) * kTwoPi;
     alpha_ = 1;
-    animating_ = false;
+    animating_ = turning_ = false;
     unhandled_ = 0;
     dismissed_layer_.clear();
     events_.clear();
@@ -639,7 +639,7 @@ void Ui::TextRoll(const std::string &id, Weight w, float em, float x, float y, u
     Text(w, em, x - at, y, col, t, a);
     dl_->PopClipRect();
     FadeEdges(from, x, x + max, em, at > 0.5f, at < over - 0.5f, true);
-    animating_ = true;
+    (at > 0 && at < over ? animating_ : turning_) = true; // it rests at both ends
 }
 
 std::vector<std::string> Ui::Lines(Weight w, float em, const std::string &t, float max) const {
@@ -851,7 +851,7 @@ void Ui::FocusRing(float x0, float y0, float x1, float y1, float radius, uint32_
     GradientStroke(x0, y0, x1, y1, r, th + 6, 0.22f * a, x0, y0, x1, y1);
     if (fill) RectFill(x0, y0, x1, y1, fill, r, a);
     GradientStroke(x0 + th / 2, y0 + th / 2, x1 - th / 2, y1 - th / 2, std::max(0.0f, r - th / 2), th, a, x0, y0, x1, y1);
-    animating_ = true; // it never stops turning
+    (a < 1 ? animating_ : turning_) = true; // it never stops turning
 }
 
 // Rings of a contour (the corners' arcs and points along the edges, for the colours to turn on them), each further out
@@ -898,7 +898,7 @@ void Ui::Glow(float x0, float y0, float x1, float y1, float radius, float spread
             const unsigned in = base + ring * kPoints, next = (i + 1) % kPoints;
             for (const unsigned v : {in + i, in + next, in + kPoints + next, in + i, in + kPoints + next, in + kPoints + i}) dl_->PrimWriteIdx(static_cast<ImDrawIdx>(v));
         }
-    animating_ = true; // it never stops turning
+    turning_ = true; // it never stops turning
 }
 
 // Each ray two triangles: lit along its middle, dark at its sides and its end.
@@ -932,7 +932,7 @@ void Ui::Spinner(float cx, float cy, float size) {
     const float a0 = static_cast<float>(now_ % turn) / static_cast<float>(turn) * kTwoPi - kTwoPi / 4;
     dl_->PathArcTo(P(cx, cy), r * s, a0, a0 + kTwoPi / 4, 24);
     dl_->PathStroke(C(theme.pal.text_muted), 0, 4 * k * s);
-    animating_ = true;
+    turning_ = true;
 }
 
 // A switch, 76 x 42, its left edge at x, centred on cy: the track, the knob (32) sliding 34 in 120 ms.

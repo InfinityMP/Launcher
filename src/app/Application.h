@@ -116,6 +116,7 @@ class Application final : public ui::IAppControl, public ui::IDataFolder, public
     std::unique_ptr<core::games::GameWords> TheirWords(); // live_'s, as far as they are here
     void TakeWords();
     void HandleEvents();
+    void Rest(uint64_t frame_began, const kit::Input &in); // until the next frame
     void OpenLobbies(const std::string &game_id); // of a game a notice was about
     void OpenInvitation(const std::string &invitation); // the one a notice was about, by ui::KeyOf
     void CloseWindow();   // its close button: into the tray, or the end
@@ -192,6 +193,8 @@ class Application final : public ui::IAppControl, public ui::IDataFolder, public
     kit::Ui ui_;
     ui::PageRegistry pages_;
     ui::PageStack stack_{pages_};
+    uint64_t touched_ms_ = 0; // when the player last did something
+    bool woken_ = false;      // something came that the next frame need not wait for
     bool quit_ = false, restart_ = false, restart_in_tray_ = false, reload_ = false;
     std::string title_; // the window's and the tray's
     std::string reload_page_;           // RequestReload's

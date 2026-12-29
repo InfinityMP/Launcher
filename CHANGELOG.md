@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- **The launcher uses far less of the processor while it is open.** The moving border of what you are on turns only while the launcher is the active window, and a window that is still, behind another or minimised is drawn far less often.
+
 ## 0.4.6 (2026-12-29)
 
 - **The launcher takes far less memory.** On Windows it used about 2 GB from the moment it opened; it now uses about 130 MB.
