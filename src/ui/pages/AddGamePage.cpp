@@ -18,7 +18,7 @@ using core::games::ShelfState;
 
 namespace {
 
-enum How { kInstall = 0, kFound = 1, kFolder = 2 };
+enum How { kInstall = 0, kFound = 1, kFolder = 2, kLeft = 3 };
 constexpr const char *kSearch = "addgame.search";
 
 const core::games::FoundInstall *FoundFor(const core::games::IGameService &games, std::string_view id) {
@@ -204,6 +204,11 @@ void AddGamePage::AskHow(kit::Ui &ui, const core::games::GameDescriptor &game) {
                                  false});
         how_.push_back(kInstall);
     }
+    if (games_.LeftBehind(game.Id())) { // taken off Home with its files left, or a setup that never ended
+        modal.choices.push_back({Fill(text_, "add.how.left"),
+                                 Fill(text_, "add.how.left.caption", {{"path", core::platform::ToUtf8(games_.NewInstallDir(game.Id()))}}), false});
+        how_.push_back(kLeft);
+    }
     modal.choices.push_back({Fill(text_, "add.how.folder"), Fill(text_, "add.how.folder.caption"), false});
     how_.push_back(kFolder);
     modal.bottom = Fill(text_, "common.cancel");
@@ -253,6 +258,7 @@ void AddGamePage::Answer(kit::Ui &ui) {
             app_.PickFolder("addgame.folder", Fill(text_, "add.pick_folder", {{"game", game ? game->Name() : asking_}}));
             break;
         }
+        case kLeft: uninstall_.Open(asking_); break;
         }
     }
     if (const kit::ModalResult setup = ui.PollModal("addgame.setup"); setup.state == kit::ModalResult::Choice) {

@@ -17,12 +17,13 @@ constexpr const char *kError = "addgame.uninstall.error";
 UninstallView::UninstallView(core::games::IGameService &games, const core::i18n::ITextCatalog &text) : games_(games), text_(text) {}
 
 void UninstallView::Open(const std::string &game_id) {
-    const core::games::LibraryGame *g = games_.Find(game_id);
-    if (!g || !g->facts.game) return;
+    const core::games::GameDescriptor *game = games_.Catalog().Find(game_id);
+    listed_ = games_.Find(game_id) != nullptr;
+    if (!game || (!listed_ && !games_.LeftBehind(game_id))) return;
     game_id_ = game_id;
-    game_name_ = g->facts.game->Name();
+    game_name_ = game->Name();
     preview_ = games_.PreviewUninstall(game_id);
-    choices_ = {};
+    choices_ = {.install = preview_.owner == core::games::LibraryEntry::Origin::Infinity};
     height_ = 760;
 }
 
@@ -52,15 +53,16 @@ bool UninstallView::Frame(kit::Ui &ui, std::vector<kit::Hint> &hints) {
     spec.title = Fill(text_, "add.uninstall.title", {{"game", game_name_}});
     spec.width = std::min(1100.0f, ui.W() - 2 * m.margin);
     spec.bottom = ui.H() - m.hint_bar;
-    const float pad = 40;
-    spec.height = m.header + 24 + height_ + pad;
+    const float pad = 40, buttons = kit::ButtonSpec{}.height + 24; // the two buttons stay in sight, whatever scrolls over them
+    spec.height = m.header + 24 + height_ + buttons + pad;
     const kit::Rect area = ui.BeginDrawer(spec);
     const float x0 = area.x0 + 52, x1 = area.x1 - 52, top = area.y0 + m.header + 24;
     ui.BeginGroup("addgame.uninstall.group");
-    const float off = ui.BeginScroll("addgame.uninstall.scroll", kit::Rect{x0 - 24, top, x1 + 24, area.y1 - pad});
+    const float off = ui.BeginScroll("addgame.uninstall.scroll", kit::Rect{x0 - 24, top, x1 + 24, area.y1 - pad - buttons});
     uninstall_ = false;
     const float h = Content(ui, preview_, x0, top - off, x1);
     ui.EndScroll(h);
+    Buttons(ui, preview_, area.y1 - pad - buttons + 24, x1);
     ui.EndGroup();
     ui.EndDrawer();
     height_ = h;
@@ -82,78 +84,80 @@ bool UninstallView::Frame(kit::Ui &ui, std::vector<kit::Hint> &hints) {
 float UninstallView::Content(kit::Ui &ui, const core::games::UninstallPreview &p, float x0, float y, float x1) {
     const auto &pal = ui.theme.pal;
     const float top = y;
-    // whose the folder is: "" Infinity's own, which goes; the others' stay unless chosen
+    // whose the folder is: "" Infinity's own; the others' stay unless chosen
     using Origin = core::games::LibraryEntry::Origin;
     const std::string owner = p.owner == Origin::Infinity ? "" : p.owner == Origin::RecompLauncher ? "recomplauncher" : "picked";
-    const bool keeps_folder = !owner.empty() && !choices_.foreign_install;
+    const bool keeps_folder = !owner.empty() && !choices_.install;
     const std::string install = core::platform::ToUtf8(p.install);
     y += ui.Note(Fill(text_, keeps_folder ? "add.uninstall.body." + owner : "add.uninstall.body", {{"path", install}}), x0, y, x1) + 12;
     const bool blocked = !p.blocker.empty();
     if (blocked) y += ui.Note(Fill(text_, "add.uninstall.blocked." + p.blocker), x0, y, x1, pal.warn) + 12;
     y += 8;
 
-    // the file the setup was given
+    const auto toggle = [&](kit::RowSpec row, bool &choice) {
+        bool on = row.enabled && choice;
+        const kit::Reply r = ui.ToggleRow(row, &on, x0 - 12, y, x1 + 12);
+        if (r.changed && row.enabled) choice = on;
+        y += r.h + 8;
+    };
+
+    // the install, with the game's data in it
+    kit::RowSpec files;
+    files.id = "addgame.uninstall.folder";
+    files.icon = "folder";
+    files.label = Fill(text_, owner.empty() ? "add.uninstall.files" : "add.uninstall." + owner);
+    files.enabled = !blocked;
+    if (owner.empty()) files.captions.push_back({Fill(text_, "add.uninstall.files.caption")});
+    else files.captions.push_back({Fill(text_, "add.uninstall." + owner + ".caption"), pal.warn});
+    toggle(files, choices_.install);
+
+    // the saves, and the settings: every path, as what is ticked is what goes
+    const auto player_files = [&](const std::string &name, const char *icon, const std::vector<std::filesystem::path> &paths, const std::string &blocker, bool &choice) {
+        kit::RowSpec row;
+        row.id = "addgame.uninstall." + name;
+        row.icon = icon;
+        row.label = Fill(text_, "add.uninstall." + name);
+        row.enabled = !blocked && blocker.empty();
+        if (!blocker.empty()) {
+            row.captions.push_back({Fill(text_, "add.uninstall." + name + "." + blocker)});
+        } else {
+            for (const auto &path : paths) row.captions.push_back({core::platform::ToUtf8(path)});
+            if (!choice) row.captions.push_back({Fill(text_, "add.uninstall." + name + ".kept")});
+        }
+        toggle(row, choice);
+    };
+    player_files("saves", "star", p.saves, p.saves_blocker, choices_.saves);
+    player_files("settings", "settings", p.settings, p.settings_blocker, choices_.settings);
+
+    // the file the setup was given; one kept in the game's folder goes or stays with it
     kit::RowSpec copy;
     copy.id = "addgame.uninstall.copy";
     copy.icon = "file";
     copy.label = Fill(text_, "add.uninstall.copy");
     copy.enabled = !blocked && p.copy_blocker.empty();
-    if (!p.copy_blocker.empty()) copy.captions.push_back({Fill(text_, "add.uninstall.copy." + p.copy_blocker)});
+    if (!p.copy_blocker.empty() && (p.copy_blocker != "kept" || choices_.install)) copy.captions.push_back({Fill(text_, "add.uninstall.copy." + p.copy_blocker)});
     if (!p.copy.empty()) copy.captions.push_back({core::platform::ToUtf8(p.copy)});
     if (p.copy_on_network && copy.enabled) copy.captions.push_back({Fill(text_, "add.uninstall.copy.network"), pal.warn});
-    bool on = copy.enabled && choices_.copy;
-    kit::Reply r = ui.ToggleRow(copy, &on, x0 - 12, y, x1 + 12);
-    if (r.changed && copy.enabled) choices_.copy = on;
-    y += r.h + 8;
+    toggle(copy, choices_.copy);
+    return y - top;
+}
 
-    // the saves
-    kit::RowSpec saves;
-    saves.id = "addgame.uninstall.saves";
-    saves.icon = "star";
-    saves.label = Fill(text_, "add.uninstall.saves");
-    saves.enabled = !blocked && p.saves_blocker.empty();
-    if (!p.saves_blocker.empty()) {
-        saves.captions.push_back({Fill(text_, "add.uninstall.saves." + p.saves_blocker)});
-    } else {
-        for (const auto &save : p.saves) saves.captions.push_back({core::platform::ToUtf8(save)}); // every one: what is ticked is what goes
-        if (!choices_.saves) saves.captions.push_back({Fill(text_, "add.uninstall.saves.kept")});
-    }
-    on = saves.enabled && choices_.saves;
-    r = ui.ToggleRow(saves, &on, x0 - 12, y, x1 + 12);
-    if (r.changed && saves.enabled) choices_.saves = on;
-    y += r.h + 8;
-
-    // an install that is not Infinity's, used where it is
-    if (!owner.empty()) {
-        kit::RowSpec folder;
-        folder.id = "addgame.uninstall.folder";
-        folder.icon = "folder";
-        folder.label = Fill(text_, "add.uninstall." + owner);
-        folder.enabled = !blocked;
-        folder.captions.push_back({Fill(text_, "add.uninstall." + owner + ".caption"), pal.warn});
-        on = folder.enabled && choices_.foreign_install;
-        r = ui.ToggleRow(folder, &on, x0 - 12, y, x1 + 12);
-        if (r.changed && folder.enabled) choices_.foreign_install = on;
-        y += r.h + 8;
-    }
-
-    // Cancel and Uninstall, at the right
-    y += 24;
+// Cancel and Uninstall, at the right.
+void UninstallView::Buttons(kit::Ui &ui, const core::games::UninstallPreview &p, float y, float x1) {
     kit::ButtonSpec go;
     go.id = "addgame.uninstall.go";
     go.icon = "trash";
-    go.label = Fill(text_, "add.uninstall.confirm");
+    const bool some = choices_.install || choices_.saves || choices_.settings || choices_.copy;
+    go.label = Fill(text_, some || !listed_ ? "add.uninstall.confirm" : "game.remove"); // with nothing chosen it only leaves Home
     go.kind = kit::ButtonKind::Danger;
-    go.enabled = !blocked;
+    go.enabled = p.blocker.empty() && (some || listed_);
     kit::ButtonSpec cancel;
     cancel.id = "addgame.uninstall.cancel";
     cancel.label = Fill(text_, "common.cancel");
     const float gx = x1 - ui.ButtonWidth(go), cx = gx - 20 - ui.ButtonWidth(cancel);
     const bool cancelled = ui.Button(cancel, cx, y).activated;
     if (ui.Button(go, gx, y).activated && go.enabled) uninstall_ = true;
-    y += go.height;
     if (cancelled) Close();
-    return y - top;
 }
 
 void UninstallView::ShowError(kit::Ui &ui, const std::string &code, const std::string &detail) {

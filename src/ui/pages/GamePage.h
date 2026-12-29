@@ -23,6 +23,7 @@
 #include "ui/pages/GamePages.h"
 #include "ui/pages/LeaderboardView.h"
 #include "ui/pages/ModsView.h"
+#include "ui/pages/UninstallView.h"
 
 namespace infinity::ui {
 
@@ -169,6 +170,7 @@ class GamePage final : public IPage {
     LeaderboardView boards_; // the leaderboard tab; draws its global board with view_
     ModsView mods_;
     ExtrasView extras_; // its consoles and tools
+    UninstallView uninstall_;
     bool OnlyHere(const core::games::LibraryGame &g) const; // the game or its setup runs or is about to: the bar is this computer's
     Tab tab_ = Tab::Install;
     bool more_ = false; // the installation's other options are open

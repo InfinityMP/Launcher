@@ -196,6 +196,20 @@ std::vector<fs::path> FindSaves(const InstallFacts &facts) {
         for (const fs::path &p : SavesIn(facts, data)) AddOnce(out, p);
     return out;
 }
+
+std::vector<fs::path> FindSettings(const InstallFacts &facts) {
+    std::vector<fs::path> out;
+    for (const fs::path &data : DataFolders(facts)) {
+        const Placeholders places = PlacesWith(facts, data);
+        for (const RecompManifest *manifest : {&facts.Manifest(), &facts.game->manifest})
+            for (const ManifestConfig &config : manifest->config)
+                for (const std::string &file : config.files)
+                    if (const fs::path pattern = Known(places, file); !pattern.empty())
+                        for (const fs::path &p : Glob(pattern)) AddOnce(out, p);
+    }
+    return out;
+}
+
 std::vector<fs::path> PlayerFiles(const InstallFacts &facts) {
     std::vector<fs::path> out = FindSaves(facts);
     if (!facts.game) return out;

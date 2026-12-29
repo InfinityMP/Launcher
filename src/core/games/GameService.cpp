@@ -546,8 +546,23 @@ std::vector<fs::path> GameService::Guarded(std::string_view game_id) const {
     return guarded;
 }
 
+std::optional<LibraryGame> GameService::ToUninstall(std::string_view game_id) const {
+    if (const LibraryGame *g = library_.Find(game_id)) return *g;
+    const GameDescriptor *game = Catalog().Find(game_id);
+    if (!game) return std::nullopt;
+    LibraryGame left;
+    left.entry.game_id = game->Id();
+    left.entry.install = library_.NewInstallDir(*game);
+    std::error_code ec;
+    if (!fs::is_directory(left.entry.install, ec) || fs::is_empty(left.entry.install, ec) || ec) return std::nullopt;
+    left.facts = InspectInstall(*game, left.entry.install);
+    return left;
+}
+
+bool GameService::LeftBehind(std::string_view game_id) const { return !library_.Find(game_id) && ToUninstall(game_id); }
+
 UninstallPreview GameService::PreviewUninstall(std::string_view game_id) const {
-    const LibraryGame *g = library_.Find(game_id);
+    const std::optional<LibraryGame> g = ToUninstall(game_id);
     if (!g) return {};
     UninstallPreview preview = games::PreviewUninstall(*g, library_.FromRecompLauncher(g->entry), Guarded(game_id));
     if (const std::string why = InUse(game_id); !why.empty()) preview.blocker = why;
@@ -556,7 +571,8 @@ UninstallPreview GameService::PreviewUninstall(std::string_view game_id) const {
 
 bool GameService::Uninstall(std::string_view game_id, const UninstallChoices &choices, std::string *error) {
     const std::string id(game_id); // the entry goes away under us
-    if (!library_.Find(id)) {
+    const bool listed = library_.Find(id) != nullptr;
+    if (!listed && !LeftBehind(id)) {
         if (error) *error = "unknown game";
         return false;
     }
@@ -569,6 +585,7 @@ bool GameService::Uninstall(std::string_view game_id, const UninstallChoices &ch
     log::Info("uninstall: {} (install {}, {} kept, {} more removed, {})", id, plan.install.empty() ? "-" : platform::ToUtf8(plan.install),
               plan.keep.size(), plan.remove.size(), plan.hide ? "hidden" : "forgotten");
     if (!CarryOut(plan, error)) return false; // still listed: the player may try again
+    if (!listed) return true;
     ForgetRelease(id);
     const bool saved = plan.hide ? library_.Hide(id) : library_.Remove(id);
     if (!saved && error) *error = "the library cannot be saved";

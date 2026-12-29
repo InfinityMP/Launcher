@@ -60,7 +60,7 @@ GamePage::GamePage(INavigator &navigator, IAppControl &app, core::games::IGameSe
     : navigator_(navigator), app_(app), games_(games), art_(art), selection_(selection), community_(community), releases_(releases), consent_(consent),
       drive_(drive), endpoints_(endpoints), text_(text),
       view_(pictures, servers, server_choice, text), boards_(view_, community, pictures, text), mods_(app, games, mods, mod_source, pictures, text),
-      extras_(app, files, releases, text) {
+      extras_(app, files, releases, text), uninstall_(games, text) {
     // a leaderboard's or a lobby's player: their profile
     view_.on_player = [this](const std::string &name) {
         selection_.player = name;
@@ -152,7 +152,7 @@ void GamePage::Frame(kit::Ui &ui) {
     }
     int at = static_cast<int>(std::find_if(tabs.begin(), tabs.end(), [&](const TabDef &t) { return Shown(t); }) - tabs.begin());
     if (at >= static_cast<int>(tabs.size())) at = 0, Show(tabs.front());
-    if (tabs.size() > 1 && !ui.AnyModal() && !(tab_ == Tab::Mods && mods_.DrawerOpen()) && (ui.Pressed(kit::Pad::LB) || ui.Pressed(kit::Pad::RB))) { // the shoulders: the tab before / after
+    if (tabs.size() > 1 && !ui.AnyModal() && !uninstall_.IsOpen() && !(tab_ == Tab::Mods && mods_.DrawerOpen()) && (ui.Pressed(kit::Pad::LB) || ui.Pressed(kit::Pad::RB))) { // the shoulders: the tab before / after
         const int n = static_cast<int>(tabs.size());
         at = (at + (ui.Pressed(kit::Pad::RB) ? 1 : n - 1)) % n;
         Show(tabs[static_cast<size_t>(at)]);
@@ -209,7 +209,12 @@ void GamePage::Frame(kit::Ui &ui) {
 
     const bool drawer = tab_ == Tab::Mods && mods_.DrawerOpen();
     hints.insert(hints.begin(), {{kit::Pad::Back, Fill(text_, drawer ? "hint.close" : "hint.back")}, {kit::Pad::Accept, Fill(text_, "hint.select")}});
-    ui.HintBar(hints);
+    std::vector<kit::Hint> uninstall_hints;
+    if (uninstall_.Frame(ui, uninstall_hints)) {
+        if (games_.Switched({})) app_.RequestReload(); // another recomp of it is there
+        navigator_.Pop();
+    }
+    ui.HintBar(uninstall_.IsOpen() ? uninstall_hints : hints);
 }
 
 bool GamePage::OnlyHere(const core::games::LibraryGame &g) const {
@@ -220,8 +225,8 @@ bool GamePage::OnlyHere(const core::games::LibraryGame &g) const {
            (play.game_id == id && (play.phase == PlaySnapshot::Phase::Running || play.phase == PlaySnapshot::Phase::Preparing));
 }
 
-// Back closes a mod's details or page first.
-bool GamePage::OnBack() { return tab_ == Tab::Mods && mods_.Back(); }
+// Back closes the uninstall, or a mod's details or page, first.
+bool GamePage::OnBack() { return uninstall_.Back() || (tab_ == Tab::Mods && mods_.Back()); }
 
 // The game's picture across the page, fading into it, its logo at the bottom left and who plays it now at the right.
 void GamePage::Hero(kit::Ui &ui, const core::games::LibraryGame &g, const core::online::CommunitySnapshot &c, uint32_t accent, float top,
@@ -409,7 +414,7 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         {"game.settings", "settings", "game.settings", g.facts.installed && !playing, false},
         {"game.folders", "folder", "game.folders", !playing && !(setting_up && mine), false},
         {"game.open", "file", "game.open_folder", true, false},
-        {"game.remove", "trash", "game.remove", !(setting_up && mine) && !playing, true},
+        {"game.remove", "trash", "add.uninstall.confirm", !(setting_up && mine) && !playing, true},
     };
     if (g.facts.game->infinity.online_options) // the online mod's own options (voice, camera...)
         actions.insert(actions.begin(), {"game.online", "globe", "online.button", g.facts.installed && !playing, false});
@@ -436,16 +441,7 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
             fs::create_directories(g.facts.install, ec);
             app_.OpenFolder(core::platform::ToUtf8(g.facts.install));
         } else {
-            kit::ModalSpec modal;
-            modal.id = "game.remove.modal";
-            modal.title = Fill(text_, "game.remove.title", {{"game", g.facts.game->Name()}});
-            modal.body = Fill(text_, "game.remove.body");
-            kit::ModalAction yes;
-            yes.label = Fill(text_, "game.remove.confirm");
-            yes.kind = kit::ButtonKind::Danger;
-            modal.actions = {yes};
-            modal.bottom = Fill(text_, "common.cancel");
-            ui.OpenModal(modal);
+            uninstall_.Open(g.entry.game_id);
         }
     }
     if (!named.empty()) { // the focused button's name, in a pill under it
@@ -1676,11 +1672,6 @@ void GamePage::Modals(kit::Ui &ui, const core::games::LibraryGame &g) {
         } else {
             app_.OpenUrl(mod_offered_page_);
         }
-    }
-    if (const auto r = ui.PollModal("game.remove.modal"); r.state == kit::ModalResult::Action && r.index == 0) {
-        games_.Remove(g.entry.game_id);
-        if (games_.Switched({})) app_.RequestReload(); // another recomp of it is there
-        navigator_.Pop();
     }
 }
 

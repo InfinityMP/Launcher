@@ -4,6 +4,9 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- **Uninstall from the game's page.** The bin on a game's page now uninstalls it, and you choose what goes: the game's files, your saves, its settings and the game file you gave. Saves and settings stay unless you choose them. With nothing chosen the game only leaves Home, as before.
+- If a game is off Home but its files are still in your library folder, choosing it in Add a game now lets you delete them.
+
 ## 0.4.2 (2026-12-28)
 
 - A lobby shows who plays on a console: a small icon beside the name of a player on Nintendo Switch or PlayStation 5, on the lobby's card and in its list of players. It appears as each game's servers start telling which console a player is on.

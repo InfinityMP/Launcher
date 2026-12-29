@@ -23,6 +23,10 @@ std::filesystem::path MissingData(const InstallFacts &facts);
 // DataFolders: those there now.
 std::vector<std::filesystem::path> FindSaves(const InstallFacts &facts);
 
+// The recomp's settings files, by its manifest or ours for it, in every one of DataFolders: those there now. A manifest may
+// name one of them among its saves too.
+std::vector<std::filesystem::path> FindSettings(const InstallFacts &facts);
+
 // What unpacking a package over the install leaves as it is: the saves, the recomp's settings files and its data folder.
 std::vector<std::filesystem::path> PlayerFiles(const InstallFacts &facts);
 

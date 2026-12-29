@@ -64,7 +64,7 @@ class AddGamePage final : public IPage {
     std::string search_;                 // what the search field holds
     std::string asking_;                 // the game the "how" modal is for
     std::optional<core::games::CommunityApp> community_; // the community mod being asked about
-    std::vector<int> how_;               // the modal's choices: 0 install, 1 Recomp Launcher's, 2 a folder
+    std::vector<int> how_;               // the modal's choices: 0 install, 1 Recomp Launcher's, 2 a folder, 3 delete what is left of it
 };
 
 } // namespace infinity::ui

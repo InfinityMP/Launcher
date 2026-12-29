@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <fstream>
+#include <iterator>
 #include <sstream>
 #include <system_error>
 
@@ -147,13 +148,24 @@ UninstallPreview PreviewUninstall(const LibraryGame &game, bool recomplauncher, 
         else if (PathGuarded(p.copy, guarded) || PathWithin(p.install, p.copy)) p.copy_blocker = "unsafe";
     }
 
+    const auto blocker = [&](const std::vector<fs::path> &files) {
+        const bool unsafe = std::any_of(files.begin(), files.end(), [&](const fs::path &f) { return PathGuarded(f, guarded) || PathWithin(p.install, f); });
+        return files.empty() ? "none" : unsafe ? "unsafe" : "";
+    };
+    if (!game.facts.game || (game.facts.Manifest().config.empty() && game.facts.game->manifest.config.empty())) {
+        p.settings_blocker = "unknown";
+    } else {
+        p.settings = FindSettings(game.facts);
+        p.settings_blocker = blocker(p.settings);
+    }
     if (!game.facts.game || (game.facts.Manifest().saves.empty() && game.facts.game->manifest.saves.empty())) {
         p.saves_blocker = "unknown";
     } else {
         p.saves = FindSaves(game.facts);
-        if (p.saves.empty()) p.saves_blocker = "none";
-        for (const fs::path &s : p.saves)
-            if (PathGuarded(s, guarded) || PathWithin(p.install, s)) p.saves_blocker = "unsafe";
+        std::erase_if(p.saves, [&](const fs::path &s) { // some recomps name their settings file with the saves
+            return std::any_of(p.settings.begin(), p.settings.end(), [&](const fs::path &f) { return system::SamePath(s, f); });
+        });
+        p.saves_blocker = blocker(p.saves);
     }
     return p;
 }
@@ -162,15 +174,22 @@ UninstallPlan PlanUninstall(const UninstallPreview &preview, const UninstallChoi
     UninstallPlan plan;
     if (!preview.blocker.empty()) return plan;
     plan.hide = preview.owner == LibraryEntry::Origin::RecompLauncher;
-    const bool take_install = preview.owner == LibraryEntry::Origin::Infinity || choices.foreign_install;
-    if (take_install && !preview.install.empty() && !PathGuarded(preview.install, guarded)) plan.install = preview.install;
+    if (choices.install && !preview.install.empty() && !PathGuarded(preview.install, guarded)) plan.install = preview.install;
 
     const bool remove_saves = choices.saves && preview.saves_blocker.empty();
-    for (const fs::path &s : preview.saves) {
-        const bool inside = !plan.install.empty() && PathWithin(s, plan.install);
-        if (inside && !remove_saves) plan.keep.push_back(s);
-        else if (!inside && remove_saves && !PathGuarded(s, guarded)) plan.remove.push_back(s);
-    }
+    const bool remove_settings = choices.settings && preview.settings_blocker.empty();
+    if (!remove_saves) plan.keep = preview.saves;
+    if (!remove_settings) plan.keep.insert(plan.keep.end(), preview.settings.begin(), preview.settings.end());
+    const auto take = [&](const std::vector<fs::path> &files) {
+        for (const fs::path &f : files) {
+            // the install takes what is in it, but for what is in a folder that is kept (settings among the saves)
+            const bool goes = !plan.install.empty() && PathWithin(f, plan.install) &&
+                              std::none_of(plan.keep.begin(), plan.keep.end(), [&](const fs::path &k) { return PathWithin(f, k); });
+            if (!goes && !PathGuarded(f, guarded)) plan.remove.push_back(f);
+        }
+    };
+    if (remove_saves) take(preview.saves);
+    if (remove_settings) take(preview.settings);
     if (choices.copy && preview.copy_blocker.empty() && !preview.copy.empty() && !PathGuarded(preview.copy, guarded) &&
         !PathWithin(preview.install, preview.copy))
         plan.remove.push_back(preview.copy);
@@ -180,7 +199,11 @@ UninstallPlan PlanUninstall(const UninstallPreview &preview, const UninstallChoi
 bool CarryOut(const UninstallPlan &plan, std::string *error) {
     system::TreeFailures failed;
     if (!plan.install.empty()) system::RemoveTree(plan.install, plan.keep, failed);
-    for (const fs::path &p : plan.remove) system::RemoveTree(p, {}, failed);
+    for (const fs::path &p : plan.remove) {
+        std::vector<fs::path> keep; // what is kept in it; a kept folder that holds it does not hold it back
+        std::copy_if(plan.keep.begin(), plan.keep.end(), std::back_inserter(keep), [&](const fs::path &k) { return PathWithin(k, p) && !system::SamePath(k, p); });
+        system::RemoveTree(p, keep, failed);
+    }
     for (const auto &[path, ec] : failed) log::Warning("uninstall: {} not removed: {}", platform::ToUtf8(path), ec.message());
     if (!failed.empty() && error) *error = platform::ToUtf8(failed.front().first) + ": " + failed.front().second.message();
     return failed.empty();

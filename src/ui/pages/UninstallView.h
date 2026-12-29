@@ -9,9 +9,9 @@
 
 namespace infinity::ui {
 
-// Uninstalling a game, over the page that asks for it: what goes (its folder, or only Infinity's record of a Recomp
-// Launcher install), and switches for what may go with it (the file the setup was given, the saves, Recomp Launcher's
-// install). Each switch is off until the player turns it on; one that cannot be used says why.
+// Uninstalling a game, over the page that asks for it: a switch for each thing that may go (the game's files, its saves, its
+// settings, the file the setup was given). Only the files of an install of Infinity's are on to begin with; with none on, the
+// game only leaves Home. A switch that cannot be used says why.
 class UninstallView {
   public:
     UninstallView(core::games::IGameService &games, const core::i18n::ITextCatalog &text);
@@ -25,12 +25,14 @@ class UninstallView {
 
   private:
     float Content(kit::Ui &ui, const core::games::UninstallPreview &p, float x0, float y, float x1);
+    void Buttons(kit::Ui &ui, const core::games::UninstallPreview &p, float y, float x1);
     void Close();
     void ShowError(kit::Ui &ui, const std::string &code, const std::string &detail);
 
     core::games::IGameService &games_;
     const core::i18n::ITextCatalog &text_;
     std::string game_id_, game_name_;           // the game it is open for ("" closed), its name
+    bool listed_ = false;                       // it is on Home (else only files are left of it)
     core::games::UninstallPreview preview_;    // read when it opened
     core::games::UninstallChoices choices_;
     bool uninstall_ = false; // the Uninstall button was pressed this frame

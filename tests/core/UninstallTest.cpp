@@ -89,6 +89,13 @@ struct MkwInstall {
     }
 };
 
+// Where games are installed while it lives, set after the GameLibrary (which sets it anew): the player's own library is never
+// the tests' to uninstall from.
+struct TestLibrary {
+    explicit TestLibrary(const fs::path &root) { GameLibrary::UseLibraryRoot(root); }
+    ~TestLibrary() { GameLibrary::UseLibraryRoot({}); }
+};
+
 } // namespace
 
 TEST_CASE("add a game: Recomp Launcher's installs to set up first, then the games not installed, then the installed ones") {
@@ -133,7 +140,7 @@ TEST_CASE("uninstall: the install goes, the saves in it stay unless chosen, the 
     CHECK(Has(preview.saves, mkw.save));
 
     SUBCASE("nothing extra chosen") {
-        const UninstallPlan plan = PlanUninstall(preview, {}, guarded);
+        const UninstallPlan plan = PlanUninstall(preview, {.install = true}, guarded);
         CHECK(Has({plan.install}, mkw.install));
         CHECK(Has(plan.keep, mkw.save));
         CHECK(plan.remove.empty());
@@ -147,7 +154,7 @@ TEST_CASE("uninstall: the install goes, the saves in it stay unless chosen, the 
         CHECK(fs::exists(mkw.other));
     }
     SUBCASE("the saves and the copy chosen") {
-        const UninstallPlan plan = PlanUninstall(preview, {.copy = true, .saves = true}, guarded);
+        const UninstallPlan plan = PlanUninstall(preview, {.install = true, .saves = true, .copy = true}, guarded);
         CHECK(plan.keep.empty());
         CHECK(Has(plan.remove, mkw.copy));
         CHECK(CarryOut(plan, nullptr));
@@ -180,7 +187,7 @@ TEST_CASE("uninstall: a Recomp Launcher install stays unless chosen; its saves g
     CHECK(fs::exists(mkw.install / "mkw-recomp.exe"));
     CHECK_FALSE(fs::exists(mkw.save));
 
-    plan = PlanUninstall(preview, {.foreign_install = true}, {});
+    plan = PlanUninstall(preview, {.install = true}, {});
     CHECK(Has({plan.install}, mkw.install));
     CHECK(plan.hide);
 }
@@ -204,7 +211,7 @@ TEST_CASE("uninstall: a folder the player picked stays, with the saves its recom
     CHECK(plan.remove.empty());
     CHECK_FALSE(plan.hide);
 
-    plan = PlanUninstall(preview, {.foreign_install = true}, {}); // the folder chosen, the saves not
+    plan = PlanUninstall(preview, {.install = true}, {}); // the folder chosen, the saves not
     CHECK(Has({plan.install}, install));
     CHECK(CarryOut(plan, nullptr));
     CHECK_FALSE(fs::exists(install / "mkw.exe"));
@@ -222,7 +229,7 @@ TEST_CASE("uninstall: an install of Infinity's keeps saves wherever its recomp c
         std::ofstream(mkw.install / "mkw.ini") << "[launcher]\ngame_dir = " << platform::ToUtf8(mkw.install / "second") << "\n";
         const UninstallPreview preview = PreviewUninstall(Listed(catalog, "mkw", mkw.install, LibraryEntry::Origin::Infinity), false, {});
         CHECK(preview.saves.size() == 3);
-        CHECK(CarryOut(PlanUninstall(preview, {}, {}), nullptr));
+        CHECK(CarryOut(PlanUninstall(preview, {.install = true}, {}), nullptr));
         CHECK_FALSE(fs::exists(mkw.install / "mkw-recomp.exe"));
         CHECK(fs::exists(mkw.save / "slot0.sav"));
         CHECK(fs::exists(mkw.install / "profile" / "slot0.sav"));
@@ -233,7 +240,7 @@ TEST_CASE("uninstall: an install of Infinity's keeps saves wherever its recomp c
         const fs::path save = root / "portable" / "data" / "user-no-mii" / "save" / "a.dat";
         Touch(save);
         const UninstallPreview preview = PreviewUninstall(Listed(catalog, "mk8", root, LibraryEntry::Origin::Infinity), false, {});
-        CHECK(CarryOut(PlanUninstall(preview, {}, {}), nullptr));
+        CHECK(CarryOut(PlanUninstall(preview, {.install = true}, {}), nullptr));
         CHECK_FALSE(fs::exists(root / "Launcher.exe"));
         CHECK(fs::exists(save));
     }
@@ -244,10 +251,108 @@ TEST_CASE("uninstall: an install of Infinity's keeps saves wherever its recomp c
         const LibraryGame game = Listed(catalog, "mtf", root, LibraryEntry::Origin::Infinity);
         REQUIRE(game.facts.manifest);
         const UninstallPreview preview = PreviewUninstall(game, false, {});
-        CHECK(CarryOut(PlanUninstall(preview, {}, {}), nullptr));
+        CHECK(CarryOut(PlanUninstall(preview, {.install = true}, {}), nullptr));
         CHECK_FALSE(fs::exists(root / "mtf-recomp.exe"));
         CHECK(fs::exists(root / "profile" / "save.dat"));
     }
+}
+
+TEST_CASE("uninstall: the settings go only when chosen, by themselves or from a folder of saves that stays") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    SUBCASE("Mario Tennis Fever names its settings file with its saves") {
+        const fs::path root = Fresh("uninstall-settings");
+        Touch(root / "mtf-recomp.exe");
+        Touch(root / "mtf.ini");
+        Touch(root / "profile" / "save.dat");
+        const UninstallPreview preview = PreviewUninstall(Listed(catalog, "mtf", root, LibraryEntry::Origin::Infinity), false, {});
+        CHECK(preview.settings_blocker.empty());
+        REQUIRE(preview.settings.size() == 1);
+        CHECK(Has(preview.settings, root / "mtf.ini"));
+        CHECK_FALSE(Has(preview.saves, root / "mtf.ini")); // one switch for it, not two
+        CHECK(Has(preview.saves, root / "profile"));
+        SUBCASE("the files alone: both stay") {
+            CHECK(CarryOut(PlanUninstall(preview, {.install = true}, {}), nullptr));
+            CHECK_FALSE(fs::exists(root / "mtf-recomp.exe"));
+            CHECK(fs::exists(root / "mtf.ini"));
+            CHECK(fs::exists(root / "profile" / "save.dat"));
+        }
+        SUBCASE("the files and the saves: the settings stay") {
+            CHECK(CarryOut(PlanUninstall(preview, {.install = true, .saves = true}, {}), nullptr));
+            CHECK(fs::exists(root / "mtf.ini"));
+            CHECK_FALSE(fs::exists(root / "profile"));
+        }
+        SUBCASE("the settings alone: the game stays") {
+            CHECK(CarryOut(PlanUninstall(preview, {.settings = true}, {}), nullptr));
+            CHECK(fs::exists(root / "mtf-recomp.exe"));
+            CHECK_FALSE(fs::exists(root / "mtf.ini"));
+            CHECK(fs::exists(root / "profile" / "save.dat"));
+        }
+        SUBCASE("all of it") {
+            CHECK(CarryOut(PlanUninstall(preview, {.install = true, .saves = true, .settings = true}, {}), nullptr));
+            CHECK_FALSE(fs::exists(root));
+        }
+        SUBCASE("nothing") {
+            const UninstallPlan plan = PlanUninstall(preview, {}, {});
+            CHECK(plan.install.empty());
+            CHECK(plan.remove.empty());
+        }
+    }
+    SUBCASE("GoldenEye keeps its settings file in the folder of its saves") {
+        const fs::path root = Fresh("uninstall-settings-within"), user = root / "resources" / "userdata";
+        Touch(root / "goldeneye.exe");
+        Touch(user / "ge.toml");
+        Touch(user / "save.bin");
+        const UninstallPreview preview = PreviewUninstall(Listed(catalog, "goldeneye", root, LibraryEntry::Origin::Infinity), false, {});
+        REQUIRE(Has(preview.settings, user / "ge.toml"));
+        REQUIRE(Has(preview.saves, user));
+        SUBCASE("the settings go, the saves stay") {
+            CHECK(CarryOut(PlanUninstall(preview, {.install = true, .settings = true}, {}), nullptr));
+            CHECK_FALSE(fs::exists(root / "goldeneye.exe"));
+            CHECK_FALSE(fs::exists(user / "ge.toml"));
+            CHECK(fs::exists(user / "save.bin"));
+        }
+        SUBCASE("the saves go, the settings stay, the game too") {
+            CHECK(CarryOut(PlanUninstall(preview, {.saves = true}, {}), nullptr));
+            CHECK(fs::exists(root / "goldeneye.exe"));
+            CHECK(fs::exists(user / "ge.toml"));
+            CHECK_FALSE(fs::exists(user / "save.bin"));
+        }
+    }
+}
+
+TEST_CASE("uninstall: what a game taken off Home left in Infinity's folder can still be deleted") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const MkwInstall mkw;
+    MemoryStore store;
+    LibraryEntry e;
+    e.game_id = "mkw";
+    e.install = mkw.install;
+    store.entries.push_back(e);
+    GameLibrary library(catalog, store, mkw.root / "no-rl");
+    NoProbe probe;
+    NoDownloads downloads;
+    NoProcesses processes;
+    GameService service(library, probe, downloads, processes, mkw.root / "data");
+    const TestLibrary here(mkw.root);
+    REQUIRE(service.NewInstallDir("mkw") == mkw.install);
+    CHECK_FALSE(service.LeftBehind("mkw")); // listed
+
+    std::string error;
+    CHECK(service.Uninstall("mkw", {}, &error)); // only off Home
+    CHECK_FALSE(service.Find("mkw"));
+    CHECK(fs::exists(mkw.install / "mkw-recomp.exe"));
+    CHECK(service.LeftBehind("mkw"));
+    CHECK_FALSE(service.LeftBehind("mtf")); // nothing of it there
+    CHECK(Has({service.PreviewUninstall("mkw").install}, mkw.install));
+
+    CHECK(service.Uninstall("mkw", {.install = true}, &error));
+    CHECK_FALSE(fs::exists(mkw.install / "mkw-recomp.exe"));
+    CHECK(fs::exists(mkw.save / "slot0.sav"));
+    CHECK(service.LeftBehind("mkw")); // its saves
+    CHECK(service.Uninstall("mkw", {.install = true, .saves = true}, &error));
+    CHECK_FALSE(fs::exists(mkw.install));
+    CHECK_FALSE(service.LeftBehind("mkw"));
+    CHECK(fs::exists(mkw.other));
 }
 
 TEST_CASE("uninstall: never a drive, a guarded folder or one holding it, nor a copy holding the install") {
@@ -271,7 +376,7 @@ TEST_CASE("uninstall: never a drive, a guarded folder or one holding it, nor a c
     UninstallPlan plan = PlanUninstall(preview, {.copy = true}, {});
     CHECK(plan.remove.empty());
 
-    plan = PlanUninstall(preview, {}, {mkw.install}); // the install is another game's
+    plan = PlanUninstall(preview, {.install = true}, {mkw.install}); // the install is another game's
     CHECK(plan.install.empty());
 
     const auto folders = GuardedFolders(mkw.root / "data", mkw.root / "rl");
@@ -314,11 +419,12 @@ TEST_CASE("uninstall: the game leaves the library; a Recomp Launcher one stays h
     NoDownloads downloads;
     NoProcesses processes;
     GameService service(library, probe, downloads, processes, mkw.root / "data");
+    const TestLibrary here(mkw.root / "library"); // empty: nothing of a game is left there
     REQUIRE(service.Find("mkw"));
     REQUIRE(service.Find("mtf")); // adopted from Recomp Launcher
 
     std::string error;
-    CHECK(service.Uninstall("mkw", {}, &error));
+    CHECK(service.Uninstall("mkw", {.install = true}, &error));
     CHECK(error.empty());
     CHECK_FALSE(service.Find("mkw"));
     CHECK(std::none_of(store.entries.begin(), store.entries.end(), [](const LibraryEntry &x) { return x.game_id == "mkw"; }));

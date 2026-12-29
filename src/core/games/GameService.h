@@ -64,12 +64,14 @@ class IGameService {
     virtual bool AddNew(std::string_view game_id, const std::filesystem::path &folder, std::string *error) = 0;
     virtual bool AddFound(const FoundInstall &found, std::string *error) = 0;
     virtual bool AddFolder(const std::filesystem::path &folder, std::string *game_id, std::string *error) = 0;
-    virtual bool Remove(std::string_view game_id) = 0;
-    // What uninstalling the game would take, and what the player may choose to take with it (Uninstall.h).
+    virtual bool Remove(std::string_view game_id) = 0; // off Home, its files as they are
+    // The game is not listed, but the folder Infinity installs it in still holds files of it.
+    virtual bool LeftBehind(std::string_view game_id) const = 0;
+    // What uninstalling the game would take, and what the player may choose to take with it (Uninstall.h). Of one left
+    // behind too.
     virtual UninstallPreview PreviewUninstall(std::string_view game_id) const = 0;
-    // Removes the game's install (a Recomp Launcher install only when chosen), the saves and the copy when chosen, and
-    // takes it off Home. false with error set: "playing", "setting-up", "unknown game", or a file that could not be
-    // removed (the game stays listed then).
+    // Removes what was chosen of the game's install, saves, settings and copy, and takes it off Home. false with error
+    // set: "playing", "setting-up", "unknown game", or a file that could not be removed (the game stays listed then).
     virtual bool Uninstall(std::string_view game_id, const UninstallChoices &choices, std::string *error) = 0;
     // Where the player keeps the game's program, mods and data, each empty for the recomp's own place: saved and the
     // folders looked at again. false with error set: "not-a-file" (the program), "not-a-folder", or another failure.
@@ -171,6 +173,7 @@ class GameService final : public IGameService {
     bool AddFound(const FoundInstall &found, std::string *error) override;
     bool AddFolder(const std::filesystem::path &folder, std::string *game_id, std::string *error) override;
     bool Remove(std::string_view game_id) override { return library_.Remove(game_id); }
+    bool LeftBehind(std::string_view game_id) const override;
     UninstallPreview PreviewUninstall(std::string_view game_id) const override;
     bool Uninstall(std::string_view game_id, const UninstallChoices &choices, std::string *error) override;
     bool SetPaths(std::string_view game_id, const RecompPaths &paths, std::string *error) override;
@@ -250,6 +253,8 @@ class GameService final : public IGameService {
     static bool PutAwayFor(const InstallFacts &facts, LibraryEntry &entry, std::string *why);
     // Why the game cannot be changed now: "playing", "setting-up", "" nothing.
     const char *InUse(std::string_view game_id) const;
+    // The game to uninstall: the one listed, or what is left of it in Infinity's folder. nullopt neither.
+    std::optional<LibraryGame> ToUninstall(std::string_view game_id) const;
     // The folders no uninstall of game_id may remove: GuardedFolders and every other game's install.
     std::vector<std::filesystem::path> Guarded(std::string_view game_id) const;
 
