@@ -5,6 +5,7 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 ## Unreleased
 
 - **Add any recomp, not only Infinity's.** Add a game has a new option at the bottom, "Add a non-Infinity recomp": pick its folder, the program that starts it and its launch arguments, and choose its cover, icon, background and logo from SteamGridDB as you type, with an accent color to match. It then shows on Home with your other games, the last played first. Infinity leaves its files and saves where they are, and its page's settings change any of it later.
+- **A recomp you add brings what it says of itself.** When its folder has a `recomplauncher.json`, Infinity uses it: the name, program and arguments are filled in for you, its settings open from the game's page, its own setup runs with your copy of the game, and its saves, logs and error messages are known. If the folder is one of Infinity's games, you are told, and can add it as that one to play online.
 
 ## 0.4.8 (2026-12-29)
 

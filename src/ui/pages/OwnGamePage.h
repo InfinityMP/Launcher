@@ -35,6 +35,8 @@ class OwnGamePage final : public IPage {
   private:
     using Part = core::games::ArtPart;
     void TakePicked();
+    void LookAtFolder();        // what the recomp in it says of itself, and whether Infinity has it
+    void Guide();               // the program and arguments its manifest says
     void Choose(const ArtPicker::Choice &choice);
     float Form(kit::Ui &ui, float x0, float y, float x1);
     float Colours(kit::Ui &ui, float x0, float y, float x1);
@@ -56,6 +58,8 @@ class OwnGamePage final : public IPage {
     const core::i18n::ITextCatalog &text_;
     ArtPicker picker_;
     core::games::OwnGame game_;
+    std::optional<core::games::RecompManifest> manifest_; // its folder's
+    std::string infinity_;                               // the game of Infinity's that folder holds, not on Home yet
     std::string arguments_;                              // as a line
     std::map<Part, core::games::ArtPicture> chosen_;     // picked here
     std::map<Part, bool> had_, removed_;                 // it came with; taken away here

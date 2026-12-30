@@ -87,8 +87,11 @@ class GameSettings {
     bool dirty_ = false;
 };
 
+// Whether the launcher has something of the manifest's settings to show: one kept in a file it can edit.
+bool HasSettings(const RecompManifest &manifest);
+
 // What Recomp Launcher writes before each start: a missing file gets the manifest's "new" values, "ensure" values the
-// file lacks are added, and "always" values are written. false with error set on a disk error.
+// file lacks are added, and "always" values and the player's copy (game_path) are written. false with error set on a disk error.
 bool ApplyConfigRules(const InstallFacts &facts, std::string *error);
 
 // "Section/Key" -> {"Section", "Key"}; "Key" -> {"", "Key"}.

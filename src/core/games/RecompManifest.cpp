@@ -97,6 +97,7 @@ void ReadOptions(yyjson_val *root, RecompManifest &m) {
             if (const std::string id = Str(item, "id"); !id.empty()) c.id = id;
             c.format = Str(item, "format");
             c.files = Places(Get(item, "file"));
+            c.game_path = Str(item, "game_path");
             c.ensure = Map(item, "ensure");
             c.always = Map(item, "always");
             c.created = Map(item, "new");
@@ -176,6 +177,32 @@ const ManifestInput *MissingInput(const RecompManifest &manifest, const InputPat
         if (it == given.end() ? !in.optional : !Fits(in, it->second)) return &in;
     }
     return nullptr;
+}
+
+std::vector<std::string> InputsNamed(std::string_view text) {
+    constexpr std::string_view kOpen = "{input:";
+    std::vector<std::string> ids;
+    for (size_t at = text.find(kOpen); at != std::string_view::npos; at = text.find(kOpen, at + 1)) {
+        const size_t end = text.find('}', at);
+        if (end == std::string_view::npos) break;
+        ids.emplace_back(text.substr(at + kOpen.size(), end - at - kOpen.size()));
+    }
+    return ids;
+}
+
+std::vector<const ManifestInput *> InputsReadAtStart(const RecompManifest &manifest) {
+    std::vector<std::string> ids;
+    const auto add = [&](const std::string &text) {
+        for (std::string &id : InputsNamed(text)) ids.push_back(std::move(id));
+    };
+    for (const std::string &arg : manifest.start.args) add(arg);
+    for (const auto &[name, value] : manifest.start.env) add(value);
+    for (const ManifestConfig &c : manifest.config)
+        if (!c.game_path.empty()) ids.push_back("game");
+    std::vector<const ManifestInput *> out;
+    for (const ManifestInput &in : manifest.inputs)
+        if (std::find(ids.begin(), ids.end(), in.id) != ids.end()) out.push_back(&in);
+    return out;
 }
 
 const ManifestInput *RecompManifest::Input(std::string_view id) const {

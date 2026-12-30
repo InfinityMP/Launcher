@@ -238,9 +238,9 @@ struct InfinityProfile {
     // Its recomp is the one an app's approved version names, by its files: no newer one installs by itself, whosever it is.
     bool fixed = false;
     bool fork = false;                       // the recomp is Infinity's own build, wherever its repo is ("channel": "fork"); else another author's
-    // One the player added themselves (OwnGames.h): its folder is all there is of it. It has no release, nothing of the network,
-    // and starts as it does without a launcher.
+    // One the player added themselves (OwnGames.h): its folder is all there is of it. It has no release and nothing of the network.
     bool own = false;
+    bool guided = false; // own: by its folder's recomplauncher.json, and started so; else as it starts without a launcher
     std::vector<Package> packages;
     SetupProtocol protocol = SetupProtocol::RecompLauncher;
     std::vector<std::string> prepare_args;   // added to prepare.args when Infinity runs it

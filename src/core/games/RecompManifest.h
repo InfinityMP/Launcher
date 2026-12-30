@@ -69,6 +69,7 @@ struct ManifestConfig {
     std::string format;               // ini | toml | json
     std::vector<std::string> files;   // candidate paths: the first that exists, else the first
     Values ensure, always, created;   // "new" in the file
+    std::string game_path;            // the key told where the player's copy is, before every start ("" none)
 };
 
 struct ManifestChoice {
@@ -152,6 +153,11 @@ bool Fits(const ManifestInput &input, const std::filesystem::path &path);
 // The first of the setup's files besides the player's copy ("game") that was not given and is needed, or that was given
 // and does not fit; null when the setup has them all.
 const ManifestInput *MissingInput(const RecompManifest &manifest, const InputPaths &given);
+// The ids of the player's files a text names ({input:<id>}).
+std::vector<std::string> InputsNamed(std::string_view text);
+// The files the game itself reads each time it starts, by the inputs of its manifest: named in its start, or written in its
+// settings file (game_path).
+std::vector<const ManifestInput *> InputsReadAtStart(const RecompManifest &manifest);
 // The "config", "settings" and "groups" of a JSON object written as a recomplauncher.json has them (infinity.json's
 // "online_options": the online mod's own options), into a manifest that has only those.
 RecompManifest ReadManifestOptions(yyjson_val *object);

@@ -16,7 +16,11 @@ using config::IniFile;
 
 namespace {
 
+// A manifest may write a TOML value with its quotes; one read from the file has none.
+std::string_view Bare(std::string_view v) { return v.size() > 1 && v.front() == '"' && v.back() == '"' ? v.substr(1, v.size() - 2) : v; }
+
 bool SameValue(std::string_view a, std::string_view b) {
+    a = Bare(a), b = Bare(b);
     return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](char x, char y) {
                return std::tolower(static_cast<unsigned char>(x)) == std::tolower(static_cast<unsigned char>(y));
            });
@@ -297,6 +301,12 @@ bool GameSettings::Save(std::string *error) {
     return true;
 }
 
+bool HasSettings(const RecompManifest &manifest) {
+    return std::any_of(manifest.settings.begin(), manifest.settings.end(), [&](const ManifestSetting &s) {
+        return std::any_of(manifest.config.begin(), manifest.config.end(), [&](const ManifestConfig &c) { return c.id == s.in && SyntaxOf(c); });
+    });
+}
+
 bool ApplyConfigRules(const InstallFacts &facts, std::string *error) {
     const Placeholders places = facts.Places();
     for (const ManifestConfig &c : facts.Manifest().config) {
@@ -316,8 +326,11 @@ bool ApplyConfigRules(const InstallFacts &facts, std::string *error) {
         for (const auto &[k, v] : c.ensure)
             if (!ini->Get(IniKey(k))) ini->Set(IniKey(k), v, SplitKey(k).first);
         for (const auto &[k, v] : c.always) ini->Set(IniKey(k), v, SplitKey(k).first);
+        const auto copy = facts.given.find("game");
+        const bool tells = !c.game_path.empty() && copy != facts.given.end();
+        if (tells) ini->Set(IniKey(c.game_path), platform::ToUtf8(copy->second), SplitKey(c.game_path).first, true);
         if (existed && ini->Text() == before) continue;
-        if (!existed && c.created.empty() && c.ensure.empty() && c.always.empty()) continue; // nothing to write: the recomp makes it
+        if (!existed && c.created.empty() && c.ensure.empty() && c.always.empty() && !tells) continue; // nothing to write: the recomp makes it
         fs::create_directories(file.parent_path(), ec);
         if (!ini->Save(file)) {
             if (error) *error = "cannot write " + platform::ToUtf8(file);

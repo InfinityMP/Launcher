@@ -79,6 +79,14 @@ bool TomlNumber(std::string_view v) {
     return i == v.size();
 }
 
+// A string or an array written as TOML has it already ("\"xenos\"", as a recomplauncher.json gives its values).
+bool TomlAsWritten(std::string_view v) {
+    if (v.size() < 2) return false;
+    if (v.front() == '[') return v.back() == ']';
+    if (v.front() != '"' && v.front() != '\'') return false;
+    return v.back() == v.front() && ReadToml(v).end == v.size();
+}
+
 } // namespace
 
 std::string IniFile::NormalizeKey(std::string_view key) const {
@@ -93,7 +101,7 @@ std::string IniFile::ValueOf(const Line &line) const {
 }
 
 std::string IniFile::Written(std::string_view value, bool text) const {
-    if (syntax_ == Syntax::Ini || (!text && (value == "true" || value == "false" || TomlNumber(value)))) return std::string(value);
+    if (syntax_ == Syntax::Ini || (!text && (TomlAsWritten(value) || value == "true" || value == "false" || TomlNumber(value)))) return std::string(value);
     std::string out = "\"";
     for (const char c : value) {
         if (c == '\n') out += "\\n";
@@ -194,7 +202,7 @@ void IniFile::Set(std::string_view key, std::string_view value, std::string_view
             const std::string_view rest = std::string_view(line.text).substr(eq + 1);
             const TomlValue old = ReadToml(rest);
             tail = std::string(rest.substr(old.end));
-            text = text || old.quoted;
+            text = text || (old.quoted && !TomlAsWritten(value));
         }
         line.text = line.text.substr(0, eq + 1) + (spaced ? " " : "") + Written(value, text) + tail;
         for (int i = last - 1; i >= 0; --i)

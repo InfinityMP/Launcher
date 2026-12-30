@@ -103,7 +103,7 @@ void Fill(InstallFacts &facts) {
             });
         };
         facts.set_up = all(false) || (in_place && all(true));
-    } else if (!manifest.prepare && !game.manifest.prepare && !(own && !own->done.empty())) {
+    } else if (game.infinity.own || (!manifest.prepare && !game.manifest.prepare && !(own && !own->done.empty()))) { // (own: a setup that never says it is done)
         facts.set_up = facts.installed; // a recomp that builds nothing: unpacked, it plays
     }
     if (!facts.set_up && own && own != layout && !own->done.empty())
@@ -167,8 +167,19 @@ fs::path PlayerFolderOf(const PlayerFolder &folder, const Placeholders &places) 
 
 } // namespace
 
+void GiveFiles(InstallFacts &facts, const fs::path &copy, const InputPaths &others) {
+    if (!facts.game || !facts.game->infinity.own) return;
+    facts.given = others;
+    if (!copy.empty()) facts.given["game"] = copy;
+    std::error_code ec;
+    std::erase_if(facts.given, [&](const auto &file) { return !fs::exists(file.second, ec); });
+    const auto reads = InputsReadAtStart(facts.Manifest());
+    facts.wants_files = std::any_of(reads.begin(), reads.end(), [&](const ManifestInput *in) { return !in->optional && !facts.given.contains(in->id); });
+}
+
 Placeholders InstallFacts::Places() const {
     Placeholders places(install, Paths());
+    for (const auto &[id, file] : given) places.Input(id, file);
     places.BuildFor(windows_build);
     if (!windows_appdata.empty()) places.WindowsUser(windows_appdata);
     if (game && game->infinity.player_folder)
@@ -204,7 +215,7 @@ InstallFacts InspectInstall(const GameDescriptor &game, const fs::path &folder, 
     facts.install = game.infinity.own ? folder : InstallRoot(folder);
     facts.paths = paths;
     std::string error;
-    // (one of the player's own starts as they said, whatever its folder says of it)
+    // (what the folder of one of the player's own says is in its description already, if they wanted it: OwnGames::AddTo)
     if (const std::string text = game.infinity.own ? std::string() : ReadText(facts.install / "recomplauncher.json"); !text.empty())
         facts.manifest = ParseRecompManifest(text, &error);
     if (facts.manifest) {

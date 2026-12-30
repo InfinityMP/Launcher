@@ -182,6 +182,7 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
     p.fork = channel == "fork";
     p.fixed = Bool(root, "fixed");
     p.own = Bool(root, "own");
+    p.guided = p.own && Bool(root, "guided");
     if (!channel.empty() && !p.fork && channel != "official") {
         if (error) *error = p.id + ": channel is neither official nor fork";
         return std::nullopt;

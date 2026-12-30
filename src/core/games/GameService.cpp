@@ -214,7 +214,10 @@ SetupPlan GameService::Plan(std::string_view game_id) const {
         plan.needs_copy = plan.needs_copy || !(prepare && prepare->keeps_copy);
         plan.build = true;
     }
-    if (rebuilds_.contains(game_id) && g->facts.installed) plan.build = plan.needs_copy = true; // from the files given anew
+    if (rebuilds_.contains(game_id) && g->facts.installed) { // from the files given anew
+        plan.needs_copy = true;
+        (g->facts.game && g->facts.game->infinity.own && !g->facts.Manifest().prepare ? plan.pick_files : plan.build) = true;
+    }
     if (plan.blocker.empty() && plan.package && FreeBytes(g->facts.install) < DiskNeed(*g->facts.game, true)) plan.blocker = "disk-space";
     return plan;
 }
@@ -545,7 +548,10 @@ bool GameService::KeepOwn(OwnGame &game, const OwnArt &art, std::string *error) 
     std::error_code ec;
     if (game.name.empty()) return fail("own-name");
     if (!fs::is_directory(game.folder, ec)) return fail("not-a-folder");
-    if (!fs::is_regular_file(game.program, ec)) return fail("not-a-file");
+    if (!fs::is_regular_file(game.program, ec)) { // not there: only as its setup is still to make it
+        const auto manifest = game.guided ? FolderManifest(game.folder) : std::nullopt;
+        if (!manifest || game.program.empty() || GuidedProgram(*manifest, game.folder) != game.program.lexically_normal()) return fail("not-a-file");
+    }
     const bool added = game.id.empty();
     if (added) game.id = OwnOnes().NewId(game.name);
     LibraryEntry entry;

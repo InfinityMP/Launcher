@@ -115,6 +115,19 @@ uint32_t ShotPress(int frame) {
     return 0;
 }
 
+// INFINITY_SHOT_PICK, for a picture of what comes after a file or folder is picked: "C:\game|C:\disc.iso", one each time one is
+// asked for.
+std::optional<std::string> ShotPick() {
+    static int taken = 0;
+    const char *list = SDL_getenv("INFINITY_SHOT_PICK");
+    std::istringstream paths(list ? list : "");
+    std::string path;
+    for (int i = 0; i <= taken; ++i)
+        if (!std::getline(paths, path, '|')) return std::nullopt;
+    ++taken;
+    return path;
+}
+
 // INFINITY_SHOT_POINTER, for a picture with the mouse somewhere: "960,400", in pixels of it.
 void ShotPointer(int frame, kit::Input &in) {
     float x = 0, y = 0;
@@ -188,9 +201,9 @@ std::unique_ptr<core::games::LiveLibrary> Application::PutTogether() {
     auto live = std::make_unique<core::games::LiveLibrary>(
         core::games::MergeLive(packs_, merged_ ? *merged_ : std::vector<core::games::DescribedApp>(), core::games::PlayedWith(store.Apps(), entries),
                                core::games::AppsFromBefore(), entries));
-    std::vector<std::string> own; // the player's own, among the network's
+    std::vector<core::games::OwnGames::Placed> own; // the player's own, among the network's
     for (const auto &e : entries)
-        if (!e.gone && !e.hidden && e.aside.empty()) own.push_back(e.game_id);
+        if (!e.gone && !e.hidden && e.aside.empty()) own.push_back({e.game_id, e.install});
     core::games::OwnGames(data_dir_ / "own").AddTo(live->packs, own);
     missing_ = static_cast<size_t>(std::count_if(entries.begin(), entries.end(), [&](const auto &e) { return !e.gone && !e.hidden && e.aside.empty() && !live->packs.Find(e.game_id); }));
     return live;
@@ -406,6 +419,11 @@ void Application::OpenFolder(const std::string &folder) {
 }
 
 void Application::PickFolder(const std::string &id, const std::string &title) {
+    if (!options_.screenshot.empty())
+        if (const auto given = ShotPick()) {
+            picked_[id] = *given;
+            return;
+        }
     ui::ExplorerRequest req;
     req.mode = ui::ExplorerMode::PickFolder;
     req.purpose = id;
@@ -417,6 +435,11 @@ void Application::PickFolder(const std::string &id, const std::string &title) {
 }
 
 void Application::PickFile(const std::string &id, const std::string &title, const std::string &extensions, const std::string &beside) {
+    if (!options_.screenshot.empty())
+        if (const auto given = ShotPick()) {
+            picked_[id] = *given;
+            return;
+        }
     ui::ExplorerRequest req;
     req.mode = ui::ExplorerMode::PickFile;
     req.purpose = id;

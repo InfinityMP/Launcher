@@ -6,6 +6,7 @@
 #include <system_error>
 #include <vector>
 
+#include "core/games/InstallInspector.h"
 #include "core/platform/Paths.h"
 #include "ui/kit/widgets/kit.h"
 #include "ui/pages/Cards.h"
@@ -41,6 +42,13 @@ std::string Trimmed(const std::string &s) {
 }
 
 // A folder's name as a game's: "Ship_of_Harkinian" is "Ship of Harkinian".
+// As long as a name typed here may be, whole letters only.
+std::string Short(std::string name) {
+    size_t end = std::min<size_t>(name.size(), 60);
+    while (end && end < name.size() && (static_cast<unsigned char>(name[end]) & 0xC0) == 0x80) --end;
+    return name.substr(0, end);
+}
+
 std::string NameOf(const fs::path &folder) {
     std::string name = core::platform::ToUtf8(folder.has_filename() ? folder.filename() : folder.parent_path().filename());
     std::replace(name.begin(), name.end(), '_', ' ');
@@ -59,6 +67,7 @@ void OwnGamePage::OnEnter() {
     if (const std::string id = std::exchange(selection_.own_game, {}); !id.empty())
         if (auto kept = games_.Own(id)) game_ = std::move(*kept);
     arguments_ = core::games::JoinArguments(game_.arguments);
+    LookAtFolder();
     chosen_.clear(), had_.clear(), removed_.clear();
     if (!game_.id.empty())
         for (const ArtPart part : kArtParts)
@@ -88,19 +97,43 @@ void OwnGamePage::TakePicked() {
             return;
         }
         const fs::path folder = core::platform::FromUtf8(*picked);
-        if (game_.name.empty()) game_.name = NameOf(folder);
+        const bool first = game_.folder.empty(), had = manifest_.has_value();
         std::error_code ec;
         const bool inside = !game_.program.empty() && fs::exists(folder / game_.program.filename(), ec); // the same recomp, moved
         game_.program = inside ? folder / game_.program.filename() : core::games::OnlyProgram(folder);
         game_.folder = folder;
+        LookAtFolder();
+        if (manifest_ && (first || !had)) game_.guided = true;
+        if (!manifest_) game_.guided = false;
+        if (game_.name.empty()) game_.name = manifest_ && !manifest_->name.empty() ? Short(manifest_->name) : NameOf(folder);
+        if (game_.guided && !inside) Guide();
     }
     if (const auto picked = app_.TakePicked(kProgram); picked && !picked->empty()) {
         error_ = app_.IsShareCopy(*picked) ? "share" : "";
         if (!error_.empty()) return;
         game_.program = core::platform::FromUtf8(*picked);
-        if (game_.folder.empty()) game_.folder = game_.program.parent_path();
+        if (game_.folder.empty()) {
+            game_.folder = game_.program.parent_path();
+            LookAtFolder();
+            if (manifest_) game_.guided = true, arguments_ = core::games::JoinArguments(manifest_->start.args);
+            if (manifest_ && game_.name.empty()) game_.name = Short(manifest_->name);
+        }
         if (game_.name.empty()) game_.name = NameOf(game_.folder);
     }
+}
+
+void OwnGamePage::LookAtFolder() {
+    manifest_.reset(), infinity_.clear();
+    if (game_.folder.empty()) return;
+    manifest_ = core::games::FolderManifest(game_.folder);
+    if (!game_.id.empty()) return;
+    if (const auto facts = core::games::InspectInstall(games_.Catalog(), game_.folder); facts.game && !facts.game->infinity.own && !games_.Find(facts.game->Id()))
+        infinity_ = facts.game->Id();
+}
+
+void OwnGamePage::Guide() {
+    if (const fs::path program = core::games::GuidedProgram(*manifest_, game_.folder); !program.empty()) game_.program = program;
+    arguments_ = core::games::JoinArguments(manifest_->start.args);
 }
 
 void OwnGamePage::Choose(const ArtPicker::Choice &choice) {
@@ -203,13 +236,40 @@ float OwnGamePage::Form(kit::Ui &ui, float x0, float y, float x1) {
         row.id = id, row.icon = icon, row.label = label;
         row.kind = kit::RowKind::Chevron;
         row.enabled = !saving_;
+        std::error_code ec;
         row.subtitle = path.empty() ? Fill(text_, none) : core::platform::ToUtf8(path);
+        if (id == std::string_view(kProgram) && game_.guided && manifest_ && manifest_->prepare && !path.empty() && !fs::exists(path, ec))
+            row.captions.push_back({Fill(text_, "own.program.setup"), pal.text_muted});
         row.is_default = id == std::string_view(kFolder);
         const kit::Reply r = ui.ActionRow(row, x0 - 20, y, x1 + 20);
         y += r.h + 8;
         return r.activated && row.enabled;
     };
     if (pick(kFolder, "folder", Fill(text_, "own.folder"), game_.folder, "own.folder.none")) app_.PickFolder(kFolder, Fill(text_, "own.folder.pick"));
+    if (const core::games::GameDescriptor *known = infinity_.empty() ? nullptr : games_.Catalog().Find(infinity_)) { // better there: online, and updated
+        y += ui.Note(Fill(text_, "own.infinity", {{"game", known->Name()}}), x0, y + 6, x1, pal.warn) + 20;
+        kit::ButtonSpec there;
+        there.id = "owngame.infinity";
+        there.icon = "plus";
+        there.label = Fill(text_, "own.infinity.add", {{"game", known->Name()}});
+        there.enabled = !saving_ && WhyNot().empty();
+        if (ui.Button(there, x0, y).activated && there.enabled) {
+            std::string id, error;
+            if (games_.AddFolder(game_.folder, &id, &error)) selection_.game_id = id, app_.RequestReload("game");
+            else error_ = "disk";
+        }
+        y += there.height + 24;
+    }
+    if (manifest_) {
+        kit::RowSpec guided;
+        guided.id = "owngame.guided";
+        guided.icon = "link";
+        guided.label = Fill(text_, "own.guided");
+        guided.captions.push_back({Fill(text_, "own.guided.caption"), pal.text_muted});
+        guided.enabled = !saving_;
+        bool on = game_.guided;
+        if (const kit::Reply r = ui.ToggleRow(guided, &on, x0 - 20, y, x1 + 20); y += r.h + 8, r.changed) game_.guided = on;
+    }
     if (pick(kProgram, "program", Fill(text_, "game.folders.program"), game_.program, "own.program.none")) {
 #if defined(_WIN32)
         const char *kinds = "exe";

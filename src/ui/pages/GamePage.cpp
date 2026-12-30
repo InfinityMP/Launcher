@@ -1,5 +1,6 @@
 #include "ui/pages/GamePage.h"
 
+#include "core/games/GameSettings.h"
 #include "core/games/NspExtractor.h"
 #include "core/games/PlayerFiles.h"
 #include "core/games/RecompSupport.h"
@@ -314,6 +315,7 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
     std::string icon = "fill.play", label = Fill(text_, "game.play");
     uint32_t fill = accent;
     if (main == Main::Setup) icon = "download", label = Fill(text_, g.facts.installed && !plan.swap ? "game.setup.update" : "game.setup");
+    if (main == Main::Setup && g.facts.game->infinity.own) icon = "settings", label = Fill(text_, "game.setup"); // nothing of it is downloaded
     if (main == Main::Stop) icon = "stop", label = Fill(text_, "game.stop"), fill = pal.bad;
     if (main == Main::Cancel) icon = "close", label = Fill(text_, "setup.cancel"), fill = Mix(pal.surface_alt, pal.text, 0.12f);
     const uint32_t fg = cards::OnColour(fill);
@@ -418,7 +420,9 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         {"game.remove", "trash", "add.uninstall.confirm", !(setting_up && mine) && !playing, true},
     };
     const bool own = g.facts.game->infinity.own;
-    if (own) actions.erase(actions.begin() + 1), actions.front().enabled = !playing; // its settings say where its program is
+    const bool own_settings = own && core::games::HasSettings(g.facts.Manifest()); // its manifest's; without them, the button changes the game itself
+    if (own) actions.erase(actions.begin() + 1); // its own page says where its program is
+    if (own && !own_settings) actions.front().enabled = !playing;
     if (g.facts.game->infinity.online_options) // the online mod's own options (voice, camera...)
         actions.insert(actions.begin(), {"game.online", "globe", "online.button", g.facts.installed && !playing, false});
     const float ib = 78, gap = 14;
@@ -437,7 +441,7 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         if (ar.focused || ar.hovered) named = Fill(text_, a.label), named_x = ix + ib / 2;
         if (!ar.activated || !a.enabled) continue;
         if (std::string(a.id) == "game.online") navigator_.Push("onlineoptions");
-        else if (std::string(a.id) == "game.settings" && own) ChangeOwn(g);
+        else if (std::string(a.id) == "game.settings" && own && !own_settings) ChangeOwn(g);
         else if (std::string(a.id) == "game.settings") navigator_.Push("gamesettings");
         else if (std::string(a.id) == "game.folders") navigator_.Push("gamefolders");
         else if (std::string(a.id) == "game.open") {
@@ -947,6 +951,7 @@ float GamePage::InstallOwn(kit::Ui &ui, const core::games::LibraryGame &g, bool 
     row("game.own.folder", "folder", "own.folder", core::platform::ToUtf8(g.facts.install));
     row("game.own.program", "program", "game.folders.program", core::platform::ToUtf8(g.facts.Program()));
     row("game.own.arguments", "keyboard", "own.arguments", arguments.empty() ? Fill(text_, "own.arguments.none") : arguments);
+    if (g.facts.installed && g.facts.set_up && !g.facts.Manifest().inputs.empty()) y += Rebuild(ui, g, busy, x0, y, x1);
     return y - top;
 }
 
@@ -1005,16 +1010,20 @@ core::update::LatestSnapshot GamePage::NamedRecomp(const core::games::LibraryGam
 // Its setup again (a recomp that builds the game from the player's files): the files picked anew.
 float GamePage::Rebuild(kit::Ui &ui, const core::games::LibraryGame &g, bool busy, float x0, float y, float x1) {
     const auto &facts = g.facts;
-    if (!facts.Manifest().prepare) return 0;
+    const bool builds = facts.Manifest().prepare.has_value();
+    if (!builds && !facts.game->infinity.own) return 0;
     kit::RowSpec again;
     again.id = "game.rebuild";
-    again.label = Fill(text_, "game.rebuild");
-    again.subtitle = Fill(text_, "game.rebuild.caption");
+    again.label = Fill(text_, builds ? "game.rebuild" : "own.files");
+    if (builds) again.subtitle = Fill(text_, "game.rebuild.caption");
     again.icon = "refresh";
     again.kind = kit::RowKind::Chevron;
     again.enabled = !busy;
     const kit::Reply r = ui.Row(again, x0, y, x1);
-    if (r.activated && !busy) {
+    if (r.activated && !busy && !builds) { // nothing to build: only which files it reads
+        games_.RequestRebuild(g.entry.game_id);
+        AskForCopy(ui, g);
+    } else if (r.activated && !busy) {
         std::string files;
         for (const core::games::ManifestInput &in : facts.Manifest().inputs)
             if (!in.label.empty()) files += "\n• " + in.label;
@@ -1239,6 +1248,11 @@ void GamePage::BeginSetup(kit::Ui &ui, const core::games::LibraryGame &g, const 
         StartSetup(ui, {}, g.entry.in_place);
         return;
     }
+    const bool own = g.facts.game->infinity.own;
+    if (own && !g.facts.Manifest().Input("game")) {
+        AskForCopy(ui, g);
+        return;
+    }
     // the copy used last time, when it is still there: taken as is for a game set up from it (a rebuild), asked about
     // for one whose setup never finished (that copy may be why)
     const fs::path before = LastCopy(g);
@@ -1247,7 +1261,7 @@ void GamePage::BeginSetup(kit::Ui &ui, const core::games::LibraryGame &g, const 
         return;
     }
     // the player's file drive first: what it has of the game is downloaded, and only the rest is asked for
-    if (const std::string drive = endpoints_.FileDrive(); !std::exchange(skip_drive_, false) && !drive.empty()) {
+    if (const std::string drive = endpoints_.FileDrive(); !std::exchange(skip_drive_, false) && !drive.empty() && !g.facts.game->infinity.own) {
         core::drive::DriveRequest request;
         request.game_id = g.entry.game_id;
         request.address = drive;
@@ -1279,8 +1293,8 @@ void GamePage::BeginSetup(kit::Ui &ui, const core::games::LibraryGame &g, const 
     const core::games::ManifestInput *need = g.facts.Manifest().Input("game");
     kit::ModalSpec modal;
     modal.id = "game.copy.need";
-    modal.title = Fill(text_, "game.copy.need.title", {{"game", g.facts.game->Name()}});
-    modal.paras.push_back({Fill(text_, "game.copy.need.body", {{"game", g.facts.game->Name()}}), kit::ModalPara::Plain});
+    modal.title = Fill(text_, own ? "own.copy.title" : "game.copy.need.title", {{"game", g.facts.game->Name()}});
+    modal.paras.push_back({Fill(text_, own ? "own.copy.body" : "game.copy.need.body", {{"game", g.facts.game->Name()}}), kit::ModalPara::Plain});
     if (games_.TakesNsp(g.entry.game_id))
         modal.paras.push_back({Fill(text_, "game.copy.need.nsp", {{"game", g.facts.game->Name()}}), kit::ModalPara::Warning});
     else if (need && !need->label.empty()) modal.paras.push_back({need->label, kit::ModalPara::Warning});
@@ -1407,6 +1421,10 @@ std::vector<core::games::ManifestInput> GamePage::Inputs(const core::games::Libr
 // Which copy: NSP files, a file or a folder (what the recomp takes), then the picker.
 void GamePage::AskForCopy(kit::Ui &ui, const core::games::LibraryGame &g) {
     const core::games::ManifestInput *input = g.facts.Manifest().Input("game");
+    if (g.facts.game->infinity.own && !input) { // it asks for other files only
+        CopyChosen(ui, g, {}, false);
+        return;
+    }
     const bool file = input && input->file;
     const bool folder = !input || input->folder || !input->file;
     const bool nsp = games_.TakesNsp(g.entry.game_id);

@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <deque>
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
@@ -54,7 +55,9 @@ class PackSet {
     std::string_view Art(std::string_view id, std::string_view kind) const; // empty: none
 
     // Adds <folder>/<id> read from the disk; false when its files are not there or do not parse (nothing is added).
-    bool Read(const std::filesystem::path &folder, const std::string &id, std::string *error);
+    // change: what is made of recomplauncher.json and infinity.json before they are taken.
+    using Change = std::function<void(std::string &manifest, std::string &infinity)>;
+    bool Read(const std::filesystem::path &folder, const std::string &id, std::string *error, const Change &change = {});
     void Add(GamePack pack) { games_.push_back(std::move(pack)); }
     void SetRevision(int64_t revision) { revision_ = revision; }
     // Bytes for a pack to point at, kept as long as this.

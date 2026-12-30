@@ -35,18 +35,27 @@ void RunnableHere(const fs::path &program) {
     if (ext != ".exe" && ext != ".bat" && ext != ".cmd") platform::MakeExecutable(program);
 }
 
+// One of a game of the player's own that names a file they did not give: left out, as Recomp Launcher does.
+bool NamesMissingFile(const InstallFacts &facts, const std::string &text) {
+    if (!facts.game->infinity.own) return false;
+    const std::vector<std::string> named = InputsNamed(text);
+    return std::any_of(named.begin(), named.end(), [&](const std::string &id) { return !facts.given.contains(id); });
+}
+
 void RecompLauncherEnvironment(ProcessSpec &spec, const InstallFacts &facts, const Placeholders &places, const LaunchContext &context) {
-    if (facts.game->infinity.own) return; // as from its own folder: one told of a launcher may look for its saves elsewhere
+    const bool own = facts.game->infinity.own;
+    if (own && !facts.game->infinity.guided) return; // as from its own folder: one told of a launcher may look for its saves elsewhere
     std::error_code ec;
     if (facts.game->UsesData() && MissingData(facts).empty()) fs::create_directories(places.Data(), ec);
     // the recomp's own record would win over RECOMPLAUNCHER_DATA: only against it, since some let the player choose no
     // other folder in the game while their variable is set
-    if (const std::string &own = facts.game->infinity.data_env; !own.empty() && !facts.recorded_data.empty() && !system::SamePath(places.Data(), facts.recorded_data))
-        spec.env[own] = platform::ToUtf8(places.Data());
+    if (const std::string &name = facts.game->infinity.data_env; !name.empty() && !facts.recorded_data.empty() && !system::SamePath(places.Data(), facts.recorded_data))
+        spec.env[name] = platform::ToUtf8(places.Data());
     spec.env["RECOMPLAUNCHER"] = "1";
     spec.env["RECOMPLAUNCHER_DATA"] = platform::ToUtf8(places.Data());
     spec.env["RECOMPLAUNCHER_MODE"] = context.big_picture ? "bigpicture" : "desktop";
     if (!context.pad.empty()) spec.env["RECOMPLAUNCHER_PAD"] = context.pad;
+    if (own) return; // what follows is the network's
     spec.env["INFINITY_LAUNCHER"] = "1";
     for (const auto &[k, v] : context.env) spec.env[k] = v;
 }
@@ -146,11 +155,13 @@ std::optional<ProcessSpec> BuildStartCommand(const InstallFacts &facts, const La
         return spec;
     }
     spec.args = places.Expand(context.front_end ? facts.game->infinity.front_end.args : direct.args);
-    for (const std::string &arg : manifest.start.args) spec.args.push_back(places.Expand(arg));
+    for (const std::string &arg : manifest.start.args)
+        if (!NamesMissingFile(facts, arg)) spec.args.push_back(places.Expand(arg));
     // its own front end reads its own list of mods; another author's mod may not be there (not approved, or taken back)
     if (const auto &mod = facts.game->infinity.mod; context.with_mod && !context.front_end && mod && (facts.mod_installed || OwnMod(*mod)))
         for (const std::string &arg : mod->launch_args) spec.args.push_back(places.Expand(arg));
-    for (const auto &[k, v] : manifest.start.env) spec.env[k] = places.Expand(v);
+    for (const auto &[k, v] : manifest.start.env)
+        if (!NamesMissingFile(facts, v)) spec.env[k] = places.Expand(v);
     for (const auto &[k, v] : direct.env) {
         if (!context.front_end) {
             spec.env[k] = places.Expand(v);

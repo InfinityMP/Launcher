@@ -95,7 +95,7 @@ std::string_view PackSet::Art(std::string_view id, std::string_view kind) const 
     return it == g->art.end() ? std::string_view() : it->second;
 }
 
-bool PackSet::Read(const fs::path &folder, const std::string &id, std::string *error) {
+bool PackSet::Read(const fs::path &folder, const std::string &id, std::string *error, const Change &change) {
     auto fail = [&](const std::string &why) {
         if (error) *error = id + ": " + why;
         return false;
@@ -103,6 +103,7 @@ bool PackSet::Read(const fs::path &folder, const std::string &id, std::string *e
     const fs::path dir = folder / id;
     auto manifest = ReadBytes(dir / "recomplauncher.json"), infinity = ReadBytes(dir / "infinity.json");
     if (!manifest || !infinity) return fail("recomplauncher.json or infinity.json is not there");
+    if (change) change(*manifest, *infinity);
     const BuiltInCatalog parsed({{*manifest, *infinity}});
     if (parsed.All().empty()) return fail(parsed.Errors().empty() ? "not a game" : parsed.Errors().front());
     if (parsed.All().front().Id() != id) return fail("infinity.json says it is " + parsed.All().front().Id());

@@ -19,10 +19,11 @@ struct SetupPlan {
     std::optional<ReleaseAsset> mod;       // the online mod's release chosen, or another author's approved file (none: the pinned one)
     bool build = false;                    // the recomp's setup must run (not set up, or the mod changes its code)
     bool needs_copy = false;               // the build needs the player's copy of the game
+    bool pick_files = false;               // only the player's files are to be picked, which the game reads as they are (one of their own)
     Platform platform = Platform::WindowsX64; // the package's platform (Windows on Linux: through Proton/Wine)
     bool needs_compat_runner = false;      // a Windows package on Linux
     std::string blocker;                   // why it cannot go on ("" none): "no-package", "no-runner", GameService's "no-linux" (no build for this system)
-    bool Empty() const { return !package && !install_mod && !build; }
+    bool Empty() const { return !package && !install_mod && !build && !pick_files; }
 };
 
 // This computer, as far as a plan needs it.

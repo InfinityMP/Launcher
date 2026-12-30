@@ -19,7 +19,7 @@ namespace infinity::core::games {
 namespace {
 
 // What the launcher says of a game itself, whatever a manifest has there.
-constexpr std::string_view kLaunchers[] = {"id", "format", "game", "recomp", "files", "texts", "min_launcher", "app", "server_game", "folder", "installed_as", "held", "fixed", "own"};
+constexpr std::string_view kLaunchers[] = {"id", "format", "game", "recomp", "files", "texts", "min_launcher", "app", "server_game", "folder", "installed_as", "held", "fixed", "own", "guided"};
 
 bool Blank(std::string_view text) { return text.find_first_not_of(" \t\r\n") == std::string_view::npos; }
 bool Among(const auto &list, std::string_view key) { return std::find(std::begin(list), std::end(list), key) != std::end(list); }

@@ -10,6 +10,7 @@
 
 #include "core/games/GameDescriptor.h"
 #include "core/games/JsonRead.h"
+#include "core/games/Placeholders.h"
 #include "core/log/Log.h"
 #include "core/platform/Paths.h"
 
@@ -48,6 +49,59 @@ std::string LowerExtension(const fs::path &file) {
     return ext;
 }
 
+constexpr uintmax_t kMaxManifest = 4 * 1024 * 1024;
+
+std::string FolderText(const fs::path &folder) {
+    std::error_code ec;
+    const uintmax_t size = fs::file_size(folder / kManifest, ec);
+    return ec || size > kMaxManifest ? std::string() : ReadText(folder / kManifest);
+}
+
+std::string Written(yyjson_mut_doc *doc) {
+    size_t size = 0;
+    char *text = yyjson_mut_write(doc, YYJSON_WRITE_PRETTY, &size);
+    std::string out = text ? std::string(text, size) : std::string();
+    free(text);
+    return out;
+}
+
+using MutDoc = std::unique_ptr<yyjson_mut_doc, void (*)(yyjson_mut_doc *)>;
+MutDoc Copied(const json::Doc &doc) {
+    MutDoc out(yyjson_mut_doc_new(nullptr), yyjson_mut_doc_free);
+    if (doc.Root()) yyjson_mut_doc_set_root(out.get(), yyjson_val_mut_copy(out.get(), doc.Root()));
+    return out;
+}
+void Replace(yyjson_mut_doc *doc, yyjson_mut_val *object, const char *key, yyjson_mut_val *value) {
+    yyjson_mut_obj_remove_key(object, key);
+    yyjson_mut_obj_add_val(doc, object, key, value);
+}
+
+// The folder's manifest with the player's own words over it: the name, the program and its arguments. "" when they do not go
+// together.
+std::string Guided(const std::string &ours, const std::string &folders, const fs::path &folder) {
+    const json::Doc own(ours), theirs(folders);
+    const auto manifest = ParseRecompManifest(folders, nullptr);
+    if (!manifest || !own.Root()) return {};
+    std::vector<std::string> programs = json::Strings(json::Get(own.Root(), "start"), "program");
+    if (programs.empty()) return {};
+    // one its manifest names: the others it names still count (a new version may start with another of them)
+    const Placeholders places(folder);
+    const fs::path chosen = places.Path(programs.front()).lexically_normal();
+    const auto &named = manifest->start.program;
+    if (std::any_of(named.begin(), named.end(), [&](const std::string &p) { return places.Path(p).lexically_normal() == chosen; }))
+        for (const std::string &p : named)
+            if (places.Path(p).lexically_normal() != chosen) programs.push_back(p);
+    const MutDoc doc = Copied(theirs);
+    yyjson_mut_val *root = yyjson_mut_doc_get_root(doc.get()), *start = yyjson_mut_obj_get(root, "start");
+    yyjson_mut_val *program = yyjson_mut_arr(doc.get());
+    for (const std::string &p : programs) yyjson_mut_arr_add_strncpy(doc.get(), program, p.data(), p.size());
+    Replace(doc.get(), start, "program", program);
+    if (yyjson_val *args = json::Get(json::Get(own.Root(), "start"), "args")) Replace(doc.get(), start, "args", yyjson_val_mut_copy(doc.get(), args));
+    for (const char *key : {"name", "repo"})
+        if (yyjson_val *value = json::Get(own.Root(), key)) Replace(doc.get(), root, key, yyjson_val_mut_copy(doc.get(), value));
+    return Written(doc.get());
+}
+
 // A JSON object being written.
 class Object {
   public:
@@ -66,13 +120,7 @@ class Object {
     }
     void Put(yyjson_mut_val *to, const char *key, int number) { yyjson_mut_obj_add_int(doc_.get(), to, key, number); }
     void Put(yyjson_mut_val *to, const char *key, bool on) { yyjson_mut_obj_add_bool(doc_.get(), to, key, on); }
-    std::string Text() const {
-        size_t size = 0;
-        char *text = yyjson_mut_write(doc_.get(), YYJSON_WRITE_PRETTY, &size);
-        std::string out = text ? std::string(text, size) : std::string();
-        free(text);
-        return out;
-    }
+    std::string Text() const { return Written(doc_.get()); }
 
   private:
     std::unique_ptr<yyjson_mut_doc, void (*)(yyjson_mut_doc *)> doc_;
@@ -152,6 +200,26 @@ fs::path OnlyProgram(const fs::path &folder) {
     return only;
 }
 
+std::optional<RecompManifest> FolderManifest(const fs::path &folder) {
+    const std::string text = FolderText(folder);
+    return text.empty() ? std::nullopt : ParseRecompManifest(text, nullptr);
+}
+
+fs::path GuidedProgram(const RecompManifest &manifest, const fs::path &folder) {
+    std::vector<std::string> programs = manifest.start.program; // those made for this system first
+    std::stable_partition(programs.begin(), programs.end(), [](const std::string &p) {
+        const std::string ext = LowerExtension(platform::FromUtf8(p));
+#if defined(_WIN32)
+        return ext == ".exe" || ext == ".cmd" || ext == ".bat";
+#else
+        return ext != ".exe" && ext != ".cmd" && ext != ".bat";
+#endif
+    });
+    const fs::path program = Placeholders(folder).Program(programs).lexically_normal();
+    std::error_code ec;
+    return manifest.prepare || fs::is_regular_file(program, ec) ? program : fs::path();
+}
+
 std::string OwnGames::NewId(std::string_view name) const {
     std::string id(kPrefix);
     for (const char c : name) {
@@ -183,6 +251,7 @@ bool OwnGames::Save(const OwnGame &game, const OwnArt &art) const {
     profile.Put(profile.Root(), "name", game.name);
     profile.Put(profile.Root(), "repo", repo);
     profile.Put(profile.Root(), "own", true);
+    if (game.guided) profile.Put(profile.Root(), "guided", true);
     if (!game.accent.empty()) profile.Put(profile.Root(), "accent", game.accent);
 
     const fs::path dir = dir_ / game.id;
@@ -211,6 +280,7 @@ std::optional<OwnGame> OwnGames::Read(const std::string &id, const fs::path &fol
     game.program = (folder / platform::FromUtf8(program.front())).lexically_normal(); // a whole path stays itself
     game.arguments = json::Strings(start, "args");
     game.accent = ColourCode(json::Str(profile.Root(), "accent"));
+    game.guided = json::Bool(profile.Root(), "guided");
     return game;
 }
 
@@ -221,10 +291,25 @@ void OwnGames::Remove(const std::string &id) const {
     if (ec) log::Warning("own games: {} not removed: {}", id, ec.message());
 }
 
-void OwnGames::AddTo(PackSet &packs, const std::vector<std::string> &ids) const {
-    for (const std::string &id : ids) {
-        if (!id.starts_with(kPrefix) || packs.Find(id)) continue;
-        if (std::string error; !packs.Read(dir_, id, &error)) log::Warning("own games: {}", error);
+// A guided one whose folder has no manifest (any more, or while its disk is away) is as the player said, and no more.
+void OwnGames::AddTo(PackSet &packs, const std::vector<Placed> &games) const {
+    for (const Placed &game : games) {
+        if (!game.id.starts_with(kPrefix) || packs.Find(game.id)) continue;
+        const auto guide = [&](std::string &manifest, std::string &profile) {
+            const json::Doc doc(profile);
+            if (!json::Bool(doc.Root(), "guided")) return;
+            const MutDoc changed = Copied(doc);
+            yyjson_mut_val *root = yyjson_mut_doc_get_root(changed.get());
+            if (std::string text = Guided(manifest, FolderText(game.folder), game.folder); !text.empty()) {
+                manifest = std::move(text);
+                if (const auto read = ParseRecompManifest(manifest, nullptr); read && !InputsReadAtStart(*read).empty())
+                    yyjson_mut_obj_add_bool(changed.get(), root, "reads_copy", true); // so one from another computer is kept
+            } else {
+                yyjson_mut_obj_remove_key(root, "guided");
+            }
+            profile = Written(changed.get());
+        };
+        if (std::string error; !packs.Read(dir_, game.id, &error, guide)) log::Warning("own games: {}", error);
     }
 }
 

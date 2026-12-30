@@ -56,6 +56,11 @@ struct InstallFacts {
         false;
 #endif
 
+    // One of the player's own whose manifest names files of theirs: those they gave (GiveFiles), "game" their copy, and whether
+    // one it reads each time it starts is not there (they are asked for it).
+    InputPaths given;
+    bool wants_files = false;
+
     // The manifest to use: the install's own, else the built-in one.
     const RecompManifest &Manifest() const { return manifest ? *manifest : game->manifest; }
     // Its placeholders, with the player's own places: what every path of the game is read through.
@@ -77,6 +82,10 @@ struct InstallFacts {
     // The folder mods go in: the player's own, else the game's (InfinityProfile::ModsDir).
     std::filesystem::path ModsDir() const;
 };
+
+// The files the player gave a game of their own, which its start may name (InstallFacts::given). Nothing for another game: its
+// setup has taken what it needs of them.
+void GiveFiles(InstallFacts &facts, const std::filesystem::path &copy, const InputPaths &others);
 
 // Whether the pinned mod must be installed: missing, or older than the pin. A newer one (the mod updates itself, and
 // online play needs its newest version) is never replaced by an older pin, nor is the version the player chose. Never for

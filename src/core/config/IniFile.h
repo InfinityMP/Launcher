@@ -15,8 +15,8 @@ namespace infinity::core::config {
 // prefix ("MKW_") may be written before a key and still matches.
 //
 // Toml: a flat TOML file the same way ("key = value", [tables] that only group): values are read without their quotes
-// and a trailing comment, and written as TOML (a string quoted, true, false and numbers bare); a value that was a
-// string stays one, and a line's trailing comment is kept.
+// and a trailing comment, and written as TOML (a string quoted, true, false and numbers bare; one that has its quotes, or
+// an array, as it is); a value that was a string stays one, and a line's trailing comment is kept.
 //
 // Word: a file that holds one value and nothing else ("off"): it is the value of any key.
 class IniFile {
