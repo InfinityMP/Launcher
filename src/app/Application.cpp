@@ -2,6 +2,8 @@
 
 #include <cstdio>
 #include <ctime>
+#include <fstream>
+#include <iterator>
 
 #include "core/games/adapters/Mk8Online.h"
 #include "core/games/adapters/OpenSmash.h"
@@ -11,7 +13,9 @@
 #include "app/EmbeddedArt.h"
 #include "app/DeviceStatusPoller.h"
 #include "app/InterfaceSize.h"
+#include "app/ArtDownloads.h"
 #include "app/RemotePictures.h"
+#include "SteamGridDbKey.h"
 #include "app/EmbeddedData.h"
 #include "app/FramePace.h"
 #include "app/Localization.h"
@@ -31,6 +35,7 @@
 #include "ui/pages/GameSettingsPage.h"
 #include "ui/media/SdlMedia.h"
 #include "ui/pages/OnlineOptionsPage.h"
+#include "ui/pages/OwnGamePage.h"
 #include "ui/pages/HomePage.h"
 #include "ui/pages/LauncherSettingsPage.h"
 #include "ui/pages/PrivacyPage.h"
@@ -74,6 +79,26 @@ class ShotReleases final : public core::update::IReleaseSource {
         return out;
     }
 };
+
+// The launcher's key for SteamGridDB: the build's, or the environment's (a developer's own).
+std::string SteamGridDbKey() {
+    const char *own = SDL_getenv("INFINITY_STEAMGRIDDB_KEY");
+    return own && *own ? own : INFINITY_STEAMGRIDDB_KEY;
+}
+
+// A screenshot run's SteamGridDB: nothing, or INFINITY_SHOT_ART's folder: games.json for a search, grids.json, heroes.json and
+// logos.json for a game's pictures.
+core::games::SteamGridDb::Fetch ShotArt() {
+    const fs::path folder = core::platform::EnvPath("INFINITY_SHOT_ART");
+    return [folder](const std::string &url) {
+        core::games::SteamGridDb::Answer answer;
+        if (folder.empty()) return answer;
+        for (const auto &[part, file] : {std::pair{"/search/", "games.json"}, {"/grids/", "grids.json"}, {"/heroes/", "heroes.json"}, {"/logos/", "logos.json"}})
+            if (url.find(part) != std::string::npos)
+                if (std::ifstream in(folder / file, std::ios::binary); in) answer.status = 200, answer.body.assign(std::istreambuf_iterator<char>(in), {});
+        return answer;
+    };
+}
 
 // INFINITY_SHOT_PRESS, for a picture of what comes after a page's buttons: "down down accept wait accept", one every 20 frames.
 uint32_t ShotPress(int frame) {
@@ -146,6 +171,7 @@ Application::Application(Options options, const core::games::PackSet &packs, cor
     // a screenshot run asks GameBanana nothing either (unless INFINITY_SHOT_ONLINE)
     if (options_.screenshot.empty() || SDL_getenv("INFINITY_SHOT_ONLINE")) mod_source_ = std::make_unique<core::mods::GameBananaSource>();
     else mod_source_ = std::make_unique<core::mods::GameBananaSource>([](const std::string &) { return std::optional<std::string>(); });
+    art_source_ = std::make_unique<core::games::SteamGridDb>(SteamGridDbKey(), quiet ? ShotArt() : core::games::SteamGridDb::Fetch());
     RegisterPages();
     // --page game:<id>: that game's page first
     if (options_.page.starts_with("game:")) {
@@ -162,6 +188,10 @@ std::unique_ptr<core::games::LiveLibrary> Application::PutTogether() {
     auto live = std::make_unique<core::games::LiveLibrary>(
         core::games::MergeLive(packs_, merged_ ? *merged_ : std::vector<core::games::DescribedApp>(), core::games::PlayedWith(store.Apps(), entries),
                                core::games::AppsFromBefore(), entries));
+    std::vector<std::string> own; // the player's own, among the network's
+    for (const auto &e : entries)
+        if (!e.gone && !e.hidden && e.aside.empty()) own.push_back(e.game_id);
+    core::games::OwnGames(data_dir_ / "own").AddTo(live->packs, own);
     missing_ = static_cast<size_t>(std::count_if(entries.begin(), entries.end(), [&](const auto &e) { return !e.gone && !e.hidden && e.aside.empty() && !live->packs.Find(e.game_id); }));
     return live;
 }
@@ -202,7 +232,7 @@ void Application::BuildGames() {
     composition_->UseApproved(*approved_mods_);
     std::vector<std::string> offered, quiet;
     for (const auto &g : games_->Catalog().All()) {
-        if (!games_->BuiltHere(g.Id())) continue; // it is new once it can be installed here
+        if (g.infinity.own || !games_->BuiltHere(g.Id())) continue; // it is new once it can be installed here
         offered.push_back(g.Id());
         for (const auto &m : games_->ModsOf(g.Id()))
             if (m.in_use && !m.trusted) quiet.push_back(g.Id()); // a page of its own is for the developers Infinity knows
@@ -308,6 +338,8 @@ void Application::RegisterPages() {
     });
     pages_.Register(std::string(ui::GameFoldersPage::kId),
                     [this] { return std::make_unique<ui::GameFoldersPage>(*this, *games_, selection_, Text()); });
+    pages_.Register(std::string(ui::OwnGamePage::kId),
+                    [this] { return std::make_unique<ui::OwnGamePage>(*this, *games_, *art_, *art_source_, *pictures_, *art_downloads_, selection_, Text()); });
     pages_.Register(std::string(ui::LauncherSettingsPage::kId),
                     [this] { return std::make_unique<ui::LauncherSettingsPage>(*localization_, *size_, *appearance_, *endpoints_, *updates_, *this, *this, *games_, *background_, core::online::AlertSettings(*settings_), Text()); });
     pages_.Register(std::string(ui::ProfilePage::kId),
@@ -584,6 +616,7 @@ int Application::Run() {
                                                          [shooting](const fs::path &program) { return shooting || core::platform::RunProgram(program); });
     updates_ = std::make_unique<core::update::SelfUpdater>(*releases_, *update_downloader_, INFINITY_VERSION, shooting ? fs::path() : data_dir_);
     pictures_ = std::make_unique<RemotePictures>(host_.Renderer(), data_dir_ / "cache" / "avatars", data_dir_ / "cache" / "mods");
+    art_downloads_ = std::make_unique<ArtDownloads>(data_dir_ / "cache" / "mods");
     media_devices_ = std::make_unique<ui::media::SdlMediaDevices>();
     microphone_test_ = std::make_unique<ui::media::SdlMicrophoneTest>();
     camera_preview_ = std::make_unique<ui::media::SdlCameraPreview>(host_.Renderer());

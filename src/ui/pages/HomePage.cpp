@@ -381,7 +381,7 @@ std::vector<HomePage::Shelved> HomePage::Shelf() {
             s.badge = Fill(text_, "home.tile.online", {{"count", std::to_string(it->second.players)}});
         out.push_back(std::move(s));
     }
-    if (games_.Games().size() < games_.Catalog().All().size()) { // every game is on Home already: nothing to add
+    { // always: a recomp of the player's own can be added when every game is here
         Shelved add;
         add.stop = "home.add_game";
         add.name = Str(text_.Get("home.add_game"));

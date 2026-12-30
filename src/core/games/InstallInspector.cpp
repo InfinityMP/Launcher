@@ -201,10 +201,11 @@ fs::path InstallFacts::ModsDir() const {
 InstallFacts InspectInstall(const GameDescriptor &game, const fs::path &folder, const RecompPaths &paths, const std::string &repo) {
     InstallFacts facts;
     facts.game = &game;
-    facts.install = InstallRoot(folder);
+    facts.install = game.infinity.own ? folder : InstallRoot(folder);
     facts.paths = paths;
     std::string error;
-    if (const std::string text = ReadText(facts.install / "recomplauncher.json"); !text.empty())
+    // (one of the player's own starts as they said, whatever its folder says of it)
+    if (const std::string text = game.infinity.own ? std::string() : ReadText(facts.install / "recomplauncher.json"); !text.empty())
         facts.manifest = ParseRecompManifest(text, &error);
     if (facts.manifest) {
         AdoptSettings(*facts.manifest, game.manifest), GiveGroupIcons(*facts.manifest, game.infinity.group_icons);
@@ -227,7 +228,7 @@ InstallFacts InspectInstall(const GameDescriptor &game, const fs::path &folder, 
                 facts.manifest->prepare->done = game.manifest.prepare->done;
         }
     }
-    else facts.repo = repo;
+    else if (!game.infinity.own) facts.repo = repo;
 #if !defined(_WIN32)
     // which system's build: as the package unpacked here said; an install without that word (Recomp Launcher's, or one
     // from before it) is a Windows build when the program its start names with ".exe" is there (it runs through Proton)

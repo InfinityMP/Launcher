@@ -42,6 +42,8 @@ jobs:
       - uses: seanmiddleditch/gha-setup-ninja@v5
 
       - name: Configure
+        env:
+          INFINITY_STEAMGRIDDB_KEY: ${{ secrets.STEAMGRIDDB_KEY }} # empty: a launcher that asks SteamGridDB nothing
         run: cmake --preset windows
 
       - name: Build
@@ -97,6 +99,8 @@ jobs:
             libdrm-dev libgbm-dev libdbus-1-dev libudev-dev libpulse-dev libasound2-dev
 
       - name: Configure
+        env:
+          INFINITY_STEAMGRIDDB_KEY: ${{ secrets.STEAMGRIDDB_KEY }}
         run: cmake --preset linux -DCMAKE_C_COMPILER=clang-$CLANG_VERSION -DCMAKE_CXX_COMPILER=clang++-$CLANG_VERSION
 
       - name: Build

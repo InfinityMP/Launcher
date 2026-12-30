@@ -36,6 +36,7 @@ void RunnableHere(const fs::path &program) {
 }
 
 void RecompLauncherEnvironment(ProcessSpec &spec, const InstallFacts &facts, const Placeholders &places, const LaunchContext &context) {
+    if (facts.game->infinity.own) return; // as from its own folder: one told of a launcher may look for its saves elsewhere
     std::error_code ec;
     if (facts.game->UsesData() && MissingData(facts).empty()) fs::create_directories(places.Data(), ec);
     // the recomp's own record would win over RECOMPLAUNCHER_DATA: only against it, since some let the player choose no

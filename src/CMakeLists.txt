@@ -67,6 +67,9 @@ add_library(infinity_core STATIC
     core/games/GamePacks.cpp
     core/games/LibraryMove.cpp
     core/games/NewGames.cpp
+    core/games/OwnGames.cpp
+    core/games/Accent.cpp
+    core/games/SteamGridDb.cpp
     core/games/GameService.cpp
     core/games/GameSettings.cpp
     core/games/KeyBindings.cpp
@@ -153,6 +156,8 @@ add_library(infinity_ui STATIC
     ui/explorer/ShareFormView.cpp
     ui/pages/AccountMenu.cpp
     ui/pages/AddGamePage.cpp
+    ui/pages/ArtPicker.cpp
+    ui/pages/OwnGamePage.cpp
     ui/pages/LauncherSettingsPage.cpp
     ui/pages/PrivacyPage.cpp
     ui/pages/ChangelogPage.cpp
@@ -211,6 +216,7 @@ add_executable(infinity-launcher WIN32
     app/Application.cpp
     app/EmbeddedArt.cpp
     app/RemotePictures.cpp
+    app/ArtDownloads.cpp
     app/Appearance.cpp
     app/InterfaceSize.cpp
     app/DeviceStatusPoller.cpp
@@ -220,6 +226,16 @@ add_executable(infinity-launcher WIN32
     app/Localization.cpp
     app/main.cpp)
 target_compile_definitions(infinity-launcher PRIVATE INFINITY_VERSION="${INFINITY_FULL_VERSION}")
+# The launcher's key for SteamGridDB, which it only reads: from the environment (CI's secret) or -D. Never in the repository, and in a
+# header rather than on the compiler's command line, which logs show. Without one the launcher asks SteamGridDB nothing.
+if(DEFINED ENV{INFINITY_STEAMGRIDDB_KEY})
+    set(INFINITY_STEAMGRIDDB_KEY "$ENV{INFINITY_STEAMGRIDDB_KEY}" CACHE STRING "The launcher's SteamGridDB key" FORCE)
+endif()
+if(NOT "${INFINITY_STEAMGRIDDB_KEY}" MATCHES "^[0-9A-Za-z]*$")
+    message(FATAL_ERROR "INFINITY_STEAMGRIDDB_KEY has something that is no part of a key")
+endif()
+configure_file(app/SteamGridDbKey.h.in ${CMAKE_CURRENT_BINARY_DIR}/generated/SteamGridDbKey.h @ONLY)
+target_include_directories(infinity-launcher PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
 target_include_directories(infinity-launcher SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/stb) # stb_image: RemotePictures.cpp
 target_link_libraries(infinity-launcher PRIVATE infinity_ui infinity_app_logic)
 infinity_warnings(infinity-launcher)

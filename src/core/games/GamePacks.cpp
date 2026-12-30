@@ -110,7 +110,8 @@ bool PackSet::Read(const fs::path &folder, const std::string &id, std::string *e
     pack.id = id;
     pack.files = {Keep(std::move(*manifest)), Keep(std::move(*infinity))};
     for (const char *kind : {"square", "hero", "logo", "cover"})
-        if (auto png = ReadBytes(dir / "art" / (std::string(kind) + ".png"))) pack.art.emplace(kind, Keep(std::move(*png)));
+        for (const char *ext : {".png", ".jpg"}) // (the player's own games may have either)
+            if (auto bytes = ReadBytes(dir / "art" / (std::string(kind) + ext))) pack.art.emplace(kind, Keep(std::move(*bytes)));
     std::error_code ec;
     for (auto it = fs::directory_iterator(dir / "i18n", ec); !ec && it != fs::directory_iterator(); it.increment(ec))
         if (it->path().extension() == ".lang")

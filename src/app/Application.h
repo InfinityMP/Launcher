@@ -33,6 +33,7 @@
 #include "core/identity/IdentityApi.h"
 #include "core/identity/SignInService.h"
 #include "core/platform/OneLauncher.h"
+#include "core/games/SteamGridDb.h"
 #include "core/mods/ModSource.h"
 #include "ui/host/SdlHost.h"
 #include "ui/host/SdlInput.h"
@@ -152,6 +153,7 @@ class Application final : public ui::IAppControl, public ui::IDataFolder, public
     // the games: the built-in catalog, the player's library, the machine, and what sets up and starts them
     std::unique_ptr<GameComposition> composition_;
     std::unique_ptr<core::mods::IModSource> mod_source_;          // GameBanana's mods for the Mods page
+    std::unique_ptr<core::games::SteamGridDb> art_source_;         // the pictures for the player's own games
     std::unique_ptr<core::online::IServerDirectory> servers_;      // each game's servers, from the Beholder
     std::unique_ptr<core::online::IServerChoice> server_choice_;   // the one the player picked for each
     std::unique_ptr<core::games::IOnlineChoice> online_choice_;
@@ -172,6 +174,7 @@ class Application final : public ui::IAppControl, public ui::IDataFolder, public
     ui::SdlHost host_;
     std::unique_ptr<EmbeddedGameArt> art_; // textures: made once the window is open, gone before it closes
     std::unique_ptr<ui::IRemotePictures> pictures_; // the avatars: the same
+    std::unique_ptr<ui::IArtDownloads> art_downloads_;
     // the computer's microphones, outputs and cameras, for the online options' tests (the camera's picture: a texture)
     std::unique_ptr<ui::media::IMediaDevices> media_devices_;
     std::unique_ptr<ui::media::IMicrophoneTest> microphone_test_;

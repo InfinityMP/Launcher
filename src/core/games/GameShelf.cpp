@@ -47,6 +47,7 @@ std::vector<ShelfItem> ArrangeShelf(const IGameCatalog &catalog, const std::vect
         } else {
             item.state = item.found && item.found->facts.installed ? ShelfState::FromRecompLauncher : ShelfState::NotInstalled;
         }
+        if (game.infinity.own && !item.listed) continue; // just removed
         items.push_back(item);
     }
     std::stable_sort(items.begin(), items.end(), [](const ShelfItem &a, const ShelfItem &b) { return Rank(a.state) < Rank(b.state); });

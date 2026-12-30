@@ -61,6 +61,8 @@ class GamePage final : public IPage {
     float Notes(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, float x0, float y, float x1);
     // install_news: the installation has an update to take, which its tab tells
     float Tabs(kit::Ui &ui, const std::vector<TabDef> &tabs, bool install_news, uint32_t accent, float x0, float y, float x1);
+    void ChangeOwn(const core::games::LibraryGame &g); // the player's own game: the page it was added with
+    float InstallOwn(kit::Ui &ui, const core::games::LibraryGame &g, bool busy, float x0, float y, float x1);
     float Install(kit::Ui &ui, const core::games::LibraryGame &g, const core::games::SetupPlan &plan, const std::optional<ExtrasView::Ps5Program> &ps5,
                   uint32_t accent, float x0, float y, float x1);
     // Infinity's own recomp's latest release and its own online mod's, queued by themselves for the next setup (the main

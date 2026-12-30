@@ -64,7 +64,7 @@ class GameLibrary {
     bool Exchange(LibraryEntry next, const std::string &app, const std::string &now_app, bool keep);
     bool UpdateAside(const std::filesystem::path &install, const LibraryEntry &entry); // the one aside that is in that folder
     // The game ("": any) is to be described with another app than it is now: it is in no list until the library is put together
-    // again.
+    // again. One of the player's own that was removed: it is to go from there.
     bool Switched(std::string_view game_id) const { return game_id.empty() ? !switched_.empty() : switched_.contains(game_id); }
     // The entry's folder is Recomp Launcher's own: adopted from it, or a folder its library.json names.
     bool FromRecompLauncher(const LibraryEntry &entry) const;

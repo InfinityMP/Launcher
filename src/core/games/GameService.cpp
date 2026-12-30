@@ -5,6 +5,7 @@
 #include <optional>
 #include <sstream>
 #include <system_error>
+#include <utility>
 
 #include "core/games/NspExtractor.h"
 #include "core/games/NupLayout.h"
@@ -334,7 +335,7 @@ bool GameService::UsedBuiltHere(std::string_view game_id) const {
     for (const ModOption &o : ModsOf(game_id))
         if (o.in_use) return o.BuiltFor(host_.platform);
     const GameDescriptor *game = Catalog().Find(game_id);
-    return !game || game->infinity.PackageFor(host_.platform);
+    return !game || game->infinity.own || game->infinity.PackageFor(host_.platform);
 }
 
 const char *GameService::InUse(std::string_view game_id) const {
@@ -531,6 +532,48 @@ bool GameService::AddFolder(const fs::path &folder, std::string *game_id, std::s
     return true;
 }
 
+bool GameService::IsOwn(std::string_view game_id) const {
+    const GameDescriptor *game = Catalog().Find(game_id);
+    return game && game->infinity.own;
+}
+
+bool GameService::KeepOwn(OwnGame &game, const OwnArt &art, std::string *error) {
+    const auto fail = [&](const char *why) {
+        if (error) *error = why;
+        return false;
+    };
+    std::error_code ec;
+    if (game.name.empty()) return fail("own-name");
+    if (!fs::is_directory(game.folder, ec)) return fail("not-a-folder");
+    if (!fs::is_regular_file(game.program, ec)) return fail("not-a-file");
+    const bool added = game.id.empty();
+    if (added) game.id = OwnOnes().NewId(game.name);
+    LibraryEntry entry;
+    for (const LibraryEntry &e : library_.Entries())
+        if (e.game_id == game.id) entry = e; // what it runs with stays
+    entry.game_id = game.id, entry.install = fs::absolute(game.folder).lexically_normal();
+    entry.origin = LibraryEntry::Origin::Folder, entry.paths = {};
+    if (OwnOnes().Save(game, art) && library_.Add(std::move(entry))) {
+        log::Info("own games: {} {} ({})", game.id, added ? "added" : "changed", platform::ToUtf8(game.program));
+        return true;
+    }
+    if (added) OwnOnes().Remove(std::exchange(game.id, {}));
+    return fail("disk");
+}
+
+std::optional<OwnGame> GameService::Own(const std::string &game_id) const {
+    for (const LibraryEntry &e : library_.Entries())
+        if (e.game_id == game_id && IsOwn(game_id)) return OwnOnes().Read(game_id, e.install);
+    return std::nullopt;
+}
+
+bool GameService::Remove(std::string_view game_id) {
+    const std::string id(game_id);
+    if (!library_.Remove(id)) return false;
+    if (IsOwn(id)) OwnOnes().Remove(id);
+    return true;
+}
+
 std::vector<fs::path> GameService::Guarded(std::string_view game_id) const {
     std::vector<fs::path> guarded = GuardedFolders(data_dir_, library_.RecompLauncherDir());
     for (const LibraryGame &g : library_.Games())
@@ -588,7 +631,7 @@ bool GameService::Uninstall(std::string_view game_id, const UninstallChoices &ch
     if (!CarryOut(plan, error)) return false; // still listed: the player may try again
     if (!listed) return true;
     ForgetRelease(id);
-    const bool saved = plan.hide ? library_.Hide(id) : library_.Remove(id);
+    const bool saved = plan.hide && !IsOwn(id) ? library_.Hide(id) : Remove(id);
     if (!saved && error) *error = "the library cannot be saved";
     return saved;
 }

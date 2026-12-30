@@ -40,6 +40,7 @@ struct GameSelection {
     std::string invitation; // the invitation (KeyOf) Home answers, taken once
     std::string add_game; // Add a game's card to open on, taken once ("" its first)
     bool add_now = false; // and how it is to be added is asked at once: its online mod was just chosen
+    std::string own_game; // the player's own game its page changes ("" a new one is added)
     bool privacy_asked = false; // Play asked for the privacy policy already, this run
     std::string player; // the profile page's player, taken when it opens ("" the signed-in player); a player's stats page's too
     std::string stats_game; // that stats page's game: the portal's id ("mkwmp")

@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- **Add any recomp, not only Infinity's.** Add a game has a new option at the bottom, "Add a non-Infinity recomp": pick its folder, the program that starts it and its launch arguments, and choose its cover, icon, background and logo from SteamGridDB as you type, with an accent color to match. It then shows on Home with your other games, the last played first. Infinity leaves its files and saves where they are, and its page's settings change any of it later.
+
 ## 0.4.8 (2026-12-29)
 
 - **The setup of Splatoon Raiders shows what it is doing.** The bar moves with each step of the build instead of staying where it was, and if the setup fails, the game's page says why.

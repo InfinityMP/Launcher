@@ -13,6 +13,7 @@
 #include "core/games/GameLibrary.h"
 #include "core/games/LibraryMove.h"
 #include "core/games/LiveLibrary.h"
+#include "core/games/OwnGames.h"
 #include "core/games/PlayPreparation.h"
 #include "core/games/PlaySession.h"
 #include "core/games/SetupJob.h"
@@ -64,6 +65,10 @@ class IGameService {
     virtual bool AddNew(std::string_view game_id, const std::filesystem::path &folder, std::string *error) = 0;
     virtual bool AddFound(const FoundInstall &found, std::string *error) = 0;
     virtual bool AddFolder(const std::filesystem::path &folder, std::string *game_id, std::string *error) = 0;
+    // A game of the player's own (OwnGames.h) added, or changed when it has an id, which it is given here else. It is there as it is
+    // now once the library was put together again. false with error set: "own-name", "not-a-folder", "not-a-file" (the program), "disk".
+    virtual bool KeepOwn(OwnGame &game, const OwnArt &art, std::string *error) = 0;
+    virtual std::optional<OwnGame> Own(const std::string &game_id) const = 0;
     virtual bool Remove(std::string_view game_id) = 0; // off Home, its files as they are
     // The game is not listed, but the folder Infinity installs it in still holds files of it.
     virtual bool LeftBehind(std::string_view game_id) const = 0;
@@ -176,7 +181,9 @@ class GameService final : public IGameService {
     bool AddNew(std::string_view game_id, const std::filesystem::path &folder, std::string *error) override;
     bool AddFound(const FoundInstall &found, std::string *error) override;
     bool AddFolder(const std::filesystem::path &folder, std::string *game_id, std::string *error) override;
-    bool Remove(std::string_view game_id) override { return library_.Remove(game_id); }
+    bool KeepOwn(OwnGame &game, const OwnArt &art, std::string *error) override;
+    std::optional<OwnGame> Own(const std::string &game_id) const override;
+    bool Remove(std::string_view game_id) override;
     bool LeftBehind(std::string_view game_id) const override;
     UninstallPreview PreviewUninstall(std::string_view game_id) const override;
     bool Uninstall(std::string_view game_id, const UninstallChoices &choices, std::string *error) override;
@@ -234,6 +241,8 @@ class GameService final : public IGameService {
     std::optional<CommunityApp> NotAgreed(std::string_view game_id, const std::string &app) const; // whatever the setup would do
     // The launcher tried that file in this run, or the player said no to it and has not agreed since: it does not come by itself.
     bool LeftOut(const InstallFacts &facts, const LibraryEntry *entry, const std::string &sha256) const;
+    OwnGames OwnOnes() const { return OwnGames(data_dir_ / "own"); }
+    bool IsOwn(std::string_view game_id) const;
     bool UsedBuiltHere(std::string_view game_id) const; // BuiltHere, of the one the game is described with
     // The runner for a game's package (null: natively), made once per runner id.
     const system::IRunner *RunnerFor(const LibraryEntry &entry, Platform package_platform);

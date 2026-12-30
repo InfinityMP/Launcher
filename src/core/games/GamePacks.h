@@ -23,7 +23,7 @@ struct GamePack {
     std::string id;
     GameFiles files;
     std::map<std::string, std::string_view, std::less<>> texts; // by language ("pt-BR")
-    std::map<std::string, std::string_view, std::less<>> art;   // PNG bytes by kind: "square", "hero", "logo", "cover"
+    std::map<std::string, std::string_view, std::less<>> art;   // PNG or JPEG bytes by kind: "square", "hero", "logo", "cover"
 };
 
 // library.json: the games, by id (the published one has an object for each, with its "id").

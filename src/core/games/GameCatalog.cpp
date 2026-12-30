@@ -23,8 +23,9 @@ const GameDescriptor *IGameCatalog::Find(std::string_view id) const {
 const GameDescriptor *IGameCatalog::FindByRepo(std::string_view repo) const {
     // the recomp a game is installed with is that game's, whoever else says that theirs came from it
     for (const GameDescriptor &g : All())
-        if (SameRepo(RecompRepo(g.infinity), repo)) return &g;
+        if (!g.infinity.own && SameRepo(RecompRepo(g.infinity), repo)) return &g; // one of the player's own names none there is
     for (const GameDescriptor &g : All()) {
+        if (g.infinity.own) continue;
         for (const std::string &r : g.infinity.accepted_repos)
             if (SameRepo(r, repo)) return &g;
         for (const std::string &r : g.infinity.known_repos)

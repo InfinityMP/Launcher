@@ -33,6 +33,13 @@ SetupPlan PlanSetup(const InstallFacts &facts, const HostFacts &host, bool fresh
     SetupPlan plan;
     if (!facts.game) return plan;
     const InfinityProfile &profile = facts.game->infinity;
+    if (profile.own) { // nothing of it is set up here: it is there, or it is not
+        plan.platform = facts.windows_build ? Platform::WindowsX64 : host.platform;
+        plan.needs_compat_runner = plan.platform == Platform::WindowsX64 && host.platform != Platform::WindowsX64;
+        if (!facts.installed) plan.blocker = "own-program";
+        else if (plan.needs_compat_runner && !host.has_compat_runner) plan.blocker = "no-runner";
+        return plan;
+    }
     plan.package = nullptr;
     const ReleaseAsset *package = ChoosePackage(profile, host, &plan.platform);
     plan.needs_compat_runner = plan.platform == Platform::WindowsX64 && host.platform != Platform::WindowsX64;

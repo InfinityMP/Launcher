@@ -152,6 +152,7 @@ ui::Picture EmbeddedGameArt::Backdrop() { return Load("infinity/backdrop", Embed
 ui::Picture EmbeddedGameArt::Load(std::string key, std::span<const unsigned char> bytes, bool blurred) {
     if (const auto it = cache_.find(key); it != cache_.end()) return it->second;
     if (bytes.empty() || !renderer_) return cache_.emplace(std::move(key), ui::Picture{}).first->second;
+    if (bytes[0] == 0xFF) return Make(std::move(key), DecodePicture({reinterpret_cast<const char *>(bytes.data()), bytes.size()}), blurred); // a JPEG
     SDL_IOStream *io = SDL_IOFromConstMem(bytes.data(), bytes.size());
     return Make(std::move(key), io ? SDL_LoadPNG_IO(io, true) : nullptr, blurred);
 }

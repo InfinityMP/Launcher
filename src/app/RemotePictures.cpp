@@ -6,6 +6,7 @@
 #include <system_error>
 #include <vector>
 
+#include "core/games/SteamGridDb.h"
 #include "core/log/Log.h"
 #include "core/system/HttpStream.h"
 #include "core/system/Sha256.h"
@@ -24,7 +25,6 @@ namespace log = core::log;
 
 namespace {
 
-constexpr size_t kMaxBytes = 4 * 1024 * 1024; // an avatar or a preview is far less; a larger answer is not one
 constexpr int kMaxSide = 4096;                 // a picture larger than this is not decoded
 constexpr size_t kKeptPreviews = 96;           // textures kept while not shown
 constexpr uint64_t kIdleMs = 60'000;           // not shown for this long: its texture may go
@@ -60,11 +60,11 @@ std::string GameBananaPicture(const std::string &url) {
     return url;
 }
 
-SDL_Surface *DecodePicture(std::string_view bytes) {
+SDL_Surface *DecodePicture(std::string_view bytes, size_t most) {
     const auto *data = reinterpret_cast<const stbi_uc *>(bytes.data());
     const int size = static_cast<int>(bytes.size());
     int w = 0, h = 0, channels = 0;
-    if (bytes.size() > kMaxBytes || !stbi_info_from_memory(data, size, &w, &h, &channels) || w <= 0 || h <= 0 || w > kMaxSide || h > kMaxSide) return nullptr;
+    if (bytes.size() > most || !stbi_info_from_memory(data, size, &w, &h, &channels) || w <= 0 || h <= 0 || w > kMaxSide || h > kMaxSide) return nullptr;
     stbi_uc *pixels = stbi_load_from_memory(data, size, &w, &h, &channels, 4);
     if (!pixels) return nullptr;
     SDL_Surface *view = SDL_CreateSurfaceFrom(w, h, SDL_PIXELFORMAT_RGBA32, pixels, w * 4);
@@ -94,7 +94,7 @@ ui::Picture RemotePictures::Avatar(const std::string &url) {
 }
 
 ui::Picture RemotePictures::Preview(const std::string &url) {
-    const std::string picture = GameBananaPicture(url);
+    const std::string picture = core::games::IsSteamGridDbPicture(url) ? url : GameBananaPicture(url);
     return picture.empty() ? ui::Picture() : Get(picture, true);
 }
 
@@ -106,7 +106,7 @@ ui::Picture RemotePictures::Get(const std::string &url, bool preview) {
     if (added) {
         item.preview = preview;
         queue_.push_back(url);
-        Forget();
+        Forget(kKeptPreviews, kIdleMs);
         lock.unlock();
         wake_.notify_one();
         return {};
@@ -134,14 +134,19 @@ ui::Picture RemotePictures::Get(const std::string &url, bool preview) {
 }
 
 // Many previews made: the ones not shown for a while are let go (asked for again, they come from the disk).
-void RemotePictures::Forget() {
+void RemotePictures::LetPreviewsGo() {
+    std::lock_guard lock(mutex_);
+    Forget(0, 0);
+}
+
+void RemotePictures::Forget(size_t keep, uint64_t idle_ms) {
     size_t previews = 0;
     for (const auto &[url, item] : items_) previews += item.preview ? 1 : 0;
-    if (previews <= kKeptPreviews) return;
+    if (previews <= keep) return;
     const uint64_t now = SDL_GetTicks();
-    for (auto it = items_.begin(); it != items_.end() && previews > kKeptPreviews;) {
+    for (auto it = items_.begin(); it != items_.end() && previews > keep;) {
         Item &item = it->second;
-        if (item.preview && (item.state == Item::Ready || item.state == Item::Failed) && now - item.used > kIdleMs) {
+        if (item.preview && (item.state == Item::Ready || item.state == Item::Failed) && now - item.used >= idle_ms) {
             if (item.picture.id) SDL_DestroyTexture(Texture(item.picture));
             it = items_.erase(it);
             --previews;
@@ -186,16 +191,25 @@ std::string FetchPicture(const std::string &url, const fs::path &dir, const char
             if (!bytes.empty()) return bytes;
         }
     }
+    const std::string bytes = DownloadPicture(url);
+    if (bytes.empty()) return bytes;
+    std::error_code ec;
+    fs::create_directories(dir, ec);
+    std::ofstream(file, std::ios::binary | std::ios::trunc).write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+    return bytes;
+}
+
+std::string DownloadPicture(const std::string &url, size_t most) {
     std::string bytes;
     int status = 0;
     core::system::HttpStreamHandlers handlers;
     handlers.allow_http = url.starts_with("http://"); // a test server's: every other address here is one the launcher made, of https
     handlers.on_response = [&](int s, uint64_t length) {
         status = s;
-        return s == 200 && length <= kMaxBytes;
+        return s == 200 && length <= most;
     };
     handlers.on_data = [&](const char *data, size_t size) {
-        if (bytes.size() + size > kMaxBytes) return false;
+        if (bytes.size() + size > most) return false;
         bytes.append(data, size);
         return true;
     };
@@ -204,9 +218,6 @@ std::string FetchPicture(const std::string &url, const fs::path &dir, const char
         log::Warning("picture: {} not fetched ({} {})", url, status, result.error);
         return "";
     }
-    std::error_code ec;
-    fs::create_directories(dir, ec);
-    std::ofstream(file, std::ios::binary | std::ios::trunc).write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
     return bytes;
 }
 

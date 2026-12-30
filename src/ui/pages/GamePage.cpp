@@ -81,7 +81,7 @@ void GamePage::OnEnter() {
     if (!selection_.room.empty()) joining_ = std::exchange(selection_.room, "");
     // a release chosen and left (the copy's picker closed): forgotten; the recomp's latest, once per launch
     if (games_.Setup().phase != SetupSnapshot::Phase::Running) games_.ForgetRelease(selection_.game_id);
-    if (const core::games::GameDescriptor *game = games_.Catalog().Find(selection_.game_id)) {
+    if (const core::games::GameDescriptor *game = games_.Catalog().Find(selection_.game_id); game && !game->infinity.own) { // the player's own has no release
         // never older than the versions the game library names (a remembered answer may be hours old)
         releases_.Ask(core::games::RecompRepo(game->infinity), false, game->infinity.version);
         games_.AskApproved(false); // its app's versions, or an online mod it can be played with too
@@ -417,6 +417,8 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         {"game.open", "file", "game.open_folder", true, false},
         {"game.remove", "trash", "add.uninstall.confirm", !(setting_up && mine) && !playing, true},
     };
+    const bool own = g.facts.game->infinity.own;
+    if (own) actions.erase(actions.begin() + 1), actions.front().enabled = !playing; // its settings say where its program is
     if (g.facts.game->infinity.online_options) // the online mod's own options (voice, camera...)
         actions.insert(actions.begin(), {"game.online", "globe", "online.button", g.facts.installed && !playing, false});
     const float ib = 78, gap = 14;
@@ -435,6 +437,7 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         if (ar.focused || ar.hovered) named = Fill(text_, a.label), named_x = ix + ib / 2;
         if (!ar.activated || !a.enabled) continue;
         if (std::string(a.id) == "game.online") navigator_.Push("onlineoptions");
+        else if (std::string(a.id) == "game.settings" && own) ChangeOwn(g);
         else if (std::string(a.id) == "game.settings") navigator_.Push("gamesettings");
         else if (std::string(a.id) == "game.folders") navigator_.Push("gamefolders");
         else if (std::string(a.id) == "game.open") {
@@ -483,7 +486,9 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
                                                       : Fill(text_, "game.playing");
         stats.push_back({Fill(text_, "game.stat.state"), state, 0, true});
     }
-    if (const std::string has = facts.installed ? facts.version : About(g, Part::Recomp).version; true) {
+    if (own) {
+        stats.push_back({Fill(text_, "game.stat.recomp"), Fill(text_, "own.added"), 0, false});
+    } else if (const std::string has = facts.installed ? facts.version : About(g, Part::Recomp).version; true) {
         Stat version{Fill(text_, "game.stat.recomp"), has.empty() ? About(g, Part::Recomp).name : has, 0, false, {}, whose(Part::Recomp)};
         if (!facts.installed) {
         } else if (core::games::SupportOf(facts, g.entry) == core::games::RecompSupport::Unknown) {
@@ -833,6 +838,7 @@ float GamePage::Install(kit::Ui &ui, const core::games::LibraryGame &g, const co
     const auto &facts = g.facts;
     const core::games::InfinityProfile &profile = facts.game->infinity;
     const bool busy = Busy(g), mod = profile.mod.has_value();
+    if (profile.own) return InstallOwn(ui, g, busy, x0, y, x1);
     const float top = y, gap = 28, mid = (x0 + x1) / 2, left = mod ? mid - gap / 2 : x1;
     float h = PartCard(ui, g, Part::Recomp, accent, x0, y, left);
     if (mod) h = std::max(h, PartCard(ui, g, Part::Mod, accent, mid + gap / 2, y, x1));
@@ -918,11 +924,38 @@ float GamePage::Install(kit::Ui &ui, const core::games::LibraryGame &g, const co
     }
     return std::max(a, b) - top;
 }
+
+void GamePage::ChangeOwn(const core::games::LibraryGame &g) {
+    selection_.own_game = g.entry.game_id;
+    navigator_.Push("owngame");
+}
+
+// A game of the player's own: what it starts, and how, each changed on the page it was added with.
+float GamePage::InstallOwn(kit::Ui &ui, const core::games::LibraryGame &g, bool busy, float x0, float y, float x1) {
+    const float top = y;
+    const std::string arguments = core::games::JoinArguments(g.facts.Manifest().start.args);
+    const auto row = [&](const char *id, const char *icon, const char *label, const std::string &value) {
+        kit::RowSpec spec;
+        spec.id = id, spec.icon = icon, spec.label = Fill(text_, label), spec.subtitle = value;
+        spec.kind = kit::RowKind::Chevron;
+        spec.enabled = !busy;
+        const kit::Reply r = ui.ActionRow(spec, x0, y, x1);
+        y += r.h + 8;
+        if (r.activated && spec.enabled) ChangeOwn(g);
+    };
+    row("game.own.look", "star", "own.look", Fill(text_, "own.look.caption"));
+    row("game.own.folder", "folder", "own.folder", core::platform::ToUtf8(g.facts.install));
+    row("game.own.program", "program", "game.folders.program", core::platform::ToUtf8(g.facts.Program()));
+    row("game.own.arguments", "keyboard", "own.arguments", arguments.empty() ? Fill(text_, "own.arguments.none") : arguments);
+    return y - top;
+}
+
 void GamePage::AutoQueue(const core::games::LibraryGame &g) {
     using Phase = core::update::LatestSnapshot::Phase;
     if (games_.Setup().phase == SetupSnapshot::Phase::Running) return;
     if (games_.Playing().phase == PlaySnapshot::Phase::Running && games_.Playing().game_id == g.entry.game_id) return;
     const auto &profile = g.facts.game->infinity;
+    if (profile.own) return;
     if (const core::update::LatestSnapshot latest = releases_.Snapshot(core::games::RecompRepo(profile)); latest.phase == Phase::Known && latest.release)
         if (const auto asset = core::games::AutoUpdate(g.facts, g.entry, core::games::CurrentHost(games_.System()), *latest.release))
             games_.ChooseRelease(g.entry.game_id, *asset, core::games::ChosenBy::Launcher);

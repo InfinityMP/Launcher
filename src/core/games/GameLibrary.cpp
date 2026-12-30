@@ -184,6 +184,7 @@ bool GameLibrary::Remove(std::string_view game_id) {
         gone_.push_back(std::move(kept));
     }
     std::erase_if(entries_, [&](const LibraryEntry &e) { return e.game_id == game_id && !e.hidden; });
+    if (const GameDescriptor *game = catalog_.Find(game_id); game && game->infinity.own) switched_.emplace(game_id); // there is no such game any more
     BringBack(game_id);
     const bool ok = Save();
     Refresh();

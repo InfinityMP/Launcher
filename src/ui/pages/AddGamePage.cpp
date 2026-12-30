@@ -75,7 +75,10 @@ void AddGamePage::Frame(kit::Ui &ui) {
         if (games_.Switched({})) app_.RequestReload(kId); // another recomp of it is there
     }
     Answer(ui);
-    if (!uninstall_.IsOpen()) hints = {{kit::Pad::Back, Fill(text_, "hint.back")}, {kit::Pad::Accept, Fill(text_, "hint.select")}};
+    if (!uninstall_.IsOpen()) {
+        hints = {{kit::Pad::Back, Fill(text_, "hint.back")}, {kit::Pad::Accept, Fill(text_, "hint.select")}, {kit::Pad::Y, Fill(text_, "add.own")}};
+        if (ui.Pressed(kit::Pad::Y) && !ui.AnyModal() && !ui.KeyboardOpen()) selection_.own_game.clear(), navigator_.Push("owngame");
+    }
     ui.HintBar(hints);
 }
 

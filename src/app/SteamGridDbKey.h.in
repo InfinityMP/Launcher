@@ -1,0 +1,3 @@
+#pragma once
+// Written by src/CMakeLists.txt from INFINITY_STEAMGRIDDB_KEY: never edit, never commit.
+#define INFINITY_STEAMGRIDDB_KEY "@INFINITY_STEAMGRIDDB_KEY@"
