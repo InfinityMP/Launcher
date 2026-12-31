@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+## 0.4.10 (2026-12-31)
+
 - **Choose whether Discord shows what you play.** As their next versions bring it, Infinity's games show on your Discord profile which one you are in and what you are doing there. Settings > General has one switch for all of them, on by default; a change counts from the next time you start a game.
 
 ## 0.4.9 (2026-12-30)
