@@ -288,6 +288,7 @@ void Application::BuildGames() {
     profiles_ = std::make_unique<core::online::ProfileCache>(*profile_source_);
     composition_->UsePreparation(*preparation_);
     composition_->UseNetwork([this] { return core::online::SdkEnvironment(*endpoints_); });
+    composition_->UseChoices([this] { return core::online::DiscordStatus(*settings_).Environment(); });
     composition_->UseAdapters(*adapters_);
     for (const auto &g : games_->Catalog().All()) // each game's servers asked for now, ready when it starts
         if (!g.infinity.server_game.empty()) servers_->Servers(g.infinity.server_game);
@@ -354,7 +355,7 @@ void Application::RegisterPages() {
     pages_.Register(std::string(ui::OwnGamePage::kId),
                     [this] { return std::make_unique<ui::OwnGamePage>(*this, *games_, *art_, *art_source_, *pictures_, *art_downloads_, selection_, Text()); });
     pages_.Register(std::string(ui::LauncherSettingsPage::kId),
-                    [this] { return std::make_unique<ui::LauncherSettingsPage>(*localization_, *size_, *appearance_, *endpoints_, *updates_, *this, *this, *games_, *background_, core::online::AlertSettings(*settings_), Text()); });
+                    [this] { return std::make_unique<ui::LauncherSettingsPage>(*localization_, *size_, *appearance_, *endpoints_, *updates_, *this, *this, *games_, *background_, core::online::AlertSettings(*settings_), core::online::DiscordStatus(*settings_), Text()); });
     pages_.Register(std::string(ui::ProfilePage::kId),
                     [this] { return std::make_unique<ui::ProfilePage>(stack_, *profiles_, *reports_, *friends_, *signin_, *games_, *art_, *art_, *pictures_, selection_, Text()); });
     pages_.Register(std::string(ui::PlayerGamePage::kId),

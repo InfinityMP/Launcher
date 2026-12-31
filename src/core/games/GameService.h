@@ -234,6 +234,8 @@ class GameService final : public IGameService {
     void SetMods(ModOptions options) { options_ = std::move(options); }
     // What a game on the Infinity SDK is told of the network at each start, as its environment; nothing by default.
     void SetNetwork(std::function<std::map<std::string, std::string>()> network) { network_ = std::move(network); }
+    // What every game of Infinity's is told at each start, whether its infinity.json names the SDK or not; nothing by default.
+    void SetChoices(std::function<std::map<std::string, std::string>()> choices) { choices_ = std::move(choices); }
     // The recomps' additional setups for Play (launch adapters).
     void SetAdapters(const LaunchAdapters &adapters) { play_.UseAdapters(adapters); }
 
@@ -247,8 +249,9 @@ class GameService final : public IGameService {
     // The runner for a game's package (null: natively), made once per runner id.
     const system::IRunner *RunnerFor(const LibraryEntry &entry, Platform package_platform);
     std::string PrefixDir(std::string_view game_id) const;
-    // What this start of the game is told of the network ("" of a game not on the SDK). program: what runs is of this platform.
-    std::map<std::string, std::string> Network(const InfinityProfile &game, Platform program) const;
+    // What this start of the game is told: the player's choices, and the network (not a game not on the SDK). program: what runs is
+    // of this platform.
+    std::map<std::string, std::string> Told(const InfinityProfile &game, Platform program) const;
     ModApproval ApprovalOf(const InstallFacts &facts, const LibraryEntry *entry) const; // entry: null for one not in the library
     // A whole recomp's approved version, when it goes over the one there by itself: newer, and not over a version the player
     // chose, nor over a build of their own. null: it does not.
@@ -283,7 +286,7 @@ class GameService final : public IGameService {
     IApprovedMods *approved_ = nullptr;
     ModOptions options_;
     std::set<std::string> tried_; // the approved files (SHA-256) a setup of this run was started for
-    std::function<std::map<std::string, std::string>()> network_;
+    std::function<std::map<std::string, std::string>()> network_, choices_;
     std::string setup_game_;
     // The approved file that setup installs: the library remembers it once it is there.
     struct DueMod {

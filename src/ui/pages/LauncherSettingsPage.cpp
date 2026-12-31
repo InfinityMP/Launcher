@@ -14,9 +14,9 @@ namespace infinity::ui {
 
 LauncherSettingsPage::LauncherSettingsPage(ILanguages &languages, IInterfaceSize &size, IAppearance &appearance, core::online::IEndpoints &endpoints,
                                            core::update::IUpdates &updates, IAppControl &app, IDataFolder &data, core::games::IGameService &games,
-                                           IBackground &background, core::online::AlertSettings alerts, const core::i18n::ITextCatalog &text)
+                                           IBackground &background, core::online::AlertSettings alerts, core::online::DiscordStatus discord, const core::i18n::ITextCatalog &text)
     : languages_(languages), size_(size), appearance_(appearance), endpoints_(endpoints), updates_(updates), app_(app), data_(data),
-      games_(games), background_(background), alerts_(alerts), text_(text),
+      games_(games), background_(background), alerts_(alerts), discord_(discord), text_(text),
       identity_(endpoints.Identity()), beholder_(endpoints.Beholder()), drive_(endpoints.FileDrive()) {}
 
 void LauncherSettingsPage::Frame(kit::Ui &ui) {
@@ -53,7 +53,7 @@ void LauncherSettingsPage::Frame(kit::Ui &ui) {
     ui.HintBar({{kit::Pad::Back, Fill(text_, "hint.back")}, {kit::Pad::Accept, Fill(text_, "hint.select")}});
 }
 
-// The computer's language first, then each one in its own script; then the launcher without its window.
+// The computer's language first, then each one in its own script; then the launcher without its window, and what Discord shows.
 float LauncherSettingsPage::General(kit::Ui &ui, float x0, float y, float x1) {
     const float top = y;
     const std::vector<LanguageOption> languages = languages_.Options();
@@ -95,6 +95,15 @@ float LauncherSettingsPage::General(kit::Ui &ui, float x0, float y, float x1) {
         if (s.changed) background_.StartWithSystem(on);
         y += s.h;
     }
+    bool shown = discord_.On();
+    kit::RowSpec discord;
+    discord.id = "settings.discord";
+    discord.icon = "gamepad";
+    discord.label = Fill(text_, "launcher.settings.discord");
+    discord.captions.push_back({Fill(text_, "launcher.settings.discord.caption"), 0});
+    const kit::Reply d = ui.ToggleRow(discord, &shown, x0, y, x1);
+    if (d.changed) discord_.Turn(shown);
+    y += d.h;
     return y - top;
 }
 

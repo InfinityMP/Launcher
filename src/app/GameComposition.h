@@ -32,6 +32,7 @@ class GameComposition {
     core::mods::IModManager &Mods() { return *mods_; }
     void UsePreparation(core::games::IPlayPreparation &preparation) { service_->SetPreparation(&preparation); }
     void UseNetwork(std::function<std::map<std::string, std::string>()> network) { service_->SetNetwork(std::move(network)); }
+    void UseChoices(std::function<std::map<std::string, std::string>()> choices) { service_->SetChoices(std::move(choices)); }
     void UseAdapters(const core::games::LaunchAdapters &adapters) { service_->SetAdapters(adapters); }
     // Infinity's list of the apps' versions, asked for at once.
     void UseApproved(core::games::IApprovedMods &approved);

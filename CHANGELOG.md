@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- **Choose whether Discord shows what you play.** As their next versions bring it, Infinity's games show on your Discord profile which one you are in and what you are doing there. Settings > General has one switch for all of them, on by default; a change counts from the next time you start a game.
+
 ## 0.4.9 (2026-12-30)
 
 - **Add any recomp, not only Infinity's.** Add a game has a new option at the bottom, "Add a non-Infinity recomp": pick its folder, the program that starts it and its launch arguments, and choose its cover, icon, background and logo from SteamGridDB as you type, with an accent color to match. It then shows on Home with your other games, the last played first. Infinity leaves its files and saves where they are, and its page's settings change any of it later.

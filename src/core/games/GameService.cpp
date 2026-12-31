@@ -966,9 +966,10 @@ void GameService::ForgetRelease(std::string_view game_id) {
     if (const auto it = chosen_mods_.find(game_id); it != chosen_mods_.end()) chosen_mods_.erase(it);
 }
 
-std::map<std::string, std::string> GameService::Network(const InfinityProfile &game, Platform program) const {
-    if (game.sdk == Sdk::None && !platform::Candidate()) return {}; // a candidate's are told its network whatever they are made with
-    std::map<std::string, std::string> env = network_ ? network_() : std::map<std::string, std::string>();
+std::map<std::string, std::string> GameService::Told(const InfinityProfile &game, Platform program) const {
+    std::map<std::string, std::string> env = choices_ ? choices_() : std::map<std::string, std::string>();
+    if (game.sdk == Sdk::None && !platform::Candidate()) return env; // a candidate's are told its network whatever they are made with
+    if (network_) env.merge(network_());
     if (program == Platform::WindowsX64 && host_.platform != Platform::WindowsX64) env.erase("INFINITY_ACCOUNTS_DIR"); // its prefix has its own
     if (game.sdk != Sdk::Netplay) return env;
     // the Infinity plugin (the SDK's), kept in <data>/netplay; the game goes without one when it is not there
@@ -1035,7 +1036,7 @@ bool GameService::Play(std::string_view game_id, const LaunchContext &context, s
     LaunchContext told = context;
     if (const auto &mod = facts.game->infinity.mod; mod && !facts.mod_installed && !OwnMod(*mod)) told.with_mod = false;
     if (preparation_) preparation_->BeforePlay(facts, told);
-    told.env = Network(facts.game->infinity, platform);
+    told.env = Told(facts.game->infinity, platform);
     if (!play_.Play(facts, told, runner, PrefixDir(game_id))) {
         if (error) *error = "busy";
         return false;

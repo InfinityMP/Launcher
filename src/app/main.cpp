@@ -22,6 +22,7 @@
 #include "core/platform/OneLauncher.h"
 #include "core/platform/SteamSession.h"
 #include "core/platform/Paths.h"
+#include "core/online/DiscordStatus.h"
 #include "core/online/ServerChoice.h"
 #include "core/online/ServerDirectory.h"
 #include "core/platform/Restart.h"
@@ -192,6 +193,7 @@ int main(int argc, char *argv[]) {
             adapters.Add("opensmash", std::make_unique<infinity::core::games::OpenSmashStart>(*online_choice, *friends, [s = signin.get()] { return s->Snapshot().name; }));
             composition.UseAdapters(adapters);
             composition.UseNetwork([e = endpoints.get()] { return infinity::core::online::SdkEnvironment(*e); });
+            composition.UseChoices([s = play_settings.get()] { return infinity::core::online::DiscordStatus(*s).Environment(); });
         }
         composition.UseApproved(*listed.approved);
         const int code = infinity::app::RunHeadlessSetup(composition.Games(), o.setup, o.install, o.copy, o.inputs, o.accept, o.accept_community, o.in_place, o.play, drive, o.room);

@@ -17,6 +17,7 @@
 #include "core/games/GameCatalog.h"
 #include "core/games/GameService.h"
 #include "core/games/RecompSupport.h"
+#include "core/online/DiscordStatus.h"
 
 extern "C" {
 #include "updater/upd_crypto.h"
@@ -459,6 +460,35 @@ struct Game {
 };
 
 } // namespace
+
+TEST_CASE("play: every game of Infinity's is told whether Discord shows it, one not on the SDK too") {
+    class Kept final : public settings::ISettings {
+      public:
+        std::string Get(std::string_view key) const override {
+            const auto it = values.find(std::string(key));
+            return it == values.end() ? "" : it->second;
+        }
+        void Set(std::string_view key, const std::string &value) override { values[std::string(key)] = value; }
+        std::map<std::string, std::string> values;
+    } settings;
+    online::DiscordStatus discord(settings);
+    Game g("discord-status");
+    REQUIRE(g.Now().facts.game->infinity.sdk == Sdk::None);
+    g.service->SetNetwork([] { return std::map<std::string, std::string>{{"INFINITY_BEHOLDER", "https://b.example"}}; });
+    g.service->SetChoices([&] { return discord.Environment(); });
+    CHECK(discord.On()); // until the player says otherwise
+    g.Play();
+    CHECK(g.processes.last.env.at("INFINITY_DISCORD") == "1");
+    CHECK_FALSE(g.processes.last.env.contains("INFINITY_BEHOLDER")); // the network is the SDK's games' alone
+    discord.Turn(false);
+    CHECK(settings.values.at("discord") == "off");
+    g.Play();
+    CHECK(g.processes.last.env.at("INFINITY_DISCORD") == "0");
+    discord.Turn(true);
+    CHECK(settings.values.at("discord").empty());
+    g.Play();
+    CHECK(g.processes.last.env.at("INFINITY_DISCORD") == "1");
+}
 
 TEST_CASE("approved mods: a game plays without another author's mod until Infinity approved one, whatever the library pins") {
     Game g("approved-none");
