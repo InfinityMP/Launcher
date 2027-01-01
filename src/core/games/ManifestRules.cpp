@@ -43,9 +43,15 @@ bool LeadsOut(std::string_view text) {
     return false;
 }
 
+// A path as it begins once {exe} and {lib} before it are nothing, as they are on some systems.
+std::string_view Start(std::string_view p) {
+    while (Begins(p, {"{exe}", "{lib}"})) p.remove_prefix(5);
+    return p;
+}
+
 // A place by itself, whatever the game's folder is.
 bool Absolute(std::string_view p) {
-    while (Begins(p, {"{exe}", "{lib}"})) p.remove_prefix(5); // on some systems they are nothing
+    p = Start(p);
     return Begins(p, {"/", "\\"}) || Drive(p);
 }
 
@@ -55,7 +61,7 @@ std::string OfText(std::string_view text, std::string_view key) {
     const bool path = std::find(std::begin(kPaths), std::end(kPaths), key) != std::end(kPaths);
     if ((path && Absolute(text)) || (Drive(text) && text.size() > 2 && (text[2] == '/' || text[2] == '\\')))
         return Said(text) + " is a place on one PC. Begin with {install}/ or {data}/";
-    if (key == "program" && Begins(text, {"{home}", "{appdata}", "{local}", "{config}", "{documents}", "{json:", "{ini:"}))
+    if (key == "program" && Begins(Start(text), {"{home}", "{appdata}", "{local}", "{config}", "{documents}", "{json:", "{ini:"}))
         return Said(text) + ": a program is one of the game's own, in {install} or {data}";
     return {};
 }
