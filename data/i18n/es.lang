@@ -381,6 +381,7 @@ game.tab.soon.body = {tab} llegan pronto a Infinity.
 game.tab.servers = Servidores
 game.tab.install = Instalación
 game.platform = Plataforma
+game.platform.apart = También en {platform}, con sus propias partidas
 game.switch.about = El juego se parchea en la propia Switch, que debe poder ejecutar homebrew. Copia la aplicación en /switch/Infinity/ de la tarjeta SD, ábrela desde el menú homebrew, inicia sesión y activa el parche de este juego. Después, inicia el juego como siempre.
 game.switch.download = Descargar {file}
 game.ps5.launch = Ejecutar

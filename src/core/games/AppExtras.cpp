@@ -83,6 +83,14 @@ void ReadCrossPlay(yyjson_val *list, AppExtras &out) {
     }
 }
 
+// The consoles whose players only meet each other, beside "crossplay": a launcher from before this list says nothing of them.
+void ReadApart(yyjson_val *list, AppExtras &out) {
+    size_t i, n;
+    yyjson_val *p;
+    yyjson_arr_foreach(list, i, n, p)
+        if (json::Str(p, "platform") == "switch") out.switch_apart = !out.on_switch;
+}
+
 // The Switch app's own list: the apps with a version of their patch there.
 std::optional<ExtrasByApp> ReadSwitchList(yyjson_val *root) {
     yyjson_val *entries = json::Get(root, "patches"), *v;
@@ -136,13 +144,14 @@ std::optional<ExtrasByApp> ParseExtras(std::string_view text) {
         extras.app = json::Str(v, "app");
         if (!IsApp(extras.app)) continue;
         if (yyjson_val *list = json::Get(v, "crossplay"); yyjson_is_arr(list)) ReadCrossPlay(list, extras);
+        if (yyjson_val *list = json::Get(v, "apart"); yyjson_is_arr(list)) ReadApart(list, extras);
         if (yyjson_val *tools = json::Get(v, "tools"); yyjson_is_arr(tools))
             yyjson_arr_foreach(tools, j, m, tool) {
                 auto t = ReadTool(tool);
                 const bool known = t && std::any_of(extras.tools.begin(), extras.tools.end(), [&](const AppTool &o) { return o.id == t->id; });
                 if (t && !known && extras.tools.size() < kMostTools) extras.tools.push_back(std::move(*t));
             }
-        if (extras.CrossPlay() || !extras.tools.empty()) out.insert_or_assign(extras.app, std::move(extras));
+        if (extras.Consoles() || !extras.tools.empty()) out.insert_or_assign(extras.app, std::move(extras));
     }
     return out;
 }

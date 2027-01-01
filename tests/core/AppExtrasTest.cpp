@@ -101,6 +101,18 @@ TEST_CASE("app extras: the consoles; what is not known is left out one by one") 
     CHECK_FALSE(ParseExtras(R"({"format":2,"apps":[]})"));
 }
 
+TEST_CASE("app extras: a console whose players only meet each other is there, and is no cross-play") {
+    const auto read = [](const std::string &more) { return ParseExtras(R"({"format":1,"apps":[{"app":"kartmp",)" + more + "}]}"); };
+    auto apps = read(R"("crossplay":[],"tools":[],"apart":[{"platform":"switch"},{"platform":"xbox"}])");
+    REQUIRE((apps && apps->contains("kartmp")));
+    CHECK((apps->at("kartmp").switch_apart && apps->at("kartmp").Consoles()));
+    CHECK_FALSE((apps->at("kartmp").CrossPlay() || apps->at("kartmp").on_switch));
+    apps = read(R"("crossplay":[{"platform":"switch"}],"apart":[{"platform":"switch"}])"); // it meets the others after all
+    CHECK((apps->at("kartmp").on_switch && !apps->at("kartmp").switch_apart));
+    CHECK(read(R"("apart":[{"platform":"xbox"}])")->empty());
+    CHECK(read(R"("apart":"switch")")->empty());
+}
+
 TEST_CASE("app extras: the network's own sample (tests/fixtures/extras.json)") {
     const auto apps = ParseExtras(Read(fs::path(INFINITY_FIXTURES) / "extras.json"));
     REQUIRE((apps && apps->size() == 4));

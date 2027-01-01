@@ -381,6 +381,7 @@ game.tab.soon.body = {tab}即将登陆 Infinity。
 game.tab.servers = 服务器
 game.tab.install = 安装
 game.platform = 平台
+game.platform.apart = 也可在 {platform} 上游玩，对战各自独立
 game.switch.about = 游戏补丁在可运行自制软件的 Switch 主机上安装。将应用复制到 SD 卡的 /switch/Infinity/，从自制软件菜单中打开，登录并启用此游戏的补丁，然后照常启动游戏。
 game.switch.download = 下载 {file}
 game.ps5.launch = 启动

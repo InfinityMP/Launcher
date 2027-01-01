@@ -381,6 +381,7 @@ game.tab.soon.body = {tab} sắp có mặt trên Infinity.
 game.tab.servers = Máy chủ
 game.tab.install = Cài đặt
 game.platform = Nền tảng
+game.platform.apart = Cũng có trên {platform}, với các trận đấu riêng
 game.switch.about = Game được vá ngay trên máy Switch có thể chạy homebrew. Chép ứng dụng vào /switch/Infinity/ trên thẻ SD, mở từ menu homebrew, đăng nhập rồi bật bản vá của game này. Sau đó mở game như mọi khi.
 game.switch.download = Tải {file}
 game.ps5.launch = Khởi chạy

@@ -381,6 +381,7 @@ game.tab.soon.body = {tab}即將登陸 Infinity。
 game.tab.servers = 伺服器
 game.tab.install = 安裝
 game.platform = 平台
+game.platform.apart = 也可在 {platform} 上遊玩，對戰各自獨立
 game.switch.about = 遊戲修補程式在可執行自製軟體的 Switch 主機上安裝。將應用程式複製到 SD 卡的 /switch/Infinity/，從自製軟體選單中開啟，登入並啟用此遊戲的修補程式，然後照常啟動遊戲。
 game.switch.download = 下載 {file}
 game.ps5.launch = 啟動

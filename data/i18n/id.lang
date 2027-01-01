@@ -381,6 +381,7 @@ game.tab.soon.body = {tab} segera hadir di Infinity.
 game.tab.servers = Server
 game.tab.install = Instalasi
 game.platform = Platform
+game.platform.apart = Juga di {platform}, dengan pertandingannya sendiri
 game.switch.about = Game di-patch langsung di Switch yang bisa menjalankan homebrew. Salin aplikasinya ke /switch/Infinity/ di kartu SD, buka dari menu homebrew, masuk, lalu aktifkan patch game ini. Setelah itu, mulai game seperti biasa.
 game.switch.download = Unduh {file}
 game.ps5.launch = Jalankan

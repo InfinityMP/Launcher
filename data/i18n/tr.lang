@@ -380,6 +380,7 @@ game.tab.soon.body = {tab} yakında Infinity'de.
 game.tab.servers = Sunucular
 game.tab.install = Kurulum
 game.platform = Platform
+game.platform.apart = {platform} üzerinde de var, kendi maçlarıyla
 game.switch.about = Oyun, homebrew çalıştırabilen Switch'in kendisinde yamalanır. Uygulamayı SD karttaki /switch/Infinity/ klasörüne kopyala, homebrew menüsünden aç, oturum aç ve bu oyunun yamasını etkinleştir. Sonra oyunu her zamanki gibi başlat.
 game.switch.download = {file} dosyasını indir
 game.ps5.launch = Çalıştır

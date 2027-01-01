@@ -4,6 +4,11 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+## 0.4.13 (2027-01-01)
+
+- **Games on a console with its own matches say so.** When a game can also be played on a Nintendo Switch whose players only meet each other, its page says that instead of calling it cross-play. No game has this yet.
+- **Another network's name cannot pass for Infinity's.** The launcher refuses a game that names one so that it looks like "Infinity" or "official".
+
 ## 0.4.12 (2027-01-01)
 
 - **Pick another network on the Servers tab.** A game that also plays on servers that are not Infinity's now offers them there, and playing offline. If a network needs an account, its sign-in shows on the game's page only while that network is picked. The next version of Super Smash Bros. Ultimate brings OpenSmash's servers this way.

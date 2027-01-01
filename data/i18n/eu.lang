@@ -381,6 +381,7 @@ game.tab.soon.body = {tab} laster iritsiko dira Infinityra.
 game.tab.servers = Zerbitzariak
 game.tab.install = Instalazioa
 game.platform = Plataforma
+game.platform.apart = {platform} plataforman ere bai, bere partidekin
 game.switch.about = Jokoa Switch-ean bertan adabakitzen da; homebrew exekutatzeko gai izan behar du. Kopiatu aplikazioa SD txartelaren /switch/Infinity/ karpetara, ireki homebrew menutik, hasi saioa eta aktibatu joko honen adabakia. Gero, abiarazi jokoa beti bezala.
 game.switch.download = Deskargatu {file}
 game.ps5.launch = Abiarazi

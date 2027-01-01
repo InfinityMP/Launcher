@@ -380,6 +380,7 @@ game.tab.soon.body = {tab} กำลังจะมาที่ Infinity เร�
 game.tab.servers = เซิร์ฟเวอร์
 game.tab.install = การติดตั้ง
 game.platform = แพลตฟอร์ม
+game.platform.apart = มีบน {platform} ด้วย โดยแยกแมตช์ต่างหาก
 game.switch.about = เกมจะถูกแพตช์บนเครื่อง Switch เอง ซึ่งต้องเปิด homebrew ได้ คัดลอกแอปไปที่ /switch/Infinity/ ในการ์ด SD เปิดจากเมนู homebrew ลงชื่อเข้าใช้ แล้วเปิดแพตช์ของเกมนี้ จากนั้นเริ่มเกมตามปกติ
 game.switch.download = ดาวน์โหลด {file}
 game.ps5.launch = เปิดใช้

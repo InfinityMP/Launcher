@@ -45,7 +45,9 @@ struct AppExtras {
     bool on_switch = false;                 // patched there by Infinity's own app
     std::vector<ListedFile> on_ps5;         // the program that puts the game on a PlayStation 5, for each system; empty: not there
     std::vector<AppTool> tools;
+    bool switch_apart = false;              // patched on the Switch too, its players only meeting each other
     bool CrossPlay() const { return on_switch || !on_ps5.empty(); }
+    bool Consoles() const { return CrossPlay() || switch_apart; }
     std::vector<AppTool> ToolsFor(Platform system) const; // the pages, and what there is a file for on that computer
 };
 

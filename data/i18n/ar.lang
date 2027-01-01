@@ -381,6 +381,7 @@ game.tab.soon.body = {tab} قادمة قريبًا إلى Infinity.
 game.tab.servers = الخوادم
 game.tab.install = التثبيت
 game.platform = المنصة
+game.platform.apart = متاحة أيضًا على {platform}، بمبارياتها الخاصة
 game.switch.about = يتم ترقيع اللعبة على جهاز Switch نفسه، على أن يشغّل تطبيقات homebrew. انسخ التطبيق إلى /switch/Infinity/ على بطاقة SD، وافتحه من قائمة homebrew، وسجّل الدخول وفعّل ترقيع هذه اللعبة. ثم شغّل اللعبة كالمعتاد.
 game.switch.download = تنزيل {file}
 game.ps5.launch = تشغيل

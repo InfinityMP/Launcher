@@ -381,6 +381,7 @@ game.tab.soon.body = {tab} are coming to Infinity soon.
 game.tab.servers = Servers
 game.tab.install = Installation
 game.platform = Platform
+game.platform.apart = Also on {platform}, with its own matches
 game.switch.about = The game is patched on the Switch itself, one that runs homebrew. Copy the app to /switch/Infinity/ on its SD card, open it from the homebrew menu, sign in and turn on this game's patch. Then start the game as always.
 game.switch.download = Download {file}
 game.ps5.launch = Launch

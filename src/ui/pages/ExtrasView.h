@@ -54,9 +54,9 @@ class ExtrasView {
     void Follow();
     void BackToPc() { platform_ = Platform::Pc; }
     bool OnConsole(const core::games::AppExtras &extras) const { return Has(extras, platform_) && platform_ != Platform::Pc; }
-    // The platforms to choose from, a line of pills; its height. enabled false: as it is until the game or its setup ends.
+    // The platforms to choose from, a line of pills, and which of them has its own matches; its height. enabled false: as it is until the game or its setup ends.
     // ps5_update: the PlayStation 5 program has one, which its pill tells.
-    float Platforms(kit::Ui &ui, const core::games::AppExtras &extras, bool enabled, bool ps5_update, uint32_t accent, float x0, float y);
+    float Platforms(kit::Ui &ui, const core::games::AppExtras &extras, bool enabled, bool ps5_update, uint32_t accent, float x0, float y, float x1);
     // In the place of the bar with Play, for the console chosen; its height.
     float ConsoleBar(kit::Ui &ui, const core::games::AppExtras &extras, core::games::Platform system, bool ps5_update, uint32_t accent, float x0, float y,
                      float x1);

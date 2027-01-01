@@ -381,6 +381,7 @@ game.tab.soon.body = {tab}はまもなくInfinityに登場します。
 game.tab.servers = サーバー
 game.tab.install = インストール
 game.platform = プラットフォーム
+game.platform.apart = {platform}でも遊べます（対戦は別々）
 game.switch.about = ゲームへのパッチは、Homebrewを実行できるSwitch本体で当てます。アプリをSDカードの /switch/Infinity/ にコピーし、Homebrewメニューから開いてサインインし、このゲームのパッチをオンにしてください。あとはいつもどおりゲームを始めるだけです。
 game.switch.download = {file} をダウンロード
 game.ps5.launch = 起動

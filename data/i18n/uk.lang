@@ -381,6 +381,7 @@ game.tab.soon.body = {tab} незабаром з'являться в Infinity.
 game.tab.servers = Сервери
 game.tab.install = Встановлення
 game.platform = Платформа
+game.platform.apart = Також на {platform}, зі своїми матчами
 game.switch.about = Патч ставиться на самій Switch, на якій можна запускати homebrew. Скопіюйте застосунок до /switch/Infinity/ на SD-картці, відкрийте його з меню homebrew, увійдіть в акаунт і ввімкніть патч цієї гри. Потім запустіть гру як завжди.
 game.switch.download = Завантажити {file}
 game.ps5.launch = Запустити

@@ -74,7 +74,7 @@ ConsoleLook LookOf(core::online::PlaysOn on) {
 }
 
 bool ExtrasView::Has(const AppExtras &extras, Platform p) {
-    return p == Platform::Pc || (p == Platform::Switch ? extras.on_switch : !extras.on_ps5.empty());
+    return p == Platform::Pc || (p == Platform::Switch ? extras.on_switch || extras.switch_apart : !extras.on_ps5.empty());
 }
 
 void ExtrasView::Start(const AppFile &file) {
@@ -131,7 +131,7 @@ std::string ExtrasView::Problem(const AppFile &file, const std::string &name) co
     return not_started_ == KeyOf(file) ? Fill(text_, "tools.not_started", {{"name", name}}) : std::string();
 }
 
-float ExtrasView::Platforms(kit::Ui &ui, const AppExtras &extras, bool enabled, bool ps5_update, uint32_t accent, float x0, float y) {
+float ExtrasView::Platforms(kit::Ui &ui, const AppExtras &extras, bool enabled, bool ps5_update, uint32_t accent, float x0, float y, float x1) {
     const auto &pal = ui.theme.pal;
     const float h = 56, em = 24, pad = 26;
     const float keep = ui.SetAlpha(ui.Alpha() * (enabled ? 1.0f : 0.45f));
@@ -156,6 +156,10 @@ float ExtrasView::Platforms(kit::Ui &ui, const AppExtras &extras, bool enabled, 
         }
         if (r.activated && enabled) platform_ = c.platform;
         x += w + 22; // the focus ring's room
+    }
+    if (extras.switch_apart) {
+        const float note = ui.theme.type.caption;
+        ui.TextFit(kit::Weight::Regular, note, x + 8, y + (h - note * kit::kLine) / 2, pal.text_muted, Fill(text_, "game.platform.apart", {{"platform", kSwitch}}), x1 - x - 8);
     }
     ui.SetAlpha(keep);
     return h;

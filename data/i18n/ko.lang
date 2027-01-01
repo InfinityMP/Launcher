@@ -381,6 +381,7 @@ game.tab.soon.body = {tab}이(가) 곧 Infinity에 찾아옵니다.
 game.tab.servers = 서버
 game.tab.install = 설치
 game.platform = 플랫폼
+game.platform.apart = {platform}에서도 플레이 가능(매치는 따로 진행)
 game.switch.about = 게임 패치는 홈브루를 실행할 수 있는 Switch 본체에서 적용됩니다. 앱을 SD 카드의 /switch/Infinity/에 복사하고 홈브루 메뉴에서 연 다음, 로그인하여 이 게임의 패치를 켜세요. 그런 다음 평소처럼 게임을 시작하세요.
 game.switch.download = {file} 다운로드
 game.ps5.launch = 실행

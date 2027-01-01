@@ -181,7 +181,7 @@ void GamePage::Frame(kit::Ui &ui) {
     const bool ps5_update = ps5 && !ps5->newer.empty();
     if (console) y += extras_.ConsoleBar(ui, *extras, system, ps5_update, accent, x0, y, x1);
     else y += ActionBar(ui, g, plan, community, accent, x0, y, x1);
-    if (extras && extras->CrossPlay()) y += 22 + extras_.Platforms(ui, *extras, !here, ps5_update, accent, x0 + 8, y + 22);
+    if (extras && extras->Consoles()) y += 22 + extras_.Platforms(ui, *extras, !here, ps5_update, accent, x0 + 8, y + 22, x1);
     if (!console) y += Notes(ui, g, plan, x0 + 8, y + 18, x1);
     if (!console) y += account_.Draw(ui, g.entry.game_id, x0, y + 18, x1);
     y += 36;

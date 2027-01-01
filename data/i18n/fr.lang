@@ -381,6 +381,7 @@ game.tab.soon.body = Les {tab} arrivent bientôt sur Infinity.
 game.tab.servers = Serveurs
 game.tab.install = Installation
 game.platform = Plateforme
+game.platform.apart = Aussi sur {platform}, avec ses propres parties
 game.switch.about = Le jeu est patché sur la Switch elle-même, qui doit pouvoir lancer des homebrews. Copiez l'application dans /switch/Infinity/ sur la carte SD, ouvrez-la depuis le menu homebrew, connectez-vous et activez le patch de ce jeu. Lancez ensuite le jeu comme d'habitude.
 game.switch.download = Télécharger {file}
 game.ps5.launch = Lancer
