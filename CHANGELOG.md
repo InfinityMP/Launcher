@@ -4,6 +4,10 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- **Host a match, or join one by address.** In a game that can do it, the arrow beside Play has both: you meet your friends directly, without a server. It says first that they can then see your IP address.
+- **Run a game's own tools from its page.** A game can offer them in its Installation tab, such as one that brings your Miis over from an emulator or a file. The launcher shows what the tool did.
+- Both appear in a game once its own update asks for them. Super Smash Bros. Ultimate will be the first.
+
 ## 0.4.14 (2027-01-01)
 
 - **Open a game's logs folder.** The Installation tab has a button for it, and for the saves folder, in the games that name theirs.

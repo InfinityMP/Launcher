@@ -9,6 +9,7 @@
 #include "core/drive/FileDrive.h"
 #include "core/games/AppFiles.h"
 #include "core/games/GameService.h"
+#include "core/i18n/GameTexts.h"
 #include "core/i18n/TextCatalog.h"
 #include "core/identity/Session.h"
 #include "core/online/Endpoints.h"
@@ -46,7 +47,7 @@ class GamePage final : public IPage {
              core::online::IServerDirectory &servers, core::online::IServerChoice &server_choice, core::online::IGameCommunity &community,
              core::update::ILatestReleases &releases, IRemotePictures &pictures, core::mods::IModManager &mods, core::mods::IModSource &mod_source,
              core::identity::IPrivacyConsent &consent, core::drive::IFileDriveFetch &drive, core::games::IAppFiles &files,
-             const core::online::IEndpoints &endpoints, const core::i18n::ITextCatalog &text);
+             const core::online::IEndpoints &endpoints, const core::i18n::IGameTexts &game_texts, const core::i18n::ITextCatalog &text);
 
     std::string_view Id() const override { return kId; }
     void OnEnter() override;
@@ -113,6 +114,15 @@ class GamePage final : public IPage {
     void AskInstall(kit::Ui &ui, kit::ModalSpec modal, bool installable);
     float Extras(kit::Ui &ui, const core::games::LibraryGame &g, bool busy, float x0, float y, float x1); // the setup's optional parts
     float FolderRows(kit::Ui &ui, const core::games::LibraryGame &g, float x0, float y, float x1); // those its manifest has the player open
+    // The programs of the game the player can run (GameTask): each a row, then which way, the file, and what it said.
+    float TaskRows(kit::Ui &ui, const core::games::LibraryGame &g, bool busy, float x0, float y, float x1);
+    void TaskModals(kit::Ui &ui, const core::games::LibraryGame &g);
+    void RunTask(const core::games::LibraryGame &g, const std::string &file);
+    // Meeting without a server (Connect): what it means and what to do next, then the host's address.
+    void AskConnect(kit::Ui &ui, const core::games::LibraryGame &g, core::games::LaunchContext::Meet meet);
+    bool TakeConnect(kit::Ui &ui); // the player went on: the game starts so
+    // The game's own word in the player's language, else as its manifest has it.
+    std::string GameWord(const core::games::LibraryGame &g, const std::string &key, const std::string &word) const;
     float Rebuild(kit::Ui &ui, const core::games::LibraryGame &g, bool busy, float x0, float y, float x1);
     float Failure(kit::Ui &ui, const core::games::SetupSnapshot &s, float x0, float y, float x1);
     // the drive's answer for the setup that asked it: its files used, or on without them
@@ -162,6 +172,7 @@ class GamePage final : public IPage {
     const core::online::IEndpoints &endpoints_;
     std::string drive_wanted_;  // the game whose files the drive is fetching for its setup
     bool skip_drive_ = false;   // BeginSetup again after the drive: on with the player's own files
+    const core::i18n::IGameTexts &game_texts_;
     const core::i18n::ITextCatalog &text_;
     std::optional<core::games::ReleaseAsset> offered_; // the release the update's question is about (none: no file for this computer)
     std::string offered_page_;                         // its page on GitHub
@@ -213,6 +224,12 @@ class GamePage final : public IPage {
     std::vector<std::string> declined_terms_;   // the optional ones the player went without
     bool same_inputs_ = false;              // the last setup's files are taken as they are (an update), not offered
     std::string joining_, room_;            // the room asked for (in the lobbies, or a friend's), and the one the start under way goes to
+    core::games::LaunchContext::Meet meet_ = core::games::LaunchContext::Meet::Server; // and how the start under way meets others
+    std::string address_;                   // the host's, as last typed
+    enum class StartWay { Play, FrontEnd, Host, Join };
+    std::vector<StartWay> start_ways_;      // what the caret's question offers, in order
+    std::string task_, task_choice_;        // the game's task asked about
+    bool task_shown_ = false;               // it runs, and what it says is waited for
     std::optional<bool> play_after_privacy_; // Play waits for the privacy policy (true: the recomp's own front end asked for)
     // Play or Set up waits for the player to say which saves are theirs (InstallFacts::saves_places)
     After after_saves_ = After::Play;

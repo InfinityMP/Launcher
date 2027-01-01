@@ -19,6 +19,7 @@
 #include "core/games/PlaySession.h"
 #include "core/games/SetupJob.h"
 #include "core/games/SetupPlanner.h"
+#include "core/games/TaskJob.h"
 #include "core/games/Uninstall.h"
 #include "core/system/Runner.h"
 
@@ -164,7 +165,11 @@ class IGameService {
     virtual std::vector<PlayPlace> PlacesOf(std::string_view game_id) const = 0;
     virtual void PlayAt(std::string_view game_id, const std::string &place) = 0;
     virtual void StopPlaying() = 0;
-
+    // A program of the game's own the player runs from its page (GameTask). false with error set: "playing", "setting-up", "busy"
+    // (another one runs), or why it cannot start. While it runs the game does not start, and nothing of it is changed.
+    virtual bool RunTask(std::string_view game_id, std::string_view task, std::string_view choice, const std::filesystem::path &file, std::string *error) = 0;
+    virtual TaskSnapshot Task() const = 0;
+    virtual void StopTask() = 0;
     // The library: the folder new games go in. MoveLibrary takes every game installed in it to another (each whole,
     // one after another) and makes that the library; false with error: "busy", "playing", "setting-up", "same",
     // "inside" (one folder in the other), "exists" (a game's folder is there already), "disk-space".
@@ -240,6 +245,9 @@ class GameService final : public IGameService {
     std::vector<PlayPlace> PlacesOf(std::string_view game_id) const override;
     void PlayAt(std::string_view game_id, const std::string &place) override;
     void StopPlaying() override { play_.Stop(); }
+    bool RunTask(std::string_view game_id, std::string_view task, std::string_view choice, const std::filesystem::path &file, std::string *error) override;
+    TaskSnapshot Task() const override { return task_.Snapshot(); }
+    void StopTask() override { task_.Stop(); }
 
     std::filesystem::path LibraryFolder() const override { return GameLibrary::LibraryRoot(); }
     std::vector<LibraryMoveItem> LibraryMovePlan(const std::filesystem::path &to, uint64_t *bytes) const override;
@@ -304,6 +312,7 @@ class GameService final : public IGameService {
     std::filesystem::path data_dir_;
     SetupJob setup_;
     PlaySession play_;
+    TaskJob task_;
     IPlayPreparation *preparation_ = nullptr;
     OtherServersPlay *other_servers_ = nullptr;
     IApprovedMods *approved_ = nullptr;

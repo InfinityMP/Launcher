@@ -299,7 +299,8 @@ void Application::BuildGames() {
 bool Application::CanReload() const {
     using Play = core::games::PlaySnapshot::Phase;
     const auto play = games_->Playing().phase;
-    return games_->Setup().phase != core::games::SetupSnapshot::Phase::Running && play != Play::Preparing && play != Play::Running && !composition_->Mods().Job().Busy();
+    return games_->Setup().phase != core::games::SetupSnapshot::Phase::Running && play != Play::Preparing && play != Play::Running && !composition_->Mods().Job().Busy() &&
+           games_->Task().phase != core::games::TaskSnapshot::Phase::Running;
 }
 
 // Other apps listed (a game came, a recomp moved on), or another online mod chosen for a game: the games put together again while
@@ -345,7 +346,7 @@ void Application::RegisterPages() {
                     [this] { return std::make_unique<ui::AddGamePage>(stack_, *this, *games_, composition_->ComingSoon(), *new_games_, *art_, localization_->GameTexts(), selection_, Text()); });
     pages_.Register(std::string(ui::GamePage::kId),
                     [this] { return std::make_unique<ui::GamePage>(stack_, *this, *games_, *art_, selection_, *servers_, *server_choice_, *records_, *recomp_releases_, *pictures_,
-                                                composition_->Mods(), *mod_source_, *friends_, *drive_, *app_files_, *endpoints_, Text());
+                                                composition_->Mods(), *mod_source_, *friends_, *drive_, *app_files_, *endpoints_, localization_->GameTexts(), Text());
     });
     pages_.Register(std::string(ui::GameSettingsPage::kId),
                     [this] { return std::make_unique<ui::GameSettingsPage>(*games_, selection_, Text(), localization_->GameTexts(), *input_); });

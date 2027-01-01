@@ -58,9 +58,10 @@ GamePage::GamePage(INavigator &navigator, IAppControl &app, core::games::IGameSe
                    core::online::IServerDirectory &servers, core::online::IServerChoice &server_choice, core::online::IGameCommunity &community,
                    core::update::ILatestReleases &releases, IRemotePictures &pictures, core::mods::IModManager &mods,
                    core::mods::IModSource &mod_source, core::identity::IPrivacyConsent &consent, core::drive::IFileDriveFetch &drive,
-                   core::games::IAppFiles &files, const core::online::IEndpoints &endpoints, const core::i18n::ITextCatalog &text)
+                   core::games::IAppFiles &files, const core::online::IEndpoints &endpoints, const core::i18n::IGameTexts &game_texts,
+                   const core::i18n::ITextCatalog &text)
     : navigator_(navigator), app_(app), games_(games), art_(art), selection_(selection), community_(community), releases_(releases), consent_(consent),
-      drive_(drive), endpoints_(endpoints), text_(text),
+      drive_(drive), endpoints_(endpoints), game_texts_(game_texts), text_(text),
       view_(pictures, servers, server_choice, text), boards_(view_, community, pictures, text), mods_(app, games, mods, mod_source, pictures, text),
       extras_(app, files, releases, text), uninstall_(games, text), account_(app, games, text) {
     // a leaderboard's or a lobby's player: their profile
@@ -323,7 +324,8 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
     if (main == Main::Cancel) icon = "close", label = Fill(text_, "setup.cancel"), fill = Mix(pal.surface_alt, pal.text, 0.12f);
     const uint32_t fg = cards::OnColour(fill);
     // Play's caret: the other way to start it, the recomp's own front end (Play goes past it, straight into the game)
-    const bool caret = main == Main::Play && g.facts.HasFrontEnd();
+    const auto &connect = g.facts.game->infinity.connect; // and meeting others without a server
+    const bool caret = main == Main::Play && (g.facts.HasFrontEnd() || connect);
     const float caret_w = caret ? 86.0f : 0.0f;
     const float bw = std::max(340.0f, ui.TextWidth(kit::Weight::ExtraBold, 36, label) + 150) + caret_w, bh = 100;
     const kit::Rect whole{x0 + 20, cy - bh / 2, x0 + 20 + bw, cy + bh / 2};
@@ -358,6 +360,7 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         const bool elsewhere = std::any_of(places.begin(), places.end(), [](const auto &p) { return p.on; }); // not on Infinity's servers
         // its online needs the privacy policy accepted: asked here, once a run, rather than inside the game
         if (!g.facts.game->infinity.server_game.empty() && !elsewhere && !selection_.privacy_asked &&
+            meet_ == core::games::LaunchContext::Meet::Server &&
             consent_.Consent().phase == core::identity::ConsentSnapshot::Phase::Needed) {
             selection_.privacy_asked = true;
             play_after_privacy_ = front_end;
@@ -368,6 +371,8 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         context.big_picture = app_.IsFullscreen() || games_.System().steam_deck;
         context.front_end = front_end;
         context.room = room_;
+        context.meet = meet_;
+        if (meet_ == core::games::LaunchContext::Meet::Join) context.address = address_;
         std::string error;
         if (!games_.Play(id, context, &error)) Refused(error);
     };
@@ -378,7 +383,7 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         if (main == Main::Play && consent_.Consent().phase == core::identity::ConsentSnapshot::Phase::NotNeeded) start(front_end);
     }
     if (const std::string room = std::exchange(joining_, ""); !room.empty()) {
-        room_ = room;
+        room_ = room, meet_ = core::games::LaunchContext::Meet::Server;
         if (main == Main::Play) start(false);
     }
     if (std::exchange(saves_chosen_, false)) { // the saves chosen: on with what was asked
@@ -387,20 +392,29 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         } else if (main == Main::Play) start(after_saves_ == After::FrontEnd);
     }
     if (more.activated) {
-        room_.clear();
+        room_.clear(), meet_ = core::games::LaunchContext::Meet::Server;
         kit::ModalSpec modal;
         modal.id = "game.start.modal";
         modal.title = Fill(text_, "game.start.title", {{"game", g.facts.game->Name()}});
         const std::string recomp = g.facts.Manifest().name.empty() ? g.facts.game->Name() : g.facts.Manifest().name;
         modal.choices = {{Fill(text_, "game.start.direct"), Fill(text_, "game.start.direct.caption"), true},
                          {Fill(text_, "game.start.front", {{"recomp", recomp}}), Fill(text_, "game.start.front.caption"), false}};
+        start_ways_ = {StartWay::Play, StartWay::FrontEnd};
+        if (!g.facts.HasFrontEnd()) modal.choices.pop_back(), start_ways_.pop_back();
+        if (connect && connect->host) modal.choices.push_back({Fill(text_, "game.connect.host"), Fill(text_, "game.connect.host.caption"), false}), start_ways_.push_back(StartWay::Host);
+        if (connect && connect->join) modal.choices.push_back({Fill(text_, "game.connect.join"), Fill(text_, "game.connect.join.caption"), false}), start_ways_.push_back(StartWay::Join);
         modal.bottom = Fill(text_, "common.cancel");
         ui.OpenModal(modal);
     }
-    if (const kit::ModalResult picked = ui.PollModal("game.start.modal"); picked.state == kit::ModalResult::Choice && main == Main::Play)
-        start(picked.index == 1);
+    if (const kit::ModalResult picked = ui.PollModal("game.start.modal");
+        picked.state == kit::ModalResult::Choice && main == Main::Play && picked.index >= 0 && static_cast<size_t>(picked.index) < start_ways_.size()) {
+        const StartWay way = start_ways_[static_cast<size_t>(picked.index)];
+        if (way == StartWay::Host || way == StartWay::Join) AskConnect(ui, g, way == StartWay::Host ? core::games::LaunchContext::Meet::Host : core::games::LaunchContext::Meet::Join);
+        else start(way == StartWay::FrontEnd);
+    }
+    if (TakeConnect(ui) && main == Main::Play) start(false);
     if (r.activated && enabled) {
-        error_code_.clear(), room_.clear();
+        error_code_.clear(), room_.clear(), meet_ = core::games::LaunchContext::Meet::Server;
         if (main == Main::Play) {
             start(false);
         } else if (main == Main::Stop) {
@@ -903,6 +917,7 @@ float GamePage::Install(kit::Ui &ui, const core::games::LibraryGame &g, const co
     y += Extras(ui, g, busy, x0, y, x1);
     if (!facts.installed) return y - top;
     y += Rebuild(ui, g, busy, x0, y, x1);
+    y += TaskRows(ui, g, busy, x0, y, x1);
     y += FolderRows(ui, g, x0, y, x1);
 
     kit::RowSpec more;
@@ -1062,6 +1077,138 @@ float GamePage::FolderRows(kit::Ui &ui, const core::games::LibraryGame &g, float
         y += r.h;
     }
     return y - top;
+}
+
+std::string GamePage::GameWord(const core::games::LibraryGame &g, const std::string &key, const std::string &word) const {
+    if (const auto words = game_texts_.For(g.entry.game_id); words && !word.empty())
+        if (const auto own = words->Find(key)) return std::string(*own);
+    return word;
+}
+
+void GamePage::AskConnect(kit::Ui &ui, const core::games::LibraryGame &g, core::games::LaunchContext::Meet meet) {
+    const bool host = meet == core::games::LaunchContext::Meet::Host;
+    const auto &connect = *g.facts.game->infinity.connect;
+    const auto &way = host ? connect.host : connect.join;
+    kit::ModalSpec modal;
+    modal.id = host ? "game.connect.host" : "game.connect.join";
+    modal.title = Fill(text_, modal.id);
+    if (way) modal.body = GameWord(g, host ? "connect.host.help" : "connect.join.help", way->help);
+    modal.paras.push_back({Fill(text_, "game.connect.ip"), kit::ModalPara::Warning});
+    kit::ModalAction go;
+    go.label = Fill(text_, host ? "game.connect.start" : "game.connect.type");
+    go.kind = kit::ButtonKind::Primary;
+    modal.actions = {go};
+    modal.bottom = Fill(text_, "common.cancel");
+    ui.OpenModal(modal);
+}
+
+bool GamePage::TakeConnect(kit::Ui &ui) {
+    using Meet = core::games::LaunchContext::Meet;
+    if (const auto r = ui.PollModal("game.connect.host"); r.state == kit::ModalResult::Action) {
+        room_.clear(), meet_ = Meet::Host;
+        return true;
+    }
+    if (const auto r = ui.PollModal("game.connect.join"); r.state == kit::ModalResult::Action) {
+        kit::KeyboardSpec k;
+        k.owner = "game.connect.address";
+        k.title = Fill(text_, "game.connect.type");
+        k.text = address_;
+        k.max_length = 100, k.min_length = 1;
+        ui.OpenKeyboard(k);
+    }
+    const kit::KeyboardResult typed = ui.PollKeyboard("game.connect.address");
+    if (typed.state != kit::KeyboardResult::Accepted) return false;
+    const std::string address = core::games::ConnectAddress(typed.text);
+    if (address.empty()) {
+        kit::ToastSpec toast;
+        toast.title = Fill(text_, "game.connect.wrong");
+        toast.icon = "warning";
+        toast.kind = kit::ToastKind::Warning;
+        ui.Toast(toast);
+        return false;
+    }
+    address_ = address, room_.clear(), meet_ = Meet::Join;
+    return true;
+}
+
+float GamePage::TaskRows(kit::Ui &ui, const core::games::LibraryGame &g, bool busy, float x0, float y, float x1) {
+    const float top = y;
+    for (const core::games::TaskHere &here : core::games::TasksHere(g.facts)) {
+        const core::games::GameTask &task = *here.task;
+        kit::RowSpec row;
+        row.id = "game.task." + task.id;
+        row.label = GameWord(g, "task." + task.id, task.label);
+        row.subtitle = GameWord(g, "task." + task.id + ".help", task.help);
+        row.icon = "program";
+        row.kind = kit::RowKind::Chevron;
+        row.enabled = !busy && g.facts.set_up;
+        const kit::Reply r = ui.Row(row, x0, y, x1);
+        y += r.h;
+        if (!r.activated || !row.enabled) continue;
+        task_ = task.id, task_choice_.clear();
+        if (task.choices.empty()) {
+            RunTask(g, {});
+            continue;
+        }
+        kit::ModalSpec modal;
+        modal.id = "game.task";
+        modal.title = row.label;
+        for (const auto &choice : task.choices) modal.choices.push_back({GameWord(g, "task." + task.id + "." + choice.id, choice.label), {}, false});
+        modal.bottom = Fill(text_, "common.cancel");
+        ui.OpenModal(modal);
+    }
+    return y - top;
+}
+
+void GamePage::RunTask(const core::games::LibraryGame &g, const std::string &file) {
+    std::string error;
+    error_code_.clear(), error_detail_.clear();
+    if (games_.RunTask(g.entry.game_id, task_, task_choice_, core::platform::FromUtf8(file), &error)) task_shown_ = true;
+    else Refused(error);
+}
+
+void GamePage::TaskModals(kit::Ui &ui, const core::games::LibraryGame &g) {
+    using Phase = core::games::TaskSnapshot::Phase;
+    const auto &tasks = g.facts.game->infinity.tasks;
+    const auto task = std::find_if(tasks.begin(), tasks.end(), [&](const core::games::GameTask &t) { return t.id == task_; });
+    if (task == tasks.end()) return;
+    if (const auto r = ui.PollModal("game.task"); r.state == kit::ModalResult::Choice && r.index >= 0 && static_cast<size_t>(r.index) < task->choices.size()) {
+        const auto &choice = task->choices[static_cast<size_t>(r.index)];
+        task_choice_ = choice.id;
+        std::string extensions;
+        for (const std::string &e : choice.extensions) extensions += (extensions.empty() ? "" : ";") + e;
+        if (choice.file) app_.PickFile("game.task", GameWord(g, "task." + task->id + "." + choice.id, choice.label), extensions);
+        else RunTask(g, {});
+    }
+    if (const auto picked = app_.TakePicked("game.task"); picked && !picked->empty()) RunTask(g, *picked);
+    if (!task_shown_) return;
+    const core::games::TaskSnapshot now = games_.Task();
+    const std::string title = GameWord(g, "task." + task->id, task->label);
+    const auto running = ui.PollModal("game.task.run");
+    if (now.phase == Phase::Running) {
+        if (running.state == kit::ModalResult::Dismissed) games_.StopTask();
+        if (running.state != kit::ModalResult::None) return;
+        kit::ModalSpec modal;
+        modal.id = "game.task.run";
+        modal.title = title;
+        modal.body = Fill(text_, "game.task.running");
+        modal.bottom = Fill(text_, "common.cancel");
+        modal.busy = true;
+        ui.OpenModal(modal);
+        return;
+    }
+    task_shown_ = false;
+    ui.CloseModal("game.task.run");
+    if (now.phase == Phase::Stopped) return;
+    kit::ModalSpec modal;
+    modal.id = "game.task.said";
+    modal.title = title;
+    const bool done = now.phase == Phase::Done;
+    modal.paras.push_back({Fill(text_, done ? "game.task.done" : "game.task.failed"), done ? kit::ModalPara::Plain : kit::ModalPara::Warning});
+    for (const std::string &line : now.said) modal.paras.push_back({line, kit::ModalPara::Muted});
+    if (!now.error.empty()) modal.paras.push_back({now.error, kit::ModalPara::Muted});
+    modal.bottom = Fill(text_, "hint.close");
+    ui.OpenModal(modal);
 }
 
 float GamePage::Rebuild(kit::Ui &ui, const core::games::LibraryGame &g, bool busy, float x0, float y, float x1) {
@@ -1759,6 +1906,7 @@ void GamePage::ChooseCopyMode(kit::Ui &ui, const core::games::LibraryGame &g, co
 }
 
 void GamePage::Modals(kit::Ui &ui, const core::games::LibraryGame &g) {
+    TaskModals(ui, g);
     if (const auto picked = app_.TakePicked("game.copy"); picked && !picked->empty()) {
         CopyChosen(ui, g, *picked, std::nullopt);
         return;

@@ -176,9 +176,88 @@ std::optional<ProcessSpec> BuildStartCommand(const InstallFacts &facts, const La
         const Placeholders room = Placeholders(places).Set("room", context.room);
         for (const auto &[k, v] : rooms->join) spec.env[k] = room.Expand(v);
     }
+    if (context.meet != LaunchContext::Meet::Server) {
+        const bool host = context.meet == LaunchContext::Meet::Host;
+        const Connect connect = facts.game->infinity.connect.value_or(Connect{});
+        const std::optional<Connect::Way> &way = host ? connect.host : connect.join;
+        if (!way || (!host && (context.address.empty() || ConnectAddress(context.address) != context.address))) {
+            if (error) *error = host ? "the game cannot host" : "the game cannot join there";
+            return std::nullopt;
+        }
+        const Placeholders met = Placeholders(places).Set("address", context.address);
+        for (const std::string &arg : way->args) spec.args.push_back(met.Expand(arg));
+        for (const auto &[k, v] : way->env) spec.env[k] = met.Expand(v);
+    }
     RecompLauncherEnvironment(spec, facts, places, context);
     const std::string &start_in = facts.game->infinity.start_in; // a recomp reads its files beside its program, or says where
     spec.cwd = platform::ToUtf8(start_in.empty() ? program.parent_path() : places.Path(start_in));
+    return spec;
+}
+
+std::string ConnectAddress(std::string_view typed) {
+    std::string out;
+    for (const char c : typed) {
+        if (c == ' ' || c == '\t' || c == '\r' || c == '\n') continue;
+        const bool plain = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
+        if (!plain && std::string_view(".:-_[]").find(c) == std::string_view::npos) return {};
+        out += c;
+    }
+    return out.size() > 100 || out.starts_with('-') ? std::string() : out;
+}
+
+std::vector<TaskHere> TasksHere(const InstallFacts &facts) {
+    std::vector<TaskHere> out;
+    if (!facts.game || !facts.installed) return out;
+    const Placeholders places = facts.Places();
+    for (const GameTask &task : facts.game->infinity.tasks) {
+        for (const std::string &candidate : task.program) {
+            const fs::path program = places.Path(candidate);
+            std::string ext = platform::ToUtf8(program.extension());
+            std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+#ifdef _WIN32
+            const bool ours = ext == ".exe";
+#else
+            const bool ours = ext != ".exe";
+#endif
+            std::error_code ec;
+            if (!ours || !fs::is_regular_file(program, ec)) continue;
+            out.push_back({&task, program});
+            break;
+        }
+    }
+    return out;
+}
+
+std::optional<ProcessSpec> BuildTaskCommand(const InstallFacts &facts, std::string_view id, std::string_view choice, const fs::path &file, std::string *error) {
+    const auto no = [&](const char *why) {
+        if (error) *error = why;
+        return std::nullopt;
+    };
+    const std::vector<TaskHere> tasks = TasksHere(facts);
+    const auto here = std::find_if(tasks.begin(), tasks.end(), [&](const TaskHere &t) { return t.task->id == id; });
+    if (here == tasks.end()) return no("its program is missing");
+    const GameTask &task = *here->task;
+    const auto way = std::find_if(task.choices.begin(), task.choices.end(), [&](const GameTask::Choice &c) { return c.id == choice; });
+    if (way == task.choices.end() && (!task.choices.empty() || !choice.empty())) return no("there is no such choice");
+    const bool asks = way != task.choices.end() && way->file;
+    std::error_code ec;
+    if (asks && !fs::is_regular_file(file, ec)) return no("the file is not there");
+    RunnableHere(here->program);
+    const Placeholders places = facts.Places();
+    ProcessSpec spec;
+    spec.program = platform::ToUtf8(here->program);
+    spec.args = places.Expand(task.args);
+    if (way != task.choices.end())
+        for (const std::string &arg : way->args) {
+            std::string said = places.Expand(arg); // before the file's own name, which is nobody's to expand
+            if (const size_t at = said.find("{file}"); asks && at != std::string::npos) said.replace(at, 6, platform::ToUtf8(file));
+            spec.args.push_back(std::move(said));
+        }
+    for (const auto &[k, v] : task.env) spec.env[k] = places.Expand(v);
+    RecompLauncherEnvironment(spec, facts, places, {});
+    spec.cwd = platform::ToUtf8(facts.install);
+    spec.capture_output = true;
+    spec.new_console = true;
     return spec;
 }
 

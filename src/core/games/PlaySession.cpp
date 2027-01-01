@@ -139,11 +139,12 @@ void PlaySession::Run(InstallFacts facts, LaunchContext context, const system::I
         adapter->BeforeStart(facts);
     // on a server that is not Infinity's, as the game's settings have it: nothing of the adapter's, which is for Infinity's
     std::optional<OtherServers::Server> elsewhere;
-    if (servers_ && !context.front_end && context.with_mod)
+    const bool alone = context.meet != LaunchContext::Meet::Server; // its players meet by themselves: no server, whichever is picked
+    if (servers_ && !context.front_end && context.with_mod && !alone)
         for (const PlayPlace &p : PlacesOf(facts))
             if (p.on) elsewhere = p.server;
     bool adapter_failed = false;
-    std::optional<AdapterStart> adapted = elsewhere ? std::nullopt : AdapterStartFor(facts, context, &adapter_failed);
+    std::optional<AdapterStart> adapted = elsewhere || alone ? std::nullopt : AdapterStartFor(facts, context, &adapter_failed);
     if (adapter_failed) return;
     auto spec = adapted ? std::optional<system::ProcessSpec>(adapted->spec) : BuildStartCommand(facts, context, &error);
     if (!spec) {

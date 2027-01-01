@@ -84,6 +84,7 @@ add_library(infinity_core STATIC
     core/games/TicketKeeper.cpp
     core/games/WebAccount.cpp
     core/games/PlaySession.cpp
+    core/games/TaskJob.cpp
     core/games/adapters/Mk8Online.cpp
     core/games/adapters/OpenSmash.cpp
     core/games/RecompLauncherLibrary.cpp

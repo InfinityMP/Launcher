@@ -233,6 +233,30 @@ struct OtherServers {
     std::string since;    // the recomp's first version with that setting ("" each one has it)
     std::vector<Server> list;
 };
+// How the game's players meet without a server ("connect"): one hosts, the others join at the address or code that one gives them.
+// The start as always, with these over it; nothing of Infinity's servers or another's.
+struct Connect {
+    struct Way {
+        std::vector<std::string> args;          // after the start's own; {address} what the player typed (join)
+        std::map<std::string, std::string> env;
+        std::string help;                       // what the player does next, in the game
+    };
+    std::optional<Way> host, join;
+};
+// A program of the game's own that the player can run from its page ("tasks"): an importer, a converter. What it prints is shown.
+struct GameTask {
+    struct Choice {
+        std::string id, label;
+        std::vector<std::string> args;          // after the task's; {file} the file picked
+        bool file = false;                      // the player picks one first
+        std::vector<std::string> extensions;    // of it
+    };
+    std::string id, label, help;
+    std::vector<std::string> program;           // candidates, relative to {install}: the first this computer runs
+    std::vector<std::string> args;
+    std::map<std::string, std::string> env;
+    std::vector<Choice> choices;                // which way, asked first (none: it just runs)
+};
 struct InfinityProfile {
     std::string id;                          // "mkw"
     bool held = false;                       // not out yet (no public package of it): the launcher does not offer it
@@ -304,6 +328,8 @@ struct InfinityProfile {
     // straight into online play when the recomp's own launcher does that only from its window. "" none.
     std::string launch_adapter;
     std::optional<OtherServers> other_servers; // null: it plays on Infinity's alone
+    std::optional<Connect> connect;          // null: its players meet on a server
+    std::vector<GameTask> tasks;
     std::vector<std::string> proof;          // files every install of it has, relative to {install}
     std::string version_file;                // relative to {install}: holds the recomp's version ("" unknown)
     std::optional<ModSpec> mod;

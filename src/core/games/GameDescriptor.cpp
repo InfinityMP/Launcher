@@ -119,6 +119,26 @@ ModLoading ReadModLoading(yyjson_val *v) {
     return m;
 }
 
+std::optional<Connect::Way> ReadWay(yyjson_val *v) {
+    if (!yyjson_is_obj(v)) return std::nullopt;
+    return Connect::Way{Strings(v, "args"), Map(v, "env"), Str(v, "help")};
+}
+
+std::vector<GameTask> ReadTasks(yyjson_val *list) {
+    std::vector<GameTask> out;
+    size_t i, n, j, m;
+    yyjson_val *v, *c;
+    yyjson_arr_foreach(list, i, n, v) {
+        GameTask t{Str(v, "id"), Str(v, "label"), Str(v, "help"), Strings(v, "program"), Strings(v, "args"), Map(v, "env"), {}};
+        yyjson_arr_foreach(Get(v, "choices"), j, m, c) {
+            yyjson_val *file = Get(c, "file");
+            t.choices.push_back({Str(c, "id"), Str(c, "label"), Strings(c, "args"), yyjson_is_obj(file), Strings(file, "extensions")});
+        }
+        out.push_back(std::move(t));
+    }
+    return out;
+}
+
 SetupProtocol ParseProtocol(std::string_view name) {
     if (name == "starfox-lines") return SetupProtocol::StarFoxLines;
     if (name == "steps") return SetupProtocol::Steps;
@@ -218,6 +238,8 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
         }
         p.other_servers = std::move(o);
     }
+    if (yyjson_val *connect = Get(root, "connect"); yyjson_is_obj(connect)) p.connect = Connect{ReadWay(Get(connect, "host")), ReadWay(Get(connect, "join"))};
+    p.tasks = ReadTasks(Get(root, "tasks"));
     p.proof = Strings(root, "proof");
     p.version_file = Str(root, "version_file");
     p.protocol = ParseProtocol(Str(root, "protocol"));

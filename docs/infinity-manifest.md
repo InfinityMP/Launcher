@@ -134,7 +134,9 @@ All of it is optional:
 | `disk_bytes`, `memory_bytes`, `setup_minutes`, `update_minutes` | What a setup takes |
 | `rooms`, `sdk`, `track_records`, `mastery`, `soon_tabs` | What its page shows of its online play |
 | `other_servers` | Where the game plays besides Infinity's servers, below |
+| `connect` | How players meet without a server, below |
 | `mods` | The mods a player adds to the game, below |
+| `tasks` | Programs of the game's own that a player can run, below |
 | `options`, `key_bindings` | More options than `recomp` has, and the keys a player can choose |
 | `nup_copy` | For a Switch 2 game whose setup takes `.nup` files: what each one holds. `title_id` is the base game's, and `inputs` has the versions in each of the setup's inputs: `{ "title_id": "0400380020056000", "inputs": { "game": [0, 65536] } }` for the base game and its update in one file, `{ "game": [0], "update": [65536] }` for one each. The launcher then joins or splits the player's files, whichever way they have them |
 | `texts` | Its words in other languages, below |
@@ -201,6 +203,22 @@ request, for a service that needs a public key: nothing secret, as anyone can re
 While one of these servers is picked, the Lobbies tab says that lobbies are only available on Infinity's servers. Launchers before 0.4.12
 ignore `other_servers`.
 
+### Without a server
+
+A game whose players can meet directly says how with `connect`. The arrow beside **Play** then has **Host a match** and **Join by address**,
+each for that start only.
+
+```json
+"connect": {
+  "host": { "env": { "GAME_PLAY": "host" }, "help": "The game copies your room code. Give it to your friends." },
+  "join": { "env": { "GAME_PLAY": "{address}" }, "help": "Ask the host for their room code or address." }
+}
+```
+
+Each of the two can be left out. One has `env`, which goes over `start`'s, `args`, which go after its, or both. `{address}` is what the player
+typed: letters, digits and `. : - _ [ ]`, at most 100 of them, its spaces taken out. `help` says what to do next in the game. The launcher
+says itself that the others can see the player's IP address. Such a start uses no server and no sign-in, whatever server is picked.
+
 ### The player's mods
 
 With `mods`, the game's page has the **Mods** tab: it finds mods on GameBanana, installs them or an archive from the disk, turns them on
@@ -259,6 +277,34 @@ with one has `"min_launcher": "0.4.14"`.
 of that name in `folders`, from the **Installation** tab. `logs` and `saves` are named in the player's language. Other kinds of actions are
 left out.
 
+### Programs to run
+
+`tasks` are 1 to 8 programs of the game's own, such as an importer. Each is a row of the **Installation** tab once the game is set up. While
+one runs the game can't start, and the player sees the last lines it printed when it ends. It is done when it ends with 0.
+
+```json
+"tasks": [
+  {
+    "id": "faces",
+    "label": "Import faces",
+    "help": "Your own faces, in the game from its next start",
+    "program": ["tools/python/python.exe", "import-faces.sh"],
+    "args": ["-X", "utf8", "{install}/tools/faces.py", "import"],
+    "choices": [
+      { "id": "pc", "label": "Find them on this PC" },
+      { "id": "file", "label": "From a file", "args": ["{file}"], "file": { "extensions": ["dat", "ffsd"] } }
+    ]
+  }
+]
+```
+
+`program` has candidates as `start` has them, and the launcher takes the first that is there: on Windows an `.exe`, elsewhere anything but one.
+A `.bat` or `.cmd` is refused, since Windows would read the name of a player's file as commands. It starts in `{install}`, with `env` if it
+has one. With `choices`, 1 to 6, the player picks one first, whose `args` go after the task's. One with `file` asks for a file with one of those
+endings, which takes the place of `{file}`. What it prints is UTF-8.
+
+Launchers before 0.4.15 ignore `connect` and `tasks`.
+
 ## Words in other languages
 
 `infinity.json` is in English. The game's words in other languages are one more file of the same release, which
@@ -287,6 +333,8 @@ left out.
 | `<setting id>.help` | Its help |
 | `<setting id>.choice.<n>` | The name of a choice, `0` the first. Numbers, sizes, names and "Off" / "On" need none |
 | `group.<group id>` | The name of a category |
+| `connect.host.help`, `connect.join.help` | The `help` of `connect` |
+| `task.<id>`, `task.<id>.help`, `task.<id>.<choice id>` | The name of a task, its help, and a choice's name |
 | `activity.<key>` | What a player does in the game, for their friends: `In a crew room ({members}/{of})` |
 | `notice.<key>` | What a player calls their friends for: `{player} called for help in a raid. Join in!` |
 

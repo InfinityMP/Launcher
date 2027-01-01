@@ -4,6 +4,8 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <string_view>
+#include <vector>
 
 #include "core/games/InstallInspector.h"
 #include "core/system/Process.h"
@@ -22,6 +24,8 @@ struct LaunchContext {
     bool front_end = false;             // the recomp's own launcher (the Play caret's "Open <recomp>"), not the game
     std::string room;                   // straight into this player's room, by its code (InfinityProfile::rooms), or on the SDK a place (IsPlace); "" none
     std::map<std::string, std::string> env = {}; // what a game on the SDK is told of the network (GameService sets it)
+    enum class Meet { Server, Host, Join } meet = Meet::Server; // Host, Join: without a server, as the game's Connect says
+    std::string address = {};           // Join: the host's (ConnectAddress)
 };
 
 // What a setup is told besides the files.
@@ -40,6 +44,20 @@ std::optional<system::ProcessSpec> BuildPrepareCommand(const InstallFacts &facts
 
 // The game itself.
 std::optional<system::ProcessSpec> BuildStartCommand(const InstallFacts &facts, const LaunchContext &context, std::string *error);
+
+// What the player typed as a host's address or code, as it may be given to a game: its spaces gone, letters, digits and . : - _ [ ]
+// alone, 100 at most and no option of a program's. "" it is none.
+std::string ConnectAddress(std::string_view typed);
+
+// The tasks whose program is there and is one this computer runs by itself, with that program.
+struct TaskHere {
+    const GameTask *task = nullptr;
+    std::filesystem::path program;
+};
+std::vector<TaskHere> TasksHere(const InstallFacts &facts);
+// One of them, as the player chose it (choice: its id, "" for a task without any; file: the one picked).
+std::optional<system::ProcessSpec> BuildTaskCommand(const InstallFacts &facts, std::string_view task, std::string_view choice,
+                                                    const std::filesystem::path &file, std::string *error);
 
 // Why the player cannot go into a room of this version of the game: "setup", "version", "full"; "" they can.
 std::string RoomProblem(const InstallFacts &facts, const std::string &version, bool full);

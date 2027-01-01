@@ -231,8 +231,8 @@ bool Sets(yyjson_val *manifest, const std::string &setting, const std::string &v
 }
 
 // Values for the game's environment, by their names.
-std::string OfEnv(yyjson_val *env) {
-    const std::string wrong = "\"other_servers\": \"env\" and \"env_offline\" have names of letters, digits and _, each with a text";
+std::string OfEnv(yyjson_val *env, std::string_view at) {
+    const std::string wrong = Said(at) + ": its environment has names of letters, digits and _, each with a text";
     if (!env) return {};
     if (!yyjson_is_obj(env)) return wrong;
     size_t i, n;
@@ -326,9 +326,88 @@ std::string OfOtherServers(yyjson_val *manifest) {
         if (!json::Bool(one, "offline") && !IsServerName(json::Str(one, "name")))
             return "\"other_servers\": each has \"offline\": true, or a \"name\" of at most 40 plain letters, digits and single spaces or signs, without \"Infinity\" or \"official\" or what looks like them";
         for (const char *env : {"env", "env_offline"})
-            if (auto wrong = OfEnv(json::Get(one, env)); !wrong.empty()) return wrong;
+            if (auto wrong = OfEnv(json::Get(one, env), "other_servers"); !wrong.empty()) return wrong;
         if (json::Bool(one, "offline") && json::Get(one, "sign_in")) return "\"other_servers\": one that is offline has no \"sign_in\"";
         if (auto wrong = OfSignIn(json::Get(one, "sign_in")); !wrong.empty()) return wrong;
+    }
+    return {};
+}
+
+// A list of texts, when it is there.
+bool IsTexts(yyjson_val *list) {
+    if (!list) return true;
+    if (!yyjson_is_arr(list)) return false;
+    size_t i, n;
+    yyjson_val *one;
+    yyjson_arr_foreach(list, i, n, one) if (!yyjson_is_str(one)) return false;
+    return true;
+}
+bool Names(yyjson_val *list, std::string_view what) {
+    size_t i, n;
+    yyjson_val *one, *key;
+    if (yyjson_is_arr(list)) {
+        yyjson_arr_foreach(list, i, n, one) if (Has(json::Str(one), {what})) return true;
+    } else if (yyjson_is_obj(list)) {
+        yyjson_obj_foreach(list, i, n, key, one) if (Has(json::Str(one), {what})) return true;
+    }
+    return false;
+}
+
+// How its players meet without a server (Connect).
+std::string OfConnect(yyjson_val *connect) {
+    if (!connect) return {};
+    if (!yyjson_is_obj(connect) || (!json::Get(connect, "host") && !json::Get(connect, "join"))) return "\"connect\" is an object with \"host\", \"join\" or both";
+    for (const char *key : {"host", "join"}) {
+        yyjson_val *way = json::Get(connect, key), *args = json::Get(way, "args"), *env = json::Get(way, "env");
+        if (!way) continue;
+        if (!yyjson_is_obj(way) || (!args && !env) || !IsTexts(args)) return Said(key) + " in \"connect\" has \"args\", a list of texts, or \"env\", or both";
+        if (auto wrong = OfEnv(env, "connect"); !wrong.empty()) return wrong;
+        const bool address = Names(args, "{address}") || Names(env, "{address}");
+        if (address != (std::string_view(key) == "join")) return "in \"connect\", \"join\" says where the {address} goes, and \"host\" has none";
+    }
+    return {};
+}
+
+// The programs of the game's own that the player can run (GameTask).
+std::string OfTasks(yyjson_val *tasks) {
+    if (!tasks) return {};
+    if (!yyjson_is_arr(tasks) || !yyjson_arr_size(tasks) || yyjson_arr_size(tasks) > 8) return "\"tasks\" is a list of 1 to 8 programs of the game";
+    std::set<std::string> ids;
+    size_t i, n, j, m;
+    yyjson_val *task, *one;
+    yyjson_arr_foreach(tasks, i, n, task) {
+        const std::string id = json::Str(task, "id"), at = "\"tasks\", " + Said(id) + ": ";
+        if (!ValidPackId(id) || !ids.insert(id).second) return "each of \"tasks\" has an \"id\" of its own: at most 40 of a-z, 0-9, - and _";
+        if (Blank(json::Str(task, "label"))) return at + "it has no \"label\"";
+        yyjson_val *programs = json::Get(task, "program");
+        if (!yyjson_is_arr(programs) || !yyjson_arr_size(programs) || !IsTexts(programs)) return at + "\"program\" is a list of files of the game";
+        yyjson_arr_foreach(programs, j, m, one) {
+            std::string program = json::Str(one);
+            std::transform(program.begin(), program.end(), program.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            // Windows reads a file's name given to one of these as commands
+            if (Blank(program) || program.ends_with(".bat") || program.ends_with(".cmd") || program.ends_with('.') || program.ends_with(' ')) return at + "a program is not a .bat or a .cmd";
+            if (Has(program, {"{json:", "{ini:", "{input:"})) return at + "a program is one of the game's own, in {install} or {data}";
+        }
+        if (!IsTexts(json::Get(task, "args")) || Names(json::Get(task, "args"), "{file}")) return at + "\"args\" is a list of texts; {file} goes in those of a choice with a \"file\"";
+        if (auto wrong = OfEnv(json::Get(task, "env"), "tasks"); !wrong.empty()) return wrong;
+        yyjson_val *choices = json::Get(task, "choices");
+        if (!choices) continue;
+        if (!yyjson_is_arr(choices) || !yyjson_arr_size(choices) || yyjson_arr_size(choices) > 6) return at + "\"choices\" is a list of 1 to 6";
+        std::set<std::string> ways{"help"}; // the key of the task's own help
+        yyjson_arr_foreach(choices, j, m, one) {
+            const std::string way = json::Str(one, "id");
+            if (!ValidPackId(way) || !ways.insert(way).second || Blank(json::Str(one, "label"))) return at + "each choice has an \"id\" of its own and a \"label\"";
+            yyjson_val *file = json::Get(one, "file"), *args = json::Get(one, "args"), *kinds = json::Get(file, "extensions"), *kind;
+            if (!IsTexts(args) || Names(args, "{file}") != (file != nullptr)) return at + "a choice with a \"file\" has {file} in its \"args\", and another has not";
+            if (!file) continue;
+            const std::string wrong = at + "\"file\" has \"extensions\", 1 to 16 of a-z and 0-9";
+            if (!yyjson_is_obj(file) || !yyjson_is_arr(kinds) || !yyjson_arr_size(kinds) || yyjson_arr_size(kinds) > 16) return wrong;
+            size_t k, l;
+            yyjson_arr_foreach(kinds, k, l, kind) {
+                const std::string text = json::Str(kind);
+                if (text.empty() || text.size() > 16 || !std::all_of(text.begin(), text.end(), [](char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'); })) return wrong;
+            }
+        }
     }
     return {};
 }
@@ -362,6 +441,8 @@ std::string BrokenRule(yyjson_val *m) {
     if (auto wrong = OfTexts(json::Get(m, "texts")); !wrong.empty()) return wrong;
     if (auto wrong = OfNups(json::Get(m, "nup_copy")); !wrong.empty()) return wrong;
     if (auto wrong = OfOtherServers(m); !wrong.empty()) return wrong;
+    if (auto wrong = OfConnect(json::Get(m, "connect")); !wrong.empty()) return wrong;
+    if (auto wrong = OfTasks(json::Get(m, "tasks")); !wrong.empty()) return wrong;
     if (yyjson_val *mod = json::Get(m, "mod")) {
         if (!yyjson_is_obj(mod)) return "\"mod\" is not an object";
         if (!ValidPackId(json::Str(mod, "id"))) return "\"id\" in \"mod\" is not a folder's name: at most 40 of a-z, 0-9, - and _";

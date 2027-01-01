@@ -38,6 +38,7 @@ add_executable(infinity_tests
     core/LaunchAdapterTest.cpp
     core/OpenSmashTest.cpp
     core/OtherServersTest.cpp
+    core/ConnectTaskTest.cpp
     core/PlayPlacesTest.cpp
     core/SignInServiceTest.cpp
     core/SystemTest.cpp

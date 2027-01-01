@@ -145,7 +145,7 @@ void RepointCopy(const InstallFacts &facts, const fs::path &from, const fs::path
 GameService::GameService(GameLibrary &library, system::ISystemProbe &probe, system::IDownloader &downloader,
                          system::IProcessLauncher &processes, fs::path data_dir)
     : library_(library), probe_(probe), system_(probe.Scan()), host_(CurrentHost(system_)), data_dir_(std::move(data_dir)),
-      setup_(downloader, processes), play_(processes) {
+      setup_(downloader, processes), play_(processes), task_(processes) {
     log::Info("system: {}, {} threads, AVX2 {}, {} runner(s)", system_.os, system_.threads, system_.avx2 ? "yes" : "no",
               system_.runners.size());
     library_.Refresh();
@@ -350,9 +350,24 @@ bool GameService::UsedBuiltHere(std::string_view game_id) const {
 const char *GameService::InUse(std::string_view game_id) const {
     const PlaySnapshot play = play_.Snapshot();
     if ((play.phase == PlaySnapshot::Phase::Preparing || play.phase == PlaySnapshot::Phase::Running) && play.game_id == game_id) return "playing";
+    if (const TaskSnapshot task = task_.Snapshot(); task.phase == TaskSnapshot::Phase::Running && task.game_id == game_id) return "playing"; // a program of it
     return setup_.Snapshot().phase == SetupSnapshot::Phase::Running && setup_game_ == game_id ? "setting-up" : "";
 }
 
+bool GameService::RunTask(std::string_view game_id, std::string_view task, std::string_view choice, const fs::path &file, std::string *error) {
+    const auto no = [&](const std::string &why) {
+        if (error) *error = why;
+        return false;
+    };
+    if (const std::string why = InUse(game_id); !why.empty()) return no(why);
+    Refresh();
+    const LibraryGame *g = library_.Find(game_id);
+    if (!g || !g->facts.game) return no("unknown game");
+    std::string why;
+    auto spec = BuildTaskCommand(g->facts, task, choice, file, &why);
+    if (!spec) return no(why);
+    return task_.Start(std::move(*spec), std::string(game_id), std::string(task)) || no("busy");
+}
 bool GameService::PutAwayFor(const InstallFacts &facts, LibraryEntry &entry, std::string *why) {
     const auto &mod = facts.game->infinity.mod;
     if (!mod || !facts.mod_installed) return true;
@@ -708,7 +723,7 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy_give
         if (error) *error = "unknown game";
         return false;
     }
-    if (setup_.Snapshot().phase == SetupSnapshot::Phase::Running) {
+    if (setup_.Snapshot().phase == SetupSnapshot::Phase::Running || task_.Snapshot().phase == TaskSnapshot::Phase::Running) {
         if (error) *error = "busy";
         return false;
     }
@@ -1058,7 +1073,7 @@ bool GameService::Play(std::string_view game_id, const LaunchContext &context, s
         if (error) *error = "no-runner";
         return false;
     }
-    if (play_.Snapshot().phase == PlaySnapshot::Phase::Preparing || play_.Snapshot().phase == PlaySnapshot::Phase::Running) {
+    if (play_.Snapshot().phase == PlaySnapshot::Phase::Preparing || play_.Snapshot().phase == PlaySnapshot::Phase::Running || task_.Snapshot().phase == TaskSnapshot::Phase::Running) {
         if (error) *error = "busy";
         return false;
     }
