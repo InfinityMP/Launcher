@@ -256,6 +256,7 @@ TEST_CASE("start: Play goes straight into the game; the caret's start is the rec
     REQUIRE(facts.game);
     REQUIRE(facts.game->Id() == "mk8");
     CHECK(facts.game->infinity.launch_adapter == "mk8-online");
+    CHECK(facts.HasFrontEnd()); // Play goes past it, with --play
     LaunchContext context;
     const auto direct = BuildStartCommand(facts, context, nullptr);
     REQUIRE(direct);
@@ -266,6 +267,18 @@ TEST_CASE("start: Play goes straight into the game; the caret's start is the rec
     REQUIRE(own);
     CHECK(std::find(own->args.begin(), own->args.end(), "--play") == own->args.end());
     CHECK(std::find(own->args.begin(), own->args.end(), "--data-dir") != own->args.end());
+}
+
+TEST_CASE("start: a game with an adapter and no launcher of its own has none to open") {
+    const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
+    const fs::path dir = Fresh("start-adapter-alone");
+    Touch(dir / "recomplauncher.json", R"({"format":1,"repo":"InfinityMP/OpenSmash-Ultimate","start":{"program":["game.exe"]}})");
+    Touch(dir / "game.exe");
+    const InstallFacts facts = InspectInstall(catalog, dir);
+    REQUIRE(facts.game);
+    REQUIRE(facts.game->Id() == "ssbu");
+    REQUIRE_FALSE(facts.game->infinity.launch_adapter.empty());
+    CHECK_FALSE(facts.HasFrontEnd());
 }
 
 TEST_CASE("start: MKW's own launcher opens from the caret: no mod argument, which would skip it, and always shown") {
