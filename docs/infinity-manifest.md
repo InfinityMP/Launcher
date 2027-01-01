@@ -180,7 +180,7 @@ these servers: everything that it does for one is here.
 | `env_offline` | Instead of `env`, when there is no ticket. Without it the game starts as `start` says |
 | `sign_in` | The player's account there, below. Without it, the launcher asks for none |
 
-A `name` is one line of at most 40 letters, without "Infinity" or "official". `sign_in` works as follows. Every address is on `https://`,
+A `name` has at most 40 signs of plain ASCII, without "Infinity" or "official". `sign_in` works as follows. Every address is on `https://`,
 of a server by its name and not its number. The session is this app's alone: another app with the same service has the player sign in again.
 
 1. The launcher opens `page` in the player's browser, with a port of this computer for `{port}` and a random text for `{state}`. The page
@@ -190,7 +190,7 @@ of a server by its name and not its number. The session is this app's alone: ano
    `invalid_grant` ends the session.
 3. At each start of the game, and while it runs, it asks `ticket` for one: a POST with the access token as the bearer. The answer is the
    ticket as a JSON text, or an object that has it in `ticket_key`. It is written to `ticket_file`, in `{install}/` or `{data}/`,
-   whose name ends in `.ticket`, and removed once the player is signed out.
+   whose name ends in `.ticket` and has no `:`, and removed once the player is signed out.
 4. As the player signs out, `sign_out` is sent a POST with the access token.
 
 `ticket_format` says what is in a ticket: `{name}` is shown as the player's name, and a new ticket comes at half of its life, from
