@@ -31,5 +31,8 @@ struct HttpStreamHandlers {
 
 // offset > 0: asks for the body from that byte on (Range), for a download that resumes; a 206 answer says it was.
 HttpStreamResult HttpGetStream(const std::string &url, uint64_t offset, const HttpStreamHandlers &handlers);
+// A POST of that body (the headers say what it is). A redirect is the answer and is never followed: what was sent goes to that
+// server only.
+HttpStreamResult HttpPostStream(const std::string &url, const std::string &body, const HttpStreamHandlers &handlers);
 
 } // namespace infinity::core::system

@@ -351,16 +351,33 @@ void OpenSmashStart::BeforeStart(const InstallFacts &facts) {
 
 // ---- online play on SmashMP
 
+bool SmashTicketFits(const std::string &ticket) {
+    // the game's buffer is 320 bytes; "<account>|<name>|<expiry>[|issued].<signature>", printable ASCII (a name may have a space)
+    if (ticket.empty() || ticket.size() >= 320) return false;
+    if (!std::all_of(ticket.begin(), ticket.end(), [](char c) { return c >= 0x20 && c <= 0x7e; })) return false;
+    const size_t a = ticket.find('|'), b = a == std::string::npos ? a : ticket.find('|', a + 1);
+    if (b == std::string::npos || b == a + 1 || ticket.find('.', b) == std::string::npos) return false;
+    return ticket.front() != ' ' && ticket.back() != ' '; // the game trims them
+}
+
 std::optional<std::string> SmashTicketFrom(const std::string &body) {
     const json::Doc doc(body);
     const std::string ticket = json::Str(doc.Root(), "ticket");
-    // the game's buffer is 320 bytes; "<account>|<name>|<expiry>[|issued].<signature>", printable ASCII (a name may have a space)
-    if (ticket.empty() || ticket.size() >= 320) return std::nullopt;
-    if (!std::all_of(ticket.begin(), ticket.end(), [](char c) { return c >= 0x20 && c <= 0x7e; })) return std::nullopt;
-    const size_t a = ticket.find('|'), b = a == std::string::npos ? a : ticket.find('|', a + 1);
-    if (b == std::string::npos || b == a + 1 || ticket.find('.', b) == std::string::npos) return std::nullopt;
-    if (ticket.front() == ' ' || ticket.back() == ' ') return std::nullopt; // the game trims them
-    return ticket;
+    return SmashTicketFits(ticket) ? std::optional(ticket) : std::nullopt;
+}
+
+std::chrono::milliseconds OpenSmashRenewal(const std::string &ticket) {
+    // "...|<expiry>[|<issued>...].<signature>", in seconds
+    const std::string said = ticket.substr(0, ticket.rfind('.'));
+    std::array<int64_t, 2> times{};
+    size_t at = said.find('|', said.find('|') + 1);
+    for (int64_t &time : times) {
+        if (at == std::string::npos) break;
+        std::from_chars(said.data() + at + 1, said.data() + said.size(), time);
+        at = said.find('|', at + 1);
+    }
+    const int64_t from = times[1] > 0 ? times[1] : static_cast<int64_t>(std::time(nullptr)); // its own, whatever this computer's clock says
+    return std::chrono::seconds(std::clamp<int64_t>((times[0] - from) / 2, 2 * 60, 30 * 60));
 }
 
 bool WriteSmashTicket(const fs::path &file, const std::string &ticket) {
@@ -372,6 +389,9 @@ bool WriteSmashTicket(const fs::path &file, const std::string &ticket) {
         fs::remove(fresh, ec);
         return false;
     }
+#ifndef _WIN32
+    fs::permissions(fresh, fs::perms::owner_read | fs::perms::owner_write, ec); // the player's alone
+#endif
     fs::rename(fresh, file, ec);
     if (ec) fs::remove(fresh, ec);
     return !ec;
@@ -397,7 +417,19 @@ void AddSmashOnline(system::ProcessSpec &spec, const SmashServer &server, const 
     spec.env["SSBU_NET_RELAY"] = server.lobby;
 }
 
+void AddOpenSmashOnline(system::ProcessSpec &spec, const fs::path &file) {
+    spec.env["SSBU_ONLINE_TICKET_FILE"] = platform::ToUtf8(file);
+    spec.env["SSBU_NET_RELAY"] = "auto"; // the game's own choice of a region, and online_server.txt's code for it
+    spec.env.erase("SSBU_OFFICIAL_LOBBY");
+}
+
+void AddSmashOffline(system::ProcessSpec &spec) {
+    spec.env["SSBU_NET_RELAY"] = "off";
+    spec.env.erase("SSBU_OFFICIAL_LOBBY"), spec.env.erase("SSBU_ONLINE_TICKET_FILE");
+}
+
 fs::path SmashTicketFile(const fs::path &install) { return install / "config" / "infinity.ticket"; }
+fs::path OpenSmashTicketFile(const fs::path &install) { return install / "build" / "cache" / "online_pass.txt"; }
 
 SmashAnswer PostSmashTicket(const std::string &origin, const std::string &token) {
     const std::string url = origin + "/signin/v1/ticket";
@@ -441,11 +473,16 @@ std::optional<std::string> OpenSmashStart::Ticket(const std::string &origin, con
     return std::nullopt;
 }
 
-void OpenSmashStart::KeepFresh(std::string origin, fs::path file, std::function<bool()> running) {
+std::optional<SmashRenewal> OpenSmashStart::Renewal(const std::string &origin) {
+    auto ticket = Ticket(origin);
+    return ticket ? std::optional(SmashRenewal{std::move(*ticket), renew_}) : std::nullopt;
+}
+
+void OpenSmashStart::KeepFresh(SmashRenewals renewals, std::chrono::milliseconds first, fs::path file, std::function<bool()> running) {
     using Clock = std::chrono::steady_clock;
     std::unique_lock lock(mutex_);
     const uint64_t mine = generation_;
-    auto due = Clock::now() + renew_; // the next ticket
+    auto due = Clock::now() + first; // the next ticket
     for (;;) {
         // closing (no window left): the game is looked at every few seconds, so the launcher ends soon after it
         const auto look = closing_ ? std::min<Clock::time_point>(due, Clock::now() + look_) : due;
@@ -458,10 +495,10 @@ void OpenSmashStart::KeepFresh(std::string origin, fs::path file, std::function<
             return;
         }
         if (Clock::now() >= due) {
-            const auto ticket = Ticket(origin);
-            const bool written = ticket && WriteSmashTicket(file, *ticket);
+            const auto renewal = renewals();
+            const bool written = renewal && WriteSmashTicket(file, renewal->ticket);
             if (!written) log::Info("opensmash: the ticket was not renewed: again in {} s", retry_.count() / 1000);
-            due = Clock::now() + (written ? renew_ : retry_);
+            due = Clock::now() + (written ? renewal->next : retry_);
         }
         lock.lock();
     }
@@ -491,8 +528,60 @@ bool OpenSmashStart::Applies(const InstallFacts &, const LaunchContext &context,
     };
     if (context.front_end) return no("its own launcher was asked for");
     if (!context.with_mod) return no("offline");
-    if (player_().empty()) return no("not signed in");
     return true;
+}
+
+void OpenSmashStart::StartRenewing(SmashRenewals renewals, std::chrono::milliseconds first, fs::path file, fs::path install) {
+    {
+        const std::lock_guard lock(mutex_);
+        ++generation_; // the renewer of an earlier start ends
+    }
+    wake_.notify_all();
+    if (renewer_.joinable()) renewer_.join();
+    renewer_ = std::thread([this, renewals = std::move(renewals), first, file = std::move(file), install = std::move(install)] {
+        KeepFresh(renewals, first, file, [install] { return GameRuns(install); });
+    });
+}
+
+std::optional<OfflineStart> OpenSmashStart::ToInfinity(system::ProcessSpec &spec, const InstallFacts &facts, const std::atomic<bool> &cancelled) {
+    if (player_().empty()) return OfflineStart{"Infinity", OfflineStart::Why::SignedOut};
+    const fs::path file = SmashTicketFile(facts.install);
+    // the Beholder's list comes a moment after the launcher starts: waited for a little, once there was none yet
+    std::optional<SmashServer> server;
+    for (int tries = 0; tries < 25 && !cancelled; ++tries) {
+        const OnlineEndpoints to = choice_.For(facts.game->infinity);
+        if ((server = SmashServerFrom(to)) || to.listed) break; // listed, and still not one to play on: waiting changes nothing
+        std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    }
+    if (!server) log::Info("opensmash: no server of the Beholder's list to play on");
+    const auto ticket = server ? Ticket(server->origin, &cancelled) : std::nullopt;
+    if (!ticket || cancelled || !WriteSmashTicket(file, *ticket)) return OfflineStart{"Infinity", OfflineStart::Why::NoAnswer};
+    AddSmashOnline(spec, *server, file);
+    StartRenewing([this, origin = server->origin] { return Renewal(origin); }, renew_, file, facts.install);
+    log::Info("opensmash: signed in to {}, the game starts online", server->origin);
+    return std::nullopt;
+}
+
+std::optional<OfflineStart> OpenSmashStart::ToOpenSmash(system::ProcessSpec &spec, const InstallFacts &facts) {
+    AddSmashOffline(spec); // without a ticket its lobby takes nobody
+    const fs::path file = OpenSmashTicketFile(facts.install);
+    const OpenSmashAccount::Ticket ticket = account_ ? account_->NewTicket() : OpenSmashAccount::Ticket{{}, true};
+    if (ticket.signed_out) {
+        std::error_code ec;
+        fs::remove(file, ec); // the one from before is no longer the player's to use
+    }
+    if (ticket.text.empty() || !WriteSmashTicket(file, ticket.text))
+        return OfflineStart{"OpenSmash", ticket.signed_out ? OfflineStart::Why::SignedOut : OfflineStart::Why::NoAnswer};
+    AddOpenSmashOnline(spec, file);
+    const SmashRenewals renewals = [this]() -> std::optional<SmashRenewal> {
+        OpenSmashAccount::Ticket next = account_->NewTicket();
+        if (next.text.empty()) return std::nullopt;
+        const auto until = OpenSmashRenewal(next.text);
+        return SmashRenewal{std::move(next.text), until};
+    };
+    StartRenewing(renewals, OpenSmashRenewal(ticket.text), file, facts.install);
+    log::Info("opensmash: signed in to OpenSmash, the game starts online on its servers");
+    return std::nullopt;
 }
 
 std::optional<AdapterStart> OpenSmashStart::Prepare(const InstallFacts &facts, const LaunchContext &context, const AdapterProgress &progress,
@@ -503,34 +592,17 @@ std::optional<AdapterStart> OpenSmashStart::Prepare(const InstallFacts &facts, c
         if (error) *error = why;
         return std::nullopt;
     }
-    const fs::path file = SmashTicketFile(facts.install);
-    // the Beholder's list comes a moment after the launcher starts: waited for a little, once there was none yet
-    std::optional<SmashServer> server;
-    for (int tries = 0; tries < 25 && !progress.cancelled; ++tries) {
-        const OnlineEndpoints to = choice_.For(facts.game->infinity);
-        if ((server = SmashServerFrom(to)) || to.listed) break; // listed, and still not one to play on: waiting changes nothing
-        std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    AdapterStart start;
+    switch (SmashNetworkOf(facts.install)) {
+    case SmashNetwork::Infinity: start.offline = ToInfinity(*spec, facts, progress.cancelled); break;
+    case SmashNetwork::OpenSmash: start.offline = ToOpenSmash(*spec, facts); break;
+    case SmashNetwork::Offline: AddSmashOffline(*spec); break; // as the player chose
     }
-    if (!server) log::Info("opensmash: no server of the Beholder's list to play on");
-    const auto ticket = server ? Ticket(server->origin, &progress.cancelled) : std::nullopt;
     if (progress.cancelled) {
         if (error) *error = "CANCELLED";
         return std::nullopt;
     }
-    if (ticket && WriteSmashTicket(file, *ticket)) {
-        AddSmashOnline(*spec, *server, file);
-        {
-            const std::lock_guard lock(mutex_);
-            ++generation_; // the renewer of an earlier start ends
-        }
-        wake_.notify_all();
-        if (renewer_.joinable()) renewer_.join();
-        renewer_ = std::thread([this, origin = server->origin, file, install = facts.install] { KeepFresh(origin, file, [install] { return GameRuns(install); }); });
-        log::Info("opensmash: signed in to {}, the game starts online", server->origin);
-    } else {
-        log::Info("opensmash: no ticket, the game starts offline");
-    }
-    AdapterStart start;
+    if (start.offline) log::Info("opensmash: no ticket from {}, the game starts offline", start.offline->service);
     start.spec = std::move(*spec); // no ready line to wait for: it is through once it runs
     return start;
 }

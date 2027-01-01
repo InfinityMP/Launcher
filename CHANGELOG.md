@@ -4,6 +4,10 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- **Play Super Smash Bros. Ultimate on Infinity's server, on OpenSmash's, or offline.** As the game's next version brings it, its settings have the choice of the network. With OpenSmash's chosen, the game's page has the sign-in to your OpenSmash account, in your browser, and the launcher keeps you signed in.
+- **The launcher says when Super Smash Bros. Ultimate starts offline.** If you are not signed in, or the service did not answer, the game's page tells you so.
+- **Choose the optional parts of a game's setup.** For a game whose setup has some, such as HDR, its page has a switch for each. A change counts from the next time the game is set up or updated.
+
 ## 0.4.10 (2026-12-31)
 
 - **Choose whether Discord shows what you play.** As their next versions bring it, Infinity's games show on your Discord profile which one you are in and what you are doing there. Settings > General has one switch for all of them, on by default; a change counts from the next time you start a game.

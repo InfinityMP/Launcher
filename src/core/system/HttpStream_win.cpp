@@ -107,9 +107,8 @@ class Steps {
 
 std::string LastError(const char *what) { return std::string(what) + " failed (" + std::to_string(GetLastError()) + ")"; }
 
-} // namespace
-
-HttpStreamResult HttpGetStream(const std::string &url, uint64_t offset, const HttpStreamHandlers &handlers) {
+// post: the body to send; null: a GET
+HttpStreamResult Exchange(const std::string &url, uint64_t offset, const std::string *post, const HttpStreamHandlers &handlers) {
     HttpStreamResult result;
     const std::wstring wurl = Wide(url);
     URL_COMPONENTS parts{};
@@ -133,7 +132,7 @@ HttpStreamResult HttpGetStream(const std::string &url, uint64_t offset, const Ht
     }
     // a minute to connect and for each read: a stalled mirror fails rather than hangs
     WinHttpSetTimeouts(session.h, 30000, 30000, 60000, 60000);
-    DWORD redirect = WINHTTP_OPTION_REDIRECT_POLICY_DISALLOW_HTTPS_TO_HTTP;
+    DWORD redirect = post ? WINHTTP_OPTION_REDIRECT_POLICY_NEVER : WINHTTP_OPTION_REDIRECT_POLICY_DISALLOW_HTTPS_TO_HTTP;
     WinHttpSetOption(session.h, WINHTTP_OPTION_REDIRECT_POLICY, &redirect, sizeof redirect);
     Handle connect(WinHttpConnect(session.h, std::wstring(host, parts.dwHostNameLength).c_str(), parts.nPort, 0));
     if (!connect) {
@@ -142,7 +141,7 @@ HttpStreamResult HttpGetStream(const std::string &url, uint64_t offset, const Ht
     }
     std::vector<char> buffer(1 << 18);
     Steps steps(handlers.patience); // goes before the buffer, which WinHTTP may still be writing to
-    if (!steps.Take(WinHttpOpenRequest(connect.h, L"GET", object.c_str(), nullptr, WINHTTP_NO_REFERER,
+    if (!steps.Take(WinHttpOpenRequest(connect.h, post ? L"POST" : L"GET", object.c_str(), nullptr, WINHTTP_NO_REFERER,
                                       WINHTTP_DEFAULT_ACCEPT_TYPES, parts.nScheme == INTERNET_SCHEME_HTTPS ? WINHTTP_FLAG_SECURE : 0))) {
         result.error = LastError("WinHttpOpenRequest");
         return result;
@@ -151,9 +150,11 @@ HttpStreamResult HttpGetStream(const std::string &url, uint64_t offset, const Ht
     std::wstring headers;
     if (offset) headers = L"Range: bytes=" + std::to_wstring(offset) + L"-\r\n";
     for (const std::string &h : handlers.headers) headers += Wide(h) + L"\r\n";
+    const DWORD length_sent = post ? static_cast<DWORD>(post->size()) : 0;
+    void *sent = length_sent ? const_cast<char *>(post->data()) : WINHTTP_NO_REQUEST_DATA; // only read
     const auto send = [&] {
         return WinHttpSendRequest(request, headers.empty() ? WINHTTP_NO_ADDITIONAL_HEADERS : headers.c_str(),
-                                  headers.empty() ? 0 : static_cast<DWORD>(-1L), WINHTTP_NO_REQUEST_DATA, 0, 0, steps.Context());
+                                  headers.empty() ? 0 : static_cast<DWORD>(-1L), sent, length_sent, length_sent, steps.Context());
     };
     if (!steps.Do(WINHTTP_CALLBACK_STATUS_SENDREQUEST_COMPLETE, send) ||
         !steps.Do(WINHTTP_CALLBACK_STATUS_HEADERS_AVAILABLE, [&] { return WinHttpReceiveResponse(request, nullptr); })) {
@@ -191,5 +192,11 @@ HttpStreamResult HttpGetStream(const std::string &url, uint64_t offset, const Ht
     }
     return result;
 }
+
+} // namespace
+
+HttpStreamResult HttpGetStream(const std::string &url, uint64_t offset, const HttpStreamHandlers &handlers) { return Exchange(url, offset, nullptr, handlers); }
+
+HttpStreamResult HttpPostStream(const std::string &url, const std::string &body, const HttpStreamHandlers &handlers) { return Exchange(url, 0, &body, handlers); }
 
 } // namespace infinity::core::system

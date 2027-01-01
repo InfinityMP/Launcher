@@ -22,6 +22,7 @@ struct LibraryEntry {
     InputPaths inputs;                    // the other files that setup was given, by input id (its NSPs, the keys' file)
     std::vector<std::string> declined;    // the files (SHA-256) of a community mod the player said no to: they do not come by themselves
     std::map<std::string, std::string> accepted; // the setup's licenses the player accepted: the option's id, the license's address
+    std::map<std::string, bool> extras;   // the setup's optional parts the player turned on or off, by the option's id
     std::string package;                  // the asset Infinity installed ("" not ours)
     std::string package_sha256;           // its SHA-256 ("" not ours, or installed before it was kept)
     std::string package_version;          // its release's version ("0.1.26"; "" not ours, or installed before it was kept)

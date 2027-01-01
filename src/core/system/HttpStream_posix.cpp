@@ -13,7 +13,7 @@ namespace {
 enum : int {
     OPT_WRITEDATA = 10001, OPT_URL = 10002, OPT_HTTPHEADER = 10023, OPT_USERAGENT = 10018, OPT_RANGE = 10007, OPT_WRITEFUNCTION = 20011,
     OPT_NOSIGNAL = 99, OPT_TIMEOUT_MS = 155, OPT_CONNECTTIMEOUT_MS = 156, OPT_FOLLOWLOCATION = 52, OPT_MAXREDIRS = 68,
-    OPT_REDIR_PROTOCOLS = 182, OPT_PROTOCOLS = 181, OPT_LOW_SPEED_LIMIT = 19, OPT_LOW_SPEED_TIME = 20,
+    OPT_REDIR_PROTOCOLS = 182, OPT_PROTOCOLS = 181, OPT_POSTFIELDS = 10015, OPT_POSTFIELDSIZE = 60, OPT_LOW_SPEED_LIMIT = 19, OPT_LOW_SPEED_TIME = 20,
     PROTO_HTTPS = 2,
     INFO_RESPONSE_CODE = 0x200002, INFO_CONTENT_LENGTH_DOWNLOAD_T = 0x600000 + 15,
     GLOBAL_DEFAULT = 3, WRITE_ERROR = 23,
@@ -88,9 +88,8 @@ size_t OnBody(char *data, size_t size, size_t n, void *user) {
     return len;
 }
 
-} // namespace
-
-HttpStreamResult HttpGetStream(const std::string &url, uint64_t offset, const HttpStreamHandlers &handlers) {
+// post: the body to send; null: a GET
+HttpStreamResult Exchange(const std::string &url, uint64_t offset, const std::string *post, const HttpStreamHandlers &handlers) {
     HttpStreamResult result;
     if (strncasecmp(url.c_str(), "https://", 8) != 0 && !(handlers.allow_http && strncasecmp(url.c_str(), "http://", 7) == 0)) {
         result.error = "not an https address";
@@ -113,7 +112,7 @@ HttpStreamResult HttpGetStream(const std::string &url, uint64_t offset, const Ht
     c.easy_setopt(h, OPT_NOSIGNAL, 1L);
     const long protocols = handlers.allow_http ? (PROTO_HTTPS | 1L) : PROTO_HTTPS; // 1: CURLPROTO_HTTP
     c.easy_setopt(h, OPT_PROTOCOLS, protocols);
-    c.easy_setopt(h, OPT_FOLLOWLOCATION, 1L);
+    c.easy_setopt(h, OPT_FOLLOWLOCATION, post ? 0L : 1L);
     c.easy_setopt(h, OPT_MAXREDIRS, 10L);
     c.easy_setopt(h, OPT_REDIR_PROTOCOLS, protocols);
     c.easy_setopt(h, OPT_CONNECTTIMEOUT_MS, 30000L);
@@ -125,6 +124,10 @@ HttpStreamResult HttpGetStream(const std::string &url, uint64_t offset, const Ht
     if (c.slist_append)
         for (const std::string &line : handlers.headers) header_list = c.slist_append(header_list, line.c_str());
     if (header_list) c.easy_setopt(h, OPT_HTTPHEADER, header_list);
+    if (post) {
+        c.easy_setopt(h, OPT_POSTFIELDS, post->c_str());
+        c.easy_setopt(h, OPT_POSTFIELDSIZE, static_cast<long>(post->size()));
+    }
     c.easy_setopt(h, OPT_WRITEFUNCTION, &OnBody);
     c.easy_setopt(h, OPT_WRITEDATA, &transfer);
     const int code = c.easy_perform(h);
@@ -142,5 +145,11 @@ HttpStreamResult HttpGetStream(const std::string &url, uint64_t offset, const Ht
     if (header_list && c.slist_free_all) c.slist_free_all(header_list);
     return result;
 }
+
+} // namespace
+
+HttpStreamResult HttpGetStream(const std::string &url, uint64_t offset, const HttpStreamHandlers &handlers) { return Exchange(url, offset, nullptr, handlers); }
+
+HttpStreamResult HttpPostStream(const std::string &url, const std::string &body, const HttpStreamHandlers &handlers) { return Exchange(url, 0, &body, handlers); }
 
 } // namespace infinity::core::system

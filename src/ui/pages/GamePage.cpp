@@ -62,7 +62,7 @@ GamePage::GamePage(INavigator &navigator, IAppControl &app, core::games::IGameSe
     : navigator_(navigator), app_(app), games_(games), art_(art), selection_(selection), community_(community), releases_(releases), consent_(consent),
       drive_(drive), endpoints_(endpoints), text_(text),
       view_(pictures, servers, server_choice, text), boards_(view_, community, pictures, text), mods_(app, games, mods, mod_source, pictures, text),
-      extras_(app, files, releases, text), uninstall_(games, text) {
+      extras_(app, files, releases, text), uninstall_(games, text), account_(app, games, text) {
     // a leaderboard's or a lobby's player: their profile
     view_.on_player = [this](const std::string &name) {
         selection_.player = name;
@@ -182,6 +182,7 @@ void GamePage::Frame(kit::Ui &ui) {
     else y += ActionBar(ui, g, plan, community, accent, x0, y, x1);
     if (extras && extras->CrossPlay()) y += 22 + extras_.Platforms(ui, *extras, !here, ps5_update, accent, x0 + 8, y + 22);
     if (!console) y += Notes(ui, g, plan, x0 + 8, y + 18, x1);
+    if (!console) y += account_.Draw(ui, g.entry.game_id, x0, y + 18, x1);
     y += 36;
     if (tabs.size() > 1) y += Tabs(ui, tabs, ps5_update, accent, x0, y, x1);
     switch (tab_) {
@@ -352,7 +353,7 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         error_code_.clear(), error_detail_.clear();
         if (AskSaves(ui, g, front_end ? After::FrontEnd : After::Play)) return;
         // its online needs the privacy policy accepted: asked here, once a run, rather than inside the game
-        if (!g.facts.game->infinity.server_game.empty() && !selection_.privacy_asked &&
+        if (!g.facts.game->infinity.server_game.empty() && games_.OnInfinity(id) && !selection_.privacy_asked &&
             consent_.Consent().phase == core::identity::ConsentSnapshot::Phase::Needed) {
             selection_.privacy_asked = true;
             play_after_privacy_ = front_end;
@@ -522,7 +523,9 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         }
         stats.push_back(std::move(stat));
     }
-    if (const std::string server = view_.ServerInUse(facts.game->infinity); !server.empty())
+    const bool on_infinity = games_.OnInfinity(g.entry.game_id);
+    const core::games::IGameAccount *account = on_infinity ? nullptr : games_.AccountOf(g.entry.game_id);
+    if (const std::string server = on_infinity ? view_.ServerInUse(facts.game->infinity) : account ? account->Service() : std::string(); !server.empty())
         stats.push_back({Fill(text_, "game.stat.server"), server, 0, false});
     if (c.lobbies) stats.push_back({Fill(text_, "game.stat.online"), std::to_string(c.lobbies->online), pal.good, false});
     float sx = sx0;
@@ -615,6 +618,11 @@ float GamePage::Notes(kit::Ui &ui, const core::games::LibraryGame &g, const core
         const auto known = text_.Find("game.start.error." + play.message);
         const std::string why = known ? Fill(text_, "game.start.error." + play.message) : Fill(text_, "game.start.failed", {{"detail", play.message}});
         y += ui.TextWrap(kit::Weight::Regular, type.caption, x0, y, pal.bad, why, w, type.caption_line) + 8;
+    }
+    if (play.offline && play.game_id == id) { // who plays with another account reads it beside that one
+        const bool signed_out = play.offline->why == core::games::OfflineStart::Why::SignedOut;
+        if (!signed_out || !games_.AccountOf(id))
+            y += ui.TextWrap(kit::Weight::Regular, type.caption, x0, y, pal.warn, Fill(text_, signed_out ? "game.offline.signed-out" : "game.offline.no-answer", {{"service", play.offline->service}}), w, type.caption_line) + 8;
     }
     if (play.phase == PlaySnapshot::Phase::Ended && play.game_id == id && play.crashed && g.facts.installed) {
         std::string crash = play.message.empty() ? Fill(text_, "game.crashed", {{"code", std::to_string(play.exit_code)}}) : play.message;
@@ -889,6 +897,7 @@ float GamePage::Install(kit::Ui &ui, const core::games::LibraryGame &g, const co
         y += r.h;
         if (r.activated && other.enabled) ui.OpenModal(ModPicker(text_, "game.mod.choose", facts.game->Name(), Fill(text_, "game.mod.choose.body"), mods));
     }
+    y += Extras(ui, g, busy, x0, y, x1);
     if (!facts.installed) return y - top;
     y += Rebuild(ui, g, busy, x0, y, x1);
 
@@ -1005,6 +1014,25 @@ core::update::LatestSnapshot GamePage::NamedRecomp(const core::games::LibraryGam
         named.version = profile.version, named.tag = package->tag;
     }
     return out;
+}
+
+// What the setup adds only when the player wants it, each with its own words.
+float GamePage::Extras(kit::Ui &ui, const core::games::LibraryGame &g, bool busy, float x0, float y, float x1) {
+    const float top = y;
+    for (const core::games::SetupExtra &extra : games_.ExtrasOf(g.entry.game_id)) {
+        kit::RowSpec row;
+        row.id = "game.extra." + extra.option.id;
+        row.label = extra.option.label;
+        row.icon = "package";
+        row.enabled = !busy;
+        if (!extra.option.note.empty()) row.captions.push_back({extra.option.note, ui.theme.pal.text_muted});
+        if (g.facts.set_up) row.captions.push_back({Fill(text_, "game.extra.next"), ui.theme.pal.text_muted});
+        bool on = extra.on;
+        const kit::Reply r = ui.ToggleRow(row, &on, x0, y, x1);
+        y += r.h;
+        if (r.changed && !busy) games_.ChooseExtra(g.entry.game_id, extra.option.id, on);
+    }
+    return y - top;
 }
 
 // Its setup again (a recomp that builds the game from the player's files): the files picked anew.

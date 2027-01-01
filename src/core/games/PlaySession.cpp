@@ -100,7 +100,10 @@ std::optional<AdapterStart> PlaySession::AdapterStartFor(const InstallFacts &fac
     Set([](PlaySnapshot &s) { s.in_line = 0; });
     std::string error;
     auto start = adapter->Prepare(facts, context, progress, &error);
-    if (start) return start;
+    if (start) {
+        Set([&](PlaySnapshot &s) { s.offline = start->offline; });
+        return start;
+    }
     *failed = true;
     log::Info("play: {} did not start: {}", facts.game->Id(), error);
     Set([&](PlaySnapshot &s) {

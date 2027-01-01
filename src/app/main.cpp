@@ -190,7 +190,7 @@ int main(int argc, char *argv[]) {
             servers = std::make_unique<online::BeholderDirectory>(*endpoints);
             server_choice = std::make_unique<online::SettingsServerChoice>(*play_settings);
             online_choice = std::make_unique<online::PlayerOnlineChoice>(*server_choice, *servers, *endpoints);
-            adapters.Add("opensmash", std::make_unique<infinity::core::games::OpenSmashStart>(*online_choice, *friends, [s = signin.get()] { return s->Snapshot().name; }));
+            adapters.Add("opensmash", std::make_unique<infinity::core::games::OpenSmashStart>(*online_choice, *friends, [s = signin.get()] { return s->Snapshot().name; }, infinity::core::games::MakeOpenSmashAccount(options.data.folder)));
             composition.UseAdapters(adapters);
             composition.UseNetwork([e = endpoints.get()] { return infinity::core::online::SdkEnvironment(*e); });
             composition.UseChoices([s = play_settings.get()] { return infinity::core::online::DiscordStatus(*s).Environment(); });

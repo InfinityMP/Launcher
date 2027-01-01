@@ -65,6 +65,12 @@ std::vector<ManifestOption> SetupOptions(const GameDescriptor &game, Platform pl
     return out;
 }
 
+// The player's choice of an optional part, else what the recomp starts it as.
+bool Wanted(const LibraryEntry &entry, const ManifestOption &o) {
+    const auto it = entry.extras.find(o.id);
+    return it == entry.extras.end() ? o.on : it->second;
+}
+
 // Accepted, and the license is still the one that was.
 bool Accepted(const LibraryEntry &entry, const ManifestOption &o) {
     const auto it = entry.accepted.find(o.id);
@@ -755,7 +761,7 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy_give
     std::vector<std::string> option_args;
     if (plan.build)
         for (const ManifestOption &o : SetupOptions(*g->facts.game, plan.platform)) {
-            const bool on = o.Asked() ? Accepted(g->entry, o) : o.on;
+            const bool on = o.Asked() ? Accepted(g->entry, o) : o.Extra() ? Wanted(g->entry, o) : o.on;
             if (on) option_args.insert(option_args.end(), o.args.begin(), o.args.end());
             else if (o.required) {
                 if (error) *error = "terms";
@@ -902,6 +908,46 @@ void GameService::AcceptTerms(std::string_view game_id, std::string_view option_
         log::Info("setup: {}: the player accepted {} ({})", entry.game_id, o.license.empty() ? o.id : o.license, o.license_url);
         return;
     }
+}
+
+std::vector<SetupExtra> GameService::ExtrasOf(std::string_view game_id) const {
+    std::vector<SetupExtra> out;
+    const LibraryGame *g = library_.Find(game_id);
+    if (!g || !g->facts.game) return out;
+    for (ManifestOption &o : SetupOptions(*g->facts.game, Plan(game_id).platform)) {
+        if (!o.Extra()) continue;
+        const bool on = Wanted(g->entry, o);
+        out.push_back({std::move(o), on});
+    }
+    return out;
+}
+
+void GameService::ChooseExtra(std::string_view game_id, std::string_view option_id, bool on) {
+    for (const SetupExtra &extra : ExtrasOf(game_id)) {
+        if (extra.option.id != option_id || extra.on == on) continue;
+        LibraryEntry entry = library_.Find(game_id)->entry;
+        entry.extras[extra.option.id] = on;
+        library_.Update(entry);
+        log::Info("setup: {}: {} {} from its next setup on", entry.game_id, extra.option.id, on ? "on" : "off");
+        return;
+    }
+}
+
+ILaunchAdapter *GameService::AdapterOf(const LibraryGame *g) const {
+    return adapters_ && g && g->facts.game && g->facts.installed ? adapters_->Find(g->facts.game->infinity.launch_adapter) : nullptr;
+}
+
+bool GameService::OnInfinity(std::string_view game_id) const {
+    const LibraryGame *g = library_.Find(game_id);
+    const ILaunchAdapter *adapter = AdapterOf(g);
+    return !adapter || adapter->OnInfinity(g->facts);
+}
+
+IGameAccount *GameService::AccountOf(std::string_view game_id) const {
+    const LibraryGame *g = library_.Find(game_id);
+    ILaunchAdapter *adapter = AdapterOf(g);
+    IGameAccount *account = adapter ? adapter->Account() : nullptr;
+    return account && account->InUse(g->facts) ? account : nullptr;
 }
 
 std::optional<NupLook> GameService::LookAtNups(std::string_view game_id, const fs::path &copy, const InputPaths &others) const {

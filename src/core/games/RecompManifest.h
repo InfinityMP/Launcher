@@ -53,7 +53,8 @@ struct ManifestOption {
     bool on = true;                   // how it starts
     bool required = false;            // no setup without it
 
-    bool Asked() const { return !license.empty() || (required && !on); } // the player says; else it is as it starts
+    bool Asked() const { return !license.empty() || (required && !on); }
+    bool Extra() const { return license.empty() && !required; } // the player's to have or not: a switch, which starts as on says // the player says; else it is as it starts
     bool For(std::string_view system) const;
 };
 

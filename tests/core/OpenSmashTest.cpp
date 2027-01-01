@@ -156,6 +156,23 @@ TEST_CASE("setup options: a required license stops the setup until the player ac
     const auto kept = ReadLibraryJson(WriteLibraryJson(store.entries));
     REQUIRE(kept.size() == 1);
     CHECK(kept.front().accepted == std::map<std::string, std::string>{{"sdk", "https://example.net/1"}});
+    // the optional parts: each starts as the recomp says, and the next setup goes by the player's choice
+    const auto extras = [&] {
+        std::string ids;
+        for (const SetupExtra &x : service.ExtrasOf("s")) ids += x.option.id + (x.on ? "+ " : "- ");
+        return ids;
+    };
+    CHECK(extras() == "plain+ off- ");
+    service.ChooseExtra("s", "off", true), service.ChooseExtra("s", "plain", false);
+    service.ChooseExtra("s", "extra", true); // that one is asked with its license
+    CHECK(extras() == "plain- off+ ");
+    library.Refresh(); // as the launcher started again
+    CHECK(extras() == "plain- off+ ");
+    service.RequestRebuild("s");
+    REQUIRE_MESSAGE(service.StartSetup("s", root / "copy", {}, false, &error), error);
+    while (service.Setup().phase == SetupSnapshot::Phase::Running) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    CHECK(processes.args == std::vector<std::string>{"-Game", platform::ToUtf8(root / "copy"), "-AcceptLicense", "-Off"});
+    CHECK(ReadLibraryJson(WriteLibraryJson(store.entries)).front().extras == std::map<std::string, bool>{{"off", true}, {"plain", false}});
     LibraryEntry old = store.entries.front();
     old.accepted["sdk"] = "https://example.net/0"; // another text was accepted
     library.Update(old);
@@ -397,7 +414,7 @@ TEST_CASE("smashmp: a ticket for the signed-in player, offline otherwise") {
     int status = 200;
     SmashChoice choice;
     std::string asked_at;
-    OpenSmashStart start(choice, tokens, [&] { return player; }, [&](const std::string &origin, const std::string &token) {
+    OpenSmashStart start(choice, tokens, [&] { return player; }, nullptr, [&](const std::string &origin, const std::string &token) {
         asked_at = origin;
         sent.push_back(token);
         return SmashAnswer{status, status == 200 ? kTicketBody : R"({"error":"slow down"})"};
@@ -422,8 +439,7 @@ TEST_CASE("smashmp: a ticket for the signed-in player, offline otherwise") {
     LaunchContext online;
     CHECK(start.Applies(InstallFacts{}, online, &why));
     player.clear();
-    CHECK_FALSE(start.Applies(InstallFacts{}, online, &why));
-    CHECK(why == "not signed in");
+    CHECK(start.Applies(InstallFacts{}, online, &why)); // it is the one to say that nobody is signed in
     player = "Rafa";
     LaunchContext offline;
     offline.with_mod = false;
@@ -439,7 +455,7 @@ TEST_CASE("smashmp: the ticket is renewed while the game runs, sooner after a fa
     size_t asked = 0;
     SmashChoice choice;
     OpenSmashStart start(
-        choice, tokens, [] { return std::string("Rafa"); },
+        choice, tokens, [] { return std::string("Rafa"); }, nullptr,
         [&](const std::string &, const std::string &) {
             const int s = asked < answers.size() ? answers[asked] : 200;
             ++asked;
@@ -448,7 +464,7 @@ TEST_CASE("smashmp: the ticket is renewed while the game runs, sooner after a fa
         std::chrono::milliseconds(20), std::chrono::milliseconds(1));
     const fs::path file = SmashTicketFile(Fresh("smash-renew"));
     int checks = 0;
-    start.KeepFresh(kOrigin, file, [&] { return ++checks <= 3; });
+    start.KeepFresh([&] { return start.Renewal(kOrigin); }, std::chrono::milliseconds(20), file, [&] { return ++checks <= 3; });
     CHECK(asked == 3);
     CHECK(checks == 4);
     CHECK(Text(file) == "a1b2|Rafa Q|1766300000.00ff");
@@ -459,7 +475,7 @@ TEST_CASE("smashmp: Play right after the launcher starts waits for the session's
     tokens.ready_after = 3;
     std::string player = "Rafa";
     SmashChoice choice;
-    OpenSmashStart start(choice, tokens, [&] { return player; }, [](const std::string &, const std::string &) { return SmashAnswer{200, kTicketBody}; });
+    OpenSmashStart start(choice, tokens, [&] { return player; }, nullptr, [](const std::string &, const std::string &) { return SmashAnswer{200, kTicketBody}; });
     std::atomic<bool> cancelled{false};
     CHECK(start.Ticket(kOrigin, &cancelled) == "a1b2|Rafa Q|1766300000.00ff");
     CHECK(tokens.calls == 4);
@@ -476,14 +492,14 @@ TEST_CASE("smashmp: the launcher closing keeps the game's ticket until the game 
     std::atomic<int> asked{0}, checks{0};
     SmashChoice choice;
     OpenSmashStart start(
-        choice, tokens, [] { return std::string("Rafa"); },
+        choice, tokens, [] { return std::string("Rafa"); }, nullptr,
         [&](const std::string &, const std::string &) {
             ++asked;
             return SmashAnswer{200, kTicketBody};
         },
         std::chrono::hours(1), std::chrono::seconds(30), std::chrono::milliseconds(1));
     const fs::path file = SmashTicketFile(Fresh("smash-close"));
-    std::thread renewer([&] { start.KeepFresh(kOrigin, file, [&] { return ++checks <= 3; }); });
+    std::thread renewer([&] { start.KeepFresh([&] { return start.Renewal(kOrigin); }, std::chrono::hours(1), file, [&] { return ++checks <= 3; }); });
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
     CHECK(checks == 0); // a renewal an hour away: nothing to look at yet
     const auto closed = std::chrono::steady_clock::now();

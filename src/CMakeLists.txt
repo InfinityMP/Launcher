@@ -82,6 +82,7 @@ add_library(infinity_core STATIC
     core/games/PlaySession.cpp
     core/games/adapters/Mk8Online.cpp
     core/games/adapters/OpenSmash.cpp
+    core/games/adapters/OpenSmashAccount.cpp
     core/games/RecompLauncherLibrary.cpp
     core/games/RecompManifest.cpp
     core/games/NspExtractor.cpp
@@ -109,6 +110,7 @@ add_library(infinity_core STATIC
     core/platform/SteamSession.cpp
     core/system/SteamInstalls.cpp
     core/system/Archive.cpp
+    core/system/BrowserReturn.cpp
     core/system/ArchiveReader.cpp
     core/system/Download.cpp
     core/system/FileTree.cpp
@@ -165,6 +167,7 @@ add_library(infinity_ui STATIC
     ui/pages/FriendsPanel.cpp
     ui/pages/GalleryPage.cpp
     ui/pages/Cards.cpp
+    ui/pages/GameAccountView.cpp
     ui/pages/GameCommunityView.cpp
     ui/pages/GamePage.cpp
     ui/pages/GameFoldersPage.cpp

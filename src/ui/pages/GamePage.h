@@ -19,6 +19,7 @@
 #include "ui/nav/Page.h"
 #include "ui/nav/Pictures.h"
 #include "ui/pages/ExtrasView.h"
+#include "ui/pages/GameAccountView.h"
 #include "ui/pages/GameCommunityView.h"
 #include "ui/pages/GamePages.h"
 #include "ui/pages/LeaderboardView.h"
@@ -110,6 +111,7 @@ class GamePage final : public IPage {
     void OfferMod(kit::Ui &ui, const core::games::LibraryGame &g, const core::update::Release &release,
                   const std::optional<core::games::ReleaseAsset> &asset);
     void AskInstall(kit::Ui &ui, kit::ModalSpec modal, bool installable);
+    float Extras(kit::Ui &ui, const core::games::LibraryGame &g, bool busy, float x0, float y, float x1); // the setup's optional parts
     float Rebuild(kit::Ui &ui, const core::games::LibraryGame &g, bool busy, float x0, float y, float x1);
     float Failure(kit::Ui &ui, const core::games::SetupSnapshot &s, float x0, float y, float x1);
     // the drive's answer for the setup that asked it: its files used, or on without them
@@ -176,6 +178,7 @@ class GamePage final : public IPage {
     ModsView mods_;
     ExtrasView extras_; // its consoles and tools
     UninstallView uninstall_;
+    GameAccountView account_;
     bool OnlyHere(const core::games::LibraryGame &g) const; // the game or its setup runs or is about to: the bar is this computer's
     Tab tab_ = Tab::Install;
     bool more_ = false; // the installation's other options are open

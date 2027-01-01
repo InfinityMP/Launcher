@@ -126,6 +126,11 @@ std::string WriteLibraryJson(const std::vector<LibraryEntry> &entries, const fs:
             for (const auto &[id, url] : e.accepted) yyjson_mut_obj_add(accepted, yyjson_mut_strcpy(doc, id.c_str()), yyjson_mut_strcpy(doc, url.c_str()));
             yyjson_mut_obj_add_val(doc, g, "accepted", accepted);
         }
+        if (!e.extras.empty()) {
+            yyjson_mut_val *extras = yyjson_mut_obj(doc);
+            for (const auto &[id, on] : e.extras) yyjson_mut_obj_add(extras, yyjson_mut_strcpy(doc, id.c_str()), yyjson_mut_bool(doc, on));
+            yyjson_mut_obj_add_val(doc, g, "extras", extras);
+        }
         if (!e.recomp.empty()) yyjson_mut_obj_add_strcpy(doc, g, "recomp", e.recomp.c_str());
         if (!e.aside.empty()) yyjson_mut_obj_add_strcpy(doc, g, "app", e.aside.c_str()); // apart too: a game has one entry among the games
         yyjson_mut_arr_append(e.aside.empty() ? games : aside, g);
@@ -182,6 +187,7 @@ std::vector<LibraryEntry> ReadLibraryJson(std::string_view text) {
                 if (yyjson_is_str(path)) e.inputs[yyjson_get_str(id)] = platform::FromUtf8(yyjson_get_str(path));
         }
         e.accepted = Map(g, "accepted"), e.declined = Strings(g, "declined");
+        for (const auto &[id, on] : Map(g, "extras")) e.extras[id] = on == "true";
         if (!e.game_id.empty() && !e.install.empty()) out.push_back(std::move(e));
     };
     yyjson_arr_foreach(games, i, n, g) read(g, false);

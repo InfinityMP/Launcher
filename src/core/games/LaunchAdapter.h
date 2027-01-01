@@ -8,6 +8,7 @@
 #include <string>
 #include <string_view>
 
+#include "core/games/GameAccount.h"
 #include "core/games/GameCommands.h"
 #include "core/system/Process.h"
 
@@ -19,6 +20,12 @@ struct AdapterProgress {
     const std::atomic<bool> &cancelled;        // the player stopped waiting
 };
 
+// A start that is offline although the player's settings say online: the service it would play on, and why it does not.
+struct OfflineStart {
+    std::string service; // "Infinity"
+    enum class Why { SignedOut, NoAnswer } why = Why::SignedOut;
+};
+
 // What a launch adapter starts, and what it holds until the start is through.
 struct AdapterStart {
     system::ProcessSpec spec;
@@ -27,6 +34,7 @@ struct AdapterStart {
     std::function<bool(const std::string &line)> started;
     // The program ended before that: what was taken for it goes back.
     std::function<void()> abandon;
+    std::optional<OfflineStart> offline; // the player is told
 };
 
 // A recomp's additional setup for Play: how the launcher starts its game straight into online play when the recomp's
@@ -45,6 +53,10 @@ class ILaunchAdapter {
     // ("CANCELLED" when the player stopped waiting).
     virtual std::optional<AdapterStart> Prepare(const InstallFacts &facts, const LaunchContext &context,
                                                 const AdapterProgress &progress, std::string *error) = 0;
+    // The account of another service the game can play online with; null: only the player's Infinity one.
+    virtual IGameAccount *Account() { return nullptr; }
+    // The player's settings have the game online on Infinity (else on another service, or not at all).
+    virtual bool OnInfinity(const InstallFacts &) const { return true; }
 };
 
 // The launcher's adapters, by id.

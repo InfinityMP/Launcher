@@ -168,7 +168,7 @@ int RunHeadlessSetup(core::games::IGameService &games, const std::string &game_i
     if (plan.needs_copy && copy.empty() && !inputs.contains(core::games::kNspGame) && !drive.empty() && FetchFromDrive(games, game_id, drive, &copy, &inputs))
         in_place = in_place || (!copy.empty() && games.Find(game_id)->facts.game->infinity.in_place.has_value()); // kept in the drive's folder
     if (!plan.Empty()) {
-        for (const std::string &option : accept) games.AcceptTerms(game_id, option);
+        for (const std::string &option : accept) games.AcceptTerms(game_id, option), games.ChooseExtra(game_id, option, true);
         if (const auto look = plan.build ? games.LookAtNups(game_id, copy, inputs) : std::nullopt; look && look->verdict == core::games::NupLook::Verdict::Convert) {
             for (const auto &o : look->work.outputs) std::printf("setup %s: makes %s\n", game_id.c_str(), core::platform::ToUtf8(o.file).c_str());
             for (const fs::path &f : look->work.replaced) std::printf("setup %s: then deletes %s\n", game_id.c_str(), core::platform::ToUtf8(f).c_str());
@@ -215,9 +215,12 @@ int RunHeadlessSetup(core::games::IGameService &games, const std::string &game_i
         return 6;
     }
     PlaySnapshot p;
+    bool told = false;
     do {
         std::this_thread::sleep_for(std::chrono::milliseconds(250));
         p = games.Playing();
+        if (p.offline && !std::exchange(told, true))
+            std::printf("play: offline: %s %s\n", p.offline->service.c_str(), p.offline->why == core::games::OfflineStart::Why::SignedOut ? "is not signed in to" : "did not answer");
     } while (p.phase == PlaySnapshot::Phase::Preparing || p.phase == PlaySnapshot::Phase::Running);
     std::printf("game ended: code %d%s %s\n", p.exit_code, p.crashed ? " (crashed)" : "", p.message.c_str());
     return p.crashed ? 7 : 0;

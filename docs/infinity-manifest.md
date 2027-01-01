@@ -71,7 +71,7 @@ Windows, add ` | more`: without it, the terminal doesn't wait for the answer.
 | `repo` | The recomp's repository on GitHub |
 | `version` | The recomp's version, whose files `packages` names |
 | `packages` | The exact files of the recomp that the launcher installs, below |
-| `recomp` | The recomp's whole [`recomplauncher.json`](https://recomplauncher.com/schema/recomplauncher.json): how it is set up from the player's copy, how it starts, its options and its folders. A recomp that builds the game says so in `recomp.prepare`, with the files it leaves in `done`. One without `prepare` is ready once it is unpacked |
+| `recomp` | The recomp's whole [`recomplauncher.json`](https://recomplauncher.com/schema/recomplauncher.json): how it is set up from the player's copy, how it starts, its options and its folders. A recomp that builds the game says so in `recomp.prepare`, with the files it leaves in `done`. One without `prepare` is ready once it is unpacked. An option of `prepare` with neither a `license` nor `required` is a switch on the game's page, on at first unless its `default` is `false` |
 | `mod` | The mod that this release has, below |
 
 **`packages`** has a list of files for each system: `windows-x64`, `linux-x64` or `linux-arm64`. Of several, the first that runs on

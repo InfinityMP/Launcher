@@ -39,6 +39,12 @@ struct ModApproval {
     std::optional<TakenBack> taken_back;             // the one the player has, installed or put away, was taken back
 };
 
+// A part of the game's setup that is the player's to have or not (ManifestOption::Extra).
+struct SetupExtra {
+    ManifestOption option;
+    bool on = false;
+};
+
 // What the game pages ask of the launcher: the player's games, what each one needs, setting them up and playing.
 // Every call returns at once; long work runs on the setup and play threads and is read back by snapshot.
 class IGameService {
@@ -92,6 +98,9 @@ class IGameService {
     // refuses ("terms") while a required one is among them, and leaves out what another would add.
     virtual std::vector<ManifestOption> TermsToAccept(std::string_view game_id) const = 0;
     virtual void AcceptTerms(std::string_view game_id, std::string_view option_id) = 0; // remembered for its later builds
+    // The optional parts of the game's setup on this computer, and whether the next one (an update that builds too) has them.
+    virtual std::vector<SetupExtra> ExtrasOf(std::string_view game_id) const = 0;
+    virtual void ChooseExtra(std::string_view game_id, std::string_view option_id, bool on) = 0; // remembered
     // For a game whose setup wants its .nup files in a certain way: what the ones given are, and what has to be done with
     // them first, which StartSetup does (others may have more of them than the setup asks for: kNupMore). nullopt when
     // there is nothing to look at: the copy is none, or not a .nup.
@@ -148,6 +157,9 @@ class IGameService {
 
     virtual bool Play(std::string_view game_id, const LaunchContext &context, std::string *error) = 0;
     virtual PlaySnapshot Playing() const = 0;
+    // The account of another service the game plays online with, as its settings say now; null: the player's Infinity one.
+    virtual IGameAccount *AccountOf(std::string_view game_id) const = 0;
+    virtual bool OnInfinity(std::string_view game_id) const = 0; // its settings have it online on Infinity
     virtual void StopPlaying() = 0;
 
     // The library: the folder new games go in. MoveLibrary takes every game installed in it to another (each whole,
@@ -193,6 +205,8 @@ class GameService final : public IGameService {
                     std::string *error) override;
     std::vector<ManifestOption> TermsToAccept(std::string_view game_id) const override;
     void AcceptTerms(std::string_view game_id, std::string_view option_id) override;
+    std::vector<SetupExtra> ExtrasOf(std::string_view game_id) const override;
+    void ChooseExtra(std::string_view game_id, std::string_view option_id, bool on) override;
     std::optional<NupLook> LookAtNups(std::string_view game_id, const std::filesystem::path &copy, const InputPaths &others) const override;
     bool TakesNsp(std::string_view game_id) const override;
     std::filesystem::path SharedInput(std::string_view shared) const override;
@@ -219,6 +233,8 @@ class GameService final : public IGameService {
 
     bool Play(std::string_view game_id, const LaunchContext &context, std::string *error) override;
     PlaySnapshot Playing() const override { return play_.Snapshot(); }
+    IGameAccount *AccountOf(std::string_view game_id) const override;
+    bool OnInfinity(std::string_view game_id) const override;
     void StopPlaying() override { play_.Stop(); }
 
     std::filesystem::path LibraryFolder() const override { return GameLibrary::LibraryRoot(); }
@@ -237,7 +253,7 @@ class GameService final : public IGameService {
     // What every game of Infinity's is told at each start, whether its infinity.json names the SDK or not; nothing by default.
     void SetChoices(std::function<std::map<std::string, std::string>()> choices) { choices_ = std::move(choices); }
     // The recomps' additional setups for Play (launch adapters).
-    void SetAdapters(const LaunchAdapters &adapters) { play_.UseAdapters(adapters); }
+    void SetAdapters(const LaunchAdapters &adapters) { adapters_ = &adapters, play_.UseAdapters(adapters); }
 
   private:
     std::optional<CommunityApp> NotAgreed(std::string_view game_id, const std::string &app) const; // whatever the setup would do
@@ -283,6 +299,8 @@ class GameService final : public IGameService {
     SetupJob setup_;
     PlaySession play_;
     IPlayPreparation *preparation_ = nullptr;
+    const LaunchAdapters *adapters_ = nullptr;
+    ILaunchAdapter *AdapterOf(const LibraryGame *g) const; // of an installed game; null: none
     IApprovedMods *approved_ = nullptr;
     ModOptions options_;
     std::set<std::string> tried_; // the approved files (SHA-256) a setup of this run was started for

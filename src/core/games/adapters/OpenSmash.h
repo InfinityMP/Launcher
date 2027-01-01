@@ -14,6 +14,9 @@
 // for every other game: its address, and the port its lobby is on (meta.lobbyPort). The launcher gets the ticket from the server's
 // POST /signin/v1/ticket with the player's identity token (OpenSmashMP rust/server: a ticket lasts 10 minutes) and
 // writes a new one every 5 minutes while the game runs.
+//
+// Or on OpenSmash's own servers, when the player chose them in the game's settings (config/online_network.txt): the ticket is then the
+// one of their OpenSmash account (OpenSmashAccount.h), and the game picks the server as OpenSmash does.
 
 #include <atomic>
 #include <chrono>
@@ -22,6 +25,7 @@
 #include <ctime>
 #include <filesystem>
 #include <functional>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -30,6 +34,7 @@
 
 #include "core/games/LaunchAdapter.h"
 #include "core/games/PlayPreparation.h"
+#include "core/games/adapters/OpenSmashAccount.h"
 #include "core/identity/Session.h"
 
 namespace infinity::core::games {
@@ -55,31 +60,45 @@ struct SmashServer {
 // player's Identity Provider, or it is not on https (the player's token goes there; one on this computer may be on http).
 std::optional<SmashServer> SmashServerFrom(const OnlineEndpoints &to);
 
+// A ticket the game takes.
+bool SmashTicketFits(const std::string &ticket);
 // The ticket of the server's answer ({"ticket", "expires", "name"}) when the game takes it; nullopt not one.
 std::optional<std::string> SmashTicketFrom(const std::string &body);
 // The ticket written whole where the game reads it (a new file put in place of the old one, so a read never sees half).
 bool WriteSmashTicket(const std::filesystem::path &file, const std::string &ticket);
 // The game's start, made an online one on that server with the ticket in file.
 void AddSmashOnline(system::ProcessSpec &spec, const SmashServer &server, const std::filesystem::path &file);
+// The game's start, made one on OpenSmash's servers; and one that goes to no server at all.
+void AddOpenSmashOnline(system::ProcessSpec &spec, const std::filesystem::path &file);
+void AddSmashOffline(system::ProcessSpec &spec);
 // Where the launcher keeps the install's ticket (beside the game's settings: never in the logs folder, which is shared).
 std::filesystem::path SmashTicketFile(const std::filesystem::path &install);
+// And OpenSmash's own, where its launcher has it.
+std::filesystem::path OpenSmashTicketFile(const std::filesystem::path &install);
 
-// POST <origin>/signin/v1/ticket with the identity token: the HTTP status (0 no answer) and the body.
-struct SmashAnswer {
-    int status = 0;
-    std::string body;
+// A ticket, and how long until the next one.
+struct SmashRenewal {
+    std::string ticket;
+    std::chrono::milliseconds next;
 };
+using SmashRenewals = std::function<std::optional<SmashRenewal>()>;
+// When OpenSmash's ticket is renewed: at half of its life, which it says itself (between two minutes, which a game takes to be seen running, and half an hour).
+std::chrono::milliseconds OpenSmashRenewal(const std::string &ticket);
+
+// POST <origin>/signin/v1/ticket with the identity token.
 using SmashTicketPost = std::function<SmashAnswer(const std::string &origin, const std::string &token)>;
 SmashAnswer PostSmashTicket(const std::string &origin, const std::string &token);
 
-// Signed in and online: the game starts on SmashMP with a ticket, kept fresh while it runs. Not signed in, no server
-// listed, or no ticket (the server out of reach): it starts as its manifest says, offline, and nothing is shown.
+// Signed in and online: the game starts on SmashMP, or on OpenSmash's servers, with a ticket kept fresh while it runs. Not signed
+// in there, no server listed, or no ticket (out of reach): it starts as its manifest says, offline, and the start says why.
 class OpenSmashStart final : public ILaunchAdapter {
   public:
-    OpenSmashStart(IOnlineChoice &choice, identity::IIdentityTokens &tokens, std::function<std::string()> player, SmashTicketPost post = PostSmashTicket,
+    // account: the player's OpenSmash account (null: none can be had, and those servers are out of reach).
+    OpenSmashStart(IOnlineChoice &choice, identity::IIdentityTokens &tokens, std::function<std::string()> player, std::unique_ptr<OpenSmashAccount> account = nullptr,
+                   SmashTicketPost post = PostSmashTicket,
                    std::chrono::milliseconds renew = std::chrono::minutes(5), std::chrono::milliseconds retry = std::chrono::seconds(30),
                    std::chrono::milliseconds look = std::chrono::seconds(5))
-        : choice_(choice), tokens_(tokens), player_(std::move(player)), post_(std::move(post)), renew_(renew), retry_(retry), look_(look) {}
+        : choice_(choice), tokens_(tokens), player_(std::move(player)), account_(std::move(account)), post_(std::move(post)), renew_(renew), retry_(retry), look_(look) {}
     // While a game it started still runs, waits for it to end, renewing its ticket (the launcher's process ends then).
     ~OpenSmashStart() override;
     OpenSmashStart(const OpenSmashStart &) = delete;
@@ -90,19 +109,30 @@ class OpenSmashStart final : public ILaunchAdapter {
     std::optional<AdapterStart> Prepare(const InstallFacts &facts, const LaunchContext &context, const AdapterProgress &progress,
                                         std::string *error) override;
 
+    IGameAccount *Account() override { return account_.get(); }
+    bool OnInfinity(const InstallFacts &facts) const override { return SmashNetworkOf(facts.install) == SmashNetwork::Infinity; }
+
     // A fresh ticket from the server; nullopt none (not signed in, out of reach, refused). With cancelled: a player signed
     // in whose session token has not come yet (the launcher just started) is waited for, up to 10 s.
     std::optional<std::string> Ticket(const std::string &origin, const std::atomic<bool> *cancelled = nullptr);
-    // Writes a new ticket to file every renew while running() says the game runs (retry after a failure). Once the
-    // launcher is closing, running() is asked every look, so it ends soon after the game does.
-    void KeepFresh(std::string origin, std::filesystem::path file, std::function<bool()> running);
+    // The same as one to renew.
+    std::optional<SmashRenewal> Renewal(const std::string &origin);
+    // Writes renewals' tickets to file, the next one after first, while running() says the game runs (retry after a failure).
+    // Once the launcher is closing, running() is asked every look, so it ends soon after the game does.
+    void KeepFresh(SmashRenewals renewals, std::chrono::milliseconds first, std::filesystem::path file, std::function<bool()> running);
     // The launcher closes: returns once the renewer of a game still playing has seen it end.
     void Close();
 
   private:
+    // The start on Infinity's server, or on OpenSmash's; why it is an offline one otherwise.
+    std::optional<OfflineStart> ToInfinity(system::ProcessSpec &spec, const InstallFacts &facts, const std::atomic<bool> &cancelled);
+    std::optional<OfflineStart> ToOpenSmash(system::ProcessSpec &spec, const InstallFacts &facts);
+    void StartRenewing(SmashRenewals renewals, std::chrono::milliseconds first, std::filesystem::path file, std::filesystem::path install);
+
     IOnlineChoice &choice_;
     identity::IIdentityTokens &tokens_;
     std::function<std::string()> player_; // the player signed in ("" nobody)
+    std::unique_ptr<OpenSmashAccount> account_;
     SmashTicketPost post_;
     std::chrono::milliseconds renew_, retry_, look_;
     std::mutex mutex_;
