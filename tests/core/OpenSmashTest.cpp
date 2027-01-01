@@ -6,7 +6,6 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
-#include <thread>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -396,8 +395,8 @@ TEST_CASE("smashmp: the ticket file and the online start") {
     const fs::path install = Fresh("smash-ticket");
     const fs::path file = SmashTicketFile(install);
     CHECK(file == install / "config" / "infinity.ticket");
-    REQUIRE(WriteSmashTicket(file, "a|b|1.f"));
-    REQUIRE(WriteSmashTicket(file, "a|b|2.f"));
+    REQUIRE(WriteTicket(file, "a|b|1.f"));
+    REQUIRE(WriteTicket(file, "a|b|2.f"));
     CHECK(Text(file) == "a|b|2.f");
     CHECK_FALSE(fs::exists(fs::path(file) += ".tmp"));
     system::ProcessSpec spec;
@@ -414,7 +413,7 @@ TEST_CASE("smashmp: a ticket for the signed-in player, offline otherwise") {
     int status = 200;
     SmashChoice choice;
     std::string asked_at;
-    OpenSmashStart start(choice, tokens, [&] { return player; }, nullptr, [&](const std::string &origin, const std::string &token) {
+    OpenSmashStart start(choice, tokens, [&] { return player; }, [&](const std::string &origin, const std::string &token) {
         asked_at = origin;
         sent.push_back(token);
         return SmashAnswer{status, status == 200 ? kTicketBody : R"({"error":"slow down"})"};
@@ -449,33 +448,12 @@ TEST_CASE("smashmp: a ticket for the signed-in player, offline otherwise") {
     CHECK_FALSE(start.Applies(InstallFacts{}, own, &why));
 }
 
-TEST_CASE("smashmp: the ticket is renewed while the game runs, sooner after a failure") {
-    SmashTokens tokens;
-    std::vector<int> answers = {0, 200, 200};
-    size_t asked = 0;
-    SmashChoice choice;
-    OpenSmashStart start(
-        choice, tokens, [] { return std::string("Rafa"); }, nullptr,
-        [&](const std::string &, const std::string &) {
-            const int s = asked < answers.size() ? answers[asked] : 200;
-            ++asked;
-            return SmashAnswer{s, kTicketBody};
-        },
-        std::chrono::milliseconds(20), std::chrono::milliseconds(1));
-    const fs::path file = SmashTicketFile(Fresh("smash-renew"));
-    int checks = 0;
-    start.KeepFresh([&] { return start.Renewal(kOrigin); }, std::chrono::milliseconds(20), file, [&] { return ++checks <= 3; });
-    CHECK(asked == 3);
-    CHECK(checks == 4);
-    CHECK(Text(file) == "a1b2|Rafa Q|1766300000.00ff");
-}
-
 TEST_CASE("smashmp: Play right after the launcher starts waits for the session's token") {
     SmashTokens tokens;
     tokens.ready_after = 3;
     std::string player = "Rafa";
     SmashChoice choice;
-    OpenSmashStart start(choice, tokens, [&] { return player; }, nullptr, [](const std::string &, const std::string &) { return SmashAnswer{200, kTicketBody}; });
+    OpenSmashStart start(choice, tokens, [&] { return player; }, [](const std::string &, const std::string &) { return SmashAnswer{200, kTicketBody}; });
     std::atomic<bool> cancelled{false};
     CHECK(start.Ticket(kOrigin, &cancelled) == "a1b2|Rafa Q|1766300000.00ff");
     CHECK(tokens.calls == 4);
@@ -485,27 +463,4 @@ TEST_CASE("smashmp: Play right after the launcher starts waits for the session's
     player.clear(); // signed out: no wait
     CHECK_FALSE(start.Ticket(kOrigin, &cancelled));
     CHECK(tokens.calls == 1);
-}
-
-TEST_CASE("smashmp: the launcher closing keeps the game's ticket until the game ends, then lets go at once") {
-    SmashTokens tokens;
-    std::atomic<int> asked{0}, checks{0};
-    SmashChoice choice;
-    OpenSmashStart start(
-        choice, tokens, [] { return std::string("Rafa"); }, nullptr,
-        [&](const std::string &, const std::string &) {
-            ++asked;
-            return SmashAnswer{200, kTicketBody};
-        },
-        std::chrono::hours(1), std::chrono::seconds(30), std::chrono::milliseconds(1));
-    const fs::path file = SmashTicketFile(Fresh("smash-close"));
-    std::thread renewer([&] { start.KeepFresh([&] { return start.Renewal(kOrigin); }, std::chrono::hours(1), file, [&] { return ++checks <= 3; }); });
-    std::this_thread::sleep_for(std::chrono::milliseconds(50));
-    CHECK(checks == 0); // a renewal an hour away: nothing to look at yet
-    const auto closed = std::chrono::steady_clock::now();
-    start.Close();
-    renewer.join();
-    CHECK(checks == 4); // looked at every millisecond once closing, until the game ended
-    CHECK(asked == 0);  // no ticket was due
-    CHECK(std::chrono::steady_clock::now() - closed < std::chrono::seconds(5));
 }

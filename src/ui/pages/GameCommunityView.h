@@ -6,7 +6,7 @@
 #include <vector>
 
 #include "core/games/GameDescriptor.h"
-#include "core/games/LaunchAdapter.h"
+#include "core/games/PlayPlaces.h"
 #include "core/i18n/TextCatalog.h"
 #include "core/online/GameCommunity.h"
 #include "core/online/ServerChoice.h"
@@ -28,7 +28,8 @@ class GameCommunityView {
     GameCommunityView(IRemotePictures &pictures, core::online::IServerDirectory &servers, core::online::IServerChoice &choice,
                       const core::i18n::ITextCatalog &text);
 
-    float Lobbies(kit::Ui &ui, const core::online::CommunitySnapshot &c, uint32_t accent, float x0, float y, float x1);
+    // infinitys: the game plays on a server of Infinity's, whose lobbies these are (OnInfinitys); else the tab says so.
+    float Lobbies(kit::Ui &ui, const core::online::CommunitySnapshot &c, bool infinitys, uint32_t accent, float x0, float y, float x1);
     // scope: the board shown (a ranked game's mode, or one of the game's own with its period), changed when the player
     // picks another
     float Board(kit::Ui &ui, const core::online::CommunitySnapshot &c, uint32_t accent, std::string *scope, float x0, float y, float x1);
@@ -36,7 +37,9 @@ class GameCommunityView {
     float Servers(kit::Ui &ui, const core::games::InfinityProfile &game, const std::vector<core::games::PlayPlace> &places,
                   const std::function<void(const std::string &)> &on_place, bool enabled, uint32_t accent, float x0, float y, float x1);
     // the name of the server the game plays on now ("" none known)
-    std::string ServerInUse(const core::games::InfinityProfile &game) const;
+    std::string ServerInUse(const core::games::InfinityProfile &game, const std::vector<core::games::PlayPlace> &places) const;
+    // That server is Infinity's own: not a place elsewhere, nor a community's server.
+    bool OnInfinitys(const core::games::InfinityProfile &game, const std::vector<core::games::PlayPlace> &places) const;
 
     // Opens a player's profile. Set: the leaderboard's players are buttons, and a lobby's card lists its players to pick
     // one; unset: they only read.

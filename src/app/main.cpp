@@ -178,6 +178,7 @@ int main(int argc, char *argv[]) {
         std::unique_ptr<online::SettingsServerChoice> server_choice;
         std::unique_ptr<online::PlayerOnlineChoice> online_choice;
         infinity::core::games::LaunchAdapters adapters;
+        std::unique_ptr<infinity::core::games::OtherServersPlay> other_servers;
         if (o.play) {
             play_settings = std::make_unique<infinity::core::settings::JsonSettingsFile>(options.data.folder / "settings.json");
             endpoints = std::make_unique<infinity::core::online::SettingsEndpoints>(*play_settings);
@@ -190,7 +191,9 @@ int main(int argc, char *argv[]) {
             servers = std::make_unique<online::BeholderDirectory>(*endpoints);
             server_choice = std::make_unique<online::SettingsServerChoice>(*play_settings);
             online_choice = std::make_unique<online::PlayerOnlineChoice>(*server_choice, *servers, *endpoints);
-            adapters.Add("opensmash", std::make_unique<infinity::core::games::OpenSmashStart>(*online_choice, *friends, [s = signin.get()] { return s->Snapshot().name; }, infinity::core::games::MakeOpenSmashAccount(options.data.folder)));
+            adapters.Add("opensmash", std::make_unique<infinity::core::games::OpenSmashStart>(*online_choice, *friends, [s = signin.get()] { return s->Snapshot().name; }));
+            other_servers = infinity::core::games::OtherServersPlay::Of(options.data.folder);
+            composition.UseOtherServers(*other_servers);
             composition.UseAdapters(adapters);
             composition.UseNetwork([e = endpoints.get()] { return infinity::core::online::SdkEnvironment(*e); });
             composition.UseChoices([s = play_settings.get()] { return infinity::core::online::DiscordStatus(*s).Environment(); });

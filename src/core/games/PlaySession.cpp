@@ -8,6 +8,7 @@
 
 #include "core/games/GameSettings.h"
 #include "core/games/Placeholders.h"
+#include "core/games/PlayPlaces.h"
 #include "core/log/Log.h"
 #include "core/platform/Paths.h"
 
@@ -51,6 +52,7 @@ PlaySession::PlaySession(system::IProcessLauncher &processes) : processes_(proce
 
 PlaySession::~PlaySession() {
     // the game goes on when the launcher closes: only the watcher thread ends
+    *gone_ = true;
     if (worker_.joinable()) worker_.detach();
 }
 
@@ -135,8 +137,13 @@ void PlaySession::Run(InstallFacts facts, LaunchContext context, const system::I
     }
     if (ILaunchAdapter *adapter = adapters_ ? adapters_->Find(facts.game->infinity.launch_adapter) : nullptr; adapter && !context.front_end)
         adapter->BeforeStart(facts);
+    // on a server that is not Infinity's, as the game's settings have it: nothing of the adapter's, which is for Infinity's
+    std::optional<OtherServers::Server> elsewhere;
+    if (servers_ && !context.front_end && context.with_mod)
+        for (const PlayPlace &p : PlacesOf(facts))
+            if (p.on) elsewhere = p.server;
     bool adapter_failed = false;
-    std::optional<AdapterStart> adapted = AdapterStartFor(facts, context, &adapter_failed);
+    std::optional<AdapterStart> adapted = elsewhere ? std::nullopt : AdapterStartFor(facts, context, &adapter_failed);
     if (adapter_failed) return;
     auto spec = adapted ? std::optional<system::ProcessSpec>(adapted->spec) : BuildStartCommand(facts, context, &error);
     if (!spec) {
@@ -145,6 +152,12 @@ void PlaySession::Run(InstallFacts facts, LaunchContext context, const system::I
             s.message = error;
         });
         return;
+    }
+    OtherServersPlay::Start other;
+    if (elsewhere) {
+        other = servers_->Prepare(*spec, facts, *elsewhere);
+        if (cancelled_) return Set([](PlaySnapshot &s) { s.phase = Phase::Ended; });
+        Set([&](PlaySnapshot &s) { s.offline = other.offline; });
     }
     // an adapter's program says when the start went through; until then what it was handed goes back if it ends
     auto handed = std::make_shared<std::atomic<bool>>(!adapted || !adapted->started);
@@ -170,15 +183,20 @@ void PlaySession::Run(InstallFacts facts, LaunchContext context, const system::I
         });
         return;
     }
-    system::IProcess *running = process.get();
+    const std::shared_ptr<system::IProcess> running = std::move(process);
     {
         const std::lock_guard lock(mutex_);
-        process_ = std::move(process);
+        process_ = running;
         state_.phase = Phase::Running;
         state_.in_line = -1;
         ++state_.revision;
     }
+    const auto ended = std::make_shared<std::atomic<bool>>(false);
+    const auto gone = gone_;
+    if (other.keep && !*gone) other.keep([ended] { return !*ended; });
     const int code = running->Wait(-1).value_or(-1);
+    *ended = true;
+    if (*gone) return; // the launcher closed while it played
     if (adapted && !*handed) {
         // it ended before the game started: what it was handed goes back, and what it said is why
         if (adapted->abandon) adapted->abandon();

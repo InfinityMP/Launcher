@@ -133,11 +133,70 @@ All of it is optional:
 | `known_repos` | Other repositories whose installs are this game, but not this recomp. The launcher puts the files of `packages` in such an install first |
 | `disk_bytes`, `memory_bytes`, `setup_minutes`, `update_minutes` | What a setup takes |
 | `rooms`, `sdk`, `track_records`, `mastery`, `soon_tabs` | What its page shows of its online play |
+| `other_servers` | Where the game plays besides Infinity's servers, below |
 | `options`, `key_bindings` | More options than `recomp` has, and the keys a player can choose |
 | `nup_copy` | For a Switch 2 game whose setup takes `.nup` files: what each one holds. `title_id` is the base game's, and `inputs` has the versions in each of the setup's inputs: `{ "title_id": "0400380020056000", "inputs": { "game": [0, 65536] } }` for the base game and its update in one file, `{ "game": [0], "update": [65536] }` for one each. The launcher then joins or splits the player's files, whichever way they have them |
 | `texts` | Its words in other languages, below |
 
 Its pictures come from the SteamGridDB number that you give with the app on Infinity's site.
+
+### Other servers
+
+A game that also plays elsewhere than on Infinity's servers says so with `other_servers`, and its page has the **Servers** tab: Infinity's
+servers, then these. One of the game's own settings picks between them, and the launcher writes that setting. The launcher knows none of
+these servers: everything that it does for one is here.
+
+```json
+"other_servers": {
+  "setting": "network",
+  "infinity": "infinity",
+  "list": [
+    {
+      "value": "another",
+      "name": "Another Network",
+      "env": { "GAME_SERVER": "play.example.com", "GAME_TICKET_FILE": "{ticket_file}" },
+      "sign_in": {
+        "page": "https://example.com/launcher?port={port}&state={state}",
+        "account_page": "https://example.com/account",
+        "refresh": "https://api.example.com/session",
+        "sign_out": "https://api.example.com/session/end",
+        "ticket": "https://api.example.com/ticket",
+        "ticket_format": "{account}|{name}|{expires}",
+        "ticket_file": "{install}/config/ticket.txt"
+      }
+    },
+    { "value": "off", "offline": true }
+  ]
+}
+```
+
+| | |
+| --- | --- |
+| `setting` | The `id` of a setting in `recomp` or `options`, kept in a file of the game's |
+| `infinity` | The value a choice of it has for Infinity's servers |
+| `since` | The recomp's first version with that setting. An older one installed is not offered the others |
+| `list` | 1 to 8 others, each with the `value` of a choice, and its `name` or `"offline": true` for no server at all |
+| `env` | On one of `list`: what the game's environment has while it is picked, over `start`'s. `{ticket_file}` is the sign-in's file |
+| `env_offline` | Instead of `env`, when there is no ticket. Without it the game starts as `start` says |
+| `sign_in` | The player's account there, below. Without it, the launcher asks for none |
+
+`sign_in` works as follows. Every address is on `https://`.
+
+1. The launcher opens `page` in the player's browser, with a port of this computer for `{port}` and a random text for `{state}`. The page
+   comes back to `http://127.0.0.1:{port}/callback` with that `state`, and a `refresh_token` or an `error_description`.
+2. It asks `refresh` for a session: a POST of `{"refresh_token": "…"}`, answered with `access_token`, `refresh_token` (the next one) and
+   `expires_in` in seconds. The refresh token is kept in the system's protected store. An answer of 400 or 401 with the `error`
+   `invalid_grant` ends the session.
+3. At each start of the game, and while it runs, it asks `ticket` for one: a POST with the access token as the bearer. The answer is the
+   ticket as a JSON text, or an object that has it in `ticket_key`. It is written to `ticket_file`, in `{install}/` or `{data}/`.
+4. As the player signs out, `sign_out` is sent a POST with the access token.
+
+`ticket_format` says what is in a ticket: `{name}` is shown as the player's name, and a new ticket comes at half of its life, from
+`{issued}` (or now) to `{expires}`, in seconds since 1970. Without it, a new one comes every 5 minutes. `headers` are sent with each
+request, for a service that needs a public key: nothing secret, as anyone can read this file. `account_page` and `sign_out` can be left out.
+
+While one of these servers is picked, the Lobbies tab says that lobbies are only available on Infinity's servers. Launchers before 0.4.12
+ignore `other_servers`.
 
 ## Words in other languages
 

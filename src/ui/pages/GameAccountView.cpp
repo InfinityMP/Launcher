@@ -44,12 +44,13 @@ float GameAccountView::Draw(kit::Ui &ui, const std::string &game_id, float x0, f
         open.label = Fill(text_, in ? "game.account.page" : "signin.open_browser");
         open.kind = kit::ButtonKind::Primary;
         leave.label = Fill(text_, in ? "account.sign_out" : "game.account.stop");
-        modal.actions = {open, leave};
+        if (!in || !account->AccountPage().empty()) modal.actions.push_back(open);
+        modal.actions.push_back(leave);
         modal.bottom = Fill(text_, "common.cancel");
         ui.OpenModal(modal);
     }
     if (const auto said = ui.PollModal("game.account.in"); said.state == kit::ModalResult::Action) {
-        if (said.index == 0) app_.OpenUrl(account->AccountPage());
+        if (said.index == 0 && !account->AccountPage().empty()) app_.OpenUrl(account->AccountPage());
         else account->SignOut();
     }
     if (const auto said = ui.PollModal("game.account.browser"); said.state == kit::ModalResult::Action) {

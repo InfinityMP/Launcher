@@ -15,6 +15,7 @@
 #include "core/games/LiveLibrary.h"
 #include "core/games/OwnGames.h"
 #include "core/games/PlayPreparation.h"
+#include "core/games/PlayPlaces.h"
 #include "core/games/PlaySession.h"
 #include "core/games/SetupJob.h"
 #include "core/games/SetupPlanner.h"
@@ -159,9 +160,9 @@ class IGameService {
     virtual PlaySnapshot Playing() const = 0;
     // The account of another service the game plays online with, as its settings say now; null: the player's Infinity one.
     virtual IGameAccount *AccountOf(std::string_view game_id) const = 0;
-    virtual bool OnInfinity(std::string_view game_id) const = 0; // its settings have it online on Infinity
-    virtual std::vector<PlayPlace> PlacesOf(std::string_view game_id) const = 0; // where else it can play (ILaunchAdapter::Places)
-    virtual bool PlayAt(std::string_view game_id, const std::string &place) = 0; // "": Infinity's servers
+    // Where else than on Infinity's servers it can play, and going there (PlayPlaces.h; "": back to Infinity's).
+    virtual std::vector<PlayPlace> PlacesOf(std::string_view game_id) const = 0;
+    virtual void PlayAt(std::string_view game_id, const std::string &place) = 0;
     virtual void StopPlaying() = 0;
 
     // The library: the folder new games go in. MoveLibrary takes every game installed in it to another (each whole,
@@ -236,9 +237,8 @@ class GameService final : public IGameService {
     bool Play(std::string_view game_id, const LaunchContext &context, std::string *error) override;
     PlaySnapshot Playing() const override { return play_.Snapshot(); }
     IGameAccount *AccountOf(std::string_view game_id) const override;
-    bool OnInfinity(std::string_view game_id) const override;
     std::vector<PlayPlace> PlacesOf(std::string_view game_id) const override;
-    bool PlayAt(std::string_view game_id, const std::string &place) override;
+    void PlayAt(std::string_view game_id, const std::string &place) override;
     void StopPlaying() override { play_.Stop(); }
 
     std::filesystem::path LibraryFolder() const override { return GameLibrary::LibraryRoot(); }
@@ -257,7 +257,9 @@ class GameService final : public IGameService {
     // What every game of Infinity's is told at each start, whether its infinity.json names the SDK or not; nothing by default.
     void SetChoices(std::function<std::map<std::string, std::string>()> choices) { choices_ = std::move(choices); }
     // The recomps' additional setups for Play (launch adapters).
-    void SetAdapters(const LaunchAdapters &adapters) { adapters_ = &adapters, play_.UseAdapters(adapters); }
+    void SetAdapters(const LaunchAdapters &adapters) { play_.UseAdapters(adapters); }
+    // What starts a game on servers that are not Infinity's, and has the player's accounts there.
+    void SetOtherServers(OtherServersPlay &servers) { other_servers_ = &servers, play_.UseOtherServers(servers); }
 
   private:
     std::optional<CommunityApp> NotAgreed(std::string_view game_id, const std::string &app) const; // whatever the setup would do
@@ -303,8 +305,7 @@ class GameService final : public IGameService {
     SetupJob setup_;
     PlaySession play_;
     IPlayPreparation *preparation_ = nullptr;
-    const LaunchAdapters *adapters_ = nullptr;
-    ILaunchAdapter *AdapterOf(const LibraryGame *g) const; // of an installed game; null: none
+    OtherServersPlay *other_servers_ = nullptr;
     IApprovedMods *approved_ = nullptr;
     ModOptions options_;
     std::set<std::string> tried_; // the approved files (SHA-256) a setup of this run was started for

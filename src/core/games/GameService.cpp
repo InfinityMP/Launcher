@@ -933,33 +933,22 @@ void GameService::ChooseExtra(std::string_view game_id, std::string_view option_
     }
 }
 
-ILaunchAdapter *GameService::AdapterOf(const LibraryGame *g) const {
-    return adapters_ && g && g->facts.game && g->facts.installed ? adapters_->Find(g->facts.game->infinity.launch_adapter) : nullptr;
-}
-
-bool GameService::OnInfinity(std::string_view game_id) const {
-    const LibraryGame *g = library_.Find(game_id);
-    const ILaunchAdapter *adapter = AdapterOf(g);
-    return !adapter || adapter->OnInfinity(g->facts);
-}
-
 std::vector<PlayPlace> GameService::PlacesOf(std::string_view game_id) const {
     const LibraryGame *g = library_.Find(game_id);
-    const ILaunchAdapter *adapter = AdapterOf(g);
-    return adapter ? adapter->Places(g->facts) : std::vector<PlayPlace>{};
+    return g ? games::PlacesOf(g->facts) : std::vector<PlayPlace>{};
 }
 
-bool GameService::PlayAt(std::string_view game_id, const std::string &place) {
+void GameService::PlayAt(std::string_view game_id, const std::string &place) {
     const LibraryGame *g = library_.Find(game_id);
-    const ILaunchAdapter *adapter = AdapterOf(g);
-    return adapter && adapter->PlayAt(g->facts, place);
+    std::string error;
+    if (g && !games::PlayAt(g->facts, place, &error)) log::Warning("{}: the server was not changed: {}", game_id, error);
 }
 
 IGameAccount *GameService::AccountOf(std::string_view game_id) const {
-    const LibraryGame *g = library_.Find(game_id);
-    ILaunchAdapter *adapter = AdapterOf(g);
-    IGameAccount *account = adapter ? adapter->Account() : nullptr;
-    return account && account->InUse(g->facts) ? account : nullptr;
+    if (!other_servers_) return nullptr;
+    for (const PlayPlace &p : PlacesOf(game_id))
+        if (p.on) return other_servers_->AccountOf(p.server);
+    return nullptr;
 }
 
 std::optional<NupLook> GameService::LookAtNups(std::string_view game_id, const fs::path &copy, const InputPaths &others) const {

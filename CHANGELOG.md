@@ -4,7 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
-- **Pick OpenSmash's servers on the Servers tab.** As its next version brings it, Super Smash Bros. Ultimate has a Servers tab, with Infinity's servers, OpenSmash's and playing offline. The sign-in to your OpenSmash account shows only while OpenSmash is picked.
+- **Pick another network on the Servers tab.** A game that also plays on servers that are not Infinity's now offers them there, and playing offline. If a network needs an account, its sign-in shows on the game's page only while that network is picked. The next version of Super Smash Bros. Ultimate brings OpenSmash's servers this way.
+- **The Lobbies tab says when it has none for your server.** With a server picked that is not Infinity's, it says that lobbies are only available on Infinity's servers.
 
 ## 0.4.11 (2027-01-01)
 

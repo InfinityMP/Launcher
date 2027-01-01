@@ -198,6 +198,19 @@ std::optional<InfinityProfile> ParseInfinityProfile(std::string_view text, std::
     p.front_end.args = Strings(Get(root, "front_end"), "args");
     p.front_end.env = Map(Get(root, "front_end"), "env");
     p.launch_adapter = Str(root, "launch_adapter");
+    if (yyjson_val *servers = Get(root, "other_servers"); yyjson_is_obj(servers)) {
+        OtherServers o{Str(servers, "setting"), Str(servers, "infinity"), Str(servers, "since"), {}};
+        size_t si, sn;
+        yyjson_val *s;
+        yyjson_arr_foreach(Get(servers, "list"), si, sn, s) {
+            const bool offline = Bool(s, "offline");
+            OtherServers::Server one{Str(s, "value"), offline ? "" : Str(s, "name"), offline, Map(s, "env"), Map(s, "env_offline"), std::nullopt};
+            if (yyjson_val *in = Get(s, "sign_in"); yyjson_is_obj(in))
+                one.sign_in = WebSignIn{Str(in, "page"), Str(in, "account_page"), Str(in, "refresh"), Str(in, "sign_out"), Str(in, "ticket"), Str(in, "ticket_key"), Str(in, "ticket_format"), Str(in, "ticket_file"), Map(in, "headers")};
+            o.list.push_back(std::move(one));
+        }
+        p.other_servers = std::move(o);
+    }
     p.proof = Strings(root, "proof");
     p.version_file = Str(root, "version_file");
     p.protocol = ParseProtocol(Str(root, "protocol"));

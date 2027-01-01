@@ -192,7 +192,7 @@ void GamePage::Frame(kit::Ui &ui) {
             if (play.phase == PlaySnapshot::Phase::Running || play.phase == PlaySnapshot::Phase::Preparing) return std::string("playing");
             return plan.Empty() ? core::games::RoomProblem(g.facts, room.version, room.taken >= room.capacity) : std::string("setup");
         };
-        y += view_.Lobbies(ui, community, accent, x0, y, x1);
+        y += view_.Lobbies(ui, community, view_.OnInfinitys(profile, places), accent, x0, y, x1);
         view_.room_problem = nullptr; // of this frame's game
         break;
     case Tab::Board: y += boards_.Draw(ui, profile, community, accent, &scope_, x0, y, x1); break;
@@ -354,8 +354,10 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
     auto start = [&](bool front_end) {
         error_code_.clear(), error_detail_.clear();
         if (AskSaves(ui, g, front_end ? After::FrontEnd : After::Play)) return;
+        const auto places = games_.PlacesOf(id);
+        const bool elsewhere = std::any_of(places.begin(), places.end(), [](const auto &p) { return p.on; }); // not on Infinity's servers
         // its online needs the privacy policy accepted: asked here, once a run, rather than inside the game
-        if (!g.facts.game->infinity.server_game.empty() && games_.OnInfinity(id) && !selection_.privacy_asked &&
+        if (!g.facts.game->infinity.server_game.empty() && !elsewhere && !selection_.privacy_asked &&
             consent_.Consent().phase == core::identity::ConsentSnapshot::Phase::Needed) {
             selection_.privacy_asked = true;
             play_after_privacy_ = front_end;
@@ -525,11 +527,10 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
         }
         stats.push_back(std::move(stat));
     }
-    const bool on_infinity = games_.OnInfinity(g.entry.game_id);
-    const core::games::IGameAccount *account = on_infinity ? nullptr : games_.AccountOf(g.entry.game_id);
-    if (const std::string server = on_infinity ? view_.ServerInUse(facts.game->infinity) : account ? account->Service() : std::string(); !server.empty())
+    const auto places = games_.PlacesOf(g.entry.game_id);
+    if (const std::string server = view_.ServerInUse(facts.game->infinity, places); !server.empty())
         stats.push_back({Fill(text_, "game.stat.server"), server, 0, false});
-    if (c.lobbies) stats.push_back({Fill(text_, "game.stat.online"), std::to_string(c.lobbies->online), pal.good, false});
+    if (c.lobbies && view_.OnInfinitys(facts.game->infinity, places)) stats.push_back({Fill(text_, "game.stat.online"), std::to_string(c.lobbies->online), pal.good, false});
     float sx = sx0;
     for (const Stat &s : stats) {
         const float value = ui.TextWidth(kit::Weight::Bold, 28, s.value) + (s.dot || s.busy ? 24 : 0);

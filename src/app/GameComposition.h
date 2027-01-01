@@ -34,6 +34,7 @@ class GameComposition {
     void UseNetwork(std::function<std::map<std::string, std::string>()> network) { service_->SetNetwork(std::move(network)); }
     void UseChoices(std::function<std::map<std::string, std::string>()> choices) { service_->SetChoices(std::move(choices)); }
     void UseAdapters(const core::games::LaunchAdapters &adapters) { service_->SetAdapters(adapters); }
+    void UseOtherServers(core::games::OtherServersPlay &servers) { service_->SetOtherServers(servers); }
     // Infinity's list of the apps' versions, asked for at once.
     void UseApproved(core::games::IApprovedMods &approved);
 

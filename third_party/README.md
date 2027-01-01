@@ -25,7 +25,7 @@ Files taken from elsewhere say so in their header. Changes to vendored code stay
 | What | Where | From | License |
 |---|---|---|---|
 | OpenSmash's complete save: where things are in Super Smash Bros. Ultimate 13.0.5's save, the masks, when a save is left alone | `src/core/games/adapters/OpenSmash.{h,cpp}` | [OpenSmash-Ultimate](https://github.com/OpenSmash-Ultimate/OpenSmash-Ultimate) v0.6.3 `OpenSmash.Core/CompleteSave.cs` (itself a port of SSBU Arena's), rewritten in C++ | GPL-3.0-or-later |
-| OpenSmash's account: the sign-in in the browser, the session and the lobby ticket | `src/core/games/adapters/OpenSmashAccount.{h,cpp}` | [OpenSmash-Ultimate](https://github.com/OpenSmash-Ultimate/OpenSmash-Ultimate) at `29ecfcc5`, `OpenSmash.Core/Account.cs` and `OnlinePass.cs`, rewritten in C++ | GPL-3.0-or-later |
+| An account of another service (a sign-in in the browser, the session, the ticket): how the session is renewed, kept and given up | `src/core/games/WebAccount.{h,cpp}` | [OpenSmash-Ultimate](https://github.com/OpenSmash-Ultimate/OpenSmash-Ultimate) at `29ecfcc5`, `OpenSmash.Core/Account.cs` and `OnlinePass.cs`, rewritten in C++ | GPL-3.0-or-later |
 | A picture's accent colour | `src/core/games/Accent.{h,cpp}` | the Infinity portal's `src/art.rs` (InfinityMP), rewritten in C++ | the project's own |
 | The .nup package: how it is laid out, read, joined, split and checked against what it was made of | `src/core/games/NupPackage.{h,cpp}` | [nupmngr](https://github.com/anarqz/nupmngr) `nupmngr.py`, Copyright (c) 2026 anarqz, rewritten in C++ | MIT |
 

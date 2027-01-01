@@ -27,8 +27,7 @@ struct SignInPages {
 class IGameAccount {
   public:
     virtual ~IGameAccount() = default;
-    virtual std::string Service() const = 0;                       // "OpenSmash"
-    virtual bool InUse(const InstallFacts &facts) const = 0;       // the game's settings say it plays with it
+    virtual std::string Service() const = 0;                       // its name, as the game gives it
     virtual GameAccountSnapshot Snapshot() const = 0;
     virtual std::string SignIn(SignInPages pages) = 0;             // the page to open in the player's browser; "" none (Snapshot says why)
     virtual void CancelSignIn() = 0;

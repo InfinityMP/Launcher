@@ -179,7 +179,8 @@ Application::Application(Options options, const core::games::PackSet &packs, cor
     auto player = [this] { return friends_->Snapshot().phase != core::identity::FriendsSnapshot::Phase::Off ? signin_->Snapshot().name : std::string(); };
     adapters_->Add("mk8-online", std::make_unique<core::games::Mk8OnlineStart>(*online_choice_, *seats_, player,
                                                                                 [this] { return localization_->Current(); }));
-    adapters_->Add("opensmash", std::make_unique<core::games::OpenSmashStart>(*online_choice_, *friends_, player, core::games::MakeOpenSmashAccount(data_dir_)));
+    adapters_->Add("opensmash", std::make_unique<core::games::OpenSmashStart>(*online_choice_, *friends_, player));
+    other_servers_ = core::games::OtherServersPlay::Of(data_dir_);
     BuildGames();
     // a screenshot run asks GameBanana nothing either (unless INFINITY_SHOT_ONLINE)
     if (options_.screenshot.empty() || SDL_getenv("INFINITY_SHOT_ONLINE")) mod_source_ = std::make_unique<core::mods::GameBananaSource>();
@@ -290,6 +291,7 @@ void Application::BuildGames() {
     composition_->UseNetwork([this] { return core::online::SdkEnvironment(*endpoints_); });
     composition_->UseChoices([this] { return core::online::DiscordStatus(*settings_).Environment(); });
     composition_->UseAdapters(*adapters_);
+    composition_->UseOtherServers(*other_servers_);
     for (const auto &g : games_->Catalog().All()) // each game's servers asked for now, ready when it starts
         if (!g.infinity.server_game.empty()) servers_->Servers(g.infinity.server_game);
 }

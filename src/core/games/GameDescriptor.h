@@ -197,6 +197,34 @@ enum class GameStage { Soon, Beta, Released };
 // and the version it gives the SDK is that of what plays online: the online mod's, else the recomp's.
 enum class Sdk { None, Infinity, Netplay };
 
+// A sign-in of somebody else's service, in the player's browser, and the ticket its servers let a player in with (WebAccount.h).
+struct WebSignIn {
+    std::string page;          // opened in the browser, with {port} and {state}
+    std::string account_page;  // the player's account there ("" none to open)
+    std::string refresh;       // gives the next session for a refresh token
+    std::string sign_out;      // ends the session ("" it is only forgotten here)
+    std::string ticket;        // gives a ticket for the session
+    std::string ticket_key;    // the ticket's key in that answer ("": the answer is the ticket, as a JSON text)
+    std::string ticket_format; // "{account}|{name}|{expires}": where the player's name and the ticket's end are in it ("" unknown)
+    std::string ticket_file;   // where the game reads it
+    std::map<std::string, std::string> headers; // of each request
+    bool operator==(const WebSignIn &) const = default;
+};
+// Where a game plays besides Infinity's servers ("other_servers"): one of its own settings picks.
+struct OtherServers {
+    struct Server {
+        std::string value;    // the setting's, for it
+        std::string name;     // "" for offline
+        bool offline = false; // no server: the game does not go online
+        std::map<std::string, std::string> env;         // the game's, while it is picked; {ticket_file}: sign_in's
+        std::map<std::string, std::string> env_offline; // instead of env, without a ticket
+        std::optional<WebSignIn> sign_in;               // null: the game needs none of the launcher's
+    };
+    std::string setting;  // its id, in the recomp's options
+    std::string infinity; // its value for Infinity's servers
+    std::string since;    // the recomp's first version with that setting ("" each one has it)
+    std::vector<Server> list;
+};
 struct InfinityProfile {
     std::string id;                          // "mkw"
     bool held = false;                       // not out yet (no public package of it): the launcher does not offer it
@@ -267,6 +295,7 @@ struct InfinityProfile {
     // A launch adapter of the launcher's (LaunchAdapter.h), by id: the recomp's additional setup that starts the game
     // straight into online play when the recomp's own launcher does that only from its window. "" none.
     std::string launch_adapter;
+    std::optional<OtherServers> other_servers; // null: it plays on Infinity's alone
     std::vector<std::string> proof;          // files every install of it has, relative to {install}
     std::string version_file;                // relative to {install}: holds the recomp's version ("" unknown)
     std::optional<ModSpec> mod;

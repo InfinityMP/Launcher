@@ -161,6 +161,7 @@ class Application final : public ui::IAppControl, public ui::IDataFolder, public
     std::unique_ptr<core::online::ISeatApi> seat_api_;
     std::unique_ptr<core::online::SeatTaker> seats_;                // seats the launcher takes for a game (MK8-online's)
     std::unique_ptr<core::games::LaunchAdapters> adapters_;         // the recomps' additional setups for Play
+    std::unique_ptr<core::games::OtherServersPlay> other_servers_;  // playing on servers that are not Infinity's
     std::unique_ptr<core::online::PortalApi> portal_;              // the network's launcher API, as the player
     std::unique_ptr<core::online::IGameCommunity> portal_community_, room_community_; // the network's, and that of games of players' own rooms
     std::unique_ptr<core::online::CommunityByGame> community_;     // each game's leaderboard and lobbies, from its own of the two

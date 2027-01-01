@@ -171,12 +171,13 @@ float GameCommunityView::LobbyCard(kit::Ui &ui, const Lobby &lobby, int n, uint3
     return bottom - top;
 }
 
-float GameCommunityView::Lobbies(kit::Ui &ui, const core::online::CommunitySnapshot &c, uint32_t accent, float x0, float y, float x1) {
+float GameCommunityView::Lobbies(kit::Ui &ui, const core::online::CommunitySnapshot &c, bool infinitys, uint32_t accent, float x0, float y, float x1) {
     const auto &pal = ui.theme.pal;
     const float top = y;
     if (const auto picked = ui.PollModal("game.lobby.players");
         picked.state == kit::ModalResult::Choice && on_player && picked.index >= 0 && static_cast<size_t>(picked.index) < lobby_players_.size())
         on_player(lobby_players_[static_cast<size_t>(picked.index)]);
+    if (!infinitys) return Empty(ui, Fill(text_, "game.lobbies.elsewhere"), x0, y, x1);
     if (!c.lobbies)
         return Empty(ui, Fill(text_, c.loading ? "game.community.loading" : c.no_lobbies ? "game.lobbies.unsupported" : "game.community.offline"), x0, y, x1);
     const core::online::Lobbies &l = *c.lobbies;
@@ -511,7 +512,17 @@ float GameCommunityView::Board(kit::Ui &ui, const core::online::CommunitySnapsho
 
 // ---- servers
 
-std::string GameCommunityView::ServerInUse(const core::games::InfinityProfile &game) const {
+bool GameCommunityView::OnInfinitys(const core::games::InfinityProfile &game, const std::vector<core::games::PlayPlace> &places) const {
+    if (std::any_of(places.begin(), places.end(), [](const auto &p) { return p.on; })) return false;
+    if (game.rooms) return true; // its rooms are the players' own, on any server
+    const std::string chosen = choice_.Chosen(game.id);
+    const auto servers = chosen.empty() ? std::vector<core::online::ServerListing>{} : servers_.Servers(game.server_game);
+    return std::none_of(servers.begin(), servers.end(), [&](const auto &s) { return s.address == chosen && !s.official; });
+}
+
+std::string GameCommunityView::ServerInUse(const core::games::InfinityProfile &game, const std::vector<core::games::PlayPlace> &places) const {
+    for (const auto &p : places)
+        if (p.on) return p.server.name;
     if (game.server_game.empty()) return "";
     const auto servers = servers_.Servers(game.server_game);
     const std::string chosen = choice_.Chosen(game.id);
@@ -594,9 +605,10 @@ float GameCommunityView::Servers(kit::Ui &ui, const core::games::InfinityProfile
     if (!chosen.empty() && std::none_of(servers.begin(), servers.end(), [&](const auto &s) { return s.address == chosen; }))
         if (card("game.server.kept", listed, false, true, Host(chosen), Fill(text_, "game.server.unlisted"), nullptr)) pick(chosen);
     for (const auto &p : places) {
-        const std::string title = p.service.empty() ? Fill(text_, "game.server.none") : p.service;
-        const std::string line = p.service.empty() ? Fill(text_, "game.server.none.caption") : Fill(text_, "game.server.other.caption", {{"service", p.service}});
-        if (card("game.place." + p.id, p.on, false, false, title, line, nullptr, p.service.empty() ? "monitor" : "server") && !p.on) on_place(p.id);
+        const core::games::OtherServers::Server &s = p.server;
+        const std::string title = s.offline ? Fill(text_, "game.server.none") : s.name;
+        const std::string line = s.offline ? Fill(text_, "game.server.none.caption") : Fill(text_, !s.sign_in ? "game.server.other.caption" : "game.server.other.account", {{"service", s.name}});
+        if (card("game.place." + s.value, p.on, false, false, title, line, nullptr, s.offline ? "monitor" : "server") && !p.on) on_place(s.value);
     }
     y += ui.Note(Fill(text_, "game.server.caption"), x0, y + 4, x1) + 10;
     return y - top;

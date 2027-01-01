@@ -11,6 +11,7 @@
 
 #include "core/games/GameCommands.h"
 #include "core/games/LaunchAdapter.h"
+#include "core/games/OtherServersPlay.h"
 #include "core/system/Process.h"
 #include "core/system/Runner.h"
 
@@ -37,6 +38,8 @@ class PlaySession {
     explicit PlaySession(system::IProcessLauncher &processes);
     // The recomps' additional setups (launch adapters), when the launcher has them.
     void UseAdapters(const LaunchAdapters &adapters) { adapters_ = &adapters; }
+    // What starts a game on a server that is not Infinity's, when its settings have it there.
+    void UseOtherServers(OtherServersPlay &servers) { servers_ = &servers; }
     ~PlaySession();
     PlaySession(const PlaySession &) = delete;
     PlaySession &operator=(const PlaySession &) = delete;
@@ -55,10 +58,12 @@ class PlaySession {
 
     system::IProcessLauncher &processes_;
     const LaunchAdapters *adapters_ = nullptr;
+    OtherServersPlay *servers_ = nullptr;
     std::atomic<bool> cancelled_{false};
     mutable std::mutex mutex_;
     PlaySnapshot state_;
-    std::unique_ptr<system::IProcess> process_;
+    std::shared_ptr<system::IProcess> process_; // the worker's too: it waits for the game after this is gone
+    std::shared_ptr<std::atomic<bool>> gone_ = std::make_shared<std::atomic<bool>>(false);
     std::thread worker_;
 };
 

@@ -1,14 +1,12 @@
-#include "core/games/adapters/OpenSmashAccount.h"
+#include "core/games/WebAccount.h"
 
 #include <algorithm>
 #include <array>
 #include <charconv>
-#include <fstream>
-#include <map>
+#include <ctime>
 #include <utility>
 
 #include "core/games/JsonRead.h"
-#include "core/games/adapters/OpenSmash.h"
 #include "core/log/Log.h"
 #include "core/system/BrowserReturn.h"
 #include "core/system/HttpStream.h"
@@ -19,19 +17,10 @@ extern "C" {
 
 namespace infinity::core::games {
 
-namespace fs = std::filesystem;
 namespace log = core::log;
 using Phase = GameAccountSnapshot::Phase;
 
 namespace {
-
-// OpenSmash.Core/account_service.json
-constexpr const char *kService = "https://gnufjvqwynxmudpgrded.supabase.co";
-constexpr const char *kKey = "sb_publishable_v5DkzLiVBpTnDMy6BdpI7A_rqZSSQWz";
-constexpr const char *kSignInPage = "https://account.opensmashultimate.com/launcher";
-constexpr const char *kAccountPage = "https://account.opensmashultimate.com/account";
-
-constexpr const char *kKept = "opensmash"; // the session's key in the store
 
 std::string RandomHex(size_t bytes) {
     std::string raw(bytes, '\0'), out;
@@ -60,39 +49,69 @@ bool Token(const std::string &text) {
     return !text.empty() && text.size() < 8192 && std::all_of(text.begin(), text.end(), [](char c) { return c > 0x20 && c < 0x7f && c != '"' && c != '\\'; });
 }
 
-std::string NameOf(const std::string &ticket) {
-    const size_t a = ticket.find('|');
-    return ticket.substr(a + 1, ticket.find('|', a + 1) - a - 1);
+// text with {name} for value, wherever it is.
+std::string With(std::string text, const std::string &name, const std::string &value) {
+    for (size_t at; (at = text.find(name)) != std::string::npos;) text.replace(at, name.size(), value);
+    return text;
+}
+
+int64_t Seconds(const std::map<std::string, std::string> &parts, const char *name) {
+    int64_t at = 0;
+    if (const auto it = parts.find(name); it != parts.end()) std::from_chars(it->second.data(), it->second.data() + it->second.size(), at);
+    return at;
 }
 
 } // namespace
 
-SmashNetwork SmashNetworkOf(const fs::path &install) {
-    std::ifstream in(install / "config" / "online_network.txt", std::ios::binary);
-    std::string word;
-    in >> word;
-    std::transform(word.begin(), word.end(), word.begin(), [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; });
-    return word == "opensmash" ? SmashNetwork::OpenSmash : word == "offline" ? SmashNetwork::Offline : SmashNetwork::Infinity;
-}
-
-SmashAnswer PostSmashAccount(const std::string &path, const std::string &bearer, const std::string &json) {
-    SmashAnswer answer;
+WebAnswer PostWeb(const std::string &url, const std::map<std::string, std::string> &headers, const std::string &bearer, const std::string &json) {
+    WebAnswer answer;
     system::HttpStreamHandlers handlers;
-    handlers.headers = {std::string("apikey: ") + kKey, "Content-Type: application/json", "Accept: application/json"};
+    handlers.headers = {"Content-Type: application/json", "Accept: application/json"};
+    for (const auto &[name, value] : headers) handlers.headers.push_back(name + ": " + value);
     if (!bearer.empty()) handlers.headers.push_back("Authorization: Bearer " + bearer);
     handlers.patience = 15;
     handlers.on_data = [&](const char *data, size_t size) {
         answer.body.append(data, size);
         return answer.body.size() <= 256 * 1024;
     };
-    const system::HttpStreamResult r = system::HttpPostStream(kService + path, json, handlers);
+    const system::HttpStreamResult r = system::HttpPostStream(url, json, handlers);
     answer.status = r.aborted ? 0 : r.status;
-    if (!answer.status) log::Info("opensmash account: no answer ({})", r.error);
+    if (!answer.status) log::Info("account: no answer ({})", r.error);
     return answer;
 }
 
-SmashReturn SmashReturnFrom(const std::string &line, const std::string &state) {
-    SmashReturn out;
+std::optional<std::map<std::string, std::string>> TicketParts(const std::string &format, const std::string &ticket) {
+    if (ticket.empty() || ticket.size() > 4096 || ticket.front() == ' ' || ticket.back() == ' ') return std::nullopt;
+    if (!std::all_of(ticket.begin(), ticket.end(), [](char c) { return c >= 0x20 && c <= 0x7e; })) return std::nullopt;
+    std::map<std::string, std::string> parts;
+    size_t at = 0;
+    for (size_t f = 0; f < format.size() && at <= ticket.size();) {
+        const size_t close = format[f] == '{' ? format.find('}', f) : std::string::npos;
+        if (close == std::string::npos) { // a sign of the format's own
+            if (at == ticket.size()) break;
+            if (ticket[at] != format[f]) return std::nullopt;
+            ++at, ++f;
+            continue;
+        }
+        const size_t end = close + 1 < format.size() ? std::min(ticket.find(format[close + 1], at), ticket.size()) : ticket.size();
+        parts[format.substr(f + 1, close - f - 1)] = ticket.substr(at, end - at);
+        at = end, f = close + 1;
+    }
+    for (const char *needed : {"name", "expires"}) // those that it has to have, when the format does
+        if (format.find("{" + std::string(needed) + "}") != std::string::npos && parts[needed].empty()) return std::nullopt;
+    if (parts.contains("expires") && Seconds(parts, "expires") <= 0) return std::nullopt;
+    return parts;
+}
+
+std::chrono::milliseconds TicketRenewal(const std::map<std::string, std::string> &parts) {
+    const int64_t until = Seconds(parts, "expires"), issued = Seconds(parts, "issued");
+    if (until <= 0) return std::chrono::minutes(5);
+    const int64_t from = issued > 0 ? issued : static_cast<int64_t>(std::time(nullptr)); // its own, whatever this computer's clock says
+    return std::chrono::seconds(std::clamp<int64_t>((until - from) / 2, 2 * 60, 30 * 60));
+}
+
+WebReturn WebReturnFrom(const std::string &line, const std::string &state) {
+    WebReturn out;
     if (!line.starts_with("GET ")) return out;
     const std::string target = line.substr(4, line.find(' ', 4) - 4);
     const size_t q = target.find('?');
@@ -111,7 +130,7 @@ SmashReturn SmashReturnFrom(const std::string &line, const std::string &state) {
     return out;
 }
 
-bool SmashSessionEnded(const SmashAnswer &answer) {
+bool SessionEnded(const WebAnswer &answer) {
     if (answer.status != 400 && answer.status != 401) return false;
     const json::Doc doc(answer.body);
     const std::string code = json::Str(doc.Root(), "error_code");
@@ -120,12 +139,12 @@ bool SmashSessionEnded(const SmashAnswer &answer) {
            (!code.empty() && json::Str(doc.Root(), "msg").starts_with("Invalid Refresh Token"));
 }
 
-OpenSmashAccount::OpenSmashAccount(std::unique_ptr<shares::ISecretStore> secrets, SmashAccountPost post, std::chrono::milliseconds patience)
-    : secrets_(std::move(secrets)), post_(std::move(post)), patience_(patience) {
+WebAccount::WebAccount(std::string service, WebSignIn how, std::shared_ptr<shares::ISecretStore> secrets, std::string key, WebPost post, std::chrono::milliseconds patience)
+    : service_(std::move(service)), how_(std::move(how)), secrets_(std::move(secrets)), key_(std::move(key)), post_(std::move(post)), patience_(patience) {
     if (const auto kept = Kept()) session_ = *kept, seen_ = kept->refresh, shown_.phase = Phase::SignedIn, shown_.name = kept->name;
 }
 
-OpenSmashAccount::~OpenSmashAccount() {
+WebAccount::~WebAccount() {
     {
         const std::lock_guard lock(mutex_);
         closing_ = true;
@@ -135,14 +154,14 @@ OpenSmashAccount::~OpenSmashAccount() {
     if (worker_.joinable()) worker_.join();
 }
 
-GameAccountSnapshot OpenSmashAccount::Snapshot() const {
+GameAccountSnapshot WebAccount::Snapshot() const {
     const std::lock_guard lock(mutex_);
     return shown_;
 }
 
-std::string OpenSmashAccount::AccountPage() const { return kAccountPage; }
+std::string WebAccount::AccountPage() const { return how_.account_page; }
 
-void OpenSmashAccount::Work() {
+void WebAccount::Work() {
     std::unique_lock lock(mutex_);
     for (;;) {
         wake_.wait(lock, [&] { return closing_ || !jobs_.empty(); });
@@ -156,7 +175,7 @@ void OpenSmashAccount::Work() {
 }
 
 // with mutex_ held
-void OpenSmashAccount::Do(std::function<void()> job) {
+void WebAccount::Do(std::function<void()> job) {
     jobs_.push_back(std::move(job));
     if (!worker_.joinable()) worker_ = std::thread([this] { Work(); });
     wake_.notify_all();
@@ -164,8 +183,8 @@ void OpenSmashAccount::Do(std::function<void()> job) {
 
 // ---- the session in the store: the refresh token, and the name it had
 
-std::optional<OpenSmashAccount::Session> OpenSmashAccount::Kept() const {
-    const auto kept = secrets_->Get(kKept);
+std::optional<WebAccount::Session> WebAccount::Kept() const {
+    const auto kept = secrets_->Get(key_);
     if (!kept) return std::nullopt;
     const size_t nl = kept->find('\n');
     Session session;
@@ -175,27 +194,27 @@ std::optional<OpenSmashAccount::Session> OpenSmashAccount::Kept() const {
     return session;
 }
 
-void OpenSmashAccount::Keep(const Session &session) {
-    if (secrets_->Put(kKept, session.refresh + "\n" + session.name)) seen_ = session.refresh;
-    else log::Warning("opensmash account: the sign-in cannot be kept: it lasts until the launcher closes");
+void WebAccount::Keep(const Session &session) {
+    if (secrets_->Put(key_, session.refresh + "\n" + session.name)) seen_ = session.refresh;
+    else log::Warning("account: the sign-in cannot be kept: it lasts until the launcher closes");
 }
 
-std::optional<OpenSmashAccount::Session> OpenSmashAccount::Newer() const {
+std::optional<WebAccount::Session> WebAccount::Newer() const {
     auto kept = Kept();
     return kept && kept->refresh != session_.refresh && kept->refresh != seen_ ? kept : std::nullopt;
 }
 
-void OpenSmashAccount::Forget(std::string error) {
+void WebAccount::Forget(std::string error) {
     ++generation_;
     session_ = {}, seen_.clear();
     shown_ = {};
     shown_.error = std::move(error);
-    secrets_->Erase(kKept);
+    secrets_->Erase(key_);
 }
 
 // ---- signing in and out
 
-std::string OpenSmashAccount::SignIn(SignInPages pages) {
+std::string WebAccount::SignIn(SignInPages pages) {
     const std::lock_guard lock(mutex_);
     if (shown_.phase == Phase::InBrowser) return shown_.page; // the same one again
     if (shown_.phase != Phase::SignedOut) return {};
@@ -209,12 +228,12 @@ std::string OpenSmashAccount::SignIn(SignInPages pages) {
     cancelled_ = std::make_shared<std::atomic<bool>>(false);
     shown_ = {};
     shown_.phase = Phase::InBrowser;
-    shown_.page = std::string(kSignInPage) + "?port=" + std::to_string(back->Port()) + "&state=" + state + "&provider=discord";
+    shown_.page = With(With(how_.page, "{port}", std::to_string(back->Port())), "{state}", state);
     Do([this, back, state, mine, cancelled = cancelled_, pages = std::move(pages)] {
-        SmashReturn came;
+        WebReturn came;
         const auto end = back->Wait(
             [&](const std::string &line) {
-                came = SmashReturnFrom(line, state);
+                came = WebReturnFrom(line, state);
                 if (!came.error.empty()) return system::BrowserReturn::Page{pages.failed + " " + came.error, true};
                 if (came.refresh_token.empty()) return system::BrowserReturn::Page{pages.nothing, false};
                 return system::BrowserReturn::Page{pages.done, true};
@@ -229,15 +248,15 @@ std::string OpenSmashAccount::SignIn(SignInPages pages) {
     return shown_.page;
 }
 
-void OpenSmashAccount::Fail(uint64_t mine, std::string error, std::string detail) {
+void WebAccount::Fail(uint64_t mine, std::string error, std::string detail) {
     const std::lock_guard lock(mutex_);
     if (generation_ != mine) return;
-    log::Info("opensmash account: the sign-in did not go through ({})", error);
+    log::Info("account: the sign-in did not go through ({})", error);
     shown_ = {};
     shown_.error = std::move(error), shown_.detail = std::move(detail);
 }
 
-void OpenSmashAccount::FinishSignIn(const std::string &refresh, uint64_t mine) {
+void WebAccount::FinishSignIn(const std::string &refresh, uint64_t mine) {
     {
         const std::lock_guard lock(mutex_);
         if (generation_ != mine) return;
@@ -253,10 +272,10 @@ void OpenSmashAccount::FinishSignIn(const std::string &refresh, uint64_t mine) {
     const std::lock_guard lock(mutex_);
     if (generation_ != mine) return;
     if (!plays) shown_.error = "no-ticket";
-    log::Info("opensmash account: signed in{}", plays ? "" : ", but no ticket came for it");
+    log::Info("account: signed in{}", plays ? "" : ", but no ticket came for it");
 }
 
-void OpenSmashAccount::CancelSignIn() {
+void WebAccount::CancelSignIn() {
     const std::lock_guard lock(mutex_);
     if (shown_.phase != Phase::InBrowser) return;
     *cancelled_ = true;
@@ -264,31 +283,31 @@ void OpenSmashAccount::CancelSignIn() {
     shown_ = {};
 }
 
-void OpenSmashAccount::SignOut() {
+void WebAccount::SignOut() {
     const std::lock_guard lock(mutex_);
     if (cancelled_) *cancelled_ = true;
     Session was = session_;
     Forget({});
-    log::Info("opensmash account: signed out");
-    if (was.refresh.empty()) return;
-    // here first; then the service is told of this computer's session alone (its own default is every one the account has)
+    log::Info("account: signed out");
+    if (was.refresh.empty() || how_.sign_out.empty()) return;
+    // here first; then the service is told
     Do([this, was = std::move(was)]() mutable {
         const std::lock_guard asking(asking_);
         if (was.access.empty() || std::chrono::steady_clock::now() >= was.access_until) {
-            const SmashAnswer answer = post_("/auth/v1/token?grant_type=refresh_token", {}, "{\"refresh_token\":\"" + was.refresh + "\"}");
+            const WebAnswer answer = Ask(how_.refresh, {}, "{\"refresh_token\":\"" + was.refresh + "\"}");
             const json::Doc doc(answer.body);
             was.access = answer.status == 200 ? json::Str(doc.Root(), "access_token") : std::string();
         }
-        if (Token(was.access)) post_("/auth/v1/logout?scope=local", was.access, "{}");
+        if (Token(was.access)) Ask(how_.sign_out, was.access, "{}");
     });
 }
 
 // ---- the service
 
-OpenSmashAccount::Got OpenSmashAccount::Renew(std::string refresh, uint64_t mine) {
+WebAccount::Got WebAccount::Renew(std::string refresh, uint64_t mine) {
     for (int attempt = 0;; ++attempt) {
-        const SmashAnswer answer = post_("/auth/v1/token?grant_type=refresh_token", {}, "{\"refresh_token\":\"" + refresh + "\"}");
-        if (SmashSessionEnded(answer)) {
+        const WebAnswer answer = Ask(how_.refresh, {}, "{\"refresh_token\":\"" + refresh + "\"}");
+        if (SessionEnded(answer)) {
             // another launcher of this player may have used it in this moment: its new one is in the store then
             const std::lock_guard lock(mutex_);
             if (const auto newer = attempt == 0 ? Newer() : std::nullopt) {
@@ -301,7 +320,7 @@ OpenSmashAccount::Got OpenSmashAccount::Renew(std::string refresh, uint64_t mine
         Session session;
         session.access = json::Str(doc.Root(), "access_token"), session.refresh = json::Str(doc.Root(), "refresh_token");
         if (answer.status != 200 || !Token(session.access) || !Token(session.refresh)) {
-            log::Info("opensmash account: the session was not renewed ({} {})", answer.status, json::Str(doc.Root(), "error_code"));
+            log::Info("account: the session was not renewed ({} {})", answer.status, json::Str(doc.Root(), "error_code"));
             return Got::NoAnswer;
         }
         const auto seconds = static_cast<int64_t>(std::clamp(json::Num(doc.Root(), "expires_in", 3600), 0.0, 30.0 * 86400));
@@ -316,63 +335,60 @@ OpenSmashAccount::Got OpenSmashAccount::Renew(std::string refresh, uint64_t mine
     }
 }
 
-OpenSmashAccount::Ticket OpenSmashAccount::TicketFor(uint64_t mine) {
+WebAccount::Ticket WebAccount::TicketFor(uint64_t mine) {
     for (int attempt = 0; attempt < 2; ++attempt) {
         Session now;
         {
             const std::lock_guard lock(mutex_);
-            if (generation_ != mine) return {{}, true};
+            if (generation_ != mine) return {{}, {}, true};
             if (const auto newer = Newer()) session_ = *newer, seen_ = newer->refresh, shown_.name = newer->name;
             now = session_;
         }
-        if (now.refresh.empty()) return {{}, true};
+        if (now.refresh.empty()) return {{}, {}, true};
         if (now.access.empty() || std::chrono::steady_clock::now() >= now.access_until) {
             const Got got = Renew(now.refresh, mine);
             if (got == Got::Ended) {
                 const std::lock_guard lock(mutex_);
-                if (generation_ == mine) log::Info("opensmash account: the service ended the session"), Forget("ended");
-                return {{}, true};
+                if (generation_ == mine) log::Info("account: the service ended the session"), Forget("ended");
+                return {{}, {}, true};
             }
             if (got == Got::NoAnswer) return {};
             const std::lock_guard lock(mutex_);
             now = session_;
         }
-        const SmashAnswer answer = post_("/rest/v1/rpc/lobby_ticket", now.access, "{}");
+        const WebAnswer answer = Ask(how_.ticket, now.access, "{}");
         const std::lock_guard lock(mutex_);
-        if (generation_ != mine) return {{}, true}; // signed out while it was on its way
+        if (generation_ != mine) return {{}, {}, true}; // signed out while it was on its way
         if (answer.status == 401 && attempt == 0) { // the access token ended early: a new one, once
             session_.access.clear();
             continue;
         }
-        const json::Doc doc(answer.body); // the ticket alone, as a JSON text
-        const std::string ticket = json::Str(doc.Root());
-        if (answer.status != 200 || !SmashTicketFits(ticket)) {
-            log::Info("opensmash account: no ticket ({} {})", answer.status, json::Str(doc.Root(), "code"));
+        const json::Doc doc(answer.body);
+        const std::string ticket = how_.ticket_key.empty() ? json::Str(doc.Root()) : json::Str(doc.Root(), how_.ticket_key.c_str());
+        const auto parts = TicketParts(how_.ticket_format, ticket);
+        if (answer.status != 200 || !parts) {
+            log::Info("account: no ticket ({} {})", answer.status, json::Str(doc.Root(), "code"));
             return {};
         }
         shown_.error.clear();
-        if (const std::string name = NameOf(ticket); name != session_.name) {
-            session_.name = shown_.name = name;
+        if (const auto name = parts->find("name"); name != parts->end() && name->second != session_.name) {
+            session_.name = shown_.name = name->second;
             Keep(session_);
         }
-        return {ticket, false};
+        return {ticket, TicketRenewal(*parts), false};
     }
     return {};
 }
 
-OpenSmashAccount::Ticket OpenSmashAccount::NewTicket() {
+WebAccount::Ticket WebAccount::NewTicket() {
     const std::lock_guard asking(asking_);
     uint64_t mine;
     {
         const std::lock_guard lock(mutex_);
         mine = generation_;
-        if (shown_.phase != Phase::SignedIn) return {{}, true};
+        if (shown_.phase != Phase::SignedIn) return {{}, {}, true};
     }
     return TicketFor(mine);
-}
-
-std::unique_ptr<OpenSmashAccount> MakeOpenSmashAccount(const fs::path &data_dir) {
-    return std::make_unique<OpenSmashAccount>(std::make_unique<shares::SystemSecrets>(data_dir / "game-accounts", "infinity-launcher game account"));
 }
 
 } // namespace infinity::core::games

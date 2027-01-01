@@ -172,6 +172,94 @@ std::string OfTexts(yyjson_val *texts) {
     return {};
 }
 
+// A value that a choice of the setting sets, in the recomp's own options or Infinity's.
+bool Sets(yyjson_val *manifest, const std::string &setting, const std::string &value) {
+    for (const char *in : {"recomp", "options"}) {
+        size_t i, n, j, m, k, l;
+        yyjson_val *one, *choice, *key, *to;
+        yyjson_arr_foreach(json::Get(json::Get(manifest, in), "settings"), i, n, one) {
+            if (json::Str(one, "id") != setting) continue;
+            yyjson_arr_foreach(json::Get(one, "choices"), j, m, choice)
+                yyjson_obj_foreach(json::Get(choice, "set"), k, l, key, to) if (json::Str(to) == value) return true;
+        }
+    }
+    return false;
+}
+
+// Values for the game's environment, by their names.
+std::string OfEnv(yyjson_val *env) {
+    const std::string wrong = "\"other_servers\": \"env\" and \"env_offline\" have names of letters, digits and _, each with a text";
+    if (!env) return {};
+    if (!yyjson_is_obj(env)) return wrong;
+    size_t i, n;
+    yyjson_val *key, *value;
+    yyjson_obj_foreach(env, i, n, key, value) {
+        const std::string name = json::Str(key);
+        if (!yyjson_is_str(value) || name.empty() || !std::all_of(name.begin(), name.end(), [](unsigned char c) { return std::isalnum(c) || c == '_'; })) return wrong;
+    }
+    return {};
+}
+
+// An address the launcher asks or opens: on the web, by a server's name, and nothing in it that would end it.
+bool IsWeb(std::string_view url) {
+    if (!url.starts_with("https://") || url.size() > 500) return false;
+    if (!std::all_of(url.begin(), url.end(), [](char c) { return c > 0x20 && c < 0x7f && c != '"' && c != '\\' && c != '<' && c != '>' && c != '#'; })) return false;
+    const std::string_view rest = url.substr(8), host = rest.substr(0, rest.find_first_of("/?"));
+    return host.find('.') != std::string_view::npos && std::isalnum(static_cast<unsigned char>(host.front())) &&
+           std::all_of(host.begin(), host.end(), [](unsigned char c) { return std::isalnum(c) || c == '-' || c == '.' || c == ':'; });
+}
+
+// The sign-in of another server (WebSignIn).
+std::string OfSignIn(yyjson_val *in) {
+    if (!in) return {};
+    const std::string at = "\"sign_in\" in \"other_servers\": ";
+    if (!yyjson_is_obj(in)) return at + "it is an object";
+    for (const char *key : {"page", "refresh", "ticket"})
+        if (!IsWeb(json::Str(in, key))) return at + "\"" + key + "\" is an address on https://";
+    for (const char *key : {"account_page", "sign_out"})
+        if (json::Get(in, key) && !IsWeb(json::Str(in, key))) return at + "\"" + key + "\" is an address on https://";
+    const std::string page = json::Str(in, "page"), file = json::Str(in, "ticket_file");
+    if (!Has(page, {"{port}"}) || !Has(page, {"{state}"})) return at + "\"page\" has {port} and {state}, which it comes back with";
+    if (!Begins(file, {"{install}/", "{data}/"}) || Has(file, {"{json:", "{ini:", "{input:"}) || file.find("..") != std::string::npos || file.ends_with('/')) return at + "\"ticket_file\" is a file in {install}/ or {data}/";
+    yyjson_val *headers = json::Get(in, "headers"), *key, *value;
+    const std::string wrong = at + "\"headers\" are at most 8 texts by their names, and none the launcher sets itself";
+    if (headers && (!yyjson_is_obj(headers) || yyjson_obj_size(headers) > 8)) return wrong;
+    size_t i, n;
+    yyjson_obj_foreach(headers, i, n, key, value) {
+        std::string name = json::Str(key);
+        const std::string text = json::Str(value);
+        std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        if (name.empty() || !std::all_of(name.begin(), name.end(), [](unsigned char c) { return std::isalnum(c) || c == '-'; })) return wrong;
+        if (name == "authorization" || name == "host" || name == "cookie" || name == "connection" || name == "accept" || name == "transfer-encoding" || name.starts_with("content-")) return wrong;
+        if (text.empty() || !std::all_of(text.begin(), text.end(), [](char c) { return c >= 0x20 && c < 0x7f; })) return wrong;
+    }
+    return {};
+}
+
+// The servers a game plays on besides Infinity's.
+std::string OfOtherServers(yyjson_val *manifest) {
+    yyjson_val *servers = json::Get(manifest, "other_servers"), *list = json::Get(servers, "list"), *one;
+    if (!servers) return {};
+    const std::string setting = json::Str(servers, "setting"), infinity = json::Str(servers, "infinity");
+    if (setting.empty() || infinity.empty() || !yyjson_is_arr(list) || !yyjson_arr_size(list) || yyjson_arr_size(list) > 8)
+        return "\"other_servers\" has the \"setting\" that picks the server, its value for \"infinity\", and a \"list\" of 1 to 8 others";
+    if (!Sets(manifest, setting, infinity)) return "\"other_servers\": no setting " + Said(setting) + " has a choice for " + Said(infinity);
+    if (json::Get(servers, "since") && Blank(json::Str(servers, "since"))) return "\"since\" in \"other_servers\" is a version";
+    std::set<std::string> seen = {infinity};
+    size_t i, n;
+    yyjson_arr_foreach(list, i, n, one) {
+        const std::string value = json::Str(one, "value");
+        if (!Sets(manifest, setting, value)) return "\"other_servers\": no setting " + Said(setting) + " has a choice for " + Said(value);
+        if (!seen.insert(value).second) return "\"other_servers\": " + Said(value) + " is there twice";
+        if (!json::Bool(one, "offline") && Blank(json::Str(one, "name"))) return "\"other_servers\": each has a \"name\", or \"offline\": true";
+        for (const char *env : {"env", "env_offline"})
+            if (auto wrong = OfEnv(json::Get(one, env)); !wrong.empty()) return wrong;
+        if (json::Bool(one, "offline") && json::Get(one, "sign_in")) return "\"other_servers\": one that is offline has no \"sign_in\"";
+        if (auto wrong = OfSignIn(json::Get(one, "sign_in")); !wrong.empty()) return wrong;
+    }
+    return {};
+}
+
 } // namespace
 
 bool Shallow(yyjson_val *value) {
@@ -200,6 +288,7 @@ std::string BrokenRule(yyjson_val *m) {
         if (auto wrong = OfRepos(json::Get(m, key), key); !wrong.empty()) return wrong;
     if (auto wrong = OfTexts(json::Get(m, "texts")); !wrong.empty()) return wrong;
     if (auto wrong = OfNups(json::Get(m, "nup_copy")); !wrong.empty()) return wrong;
+    if (auto wrong = OfOtherServers(m); !wrong.empty()) return wrong;
     if (yyjson_val *mod = json::Get(m, "mod")) {
         if (!yyjson_is_obj(mod)) return "\"mod\" is not an object";
         if (!ValidPackId(json::Str(mod, "id"))) return "\"id\" in \"mod\" is not a folder's name: at most 40 of a-z, 0-9, - and _";
