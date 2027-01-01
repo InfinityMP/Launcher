@@ -4,6 +4,9 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- **Open a game's logs folder.** The Installation tab has a button for it, and for the saves folder, in the games that name theirs.
+- **Ready for more games' mods.** The Mods tab can now look after the mods of games that keep their own list of them, such as Super Smash Bros. Ultimate. The tab appears in such a game once its own update asks for it.
+
 ## 0.4.13 (2027-01-01)
 
 - **Games on a console with its own matches say so.** When a game can also be played on a Nintendo Switch whose players only meet each other, its page says that instead of calling it cross-play. No game has this yet.

@@ -129,6 +129,12 @@ struct ManifestGroup {
     bool advanced = false; // hidden as a whole until advanced options are shown
 };
 
+// Something the player can have done with the game ("actions"): a folder opened, the only kind read here.
+struct ManifestAction {
+    std::string id, label;
+    std::string open; // the folder, by its name in "folders"
+};
+
 struct RecompManifest {
     std::string name;                 // "Mario Kart World Recompiled"
     std::string repo;                 // "adriadam10/mkw-recomp"
@@ -140,6 +146,7 @@ struct RecompManifest {
     std::vector<ManifestGroup> groups; // optional: Infinity's, for the settings' categories
     std::string pad_layout_key;        // Infinity's: the key of the controller's layout, for the bindings ("input/pad_layout")
     std::map<std::string, std::vector<std::string>> folders; // "logs" -> paths
+    std::vector<ManifestAction> actions;
     std::map<std::string, std::string> exit_codes;            // "71" -> message, or "ok"
     std::vector<std::string> saves;
 

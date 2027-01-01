@@ -79,18 +79,25 @@ ModLoading ReadModLoading(yyjson_val *v) {
     m.gamebanana = static_cast<int>(Num(v, "gamebanana"));
     m.markers = Strings(v, "markers");
     m.dir = Str(v, "dir");
+    m.hidden = Strings(v, "hidden");
+    m.refused_files = Strings(v, "refused_files");
+    m.changed_file = Str(v, "changed_file");
     if (yyjson_val *list = Get(v, "list"); yyjson_is_obj(list)) {
         ModListFile &l = m.list;
         l.file = Str(list, "file");
         const std::string style = Str(list, "style");
-        l.style = style == "per-mod" ? ModListStyle::PerMod : style == "lines" ? ModListStyle::Lines : ModListStyle::Value;
+        l.style = style == "per-mod" ? ModListStyle::PerMod : style == "lines" ? ModListStyle::Lines : style == "json" ? ModListStyle::Json : ModListStyle::Value;
         l.section = Str(list, "section");
         l.key = Str(list, "key");
         const std::string format = Str(list, "format");
         l.toml = format == "toml" || (format.empty() && l.file.ends_with(".toml"));
         l.empty_loads_all = Str(list, "empty") == "all";
         l.none = Str(list, "none");
-        if (l.style == ModListStyle::Value && l.key.empty()) l.file.clear(); // no key: not a list
+        if (const std::string enabled = Str(list, "enabled"); !enabled.empty()) l.enabled = enabled;
+        l.order = Str(list, "order");
+        l.copy = Str(list, "copy");
+        l.origin = Map(list, "origin");
+        if ((l.style == ModListStyle::Value || l.style == ModListStyle::Json) && l.key.empty()) l.file.clear(); // no key: not a list
     }
     if (yyjson_val *imp = Get(v, "importer"); yyjson_is_obj(imp)) {
         ModImporter i;

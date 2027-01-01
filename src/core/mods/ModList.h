@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -8,6 +9,7 @@
 
 #include "core/games/GameDescriptor.h"
 #include "core/games/InstallInspector.h"
+#include "core/mods/ModOrigin.h"
 
 namespace infinity::core::mods {
 
@@ -26,10 +28,19 @@ class IModList {
     bool Set(const std::string &folder, bool on, const std::vector<std::string> &installed) const { return SetMany({folder}, on, installed); }
     // A removed mod taken off the list. false on a disk error.
     virtual bool Forget(const std::string &folder) const = 0;
+    // A mod that was just put in its folder: on. A list that keeps origins has it with this one (null: none is known), and
+    // nothing of a mod that was there before.
+    virtual bool Add(const std::string &folder, const ModOrigin *, const std::vector<std::string> &installed) const { return Set(folder, true, installed); }
+    virtual bool KeepsOrigins() const { return false; }
+    virtual std::map<std::string, ModOrigin> Origins() const { return {}; } // by folder
 };
 
 // The list in file (spec.file is a description's placeholders; file is where it is). Null when there is no file.
-std::unique_ptr<IModList> MakeModList(const games::ModListFile &spec, const std::filesystem::path &file);
+// copy: where its second copy is (spec.copy).
+std::unique_ptr<IModList> MakeModList(const games::ModListFile &spec, const std::filesystem::path &file, const std::filesystem::path &copy = {});
+
+// A place the description of an install's mods names, {mods} the mods folder ("" for "").
+std::filesystem::path ModsPlace(const games::InstallFacts &facts, const std::string &place);
 
 // Where an install's list of mods is ("" the game has none): the "list" file's placeholders, {mods} the mods folder
 // (the player's own too).

@@ -1,5 +1,7 @@
 #include <doctest/doctest.h>
 
+#include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -931,4 +933,96 @@ TEST_CASE("play: the online mod is put in the recomp's list of mods when the lis
     game.infinity.mod->launch_args = {"--mod", "coop"}; // started by its own arguments: the list is the player's
     prepare.BeforePlay(facts, {});
     CHECK(Read(file) == "alpha\n");
+}
+
+TEST_CASE("A JSON list of mods: what is on, the order and the origins in it, every other key kept") {
+    const fs::path dir = Fresh("json-list");
+    ModStoreSpec spec;
+    spec.mods_dir = dir / "mods", spec.list_file = spec.mods_dir / "mods.json", spec.list_copy = spec.mods_dir / "mods.json.bak";
+    spec.list.style = games::ModListStyle::Json, spec.list.key = "mods", spec.list.order = "order";
+    spec.list.origin = {{"id", "gamebanana"}, {"file_id", "file_id"}, {"name", "title"}, {"author", "author"}};
+    spec.markers = {"fighter", "ui"};
+    spec.hidden = {"hdr", "*.hdr-old"}, spec.refused = {"*.nro"};
+    spec.changed_file = dir / "dump" / "mods" / "apply_pending";
+    for (const char *folder : {"Alt", "Music Pack", "Old", "hdr", "Alt.hdr-old", ".cache"}) fs::create_directories(spec.mods_dir / folder / "ui");
+    const std::string told = R"({"code_patches":{"a":1},"order":["Music Pack","Alt","Gone"],"mods":{"Alt":{"enabled":true,"title":"Alt Mario","gamebanana":123,"author":"x","md5":"ab"},"Music Pack":{"enabled":true},"Old":{},"hdr":{"enabled":true}},"hdr_only":false})";
+    Write(spec.list_file, told);
+    const auto said = [&] { return Read(spec.list_file); };
+    const auto pending = [&] { return fs::exists(spec.changed_file); };
+    const auto find = [](const std::vector<InstalledMod> &mods, const std::string &folder) {
+        const auto it = std::find_if(mods.begin(), mods.end(), [&](const InstalledMod &m) { return m.folder == folder; });
+        REQUIRE(it != mods.end());
+        return *it;
+    };
+    FolderModStore store(spec);
+    auto mods = store.List();
+    REQUIRE(mods.size() == 3); // the game's own folders are not shown
+    CHECK((find(mods, "Alt").enabled && find(mods, "Alt").name == "Alt Mario" && find(mods, "Alt").author == "x"));
+    REQUIRE(find(mods, "Alt").origin);
+    CHECK(find(mods, "Alt").origin->url == "https://gamebanana.com/mods/123");
+    CHECK((find(mods, "Music Pack").enabled && !find(mods, "Music Pack").origin && !find(mods, "Old").enabled)); // no "enabled": off
+    CHECK((said() == told && !pending())); // looking changes nothing
+
+    std::string error;
+    CHECK(store.SetEnabled("Old", true, &error));
+    CHECK(pending());
+    CHECK(*MakeModList(spec.list, spec.list_file)->Enabled() == std::vector<std::string>{"Music Pack", "Alt", "Old", "hdr"}); // last, so that it wins
+    for (const char *kept : {"code_patches", "hdr_only", "md5", "Gone"}) CHECK(said().find(kept) != std::string::npos);
+    CHECK((said() == Read(spec.list_copy) && !said().starts_with("\xEF\xBB\xBF")));
+    fs::remove(spec.changed_file);
+    CHECK(store.SetAllEnabled(false, &error));
+    CHECK(pending());
+    CHECK(*MakeModList(spec.list, spec.list_file)->Enabled() == std::vector<std::string>{"hdr"}); // never the game's own
+    CHECK_FALSE(store.SetEnabled("hdr", false, &error));
+    CHECK_FALSE(store.Remove("hdr", &error));
+    CHECK(fs::exists(spec.mods_dir / "hdr"));
+
+    // a new mod in the folder of another: nothing of that one is left, and nothing of ours is in its folder
+    ModOrigin origin;
+    origin.id = 77, origin.file_id = 88, origin.name = "Alt Luigi", origin.license = "not asked for";
+    CHECK(store.Installed("Alt", &origin, &error));
+    CHECK((find(store.List(), "Alt").name == "Alt Luigi" && find(store.List(), "Alt").enabled && find(store.List(), "Alt").origin->file_id == 88));
+    CHECK((said().find("md5") == std::string::npos && said().find("not asked for") == std::string::npos));
+    CHECK_FALSE(fs::exists(spec.mods_dir / "Alt" / ".gamebanana"));
+
+    fs::remove(spec.changed_file);
+    CHECK(store.Remove("Alt", &error));
+    CHECK((pending() && said().find("Alt Luigi") == std::string::npos && said().find("\"Alt\"") == std::string::npos));
+
+    // damaged: its copy is read; with both damaged, nothing is written over them
+    Write(spec.list_file, "\xEF\xBB\xBF" + said());
+    CHECK(store.SetEnabled("Old", true, &error));
+    CHECK((find(store.List(), "Old").enabled && said().find("code_patches") != std::string::npos));
+    Write(spec.list_file, "{"), Write(spec.list_copy, "{");
+    CHECK_FALSE(store.SetEnabled("Old", false, &error));
+    CHECK((error == "write" && said() == "{"));
+    // none yet: every mod is off, and the first change makes it
+    fs::remove(spec.list_file), fs::remove(spec.list_copy);
+    CHECK_FALSE(find(store.List(), "Old").enabled);
+    CHECK(store.SetEnabled("Old", true, &error));
+    CHECK(*MakeModList(spec.list, spec.list_file)->Enabled() == std::vector<std::string>{"Old"});
+
+    // an archive: not into the game's own folder, and not with a file the game needs more for
+    const std::atomic<bool> go{false};
+    ArchiveInstaller installer(spec);
+    MakeZip(dir / "skin.zip", {{"Wrapper/fighter/mario/a.bin", "1"}, {"Wrapper/preview.webp", "2"}});
+    InstallOptions options;
+    options.name = "hdr";
+    CHECK(installer.Install(dir / "skin.zip", options, {}, go).error == "reserved");
+    options.name = "Skin";
+    CHECK(installer.Install(dir / "skin.zip", options, {}, go).ok);
+    CHECK(fs::exists(spec.mods_dir / "Skin" / "fighter" / "mario" / "a.bin"));
+    MakeZip(dir / "code.zip", {{"mods/One/ui/a.bin", "1"}, {"mods/Two/ui/a.bin", "1"}, {"plugins/Plugin.NRO", "2"}});
+    options.name = "Code";
+    const InstallOutcome code = installer.Install(dir / "code.zip", options, {}, go);
+    CHECK((code.error == "refused" && code.detail == "plugins/Plugin.NRO" && !fs::exists(spec.mods_dir / "Code")));
+}
+
+TEST_CASE("The folders a recomp has the player open, by its actions") {
+    std::string error;
+    const auto m = games::ParseRecompManifest(R"({"format":1,"name":"G","start":{"program":["g"]},"folders":{"logs":"{install}/build"},
+        "actions":[{"id":"logs","label":"Open the logs folder","open":"logs"},{"id":"miis","label":"Import","run":["x"]},{"id":"none","label":"N","open":"nowhere"}]})", &error);
+    REQUIRE(m);
+    REQUIRE(m->actions.size() == 1);
+    CHECK((m->actions[0].open == "logs" && m->actions[0].label == "Open the logs folder"));
 }

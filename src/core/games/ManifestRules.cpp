@@ -17,7 +17,7 @@ namespace {
 constexpr int kDeepest = 32;
 // The keys whose texts are files and folders.
 constexpr std::string_view kPaths[] = {"program", "version_file", "file", "mods_dir", "proof", "done", "not_done", "dir", "settings", "server_file",
-                                       "path", "data", "data_places", "folder", "start_in", "copy_named_in"};
+                                       "path", "data", "data_places", "folder", "start_in", "copy_named_in", "copy", "changed_file"};
 
 bool Has(std::string_view text, std::initializer_list<std::string_view> any) {
     return std::any_of(any.begin(), any.end(), [&](std::string_view a) { return text.find(a) != std::string_view::npos; });
@@ -105,6 +105,49 @@ std::string OfWritten(yyjson_val *of, const char *key, const char *name) {
     const std::string file = json::Str(of, key);
     if (!Begins(file, {"{home}"}) && !Has(file, {"{json:", "{ini:", "{input:"})) return {};
     return "\"" + std::string(name) + "\" is a file the launcher writes in: a place of the game's own, in {install}/, {data}/ or a folder of its settings";
+}
+
+// How the player's own mods are kept (GameDescriptor.h, ModLoading): what the launcher writes, and where.
+std::string OfMods(yyjson_val *mods) {
+    if (auto wrong = OfModsDir(mods, "dir", "dir"); !wrong.empty()) return wrong;
+    const auto inside = [](const std::string &file) { return Begins(file, {"{install}/", "{data}/", "{mods}/"}); };
+    for (const char *key : {"hidden", "refused_files"}) {
+        yyjson_val *names = json::Get(mods, key), *name;
+        if (!names) continue;
+        size_t i, n;
+        if (!yyjson_is_arr(names) || yyjson_arr_size(names) > 32) return Said(key) + " is a list of at most 32 names";
+        yyjson_arr_foreach(names, i, n, name)
+            if (const std::string text = json::Str(name); Blank(text) || Has(text, {"/", "\\", ":"})) return "each of " + Said(key) + " is a name, with * for any run of signs";
+    }
+    if (json::Get(mods, "changed_file")) {
+        if (auto wrong = OfWritten(mods, "changed_file", "changed_file"); !wrong.empty()) return wrong;
+        if (!inside(json::Str(mods, "changed_file"))) return "\"changed_file\" is a file in {install}/, {data}/ or {mods}/";
+    }
+    yyjson_val *list = json::Get(mods, "list");
+    if (auto wrong = OfWritten(list, "file", "list"); !wrong.empty()) return wrong;
+    const std::string style = json::Str(list, "style");
+    if (json::Get(list, "style") && style != "value" && style != "per-mod" && style != "lines" && style != "json")
+        return "\"style\" of the list of mods is \"value\", \"per-mod\", \"lines\" or \"json\"";
+    if (style != "json") return {};
+    const std::string file = json::Str(list, "file"), enabled = json::Get(list, "enabled") ? json::Str(list, "enabled") : "enabled";
+    if (!inside(file)) return "the \"file\" of a \"json\" list is in {install}/, {data}/ or {mods}/";
+    if (Blank(json::Str(list, "key"))) return "a \"json\" list has its \"key\": the object with the mods";
+    if (Blank(enabled)) return "\"enabled\" of the list of mods is the key that says whether a mod is on";
+    if (json::Get(list, "order") && (Blank(json::Str(list, "order")) || json::Str(list, "order") == json::Str(list, "key"))) return "\"order\" of the list of mods is a key of its own";
+    if (json::Get(list, "copy")) {
+        if (auto wrong = OfWritten(list, "copy", "copy"); !wrong.empty()) return wrong;
+        if (!inside(json::Str(list, "copy")) || json::Str(list, "copy") == file) return "\"copy\" of the list of mods is another file in {install}/, {data}/ or {mods}/";
+    }
+    yyjson_val *origin = json::Get(list, "origin"), *name, *key;
+    if (origin && !yyjson_is_obj(origin)) return "\"origin\" of the list of mods is an object";
+    std::set<std::string> taken{enabled};
+    size_t i, n;
+    yyjson_obj_foreach(origin, i, n, name, key) {
+        static constexpr std::string_view kKnown[] = {"id", "name", "author", "version", "category", "license", "url", "file_id", "file_name", "thumb_url"};
+        if (std::find(std::begin(kKnown), std::end(kKnown), json::Str(name)) == std::end(kKnown)) return Said(json::Str(name)) + " is nothing of a mod's \"origin\"";
+        if (Blank(json::Str(key)) || !taken.insert(json::Str(key)).second) return "each of a mod's \"origin\" has a key of its own";
+    }
+    return {};
 }
 
 // As the launcher writes the hash of a file it has: it is compared with that.
@@ -332,9 +375,7 @@ std::string BrokenRule(yyjson_val *m) {
             if (json::Str(player, key).empty()) return "\"player_folder\" has \"file\", \"key\", \"folder\" and \"first\"";
         if (auto wrong = OfWritten(player, "file", "player_folder"); !wrong.empty()) return wrong;
     }
-    yyjson_val *mods = json::Get(m, "mods");
-    if (auto wrong = OfModsDir(mods, "dir", "dir"); !wrong.empty()) return wrong;
-    if (auto wrong = OfWritten(json::Get(mods, "list"), "file", "list"); !wrong.empty()) return wrong;
+    if (auto wrong = OfMods(json::Get(m, "mods")); !wrong.empty()) return wrong;
     if (auto wrong = OfWritten(m, "server_file", "server_file"); !wrong.empty()) return wrong;
     size_t i, n;
     yyjson_val *one, *defaults = json::Get(m, "setting_defaults");

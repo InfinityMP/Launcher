@@ -9,21 +9,9 @@
 #include <vector>
 
 #include "core/mods/ModList.h"
+#include "core/mods/ModOrigin.h"
 
 namespace infinity::core::mods {
-
-// Where a mod came from, when it came from a mod site: kept in its folder as .gamebanana/info.json, the file
-// mkw-recomp's own Mods page reads (a dot folder: no recomp loads anything from it).
-struct ModOrigin {
-    int id = 0;                          // the mod's id on the site
-    std::string name, author, version, category, license, url, text;
-    int file_id = 0;
-    std::string file_name;
-    uint64_t file_size = 0;
-    int likes = -1, downloads = -1, views = -1;
-    std::string thumb_url;               // its first picture, on the site
-    int64_t installed = 0;               // when (seconds since 1970)
-};
 
 // The text of info.json, and back. Read: nullopt when it is not such a file.
 std::string WriteOrigin(const ModOrigin &origin);
@@ -46,6 +34,11 @@ struct ModStoreSpec {
     games::ModListFile list;             // how it lists them (where: list_file)
     std::vector<std::string> markers;
     std::string ours_id, ours_name;      // Infinity's online mod's folder and name ("" none)
+    std::filesystem::path list_copy;     // where the recomp keeps a second copy of list_file ("": none)
+    std::vector<std::string> hidden;     // folders that are the game's own (patterns): not shown, and never touched
+    std::vector<std::string> refused;    // files (patterns) a mod cannot have, to be installed here
+    std::filesystem::path changed_file;  // made with every change, for the game to take it over at its next start ("": none)
+    bool Hides(const std::string &folder) const;
 };
 
 // A game's installed mods. Changes are made at once on disk; nothing here runs while the game plays (the page says so).
@@ -63,10 +56,13 @@ class IModStore {
     virtual bool SetAllEnabled(bool on, std::string *error) = 0;
     // Its folder deleted and its name taken off the list. false with error: "ours", "unknown", "delete".
     virtual bool Remove(const std::string &folder, std::string *error) = 0;
+    // A mod was put in this folder: its origin is kept (null: none known), and it is switched on. false with error: "unknown",
+    // "write".
+    virtual bool Installed(const std::string &folder, const ModOrigin *origin, std::string *error) = 0;
 };
 
 // The store over a mods folder and the recomp's list of the ones it loads (ModList: an ini's "mods = a, b" as
-// mkw-recomp, mtf-recompiled and SpaceAnimalsRecomp read theirs, a TOML value, a line per mod).
+// mkw-recomp, mtf-recompiled and SpaceAnimalsRecomp read theirs, a TOML value, a line per mod, a JSON object).
 class FolderModStore final : public IModStore {
   public:
     explicit FolderModStore(ModStoreSpec spec);
@@ -77,9 +73,11 @@ class FolderModStore final : public IModStore {
     bool SetEnabled(const std::string &folder, bool on, std::string *error) override;
     bool SetAllEnabled(bool on, std::string *error) override;
     bool Remove(const std::string &folder, std::string *error) override;
+    bool Installed(const std::string &folder, const ModOrigin *origin, std::string *error) override;
 
   private:
-    std::vector<std::string> Folders() const; // the mods' folders, by name: the order a recomp loads them without a list
+    bool Tell() const; // the game, that its mods change: before they do, so that no change goes untold
+    std::vector<std::string> Folders() const; // the mods' folders (not the game's own), by name: the order a recomp loads them without a list
     bool Known(const std::string &folder) const;
 
     ModStoreSpec spec_;

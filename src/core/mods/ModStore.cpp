@@ -11,6 +11,7 @@
 
 #include "core/games/JsonRead.h"
 #include "core/log/Log.h"
+#include "core/mods/ModArchive.h"
 #include "core/platform/Paths.h"
 #include "core/system/FileTree.h"
 
@@ -122,7 +123,19 @@ std::optional<ModOrigin> ReadOrigin(std::string_view text) {
     return o;
 }
 
-FolderModStore::FolderModStore(ModStoreSpec spec) : spec_(std::move(spec)), list_(MakeModList(spec_.list, spec_.list_file)) {}
+bool ModStoreSpec::Hides(const std::string &folder) const { return KeptByMod(hidden, folder); }
+
+FolderModStore::FolderModStore(ModStoreSpec spec) : spec_(std::move(spec)), list_(MakeModList(spec_.list, spec_.list_file, spec_.list_copy)) {}
+
+bool FolderModStore::Tell() const {
+    if (spec_.changed_file.empty()) return true;
+    std::error_code ec;
+    if (fs::exists(spec_.changed_file, ec)) return true;
+    fs::create_directories(spec_.changed_file.parent_path(), ec);
+    const bool made = std::ofstream(spec_.changed_file, std::ios::binary | std::ios::app).good(); // empty: that it is there says it
+    if (!made) log::Warning("mods: {} could not be made", platform::ToUtf8(spec_.changed_file));
+    return made;
+}
 
 std::vector<std::string> FolderModStore::Folders() const {
     std::vector<std::string> out;
@@ -130,14 +143,14 @@ std::vector<std::string> FolderModStore::Folders() const {
     for (const fs::directory_entry &e : fs::directory_iterator(spec_.mods_dir, ec)) {
         std::error_code dir_ec;
         const std::string folder = platform::ToUtf8(e.path().filename());
-        if (e.is_directory(dir_ec) && !folder.empty() && folder.front() != '.') out.push_back(folder);
+        if (e.is_directory(dir_ec) && !folder.empty() && folder.front() != '.' && !spec_.Hides(folder)) out.push_back(folder);
     }
     std::sort(out.begin(), out.end());
     return out;
 }
 
 bool FolderModStore::Known(const std::string &folder) const {
-    if (folder.empty() || folder.front() == '.' || folder.find_first_of("/\\:") != std::string::npos || folder == "..") return false;
+    if (folder.empty() || folder.front() == '.' || folder.find_first_of("/\\:") != std::string::npos || folder == ".." || spec_.Hides(folder)) return false;
     std::error_code ec;
     return fs::is_directory(spec_.mods_dir / platform::FromUtf8(folder), ec);
 }
@@ -146,15 +159,20 @@ std::vector<InstalledMod> FolderModStore::List() const {
     std::vector<InstalledMod> mods;
     std::error_code ec;
     const std::optional<std::vector<std::string>> enabled = list_ ? list_->Enabled() : std::nullopt; // null: all load
+    const std::map<std::string, ModOrigin> origins = list_ ? list_->Origins() : std::map<std::string, ModOrigin>();
     for (const fs::directory_entry &e : fs::directory_iterator(spec_.mods_dir, ec)) {
         std::error_code dir_ec;
         if (!e.is_directory(dir_ec)) continue;
         const std::string folder = platform::ToUtf8(e.path().filename());
-        if (folder.empty() || folder.front() == '.') continue; // the recomps' own (.merged) and ours (a mod being unpacked)
+        if (folder.empty() || folder.front() == '.' || spec_.Hides(folder)) continue; // the recomps' own (.merged) and ours (a mod being unpacked)
         InstalledMod mod;
         mod.folder = mod.name = folder;
         mod.ours = !spec_.ours_id.empty() && folder == spec_.ours_id;
         if (const std::string text = ReadText(e.path() / kOriginFile); !text.empty()) mod.origin = ReadOrigin(text);
+        if (const auto it = origins.find(folder); it != origins.end()) {
+            if (it->second.id > 0) mod.origin = it->second;
+            else if (!it->second.name.empty()) mod.name = it->second.name, mod.author = it->second.author; // not from the site, and the list knows it
+        }
         if (mod.origin && !mod.origin->name.empty()) mod.name = mod.origin->name, mod.version = mod.origin->version, mod.author = mod.origin->author;
         ReadOwnFile(e.path(), mod);
         if (mod.ours && !spec_.ours_name.empty()) mod.name = spec_.ours_name;
@@ -186,7 +204,7 @@ bool FolderModStore::SetEnabled(const std::string &folder, bool on, std::string 
         if (error) *error = "unknown";
         return false;
     }
-    if (!list_->Set(folder, on, Folders())) {
+    if (!Tell() || !list_->Set(folder, on, Folders())) {
         if (error) *error = "write";
         return false;
     }
@@ -203,7 +221,7 @@ bool FolderModStore::SetAllEnabled(bool on, std::string *error) {
     std::vector<std::string> theirs = installed;
     if (!spec_.ours_id.empty()) std::erase(theirs, spec_.ours_id);
     if (theirs.empty()) return true;
-    if (!list_->SetMany(theirs, on, installed)) {
+    if (!Tell() || !list_->SetMany(theirs, on, installed)) {
         if (error) *error = "write";
         return false;
     }
@@ -221,6 +239,10 @@ bool FolderModStore::Remove(const std::string &folder, std::string *error) {
         return false;
     }
     const fs::path dir = spec_.mods_dir / platform::FromUtf8(folder);
+    if (!Tell()) {
+        if (error) *error = "write";
+        return false;
+    }
     // a link to somewhere else is taken away, never what it points at
     system::TreeFailures failed;
     system::RemoveTree(dir, {}, failed);
@@ -232,6 +254,23 @@ bool FolderModStore::Remove(const std::string &folder, std::string *error) {
     if (list_ && !list_->Forget(folder)) log::Warning("mods: {} left in the list of mods", folder);
     log::Info("mods: {} removed", folder);
     return true;
+}
+
+bool FolderModStore::Installed(const std::string &folder, const ModOrigin *origin, std::string *error) {
+    if (!Known(folder)) {
+        if (error) *error = "unknown";
+        return false;
+    }
+    const bool told = Tell();
+    if (origin && !(list_ && list_->KeepsOrigins())) {
+        const fs::path file = spec_.mods_dir / platform::FromUtf8(folder) / kOriginFile;
+        std::error_code ec;
+        fs::create_directories(file.parent_path(), ec);
+        std::ofstream(file, std::ios::binary | std::ios::trunc) << WriteOrigin(*origin);
+    }
+    if (told && (!list_ || list_->Add(folder, origin, Folders()))) return true;
+    if (error) *error = "write";
+    return false;
 }
 
 } // namespace infinity::core::mods

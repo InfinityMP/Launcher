@@ -129,16 +129,9 @@ void ModJob::Run(ModJobRequest request) {
         state_.progress = f;
     }, cancel_);
     if (outcome.ok) {
-        if (request.origin && request.store) {
-            ModOrigin origin = *request.origin;
-            origin.installed = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-            const fs::path dir = request.store->Folder() / platform::FromUtf8(outcome.folder) / ".gamebanana";
-            std::error_code ec;
-            fs::create_directories(dir, ec);
-            std::ofstream(dir / "info.json", std::ios::binary | std::ios::trunc) << WriteOrigin(origin);
-        }
+        if (request.origin) request.origin->installed = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
         std::string error;
-        if (request.store && request.store->CanSwitch() && !request.store->SetEnabled(outcome.folder, true, &error))
+        if (request.store && !request.store->Installed(outcome.folder, request.origin ? &*request.origin : nullptr, &error))
             log::Warning("mods: {} not switched on: {}", outcome.folder, error);
         if (request.download) {
             std::error_code ec;
@@ -155,7 +148,10 @@ std::optional<ModStoreSpec> StoreSpecOf(const games::InstallFacts &facts) {
     spec.mods_dir = facts.ModsDir();
     spec.list_file = ModListPath(facts);
     spec.list = loading.list;
+    spec.list_copy = ModsPlace(facts, loading.list.copy);
     spec.markers = loading.markers;
+    spec.hidden = loading.hidden, spec.refused = loading.refused_files;
+    spec.changed_file = ModsPlace(facts, loading.changed_file);
     if (const auto &ours = facts.game->infinity.mod) spec.ours_id = ours->id, spec.ours_name = ours->name;
     return spec;
 }

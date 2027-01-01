@@ -153,16 +153,21 @@ enum class ModListStyle {
     Value,  // a key's comma-separated value: "mods = a, b" (ini), mods = "a,b" (TOML)
     PerMod, // a line per mod: "a=1", "b=0"; a mod not there is off
     Lines,  // a folder per line, '#' comments, "-a" off; a mod not there is off, and with no file every folder loads
+    Json,   // a JSON object with one of a mod's own under each folder's name: { "mods": { "a": { "enabled": true } } }; a mod not there is off
 };
 
 // The file of the enabled mods ("list" in the "mods" block).
 struct ModListFile {
     std::string file;                        // placeholders, {mods} the mods folder ("" every folder loads)
     ModListStyle style = ModListStyle::Value;
-    std::string section, key;                // Value: where in it
+    std::string section, key;                // Value: where in it; Json: the key of the object with the mods
     bool toml = false;                       // Value: a TOML file, the value quoted ("format": "toml", or a .toml file)
     bool empty_loads_all = false;            // Value: naming none loads every folder ("empty": "all")
     std::string none;                        // Value: what it says for no mod at all ("none"); "" the key left out
+    std::string enabled = "enabled";         // Json: a mod's key that says whether it is on
+    std::string order;                       // Json: the key of the folders' order, the last one winning ("" none)
+    std::string copy;                        // Json: a second copy of the file, which is read when the first is damaged ("" none)
+    std::map<std::string, std::string> origin; // Json: what of a mod's origin (info.json's names) it keeps, and under which of a mod's keys
 };
 
 // How the recomp loads the player's own mods (the Mods page): each one a folder in the game's mods folder
@@ -172,6 +177,9 @@ struct ModLoading {
     std::vector<std::string> markers;        // a mod's folder has one of these at its top ("romfs", "plugin", "mod.json")
     std::string dir;                         // placeholders: the mods folder ("" the online mod's mods_dir)
     ModListFile list;
+    std::vector<std::string> hidden;         // folders in it that are the game's own ("*" for any run of characters)
+    std::vector<std::string> refused_files;  // files no mod installed here can have ("*.nro": the game needs more than the file for them)
+    std::string changed_file;                // placeholders: a file made with every change, which the game looks for as it starts ("" none)
     std::optional<ModImporter> importer;     // null: the archive is unpacked into a folder of its own
 };
 

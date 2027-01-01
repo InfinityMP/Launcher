@@ -903,6 +903,7 @@ float GamePage::Install(kit::Ui &ui, const core::games::LibraryGame &g, const co
     y += Extras(ui, g, busy, x0, y, x1);
     if (!facts.installed) return y - top;
     y += Rebuild(ui, g, busy, x0, y, x1);
+    y += FolderRows(ui, g, x0, y, x1);
 
     kit::RowSpec more;
     more.id = "game.install.more";
@@ -1039,6 +1040,30 @@ float GamePage::Extras(kit::Ui &ui, const core::games::LibraryGame &g, bool busy
 }
 
 // Its setup again (a recomp that builds the game from the player's files): the files picked anew.
+float GamePage::FolderRows(kit::Ui &ui, const core::games::LibraryGame &g, float x0, float y, float x1) {
+    const float top = y;
+    const auto places = g.facts.Places();
+    for (const core::games::ManifestAction &action : g.facts.Manifest().actions) {
+        std::filesystem::path folder;
+        for (const std::string &place : g.facts.Manifest().folders.at(action.open)) {
+            std::error_code ec; // a folder and nothing else: what is opened here goes to the system as it is
+            if (const auto path = places.Path(place); folder.empty() && std::filesystem::is_directory(path, ec)) folder = path;
+        }
+        const bool known = action.open == "logs" || action.open == "saves"; // in the player's language; another is called as its manifest does
+        kit::RowSpec row;
+        row.id = "game.open." + action.id;
+        row.label = known || action.label.empty() ? Fill(text_, "game.open." + std::string(known ? action.open : "other"), {{"folder", action.open}}) : action.label;
+        if (folder.empty()) row.subtitle = Fill(text_, "game.open.none");
+        row.icon = "folder";
+        row.kind = kit::RowKind::Chevron;
+        row.enabled = !folder.empty();
+        const kit::Reply r = ui.Row(row, x0, y, x1);
+        if (r.activated && row.enabled) app_.OpenFolder(core::platform::ToUtf8(folder));
+        y += r.h;
+    }
+    return y - top;
+}
+
 float GamePage::Rebuild(kit::Ui &ui, const core::games::LibraryGame &g, bool busy, float x0, float y, float x1) {
     const auto &facts = g.facts;
     const bool builds = facts.Manifest().prepare.has_value();

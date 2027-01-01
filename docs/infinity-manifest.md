@@ -134,6 +134,7 @@ All of it is optional:
 | `disk_bytes`, `memory_bytes`, `setup_minutes`, `update_minutes` | What a setup takes |
 | `rooms`, `sdk`, `track_records`, `mastery`, `soon_tabs` | What its page shows of its online play |
 | `other_servers` | Where the game plays besides Infinity's servers, below |
+| `mods` | The mods a player adds to the game, below |
 | `options`, `key_bindings` | More options than `recomp` has, and the keys a player can choose |
 | `nup_copy` | For a Switch 2 game whose setup takes `.nup` files: what each one holds. `title_id` is the base game's, and `inputs` has the versions in each of the setup's inputs: `{ "title_id": "0400380020056000", "inputs": { "game": [0, 65536] } }` for the base game and its update in one file, `{ "game": [0], "update": [65536] }` for one each. The launcher then joins or splits the player's files, whichever way they have them |
 | `texts` | Its words in other languages, below |
@@ -199,6 +200,64 @@ request, for a service that needs a public key: nothing secret, as anyone can re
 
 While one of these servers is picked, the Lobbies tab says that lobbies are only available on Infinity's servers. Launchers before 0.4.12
 ignore `other_servers`.
+
+### The player's mods
+
+With `mods`, the game's page has the **Mods** tab: it finds mods on GameBanana, installs them or an archive from the disk, turns them on
+and off, and removes them. Each mod is a folder in the game's mods folder.
+
+```json
+"mods": {
+  "dir": "{install}/mods",
+  "gamebanana": 6498,
+  "markers": ["fighter", "ui", "sound"],
+  "hidden": ["own-folder", "*.old"],
+  "refused_files": ["*.nro"],
+  "changed_file": "{install}/dump/apply_pending",
+  "list": {
+    "file": "{mods}/mods.json",
+    "style": "json",
+    "key": "mods",
+    "enabled": "enabled",
+    "order": "order",
+    "copy": "{mods}/mods.json.bak",
+    "origin": { "id": "gamebanana", "file_id": "file_id", "name": "title", "author": "author" }
+  }
+}
+```
+
+| | |
+| --- | --- |
+| `dir` | The mods folder, inside `{install}/` or `{data}/`. A game with `mod` has that mod's `mods_dir` |
+| `gamebanana` | The game's number on GameBanana. Without it, mods come from archives only |
+| `markers` | The folders and files a mod has at its top, one of them at least. The launcher finds the mod in an archive by them |
+| `hidden` | Folders in it that are the game's own: not shown, never changed. `*` is any run of signs |
+| `refused_files` | Files that the game can't take from an archive alone, or that no mod has. An archive with one anywhere in it is not installed, and the player is told which file it was |
+| `changed_file` | An empty file that the launcher makes with every change, for a game that takes its mods over as it starts |
+| `list` | The game's file of the mods that are on, `{mods}` the mods folder. Without it, every mod loads |
+
+`style` says how that file is written:
+
+| | |
+| --- | --- |
+| `value` | One `key` in `section` of an ini file, or of a TOML one: `mods = a, b`. The usual one |
+| `per-mod` | A line for each mod: `a=1`, `b=0` |
+| `lines` | A folder on each line, `-b` for one that is off |
+| `json` | An object under `key`, with an object for each mod under its folder's name, whose `enabled` is true or false. A mod without it is off |
+
+For `json`, `order` is the key of a list of the folders, the last one winning. `copy` is a second copy that the game reads when the first
+is damaged; the launcher writes both. `origin` says under which keys a mod's entry has what is known of it: `id`, `name`, `author`, `version`,
+`category`, `license`, `url`, `file_id`, `file_name`, `thumb_url`. Without `origin`, the launcher puts a file `.gamebanana/info.json` in the
+mod's folder, so give it when your game compares the files of its players' mods. Every key that the launcher doesn't know stays as it is.
+
+Launchers before 0.4.14 don't know `json`, `hidden`, `refused_files` and `changed_file`, and would write a `json` list as an ini file: an app
+with one has `"min_launcher": "0.4.14"`.
+
+### Folders to open
+
+`actions` in `recomp`, as a `recomplauncher.json` has them: `{ "id": "logs", "label": "Open the logs folder", "open": "logs" }` opens the folder
+of that name in `folders`, from the **Installation** tab. `logs` and `saves` are named in the player's language. Other kinds of actions are
+left out.
 
 ## Words in other languages
 

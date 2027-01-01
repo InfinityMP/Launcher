@@ -25,7 +25,8 @@ struct InstallOutcome {
     bool ok = false;
     std::string folder;          // where it went
     // "not-a-zip" (no archive Infinity reads), "encrypted", "volumes" (one part of a split archive), "damaged",
-    // "not-a-mod", "unsafe", "too-big", "variants", "exists", "ours", "unpack", "importer", "cancelled"
+    // "not-a-mod", "unsafe", "too-big", "variants", "exists", "ours", "reserved" (a folder of the game's own), "refused" (a file
+    // this game takes from no mod, in detail), "unpack", "importer", "cancelled"
     std::string error;
     std::string detail;
     std::vector<std::string> variants; // "variants": the mods the archive holds, to pick one of

@@ -2,18 +2,23 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
 #include <fstream>
 #include <sstream>
 #include <system_error>
 
+#include <yyjson.h>
+
 #include "core/config/IniFile.h"
 #include "core/games/Placeholders.h"
+#include "core/log/Log.h"
 #include "core/platform/Paths.h"
 
 namespace infinity::core::mods {
 
 namespace fs = std::filesystem;
 using config::IniFile;
+namespace log = core::log;
 
 namespace {
 
@@ -25,6 +30,23 @@ std::string_view Trim(std::string_view s) {
 
 bool Contains(const std::vector<std::string> &names, const std::string &name) {
     return std::find(names.begin(), names.end(), name) != names.end();
+}
+
+// Atomically: a temporary file, then a rename.
+bool WriteWhole(const fs::path &file, const std::string &text) {
+    std::error_code ec;
+    fs::create_directories(file.parent_path(), ec);
+    fs::path temp = file;
+    temp += ".infinity-new";
+    {
+        std::ofstream out(temp, std::ios::binary | std::ios::trunc);
+        if (!out || !(out << text) || !out.flush()) return false;
+    }
+    fs::rename(temp, file, ec);
+    if (!ec) return true;
+    std::error_code ignored;
+    fs::remove(temp, ignored);
+    return false;
 }
 
 // A text file as its lines (line ends dropped), written back with the line ends it had.
@@ -54,23 +76,10 @@ struct TextLines {
         return t;
     }
 
-    // Atomically: a temporary file, then a rename.
     bool Write(const fs::path &file) const {
         std::string text;
         for (const std::string &l : lines) text += l + (crlf ? "\r\n" : "\n");
-        std::error_code ec;
-        fs::create_directories(file.parent_path(), ec);
-        fs::path temp = file;
-        temp += ".infinity-new";
-        {
-            std::ofstream out(temp, std::ios::binary | std::ios::trunc);
-            if (!out || !(out << text) || !out.flush()) return false;
-        }
-        fs::rename(temp, file, ec);
-        if (!ec) return true;
-        std::error_code ignored;
-        fs::remove(temp, ignored);
-        return false;
+        return WriteWhole(file, text);
     }
 
     // The first line naming the folder becomes `line` (any other naming it goes); none: it is added at the end.
@@ -231,6 +240,181 @@ class ValueList final : public IModList {
     fs::path file_;
 };
 
+// What of an origin a list may keep, by info.json's names.
+constexpr std::pair<const char *, std::string ModOrigin::*> kOriginTexts[] = {
+    {"name", &ModOrigin::name}, {"author", &ModOrigin::author},       {"version", &ModOrigin::version},    {"category", &ModOrigin::category},
+    {"license", &ModOrigin::license}, {"url", &ModOrigin::url}, {"file_name", &ModOrigin::file_name}, {"thumb_url", &ModOrigin::thumb_url}};
+constexpr std::pair<const char *, int ModOrigin::*> kOriginNumbers[] = {{"id", &ModOrigin::id}, {"file_id", &ModOrigin::file_id}};
+
+// A JSON file the recomp and its tools write too: an object with an entry for each mod under its folder's name, and maybe the
+// order they load in. Every key it does not know stays, and so does the order of all of them.
+class JsonList final : public IModList {
+  public:
+    JsonList(games::ModListFile spec, fs::path file, fs::path copy) : spec_(std::move(spec)), file_(std::move(file)), copy_(std::move(copy)) {}
+
+    std::optional<std::vector<std::string>> Enabled() const override {
+        std::vector<std::string> out;
+        const Document doc = Load();
+        yyjson_mut_val *mods = Mods(doc.get());
+        const auto on = [&](const std::string &folder) { return yyjson_mut_get_bool(yyjson_mut_obj_getn(Find(mods, folder), spec_.enabled.data(), spec_.enabled.size())); };
+        size_t i, n;
+        yyjson_mut_val *key, *item;
+        yyjson_mut_arr_foreach(Order(doc.get()), i, n, item) if (const std::string folder = Text(item); on(folder) && !Contains(out, folder)) out.push_back(folder);
+        yyjson_mut_obj_foreach(mods, i, n, key, item) if (const std::string folder = Text(key); on(folder) && !Contains(out, folder)) out.push_back(folder);
+        return out;
+    }
+
+    bool SetMany(const std::vector<std::string> &folders, bool on, const std::vector<std::string> &installed) const override {
+        const Document doc = Load();
+        if (!doc) return false;
+        for (const std::string &folder : folders) {
+            yyjson_mut_val *entry = Find(Mods(doc.get(), true), folder);
+            if (!yyjson_mut_is_obj(entry)) entry = Fresh(doc.get(), folder);
+            Put(doc.get(), entry, spec_.enabled, yyjson_mut_bool(doc.get(), on));
+            if (on) Place(doc.get(), folder, installed);
+        }
+        return Write(doc.get());
+    }
+
+    bool Forget(const std::string &folder) const override {
+        std::error_code ec;
+        if (!fs::exists(file_, ec)) return true;
+        const Document doc = Load();
+        if (!doc) return false;
+        yyjson_mut_obj_remove_strn(Mods(doc.get()), folder.data(), folder.size());
+        yyjson_mut_val *order = Order(doc.get());
+        for (size_t i = yyjson_mut_arr_size(order); i-- > 0;)
+            if (Text(yyjson_mut_arr_get(order, i)) == folder) yyjson_mut_arr_remove(order, i);
+        return Write(doc.get());
+    }
+
+    bool Add(const std::string &folder, const ModOrigin *origin, const std::vector<std::string> &installed) const override {
+        const Document doc = Load();
+        if (!doc) return false;
+        yyjson_mut_doc *d = doc.get();
+        yyjson_mut_val *entry = Fresh(d, folder);
+        Put(d, entry, spec_.enabled, yyjson_mut_bool(d, true));
+        for (const auto &[name, at] : kOriginTexts)
+            if (const std::string key = KeyOf(name); origin && !key.empty() && !(origin->*at).empty()) Put(d, entry, key, String(d, origin->*at));
+        for (const auto &[name, at] : kOriginNumbers)
+            if (const std::string key = KeyOf(name); origin && !key.empty() && origin->*at > 0) Put(d, entry, key, yyjson_mut_int(d, origin->*at));
+        Place(d, folder, installed);
+        return Write(d);
+    }
+
+    bool KeepsOrigins() const override { return !spec_.origin.empty(); }
+
+    std::map<std::string, ModOrigin> Origins() const override {
+        std::map<std::string, ModOrigin> out;
+        if (!KeepsOrigins()) return out;
+        const Document doc = Load();
+        size_t i, n;
+        yyjson_mut_val *folder, *entry;
+        yyjson_mut_obj_foreach(Mods(doc.get()), i, n, folder, entry) {
+            ModOrigin o;
+            for (const auto &[name, at] : kOriginTexts)
+                if (const std::string key = KeyOf(name); !key.empty()) o.*at = Text(yyjson_mut_obj_getn(entry, key.data(), key.size()));
+            for (const auto &[name, at] : kOriginNumbers)
+                if (const std::string key = KeyOf(name); !key.empty())
+                    if (yyjson_mut_val *v = yyjson_mut_obj_getn(entry, key.data(), key.size()); yyjson_mut_is_int(v)) o.*at = static_cast<int>(yyjson_mut_get_sint(v));
+            if (o.url.empty() && o.id > 0) o.url = "https://gamebanana.com/mods/" + std::to_string(o.id);
+            out[Text(folder)] = std::move(o);
+        }
+        return out;
+    }
+
+  private:
+    struct Free {
+        void operator()(yyjson_mut_doc *d) const { yyjson_mut_doc_free(d); }
+    };
+    using Document = std::unique_ptr<yyjson_mut_doc, Free>;
+
+    static std::string Text(yyjson_mut_val *v) { return yyjson_mut_is_str(v) ? std::string(yyjson_mut_get_str(v), yyjson_mut_get_len(v)) : std::string(); }
+    static yyjson_mut_val *String(yyjson_mut_doc *d, const std::string &text) { return yyjson_mut_strncpy(d, text.data(), text.size()); }
+    static void Put(yyjson_mut_doc *d, yyjson_mut_val *object, const std::string &key, yyjson_mut_val *value) { yyjson_mut_obj_put(object, String(d, key), value); }
+    static yyjson_mut_val *Find(yyjson_mut_val *object, const std::string &key) { return yyjson_mut_obj_getn(object, key.data(), key.size()); }
+    std::string KeyOf(const char *name) const {
+        const auto it = spec_.origin.find(name);
+        return it == spec_.origin.end() ? std::string() : it->second;
+    }
+
+    // A file's object; null when there is none in it. there: whether there is a file.
+    static Document Parse(const fs::path &file, bool *there) {
+        std::error_code ec;
+        *there = !file.empty() && fs::exists(file, ec);
+        if (!*there) return nullptr;
+        std::ifstream in(file, std::ios::binary);
+        const std::string text{std::istreambuf_iterator<char>(in), {}};
+        yyjson_doc *read = yyjson_read(text.data(), text.size(), 0); // as strictly as the recomp's own tools
+        Document doc(yyjson_is_obj(yyjson_doc_get_root(read)) ? yyjson_doc_mut_copy(read, nullptr) : nullptr);
+        yyjson_doc_free(read);
+        return doc;
+    }
+
+    // The list, or its copy when it is damaged, as the recomp does; an empty one when there is neither. Null: damaged, and written over
+    // it would take the player's other mods with it.
+    Document Load() const {
+        bool there = false, copied = false;
+        if (Document doc = Parse(file_, &there)) return doc;
+        if (Document doc = Parse(copy_, &copied)) return doc;
+        if (there || copied) {
+            log::Warning("mods: {} cannot be read", platform::ToUtf8(file_));
+            return nullptr;
+        }
+        Document doc(yyjson_mut_doc_new(nullptr));
+        yyjson_mut_doc_set_root(doc.get(), yyjson_mut_obj(doc.get()));
+        return doc;
+    }
+
+    yyjson_mut_val *Mods(yyjson_mut_doc *d, bool make = false) const {
+        yyjson_mut_val *root = yyjson_mut_doc_get_root(d), *mods = Find(root, spec_.key);
+        if (yyjson_mut_is_obj(mods)) return mods;
+        if (!make) return nullptr;
+        Put(d, root, spec_.key, mods = yyjson_mut_obj(d));
+        return mods;
+    }
+
+    yyjson_mut_val *Order(yyjson_mut_doc *d) const {
+        yyjson_mut_val *order = spec_.order.empty() ? nullptr : Find(yyjson_mut_doc_get_root(d), spec_.order);
+        return yyjson_mut_is_arr(order) ? order : nullptr;
+    }
+
+    // An empty entry for the folder, in the place of one there.
+    yyjson_mut_val *Fresh(yyjson_mut_doc *d, const std::string &folder) const {
+        yyjson_mut_val *entry = yyjson_mut_obj(d);
+        Put(d, Mods(d, true), folder, entry);
+        return entry;
+    }
+
+    // In the order: where it is, else last, after those the order does not have yet (the recomp loads them after the others).
+    void Place(yyjson_mut_doc *d, const std::string &folder, const std::vector<std::string> &installed) const {
+        if (spec_.order.empty()) return;
+        yyjson_mut_val *order = Order(d), *item;
+        if (!order) Put(d, yyjson_mut_doc_get_root(d), spec_.order, order = yyjson_mut_arr(d));
+        std::vector<std::string> names;
+        size_t i, n;
+        yyjson_mut_arr_foreach(order, i, n, item) names.push_back(Text(item));
+        if (Contains(names, folder)) return;
+        for (const std::string &other : installed)
+            if (other != folder && !Contains(names, other)) yyjson_mut_arr_append(order, String(d, other));
+        yyjson_mut_arr_append(order, String(d, folder));
+    }
+
+    bool Write(yyjson_mut_doc *d) const {
+        size_t len = 0;
+        char *out = yyjson_mut_write(d, YYJSON_WRITE_PRETTY_TWO_SPACES, &len);
+        if (!out) return false;
+        const std::string text = std::string(out, len) + "\n";
+        free(out);
+        if (!WriteWhole(file_, text)) return false;
+        if (!copy_.empty() && !WriteWhole(copy_, text)) log::Warning("mods: {} was not written", platform::ToUtf8(copy_));
+        return true;
+    }
+
+    games::ModListFile spec_;
+    fs::path file_, copy_;
+};
+
 } // namespace
 
 std::vector<std::string> SplitModList(std::string_view text) {
@@ -246,21 +430,26 @@ std::vector<std::string> SplitModList(std::string_view text) {
     return out;
 }
 
-std::unique_ptr<IModList> MakeModList(const games::ModListFile &spec, const fs::path &file) {
+std::unique_ptr<IModList> MakeModList(const games::ModListFile &spec, const fs::path &file, const fs::path &copy) {
     if (file.empty()) return nullptr;
     switch (spec.style) {
     case games::ModListStyle::Lines: return std::make_unique<LinesList>(file);
     case games::ModListStyle::PerMod: return std::make_unique<PerModList>(file);
     case games::ModListStyle::Value: return std::make_unique<ValueList>(spec, file);
+    case games::ModListStyle::Json: return std::make_unique<JsonList>(spec, file, copy);
     }
     return nullptr;
 }
 
-fs::path ModListPath(const games::InstallFacts &facts) {
-    if (!facts.game || !facts.game->infinity.mods || facts.game->infinity.mods->list.file.empty()) return {};
+fs::path ModsPlace(const games::InstallFacts &facts, const std::string &place) {
+    if (place.empty()) return {};
     games::Placeholders places = facts.Places();
     places.Set("mods", platform::ToUtf8(facts.ModsDir()));
-    return places.Path(facts.game->infinity.mods->list.file);
+    return places.Path(place);
+}
+
+fs::path ModListPath(const games::InstallFacts &facts) {
+    return facts.game && facts.game->infinity.mods ? ModsPlace(facts, facts.game->infinity.mods->list.file) : fs::path();
 }
 
 } // namespace infinity::core::mods

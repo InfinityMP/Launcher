@@ -201,6 +201,9 @@ InstallOutcome ArchiveInstaller::Install(const fs::path &archive, const InstallO
     if (!look.unsafe.empty()) return Failed("unsafe", look.unsafe);
     if (!look.locked.empty()) return Failed("encrypted", look.locked);
     if (look.TooBig()) return Failed("too-big", std::to_string(look.files) + " files, " + std::to_string(look.bytes >> 20) + " MB");
+    // anywhere in it: a part without the file that the others need would do nothing
+    for (const system::ArchiveEntry &e : *entries)
+        if (!e.folder && KeptByMod(spec_.refused, e.name)) return Failed("refused", e.name);
     if (look.roots.empty()) return Failed("not-a-mod");
     std::string root = look.roots.front();
     if (!options.variant.empty()) {
@@ -214,6 +217,7 @@ InstallOutcome ArchiveInstaller::Install(const fs::path &archive, const InstallO
     const std::string name = FolderNameFor(options, root, archive);
     if (name.empty()) return Failed("not-a-mod", "no name");
     if (IsOurs(spec_, name)) return Failed("ours", name);
+    if (spec_.Hides(name)) return Failed("reserved", name);
     const fs::path target = spec_.mods_dir / platform::FromUtf8(name);
     std::error_code ec;
     if (fs::exists(target, ec) && !options.replace) {
@@ -342,6 +346,7 @@ InstallOutcome ImporterInstaller::Install(const fs::path &archive, const Install
     const std::string name = FolderNameFor(options, options.variant, archive);
     if (name.empty()) return Failed("not-a-mod", "no name");
     if (IsOurs(spec_, name)) return Failed("ours", name);
+    if (spec_.Hides(name)) return Failed("reserved", name);
     const fs::path target = spec_.mods_dir / platform::FromUtf8(name);
     std::error_code ec;
     if (fs::exists(target, ec) && !options.replace) {

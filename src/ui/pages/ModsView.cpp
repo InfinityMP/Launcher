@@ -427,7 +427,7 @@ void ModsView::Failed(kit::Ui &ui, const core::mods::InstallOutcome &outcome) {
         return;
     }
     static constexpr std::string_view kKnown[] = {"not-a-zip", "encrypted", "volumes", "damaged", "not-a-mod", "unsafe", "too-big",
-                                                  "ours", "unpack", "importer", "network", "size", "checksum"};
+                                                  "ours", "reserved", "refused", "unpack", "importer", "network", "size", "checksum"};
     const bool known = std::find(std::begin(kKnown), std::end(kKnown), outcome.error) != std::end(kKnown);
     kit::ModalSpec modal;
     modal.id = "mods.error";

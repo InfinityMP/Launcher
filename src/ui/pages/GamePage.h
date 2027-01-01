@@ -112,6 +112,7 @@ class GamePage final : public IPage {
                   const std::optional<core::games::ReleaseAsset> &asset);
     void AskInstall(kit::Ui &ui, kit::ModalSpec modal, bool installable);
     float Extras(kit::Ui &ui, const core::games::LibraryGame &g, bool busy, float x0, float y, float x1); // the setup's optional parts
+    float FolderRows(kit::Ui &ui, const core::games::LibraryGame &g, float x0, float y, float x1); // those its manifest has the player open
     float Rebuild(kit::Ui &ui, const core::games::LibraryGame &g, bool busy, float x0, float y, float x1);
     float Failure(kit::Ui &ui, const core::games::SetupSnapshot &s, float x0, float y, float x1);
     // the drive's answer for the setup that asked it: its files used, or on without them

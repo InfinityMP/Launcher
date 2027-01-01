@@ -253,6 +253,10 @@ std::optional<RecompManifest> ParseRecompManifest(std::string_view text, std::st
         yyjson_val *key, *val;
         yyjson_obj_foreach(folders, i, n, key, val) m.folders[Str(key)] = Places(val);
     }
+    if (yyjson_val *actions = Get(root, "actions"); yyjson_is_arr(actions)) {
+        yyjson_arr_foreach(actions, i, n, item)
+            if (ManifestAction a{Str(item, "id"), Str(item, "label"), Str(item, "open")}; !a.id.empty() && m.folders.contains(a.open)) m.actions.push_back(std::move(a));
+    }
     m.exit_codes = Map(root, "exit_codes");
     m.saves = Places(Get(root, "saves"));
     if (!m.start.program.size()) {
