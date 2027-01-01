@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+## 0.4.14 (2027-01-01)
+
 - **Open a game's logs folder.** The Installation tab has a button for it, and for the saves folder, in the games that name theirs.
 - **Ready for more games' mods.** The Mods tab can now look after the mods of games that keep their own list of them, such as Super Smash Bros. Ultimate. The tab appears in such a game once its own update asks for it.
 
