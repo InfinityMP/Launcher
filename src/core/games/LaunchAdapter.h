@@ -20,6 +20,13 @@ struct AdapterProgress {
     const std::atomic<bool> &cancelled;        // the player stopped waiting
 };
 
+// Where a game can play besides Infinity's servers: a card of its own among them.
+struct PlayPlace {
+    std::string id;      // what PlayAt takes
+    std::string service; // "OpenSmash"; "": on no server, offline
+    bool on = false;     // the game's settings have it there
+};
+
 // A start that is offline although the player's settings say online: the service it would play on, and why it does not.
 struct OfflineStart {
     std::string service; // "Infinity"
@@ -57,6 +64,10 @@ class ILaunchAdapter {
     virtual IGameAccount *Account() { return nullptr; }
     // The player's settings have the game online on Infinity (else on another service, or not at all).
     virtual bool OnInfinity(const InstallFacts &) const { return true; }
+    // The other places, as this version of the game has them; and going to one ("": back to Infinity's), which writes the game's
+    // settings. false: they could not be written.
+    virtual std::vector<PlayPlace> Places(const InstallFacts &) const { return {}; }
+    virtual bool PlayAt(const InstallFacts &, const std::string & /*place*/) const { return true; }
 };
 
 // The launcher's adapters, by id.

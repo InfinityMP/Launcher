@@ -285,7 +285,10 @@ class Listed final : public IOnlineChoice {
 } // namespace
 
 TEST_CASE("smash: the game starts on the network its settings name") {
-    const std::vector<GameFiles> files = {{R"({"format":1,"name":"S","repo":"a/s","start":{"program":["build/s.exe"],"args":["--online"],"env":{"SSBU_NET_RELAY":"off"}}})",
+    const std::vector<GameFiles> files = {{R"({"format":1,"name":"S","repo":"a/s","start":{"program":["build/s.exe"],"args":["--online"],"env":{"SSBU_NET_RELAY":"off"}},
+        "config":[{"id":"online_network","format":"word","file":[{"path":"{install}/config/online_network.txt"}]}],
+        "settings":[{"id":"online_network","in":"online_network","label":"Play online on","defaults":{"online_network":"infinity"},
+            "choices":[{"label":"I","set":{"online_network":"infinity"}},{"label":"O","set":{"online_network":"opensmash"}},{"label":"Off","set":{"online_network":"offline"}}]}]})",
                                            R"({"id":"s","name":"S","repo":"a/s","accepted_repos":["a/s"],"launch_adapter":"opensmash","proof":["S.exe"]})"}};
     const BuiltInCatalog catalog(files);
     REQUIRE_MESSAGE(catalog.Errors().empty(), catalog.Errors().front());
@@ -331,6 +334,24 @@ TEST_CASE("smash: the game starts on the network its settings name") {
     CHECK((got.offline->service == "Infinity" && got.offline->why == OfflineStart::Why::SignedOut));
     CHECK(got.spec.env.at("SSBU_NET_RELAY") == "off"); // as its manifest says
     CHECK_FALSE(got.spec.env.contains("SSBU_ONLINE_TICKET_FILE"));
+
+    // the Servers tab's cards: the same setting
+    const auto places = [&] {
+        std::string ids;
+        for (const PlayPlace &p : start.Places(facts)) ids += p.id + (p.on ? "+ " : "- ");
+        return ids;
+    };
+    CHECK(places() == "opensmash- offline- ");
+    CHECK(start.PlayAt(facts, "opensmash"));
+    CHECK(SmashNetworkOf(install) == SmashNetwork::OpenSmash);
+    CHECK(places() == "opensmash+ offline- ");
+    CHECK(account.InUse(facts));
+    CHECK(start.PlayAt(facts, "offline"));
+    CHECK(places() == "opensmash- offline+ ");
+    CHECK(start.PlayAt(facts, ""));
+    CHECK(start.OnInfinity(facts));
+    CHECK_FALSE(account.InUse(facts));
+    CHECK_FALSE(start.PlayAt(facts, "elsewhere"));
 
     // OpenSmash's servers: no Infinity account needed, and none of it used
     const int asked = tokens.calls;

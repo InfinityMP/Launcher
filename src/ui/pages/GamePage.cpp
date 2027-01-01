@@ -133,13 +133,14 @@ void GamePage::Frame(kit::Ui &ui) {
     // recomp that loads them, its installation last
     const bool community_tabs = !profile.server_game.empty();
     const auto extras = games_.Extras(g.entry.game_id);
+    const std::vector<core::games::PlayPlace> places = games_.PlacesOf(g.entry.game_id);
     const core::games::Platform system = core::games::CurrentHost(games_.System()).platform;
     std::vector<TabDef> tabs;
     for (const TabDef &t : kTabs) {
         if ((t.tab == Tab::Lobbies || t.tab == Tab::Board) ? community_tabs
             : t.tab == Tab::Mods                          ? g.facts.installed && profile.mods.has_value()
             : t.tab == Tab::Tools                         ? extras && !extras->ToolsFor(system).empty()
-            : t.tab == Tab::Servers                       ? community_tabs && profile.mod && profile.mod->online
+            : t.tab == Tab::Servers                       ? community_tabs && ((profile.mod && profile.mod->online) || !places.empty())
                                                           : true)
             tabs.push_back(t);
         if (t.tab == Tab::Board) // the game's tabs still to come, after its community's
@@ -201,7 +202,8 @@ void GamePage::Frame(kit::Ui &ui) {
     case Tab::Servers: {
         const bool playing = play.game_id == g.entry.game_id &&
                              (play.phase == PlaySnapshot::Phase::Running || play.phase == PlaySnapshot::Phase::Preparing);
-        y += view_.Servers(ui, profile, !playing, accent, x0, y, x1);
+        const auto go = [&](const std::string &place) { games_.PlayAt(g.entry.game_id, place); };
+        y += view_.Servers(ui, profile, places, go, !playing, accent, x0, y, x1);
         break;
     }
     case Tab::Install: y += Install(ui, g, plan, ps5, accent, x0, y, x1); break;

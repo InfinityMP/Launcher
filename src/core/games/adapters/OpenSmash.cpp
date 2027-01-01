@@ -1,3 +1,4 @@
+#include "core/games/GameSettings.h"
 #include "core/games/adapters/OpenSmash.h"
 
 #include <algorithm>
@@ -347,6 +348,51 @@ std::string UnlockSmashInstall(const fs::path &install) {
 
 void OpenSmashStart::BeforeStart(const InstallFacts &facts) {
     if (const std::string done = UnlockSmashInstall(facts.install); !done.empty()) log::Info("play: {}: {}", facts.game->Id(), done);
+}
+
+// ---- the network
+
+namespace {
+
+const ManifestSetting *NetworkSetting(const InstallFacts &facts) {
+    if (!facts.game) return nullptr;
+    const auto &settings = facts.Manifest().settings;
+    const auto it = std::find_if(settings.begin(), settings.end(), [](const ManifestSetting &s) { return s.id == "online_network"; });
+    return it == settings.end() ? nullptr : &*it;
+}
+
+// The choice that sets word; -1 none.
+int NetworkChoice(const ManifestSetting &setting, const std::string &word) {
+    for (size_t i = 0; i < setting.choices.size(); ++i)
+        if (const auto it = setting.choices[i].set.find("online_network"); it != setting.choices[i].set.end() && it->second == word) return static_cast<int>(i);
+    return -1;
+}
+
+} // namespace
+
+std::vector<PlayPlace> OpenSmashStart::Places(const InstallFacts &facts) const {
+    std::vector<PlayPlace> places;
+    const ManifestSetting *setting = NetworkSetting(facts);
+    if (!setting) return places;
+    const SmashNetwork now = SmashNetworkOf(facts.install);
+    if (NetworkChoice(*setting, "opensmash") >= 0) places.push_back({"opensmash", "OpenSmash", now == SmashNetwork::OpenSmash});
+    if (NetworkChoice(*setting, "offline") >= 0) places.push_back({"offline", "", now == SmashNetwork::Offline});
+    return places;
+}
+
+bool OpenSmashStart::PlayAt(const InstallFacts &facts, const std::string &place) const {
+    const ManifestSetting *setting = NetworkSetting(facts);
+    const int choice = setting ? NetworkChoice(*setting, place.empty() ? "infinity" : place) : -1;
+    std::string error = "this version of the game has no such choice";
+    if (choice >= 0) {
+        auto settings = GameSettings::Load(facts, &error);
+        if (settings) {
+            settings->Choose(setting->id, choice);
+            if (settings->Save(&error)) return true;
+        }
+    }
+    log::Warning("opensmash: the network was not changed: {}", error);
+    return false;
 }
 
 // ---- online play on SmashMP

@@ -524,22 +524,28 @@ std::string GameCommunityView::ServerInUse(const core::games::InfinityProfile &g
     return Host(chosen);
 }
 
-float GameCommunityView::Servers(kit::Ui &ui, const core::games::InfinityProfile &game, bool enabled, uint32_t accent, float x0, float y, float x1) {
+float GameCommunityView::Servers(kit::Ui &ui, const core::games::InfinityProfile &game, const std::vector<core::games::PlayPlace> &places,
+                                 const std::function<void(const std::string &)> &on_place, bool enabled, uint32_t accent, float x0, float y, float x1) {
     const auto &pal = ui.theme.pal;
     const float top = y;
     const std::vector<core::online::ServerListing> servers = servers_.Servers(game.server_game);
     const std::string chosen = choice_.Chosen(game.id);
     const core::online::ServerListing *automatic = core::online::AutomaticServer(servers);
+    const bool listed = std::none_of(places.begin(), places.end(), [](const auto &p) { return p.on; }); // on one of these servers
+    const auto pick = [&](const std::string &address) {
+        choice_.Choose(game.id, address);
+        if (!listed) on_place("");
+    };
     const float inset = std::max(0.0f, (x1 - x0 - 1400) / 2);
     x0 += inset, x1 -= inset;
     auto card = [&](const std::string &id, bool on, bool official, bool community, const std::string &title, const std::string &line,
-                    const core::online::ServerListing *s) {
+                    const core::online::ServerListing *s, const char *icon = "refresh") {
         const float h = 132;
         const kit::Rect r{x0, y, x1, y + h};
         const kit::Reply reply = cards::Card(ui, id, r, on ? Mix(pal.surface, accent, 0.10f) : pal.surface, on ? WithAlpha(accent, 0.85f) : WithAlpha(pal.rule, 1),
                                              22, enabled ? 0u : kit::kStopInert);
         const float keep = ui.SetAlpha(ui.Alpha() * (enabled ? 1.0f : 0.55f));
-        ui.Icon(s ? "server" : "refresh", x0 + 32, y + (h - 48) / 2, 48, on ? Mix(accent, pal.text, 0.2f) : pal.text_muted, 2.2f);
+        ui.Icon(s ? "server" : icon, x0 + 32, y + (h - 48) / 2, 48, on ? Mix(accent, pal.text, 0.2f) : pal.text_muted, 2.2f);
         float tx = x0 + 32 + 48 + 28;
         ui.TextFit(kit::Weight::ExtraBold, 32, tx, y + 24, pal.text, title, (x1 - x0) * 0.45f);
         float bx = tx + std::min(ui.TextWidth(kit::Weight::ExtraBold, 32, title), (x1 - x0) * 0.45f) + 16;
@@ -577,16 +583,21 @@ float GameCommunityView::Servers(kit::Ui &ui, const core::games::InfinityProfile
         return reply.activated && enabled;
     };
     const std::string auto_line = automatic ? Fill(text_, "game.server.auto.caption", {{"server", automatic->name}}) : Fill(text_, "game.server.auto.none");
-    if (card("game.server.auto", chosen.empty(), false, false, Fill(text_, "game.server.auto.title"), auto_line, nullptr)) choice_.Choose(game.id, "");
+    if (card("game.server.auto", listed && chosen.empty(), false, false, Fill(text_, "game.server.auto.title"), auto_line, nullptr)) pick("");
     for (const auto &s : servers) {
         std::string line = Host(s.address);
         if (!s.region.empty()) line += " \xC2\xB7 " + s.region;
         if (!s.version.empty()) line += " \xC2\xB7 v" + s.version;
-        if (card("game.server." + s.address, s.address == chosen, s.official, !s.official, s.name.empty() ? Host(s.address) : s.name, line, &s))
-            choice_.Choose(game.id, s.address);
+        if (card("game.server." + s.address, listed && s.address == chosen, s.official, !s.official, s.name.empty() ? Host(s.address) : s.name, line, &s))
+            pick(s.address);
     }
     if (!chosen.empty() && std::none_of(servers.begin(), servers.end(), [&](const auto &s) { return s.address == chosen; }))
-        card("game.server.kept", true, false, true, Host(chosen), Fill(text_, "game.server.unlisted"), nullptr);
+        if (card("game.server.kept", listed, false, true, Host(chosen), Fill(text_, "game.server.unlisted"), nullptr)) pick(chosen);
+    for (const auto &p : places) {
+        const std::string title = p.service.empty() ? Fill(text_, "game.server.none") : p.service;
+        const std::string line = p.service.empty() ? Fill(text_, "game.server.none.caption") : Fill(text_, "game.server.other.caption", {{"service", p.service}});
+        if (card("game.place." + p.id, p.on, false, false, title, line, nullptr, p.service.empty() ? "monitor" : "server") && !p.on) on_place(p.id);
+    }
     y += ui.Note(Fill(text_, "game.server.caption"), x0, y + 4, x1) + 10;
     return y - top;
 }

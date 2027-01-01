@@ -160,6 +160,8 @@ class IGameService {
     // The account of another service the game plays online with, as its settings say now; null: the player's Infinity one.
     virtual IGameAccount *AccountOf(std::string_view game_id) const = 0;
     virtual bool OnInfinity(std::string_view game_id) const = 0; // its settings have it online on Infinity
+    virtual std::vector<PlayPlace> PlacesOf(std::string_view game_id) const = 0; // where else it can play (ILaunchAdapter::Places)
+    virtual bool PlayAt(std::string_view game_id, const std::string &place) = 0; // "": Infinity's servers
     virtual void StopPlaying() = 0;
 
     // The library: the folder new games go in. MoveLibrary takes every game installed in it to another (each whole,
@@ -235,6 +237,8 @@ class GameService final : public IGameService {
     PlaySnapshot Playing() const override { return play_.Snapshot(); }
     IGameAccount *AccountOf(std::string_view game_id) const override;
     bool OnInfinity(std::string_view game_id) const override;
+    std::vector<PlayPlace> PlacesOf(std::string_view game_id) const override;
+    bool PlayAt(std::string_view game_id, const std::string &place) override;
     void StopPlaying() override { play_.Stop(); }
 
     std::filesystem::path LibraryFolder() const override { return GameLibrary::LibraryRoot(); }

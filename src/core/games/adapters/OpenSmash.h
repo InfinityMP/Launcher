@@ -111,6 +111,9 @@ class OpenSmashStart final : public ILaunchAdapter {
 
     IGameAccount *Account() override { return account_.get(); }
     bool OnInfinity(const InstallFacts &facts) const override { return SmashNetworkOf(facts.install) == SmashNetwork::Infinity; }
+    // OpenSmash's servers and none, when the game's settings have the choice ("online_network", kept in config/online_network.txt).
+    std::vector<PlayPlace> Places(const InstallFacts &facts) const override;
+    bool PlayAt(const InstallFacts &facts, const std::string &place) const override;
 
     // A fresh ticket from the server; nullopt none (not signed in, out of reach, refused). With cancelled: a player signed
     // in whose session token has not come yet (the launcher just started) is waited for, up to 10 s.

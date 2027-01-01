@@ -943,6 +943,18 @@ bool GameService::OnInfinity(std::string_view game_id) const {
     return !adapter || adapter->OnInfinity(g->facts);
 }
 
+std::vector<PlayPlace> GameService::PlacesOf(std::string_view game_id) const {
+    const LibraryGame *g = library_.Find(game_id);
+    const ILaunchAdapter *adapter = AdapterOf(g);
+    return adapter ? adapter->Places(g->facts) : std::vector<PlayPlace>{};
+}
+
+bool GameService::PlayAt(std::string_view game_id, const std::string &place) {
+    const LibraryGame *g = library_.Find(game_id);
+    const ILaunchAdapter *adapter = AdapterOf(g);
+    return adapter && adapter->PlayAt(g->facts, place);
+}
+
 IGameAccount *GameService::AccountOf(std::string_view game_id) const {
     const LibraryGame *g = library_.Find(game_id);
     ILaunchAdapter *adapter = AdapterOf(g);

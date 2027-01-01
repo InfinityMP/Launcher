@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- **Pick OpenSmash's servers on the Servers tab.** As its next version brings it, Super Smash Bros. Ultimate has a Servers tab, with Infinity's servers, OpenSmash's and playing offline. The sign-in to your OpenSmash account shows only while OpenSmash is picked.
+
 ## 0.4.11 (2027-01-01)
 
 - **Play Super Smash Bros. Ultimate on Infinity's server, on OpenSmash's, or offline.** As the game's next version brings it, its settings have the choice of the network. With OpenSmash's chosen, the game's page has the sign-in to your OpenSmash account, in your browser, and the launcher keeps you signed in.

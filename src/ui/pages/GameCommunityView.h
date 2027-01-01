@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "core/games/GameDescriptor.h"
+#include "core/games/LaunchAdapter.h"
 #include "core/i18n/TextCatalog.h"
 #include "core/online/GameCommunity.h"
 #include "core/online/ServerChoice.h"
@@ -31,7 +32,9 @@ class GameCommunityView {
     // scope: the board shown (a ranked game's mode, or one of the game's own with its period), changed when the player
     // picks another
     float Board(kit::Ui &ui, const core::online::CommunitySnapshot &c, uint32_t accent, std::string *scope, float x0, float y, float x1);
-    float Servers(kit::Ui &ui, const core::games::InfinityProfile &game, bool enabled, uint32_t accent, float x0, float y, float x1);
+    // places: where else the game plays (none: only on the servers listed); on_place: the player went to one ("": a listed server).
+    float Servers(kit::Ui &ui, const core::games::InfinityProfile &game, const std::vector<core::games::PlayPlace> &places,
+                  const std::function<void(const std::string &)> &on_place, bool enabled, uint32_t accent, float x0, float y, float x1);
     // the name of the server the game plays on now ("" none known)
     std::string ServerInUse(const core::games::InfinityProfile &game) const;
 
