@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(InfinityLauncher
-    VERSION 0.4.10
+    VERSION 0.4.11
     DESCRIPTION "One launcher for every game in the Infinity network"
     LANGUAGES C CXX)
 # "rc.1" in a release candidate (0.2.0-rc.1), "" in a finished version. A candidate keeps to itself: src/core/platform/Candidate.h
