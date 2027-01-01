@@ -4,6 +4,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -276,6 +277,31 @@ TEST_CASE("processes: a .cmd runs from a folder with spaces, its arguments whole
     CHECK(process->Wait(10000) == 3);
     process.reset();
     CHECK(lines == std::vector<std::string>{"\"C:\\My games (1)\\Smash & co\"", "\"C:\\a b\\prod.keys\""});
+}
+#endif
+
+#ifdef _WIN32
+TEST_CASE("processes: a program that starts itself again and ends is followed") {
+    system::NativeProcessLauncher processes;
+    system::ProcessSpec spec;
+    spec.program = std::getenv("ComSpec");
+    spec.new_console = true;
+    spec.args = {"/c", "start", "/b", "cmd", "/c", "ping -n 3 127.0.0.1 >nul & exit 7"};
+    std::string error;
+    auto first = processes.Start(spec, nullptr, &error);
+    REQUIRE_MESSAGE(first, error);
+    REQUIRE(first->Wait(20000) == 0);
+    auto next = first->Restarted();
+    REQUIRE(next);
+    CHECK(next->Pid() != first->Pid());
+    CHECK(next->Wait(20000) == 7);
+    CHECK_FALSE(next->Restarted());
+    // another program that it leaves behind is not it
+    spec.args = {"/c", "start", "/b", "ping", "-n", "2", "127.0.0.1"};
+    first = processes.Start(spec, nullptr, &error);
+    REQUIRE_MESSAGE(first, error);
+    REQUIRE(first->Wait(20000) == 0);
+    CHECK_FALSE(first->Restarted());
 }
 #endif
 

@@ -183,7 +183,7 @@ void PlaySession::Run(InstallFacts facts, LaunchContext context, const system::I
         });
         return;
     }
-    const std::shared_ptr<system::IProcess> running = std::move(process);
+    std::shared_ptr<system::IProcess> running = std::move(process);
     {
         const std::lock_guard lock(mutex_);
         process_ = running;
@@ -194,7 +194,16 @@ void PlaySession::Run(InstallFacts facts, LaunchContext context, const system::I
     const auto ended = std::make_shared<std::atomic<bool>>(false);
     const auto gone = gone_;
     if (other.keep && !*gone) other.keep([ended] { return !*ended; });
-    const int code = running->Wait(-1).value_or(-1);
+    int code = running->Wait(-1).value_or(-1);
+    while (std::shared_ptr<system::IProcess> next = running->Restarted()) {
+        log::Info("play: the game started itself again, as process {}", next->Pid());
+        running = std::move(next);
+        if (!*gone) {
+            const std::lock_guard lock(mutex_);
+            process_ = running;
+        }
+        code = running->Wait(-1).value_or(-1);
+    }
     *ended = true;
     if (*gone) return; // the launcher closed while it played
     if (adapted && !*handed) {

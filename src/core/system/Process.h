@@ -34,6 +34,8 @@ class IProcess {
     virtual std::optional<int> Wait(int timeout_ms) = 0;
     // Asks it to stop (closes its windows and those of the programs it started / SIGTERM); kills it when force.
     virtual void Stop(bool force) = 0;
+    // Once it ended: the same program that it started and that goes on in its place (a game that restarts itself); null: none.
+    virtual std::unique_ptr<IProcess> Restarted() { return nullptr; } // Linux: it replaces itself, and is the same process
 };
 
 // Starts programs. on_line gets each line the child prints (stdout and stderr, without the line break), on a

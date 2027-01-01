@@ -12,6 +12,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include "core/games/GameCatalog.h"
@@ -272,6 +273,9 @@ TEST_CASE("another server's account: what a ticket says of itself, and when the 
     CHECK(due("u|n|2000001200|2000000000.ff") == seconds(600));
     CHECK(due("u|n|2000036000|2000000000.ff") == seconds(1800)); // a computer that slept would find it over
     CHECK(due("u|n|2000000060|2000000000.ff") == seconds(120));
+    CHECK(due("u|n|2000001200|2000000000|more|of it.ff") == seconds(600));
+    CHECK(due("u|n|4000000000.ff") == seconds(1800)); // it does not say when it was made
+    CHECK(TicketParts(kHow.ticket_format, "u|Rafa Q#0007|4000000000.ff")->at("name") == "Rafa Q#0007");
     CHECK(due("u|n|1.ff") == seconds(120)); // over already, as this computer's clock has it
     for (const char *not_one : {"u|n|nonsense.ff", "u||2000001200.ff", "u", "", " u|n|1.ff", "u|n\n|1.ff", "u|n\xc3\xa9|1.ff"}) CHECK_FALSE(TicketParts(kHow.ticket_format, not_one));
     CHECK(TicketRenewal(*TicketParts("", "anything")) == std::chrono::minutes(5)); // it does not say
@@ -318,15 +322,18 @@ class Games final : public system::IProcessLauncher {
             return 0;
         }
         void Stop(bool) override { *on_ = false; }
-        std::shared_ptr<std::atomic<bool>> on_;
+        std::unique_ptr<system::IProcess> Restarted() override { return again_ ? std::make_unique<Running>(std::exchange(again_, nullptr)) : nullptr; }
+        std::shared_ptr<std::atomic<bool>> on_, again_;
     };
     std::unique_ptr<system::IProcess> Start(const system::ProcessSpec &spec, LineHandler, std::string *) override {
         env = spec.env;
         on = std::make_shared<std::atomic<bool>>(true);
-        return std::make_unique<Running>(on);
+        auto process = std::make_unique<Running>(on);
+        process->again_ = std::exchange(again, nullptr);
+        return process;
     }
     std::map<std::string, std::string> env;
-    std::shared_ptr<std::atomic<bool>> on;
+    std::shared_ptr<std::atomic<bool>> on, again; // again: of the one it starts itself as
 };
 // Infinity's own start of the game.
 class ForInfinity final : public ILaunchAdapter {
@@ -413,13 +420,24 @@ TEST_CASE("another server: the game starts there as its infinity.json says, and 
     CHECK(Text(ticket) == kTicket);
     CHECK(world.service.headers == std::map<std::string, std::string>{{"apikey", "public"}});
 
+    // a game that starts itself again is the same one, until the new one ends
+    const auto again = games.again = std::make_shared<std::atomic<bool>>(true);
+    REQUIRE(play.Play(facts, {}, nullptr, {}));
+    REQUIRE(Until([&] { return play.Snapshot().phase == PlaySnapshot::Phase::Running; }));
+    *games.on = false;
+    std::this_thread::sleep_for(std::chrono::milliseconds(30));
+    CHECK(play.Snapshot().phase == PlaySnapshot::Phase::Running);
+    play.Stop();
+    CHECK_FALSE(*again);
+    CHECK(Until([&] { return play.Snapshot().phase == PlaySnapshot::Phase::Ended; }));
+
     world.service.away = true;
     offline = go("town");
     REQUIRE(offline);
     CHECK(offline->why == OfflineStart::Why::NoAnswer);
     world.service.away = false;
     CHECK(ours.starts == 1);  // never again after the first
-    CHECK(ours.before == 6); // what the recomp itself needs is done wherever it plays
+    CHECK(ours.before == 7); // what the recomp itself needs is done wherever it plays
 
     // another game that names that service, with an address of its own for the ticket, gets nothing of the session
     OtherServers::Server copy = PlacesOf(facts).front().server;

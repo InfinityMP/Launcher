@@ -81,7 +81,7 @@ std::wstring Environment(const ProcessSpec &spec) {
 class WinProcess final : public IProcess {
   public:
     WinProcess(HANDLE process, HANDLE job, DWORD pid, HANDLE out_read, IProcessLauncher::LineHandler on_line)
-        : process_(process), job_(job), pid_(pid) {
+        : process_(process), job_(job), pid_(pid), image_(Image(process)) {
         if (out_read) reader_ = std::thread([out_read, on_line = std::move(on_line)] { ReadLines(out_read, on_line); });
     }
     ~WinProcess() override {
@@ -125,7 +125,42 @@ class WinProcess final : public IProcess {
         else TerminateProcess(process_, 1);
     }
 
+    std::unique_ptr<IProcess> Restarted() override {
+        if (image_.empty()) return nullptr;
+        for (const DWORD pid : Children(pid_)) { // (process_ is held: no other process has its number)
+            const HANDLE process = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE, FALSE, pid);
+            if (!process) continue;
+            if (WaitForSingleObject(process, 0) == WAIT_TIMEOUT && _wcsicmp(Image(process).c_str(), image_.c_str()) == 0) {
+                HANDLE job = nullptr;
+                if (job_) DuplicateHandle(GetCurrentProcess(), job_, GetCurrentProcess(), &job, 0, FALSE, DUPLICATE_SAME_ACCESS);
+                return std::make_unique<WinProcess>(process, job, pid, nullptr, nullptr);
+            }
+            CloseHandle(process);
+        }
+        return nullptr;
+    }
+
   private:
+    // The file a process runs.
+    static std::wstring Image(HANDLE process) {
+        std::wstring path(32768, L'\0');
+        DWORD length = static_cast<DWORD>(path.size());
+        path.resize(QueryFullProcessImageNameW(process, 0, path.data(), &length) ? length : 0);
+        return path;
+    }
+
+    static std::vector<DWORD> Children(DWORD pid) {
+        std::vector<DWORD> children;
+        const HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if (snapshot == INVALID_HANDLE_VALUE) return children;
+        PROCESSENTRY32W entry{};
+        entry.dwSize = sizeof entry;
+        for (BOOL found = Process32FirstW(snapshot, &entry); found; found = Process32NextW(snapshot, &entry))
+            if (entry.th32ParentProcessID == pid && entry.th32ProcessID != pid) children.push_back(entry.th32ProcessID);
+        CloseHandle(snapshot);
+        return children;
+    }
+
     // pid and every process started under it, as the system lists them now.
     static std::vector<DWORD> Descendants(DWORD pid) {
         std::vector<DWORD> family{pid};
@@ -166,6 +201,7 @@ class WinProcess final : public IProcess {
     HANDLE process_;
     HANDLE job_;
     DWORD pid_;
+    std::wstring image_;
     std::thread reader_;
 };
 

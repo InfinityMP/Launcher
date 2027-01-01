@@ -6,6 +6,7 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 - **Pick another network on the Servers tab.** A game that also plays on servers that are not Infinity's now offers them there, and playing offline. If a network needs an account, its sign-in shows on the game's page only while that network is picked. The next version of Super Smash Bros. Ultimate brings OpenSmash's servers this way.
 - **The Lobbies tab says when it has none for your server.** With a server picked that is not Infinity's, it says that lobbies are only available on Infinity's servers.
+- **A game that restarts itself still counts as playing.** On Windows, the launcher took a game for closed when it started itself again, as Super Smash Bros. Ultimate does with its "Restart now".
 
 ## 0.4.11 (2027-01-01)
 
