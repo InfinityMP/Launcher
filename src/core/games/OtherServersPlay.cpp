@@ -15,11 +15,12 @@ std::unique_ptr<OtherServersPlay> OtherServersPlay::Of(const fs::path &data_dir)
     return std::make_unique<OtherServersPlay>(std::make_shared<shares::SystemSecrets>(data_dir / "game-accounts", "infinity-launcher game account"));
 }
 
-WebAccount *OtherServersPlay::AccountOf(const OtherServers::Server &server) {
+WebAccount *OtherServersPlay::AccountOf(const InfinityProfile &game, const OtherServers::Server &server) {
     if (!server.sign_in) return nullptr;
     const WebSignIn &how = *server.sign_in;
-    // by every address it goes to: a game that names another's service with one address of its own gets none of that session
-    const std::string key = how.page + "\t" + how.refresh + "\t" + how.ticket + "\t" + how.sign_out;
+    // an app's own, and for these addresses: another app that names the same service, in whole or in part, has the player sign in to it
+    const std::string app = game.App().empty() ? "game:" + game.id : "app:" + game.App();
+    const std::string key = app + "\t" + how.page + "\t" + how.refresh + "\t" + how.ticket + "\t" + how.sign_out;
     const std::lock_guard lock(mutex_);
     auto &account = accounts_[key];
     if (!account) account = std::make_unique<WebAccount>(server.name, how, secrets_, key, post_);
@@ -32,7 +33,7 @@ OtherServersPlay::Start OtherServersPlay::Prepare(system::ProcessSpec &spec, con
         for (const auto &[name, value] : env) spec.env[name] = places.Expand(value);
     };
     Start start;
-    WebAccount *account = AccountOf(server);
+    WebAccount *account = AccountOf(facts.game->infinity, server);
     if (!account) {
         tell(server.env);
         return start;

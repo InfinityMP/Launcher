@@ -33,7 +33,7 @@ namespace {
 const std::string kTicket = "u1|Rafa Q#0007|2000003600|2000000000.00ff";
 const std::string kApi = "https://api.town.example";
 const WebSignIn kHow{"https://town.example/in?port={port}&state={state}", "https://town.example/account", kApi + "/session", kApi + "/end", kApi + "/ticket", "",
-                     "{account}|{name}|{expires}|{issued}.{signature}", "{install}/keep/ticket.txt", {}};
+                     "{account}|{name}|{expires}|{issued}.{signature}", "{install}/keep/online.ticket", {}};
 
 // The accounts service: one session, whose refresh token is another after each use.
 class Service {
@@ -361,12 +361,12 @@ TEST_CASE("another server: the game starts there as its infinity.json says, and 
         "other_servers":{"setting":"network","infinity":"infinity","list":[
             {"value":"town","name":"Town Network","env":{"SERVER":"town","TICKET":"{ticket_file}"},"sign_in":{"page":"https://town.example/in?port={port}&state={state}",
                 "refresh":"https://api.town.example/session","sign_out":"https://api.town.example/end","ticket":"https://api.town.example/ticket",
-                "ticket_format":"{account}|{name}|{expires}|{issued}.{signature}","ticket_file":"{install}/keep/ticket.txt","headers":{"apikey":"public"}}},
+                "ticket_format":"{account}|{name}|{expires}|{issued}.{signature}","ticket_file":"{install}/keep/online.ticket","headers":{"apikey":"public"}}},
             {"value":"field","name":"Field","env":{"SERVER":"field"}},
             {"value":"offline","offline":true}]}})"}};
     const BuiltInCatalog catalog(files);
     REQUIRE_MESSAGE(catalog.Errors().empty(), catalog.Errors().front());
-    const fs::path install = fs::temp_directory_path() / "infinity-tests" / "other-server-play", ticket = install / "keep" / "ticket.txt";
+    const fs::path install = fs::temp_directory_path() / "infinity-tests" / "other-server-play", ticket = install / "keep" / "online.ticket";
     fs::remove_all(install);
     Touch(install / "g.exe"), Touch(install / "recomplauncher.json", std::string(files.front().recomplauncher_json));
     const InstallFacts facts = InspectInstall(catalog, install);
@@ -410,7 +410,7 @@ TEST_CASE("another server: the game starts there as its infinity.json says, and 
     CHECK_FALSE(games.env.contains("TICKET"));
     CHECK_FALSE(fs::exists(ticket));
 
-    WebAccount *account = servers.AccountOf(PlacesOf(facts).front().server);
+    WebAccount *account = servers.AccountOf(facts.game->infinity, PlacesOf(facts).front().server);
     REQUIRE(account);
     CHECK(account->Service() == "Town Network");
     SignedIn(world, *account);
@@ -439,10 +439,16 @@ TEST_CASE("another server: the game starts there as its infinity.json says, and 
     CHECK(ours.starts == 1);  // never again after the first
     CHECK(ours.before == 7); // what the recomp itself needs is done wherever it plays
 
-    // another game that names that service, with an address of its own for the ticket, gets nothing of the session
+    // another app that copies all of it gets nothing of the session, nor does one address of its own
+    InfinityProfile other = facts.game->infinity;
+    other.app = "copycat";
+    WebAccount *theirs = servers.AccountOf(other, PlacesOf(facts).front().server);
+    CHECK(theirs != account);
+    CHECK(theirs->NewTicket().signed_out);
+    CHECK(account->NewTicket().text == kTicket);
     OtherServers::Server copy = PlacesOf(facts).front().server;
     copy.sign_in->ticket = "https://elsewhere.example/ticket";
-    CHECK(servers.AccountOf(copy) != account);
-    CHECK(servers.AccountOf(copy)->NewTicket().signed_out);
-    CHECK(servers.AccountOf(PlacesOf(facts).back().server) == nullptr);
+    CHECK(servers.AccountOf(facts.game->infinity, copy) != account);
+    CHECK(servers.AccountOf(facts.game->infinity, copy)->NewTicket().signed_out);
+    CHECK(servers.AccountOf(facts.game->infinity, PlacesOf(facts).back().server) == nullptr);
 }

@@ -25,8 +25,8 @@ class OtherServersPlay {
     // The launcher's own, its sessions kept in the system's protected store under data_dir.
     static std::unique_ptr<OtherServersPlay> Of(const std::filesystem::path &data_dir);
 
-    // The player's account of that server, the same one each time; null: it has no sign-in of the launcher's.
-    WebAccount *AccountOf(const OtherServers::Server &server);
+    // The player's account of that server, for that game's app alone, the same one each time; null: it has no sign-in of the launcher's.
+    WebAccount *AccountOf(const InfinityProfile &game, const OtherServers::Server &server);
 
     struct Start {
         std::optional<OfflineStart> offline;             // the player is told: it goes to no server

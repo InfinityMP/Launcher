@@ -946,8 +946,9 @@ void GameService::PlayAt(std::string_view game_id, const std::string &place) {
 
 IGameAccount *GameService::AccountOf(std::string_view game_id) const {
     if (!other_servers_) return nullptr;
+    const LibraryGame *g = library_.Find(game_id);
     for (const PlayPlace &p : PlacesOf(game_id))
-        if (p.on) return other_servers_->AccountOf(p.server);
+        if (p.on) return other_servers_->AccountOf(g->facts.game->infinity, p.server);
     return nullptr;
 }
 

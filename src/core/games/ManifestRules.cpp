@@ -174,6 +174,7 @@ std::string OfTexts(yyjson_val *texts) {
 
 // A value that a choice of the setting sets, in the recomp's own options or Infinity's.
 bool Sets(yyjson_val *manifest, const std::string &setting, const std::string &value) {
+    if (value.empty()) return false;
     for (const char *in : {"recomp", "options"}) {
         size_t i, n, j, m, k, l;
         yyjson_val *one, *choice, *key, *to;
@@ -204,23 +205,48 @@ std::string OfEnv(yyjson_val *env) {
 bool IsWeb(std::string_view url) {
     if (!url.starts_with("https://") || url.size() > 500) return false;
     if (!std::all_of(url.begin(), url.end(), [](char c) { return c > 0x20 && c < 0x7f && c != '"' && c != '\\' && c != '<' && c != '>' && c != '#'; })) return false;
-    const std::string_view rest = url.substr(8), host = rest.substr(0, rest.find_first_of("/?"));
-    return host.find('.') != std::string_view::npos && std::isalnum(static_cast<unsigned char>(host.front())) &&
-           std::all_of(host.begin(), host.end(), [](unsigned char c) { return std::isalnum(c) || c == '-' || c == '.' || c == ':'; });
+    const std::string_view rest = url.substr(8), at = rest.substr(0, rest.find_first_of("/?")), host = at.substr(0, at.find(':'));
+    if (host.size() < at.size()) { // a port
+        const std::string_view port = at.substr(host.size() + 1);
+        if (port.empty() || port.size() > 5 || !std::all_of(port.begin(), port.end(), [](unsigned char c) { return std::isdigit(c); })) return false;
+    }
+    if (!std::all_of(host.begin(), host.end(), [](unsigned char c) { return std::isalnum(c) || c == '-' || c == '.'; })) return false;
+    // a name, not a computer's number: its last part begins with a letter, and none is empty
+    const size_t dot = host.rfind('.');
+    return dot != std::string_view::npos && !host.starts_with('.') && host.find("..") == std::string_view::npos && dot + 1 < host.size() &&
+           std::isalpha(static_cast<unsigned char>(host[dot + 1]));
 }
 
+// A server's name, as the player is asked to sign in to it: a line of at most 40 letters that reads as it is written, and not as
+// Infinity's own.
+bool IsServerName(const std::string &name) {
+    if (Blank(name)) return false;
+    size_t letters = 0;
+    for (size_t i = 0; i < name.size(); ++letters) {
+        const auto b = static_cast<unsigned char>(name[i]);
+        const size_t length = b < 0x80 ? 1 : b < 0xe0 ? 2 : b < 0xf0 ? 3 : 4; // (the JSON reader lets no other in)
+        uint32_t c = b < 0x80 ? b : b & (0xffu >> (length + 1));
+        for (size_t k = 1; k < length && i + k < name.size(); ++k) c = c << 6 | (static_cast<unsigned char>(name[i + k]) & 0x3f);
+        i += length;
+        if (c < 0x20 || (c >= 0x7f && c <= 0x9f) || c == 0x61c || (c >= 0x200b && c <= 0x200f) || (c >= 0x2028 && c <= 0x202e) || (c >= 0x2060 && c <= 0x206f) || c == 0xfeff) return false;
+    }
+    std::string lower = name;
+    std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return letters <= 40 && !Has(lower, {"infinity", "official"});
+}
 // The sign-in of another server (WebSignIn).
 std::string OfSignIn(yyjson_val *in) {
     if (!in) return {};
     const std::string at = "\"sign_in\" in \"other_servers\": ";
     if (!yyjson_is_obj(in)) return at + "it is an object";
     for (const char *key : {"page", "refresh", "ticket"})
-        if (!IsWeb(json::Str(in, key))) return at + "\"" + key + "\" is an address on https://";
+        if (!IsWeb(json::Str(in, key))) return at + "\"" + key + "\" is an address on https://, of a server by its name";
     for (const char *key : {"account_page", "sign_out"})
-        if (json::Get(in, key) && !IsWeb(json::Str(in, key))) return at + "\"" + key + "\" is an address on https://";
+        if (json::Get(in, key) && !IsWeb(json::Str(in, key))) return at + "\"" + key + "\" is an address on https://, of a server by its name";
     const std::string page = json::Str(in, "page"), file = json::Str(in, "ticket_file");
     if (!Has(page, {"{port}"}) || !Has(page, {"{state}"})) return at + "\"page\" has {port} and {state}, which it comes back with";
-    if (!Begins(file, {"{install}/", "{data}/"}) || Has(file, {"{json:", "{ini:", "{input:"}) || file.find("..") != std::string::npos || file.ends_with('/')) return at + "\"ticket_file\" is a file in {install}/ or {data}/";
+    if (!Begins(file, {"{install}/", "{data}/"}) || Has(file, {"{json:", "{ini:", "{input:"}) || !file.ends_with(".ticket") || file.ends_with("/.ticket"))
+        return at + "\"ticket_file\" is a file in {install}/ or {data}/ whose name ends in .ticket";
     yyjson_val *headers = json::Get(in, "headers"), *key, *value;
     const std::string wrong = at + "\"headers\" are at most 8 texts by their names, and none the launcher sets itself";
     if (headers && (!yyjson_is_obj(headers) || yyjson_obj_size(headers) > 8)) return wrong;
@@ -251,7 +277,8 @@ std::string OfOtherServers(yyjson_val *manifest) {
         const std::string value = json::Str(one, "value");
         if (!Sets(manifest, setting, value)) return "\"other_servers\": no setting " + Said(setting) + " has a choice for " + Said(value);
         if (!seen.insert(value).second) return "\"other_servers\": " + Said(value) + " is there twice";
-        if (!json::Bool(one, "offline") && Blank(json::Str(one, "name"))) return "\"other_servers\": each has a \"name\", or \"offline\": true";
+        if (!json::Bool(one, "offline") && !IsServerName(json::Str(one, "name")))
+            return "\"other_servers\": each has \"offline\": true, or a \"name\" on one line of at most 40 letters, without \"Infinity\" or \"official\"";
         for (const char *env : {"env", "env_offline"})
             if (auto wrong = OfEnv(json::Get(one, env)); !wrong.empty()) return wrong;
         if (json::Bool(one, "offline") && json::Get(one, "sign_in")) return "\"other_servers\": one that is offline has no \"sign_in\"";
