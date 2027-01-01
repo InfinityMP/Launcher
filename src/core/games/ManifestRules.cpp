@@ -217,13 +217,24 @@ bool IsWeb(std::string_view url) {
            std::isalpha(static_cast<unsigned char>(host[dot + 1]));
 }
 
+// A text as it looks at a glance: its letters and digits alone, all small, those that look the same as one of them.
+std::string AtAGlance(std::string_view text) {
+    std::string out;
+    for (const char c : text) {
+        const char small = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        if (small == 'l' || small == '1' || small == '|' || small == '!') out += 'i';
+        else if (small == '0') out += 'o';
+        else if (std::isalnum(static_cast<unsigned char>(small))) out += small;
+    }
+    return out;
+}
+
 // A server's name, as the player is asked to sign in to it: at most 40 plain signs, which read as they are written, and not as
 // Infinity's own (letters of other scripts and invisible signs can look the same).
 bool IsServerName(const std::string &name) {
     if (Blank(name) || name.size() > 40 || !std::all_of(name.begin(), name.end(), [](char c) { return c >= 0x20 && c <= 0x7e; })) return false;
-    std::string lower = name;
-    std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return !Has(lower, {"infinity", "official"});
+    if (name.starts_with(' ') || name.ends_with(' ') || name.find("  ") != std::string::npos) return false;
+    return !Has(AtAGlance(name), {AtAGlance("infinity"), AtAGlance("official")});
 }
 
 // The sign-in of another server (WebSignIn).
@@ -270,7 +281,7 @@ std::string OfOtherServers(yyjson_val *manifest) {
         if (!Sets(manifest, setting, value)) return "\"other_servers\": no setting " + Said(setting) + " has a choice for " + Said(value);
         if (!seen.insert(value).second) return "\"other_servers\": " + Said(value) + " is there twice";
         if (!json::Bool(one, "offline") && !IsServerName(json::Str(one, "name")))
-            return "\"other_servers\": each has \"offline\": true, or a \"name\" of at most 40 plain letters, digits and signs, without \"Infinity\" or \"official\"";
+            return "\"other_servers\": each has \"offline\": true, or a \"name\" of at most 40 plain letters, digits and single spaces or signs, without \"Infinity\" or \"official\" or what looks like them";
         for (const char *env : {"env", "env_offline"})
             if (auto wrong = OfEnv(json::Get(one, env)); !wrong.empty()) return wrong;
         if (json::Bool(one, "offline") && json::Get(one, "sign_in")) return "\"other_servers\": one that is offline has no \"sign_in\"";

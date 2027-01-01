@@ -180,7 +180,7 @@ these servers: everything that it does for one is here.
 | `env_offline` | Instead of `env`, when there is no ticket. Without it the game starts as `start` says |
 | `sign_in` | The player's account there, below. Without it, the launcher asks for none |
 
-A `name` has at most 40 signs of plain ASCII, without "Infinity" or "official". `sign_in` works as follows. Every address is on `https://`,
+A `name` has at most 40 signs of plain ASCII, without "Infinity", "official" or what looks like them ("lnf1nity"), and no space at its ends nor two in a row. `sign_in` works as follows. Every address is on `https://`,
 of a server by its name and not its number. The session is this app's alone: another app with the same service has the player sign in again.
 
 1. The launcher opens `page` in the player's browser, with a port of this computer for `{port}` and a random text for `{state}`. The page
