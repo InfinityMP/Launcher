@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- **Mario Kart 8 Deluxe plays online with MK8-online 0.10 too.** Pressing Play could not start that version of the recomp online.
+
 ## 0.4.16 (2027-01-02)
 
 - **A game is checked after every update, before you play it.** Some updates of Mario Kart World and Mario Kart 8 Deluxe need the game's files built again; the launcher went straight to Play, and the game crashed. An update of a game or of its online mod now runs the game's setup too, in every game whose setup can do that without asking for your files again. It builds again only what changed, and is over quickly when nothing did.

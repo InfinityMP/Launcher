@@ -275,7 +275,7 @@ bool Mk8TicketUsable(const std::string &ticket) {
 }
 
 std::string Mk8SupervisorRequest(const fs::path &root, const fs::path &local, const Mk8Data &data, const std::string &language,
-                                 const online::HeldSeat &seat, const std::string &address, const std::string &host) {
+                                 const online::HeldSeat &seat, const std::string &player, const std::string &address, const std::string &host) {
     yyjson_mut_doc *doc = yyjson_mut_doc_new(nullptr);
     yyjson_mut_val *r = yyjson_mut_obj(doc);
     yyjson_mut_doc_set_root(doc, r);
@@ -295,6 +295,7 @@ std::string Mk8SupervisorRequest(const fs::path &root, const fs::path &local, co
     // seat.rs Seat, as it crosses into the supervisor
     yyjson_mut_val *s = yyjson_mut_obj(doc);
     str(s, "server", seat.server);
+    str(s, "player", player); // from 0.10.0 it must be there, and be the account signed in; one before passes over it
     str(s, "id", seat.view.id);
     str(s, "key", seat.view.key);
     str(s, "ticket", seat.view.ticket);
@@ -339,7 +340,8 @@ std::optional<AdapterStart> Mk8OnlineStart::Prepare(const InstallFacts &facts, c
         return std::nullopt;
     };
     const fs::path local = facts.Places().Path("{data}");
-    const Mk8Data data = ReadMk8Data(local, gamertag_());
+    const std::string player = gamertag_();
+    const Mk8Data data = ReadMk8Data(local, player);
     const fs::path root = FindMk8Root(facts.Program());
     if (!data.refusal.empty() || root.empty()) return fail(data.refusal.empty() ? "no-sources" : data.refusal);
     if (data.new_mii) {
@@ -375,7 +377,7 @@ std::optional<AdapterStart> Mk8OnlineStart::Prepare(const InstallFacts &facts, c
         return fail(why);
     }
     spec->args = {"--game-supervisor"};
-    spec->input = Mk8SupervisorRequest(root, local, data, language_(), *seat, *address, host) + "\n";
+    spec->input = Mk8SupervisorRequest(root, local, data, language_(), *seat, player, *address, host) + "\n";
     spec->capture_output = true;
     spec->new_console = true;
     spec->outlives_launcher = true; // the game plays on when the launcher closes, its seat kept by the supervisor

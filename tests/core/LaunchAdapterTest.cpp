@@ -210,7 +210,7 @@ TEST_CASE("mk8: the supervisor's request carries the build, the Mii and the seat
     Touch(local / "mii-profile.json", kMii);
     const Mk8Data data = ReadMk8Data(local);
     online::HeldSeat seat{"https://play.example.net", {"play.example.net:44300", "PEM"}, {"abc123", "secret-key", "tic.ket", 0, 5000}};
-    const std::string text = Mk8SupervisorRequest(local / "root", local, data, "pt-BR", seat, "198.51.100.7:44300", "play.example.net");
+    const std::string text = Mk8SupervisorRequest(local / "root", local, data, "pt-BR", seat, "Rafa-Online", "198.51.100.7:44300", "play.example.net");
     CHECK(text.find('\n') == std::string::npos); // one line
     yyjson_doc *doc = yyjson_read(text.data(), text.size(), 0);
     REQUIRE(doc);
@@ -224,6 +224,7 @@ TEST_CASE("mk8: the supervisor's request carries the build, the Mii and the seat
     CHECK(Str(Get(r, "install"), "profile") == "mk8d-smm2-experimental");
     yyjson_val *s = Get(r, "infinity");
     CHECK(Str(s, "server") == "https://play.example.net");
+    CHECK(Str(s, "player") == "Rafa-Online"); // the account, not the Mii: 0.10 does not start without it
     CHECK(Str(s, "key") == "secret-key");
     CHECK(Str(s, "ticket") == "tic.ket");
     CHECK(Str(s, "address") == "198.51.100.7:44300");

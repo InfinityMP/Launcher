@@ -49,10 +49,10 @@ std::optional<std::string> Mk8GameServer(const std::string &lobby, bool local,
 // Whether the runtime takes the ticket.
 bool Mk8TicketUsable(const std::string &ticket);
 
-// The supervisor's request (one JSON line).
+// The supervisor's request (one JSON line). player: the gamertag of the account that took the seat.
 std::string Mk8SupervisorRequest(const std::filesystem::path &root, const std::filesystem::path &local, const Mk8Data &data,
-                                 const std::string &language, const online::HeldSeat &seat, const std::string &address,
-                                 const std::string &host);
+                                 const std::string &language, const online::HeldSeat &seat, const std::string &player,
+                                 const std::string &address, const std::string &host);
 
 class Mk8OnlineStart final : public ILaunchAdapter {
   public:
