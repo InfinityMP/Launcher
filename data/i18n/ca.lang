@@ -560,6 +560,7 @@ game.plan.update = Baixa {size} i actualitza el joc. Uns {minutes} min.
 game.plan.download_only = Baixa {size}.
 game.plan.mod = Afegeix el mod en línia.
 game.plan.build = Fa el joc a partir de la teva còpia.
+game.plan.check = Comprova els fitxers del joc i torna a fer només el que ha canviat.
 game.note.migrate = De Recomp Launcher ({repo}), que no pot jugar en línia. Configura'l: la versió multijugador del recomp i {mod} ocupen el seu lloc; les teves partides desades es queden.
 game.swap.title = Fer servir la versió en línia de {game}?
 game.swap.body = Aquesta carpeta té {repo}, que no pot jugar en línia. Al seu lloc hi va la versió de la mateixa recomp que sí que pot: les teves partides i la configuració es queden. Recomp Launcher segueix funcionant amb aquesta carpeta.

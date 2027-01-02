@@ -560,6 +560,7 @@ game.plan.update = 下載 {size} 並更新遊戲。約 {minutes} 分鐘。
 game.plan.download_only = 將下載 {size}。
 game.plan.mod = 加入線上模組。
 game.plan.build = 從你的複本建置遊戲。
+game.plan.check = 檢查遊戲檔案，只重新建置有變更的部分。
 game.note.migrate = 來自無法連線遊玩的 Recomp Launcher（{repo}）。完成設定後，多人遊戲版 recomp 和 {mod} 會取而代之；你的存檔會保留。
 game.swap.title = 使用 {game} 的連線版本？
 game.swap.body = 此資料夾中的是 {repo}，無法線上遊戲。同一 recomp 的可連線版本會取代它：你的存檔和設定都會保留。Recomp Launcher 仍可繼續使用此資料夾。

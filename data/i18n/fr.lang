@@ -560,6 +560,7 @@ game.plan.update = Télécharge {size} et met le jeu à jour. Environ {minutes} 
 game.plan.download_only = Télécharge {size}.
 game.plan.mod = Ajoute le mod en ligne.
 game.plan.build = Crée le jeu à partir de votre copie.
+game.plan.check = Vérifie les fichiers du jeu et ne recrée que ce qui a changé.
 game.note.migrate = Vient de Recomp Launcher ({repo}), qui ne permet pas de jouer en ligne. Configurez-le : la version multijoueur du recomp et {mod} prennent sa place ; vos sauvegardes restent.
 game.swap.title = Utiliser la version en ligne de {game} ?
 game.swap.body = Ce dossier contient {repo}, qui ne peut pas jouer en ligne. La version du même recomp qui le peut prend sa place : vos sauvegardes et réglages restent. Recomp Launcher continue de fonctionner avec ce dossier.

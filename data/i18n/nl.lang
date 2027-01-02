@@ -560,6 +560,7 @@ game.plan.update = Downloadt {size} en werkt de game bij. Ongeveer {minutes} min
 game.plan.download_only = Downloadt {size}.
 game.plan.mod = Voegt de online mod toe.
 game.plan.build = Bouwt het spel uit je kopie.
+game.plan.check = Controleert de bestanden van het spel en bouwt alleen opnieuw wat is veranderd.
 game.note.migrate = Uit Recomp Launcher ({repo}), waarmee je niet online kunt spelen. Stel het in: de multiplayer-build van de recomp en {mod} komen ervoor in de plaats; je savegames blijven.
 game.swap.title = De online build van {game} gebruiken?
 game.swap.body = Deze map heeft {repo}, dat niet online kan spelen. De build van dezelfde recomp die dat wel kan komt ervoor in de plaats: je opgeslagen spellen en instellingen blijven. Recomp Launcher blijft met deze map werken.

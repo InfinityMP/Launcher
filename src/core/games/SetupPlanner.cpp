@@ -68,8 +68,13 @@ SetupPlan PlanSetup(const InstallFacts &facts, const HostFacts &host, bool fresh
     const bool mod_changes_code = plan.install_mod && profile.mod && profile.mod->needs_rebuild;
     // a swapped recomp builds again: the game it built belongs to the other recomp
     const bool builds = facts.game->manifest.prepare || facts.Manifest().prepare; // else there is nothing to run
-    plan.build = builds && (fresh || facts.needs_swap || !facts.set_up || mod_changes_code || (chosen && profile.update_rebuilds));
     const bool keeps_copy = facts.Manifest().prepare && facts.Manifest().prepare->keeps_copy;
+    const bool needed = fresh || facts.needs_swap || !facts.set_up || mod_changes_code || (chosen && profile.update_rebuilds);
+    // after any update of the recomp or of its mod, a setup that needs no files of the player's runs too: it builds again what
+    // the new files changed and ends at once when that is nothing. What an app says of its updates may be wrong (mkw-recomp's).
+    const bool updated = keeps_copy && (chosen || (plan.install_mod && facts.mod_installed));
+    plan.build = builds && (needed || updated);
+    plan.check = plan.build && !needed;
     plan.needs_copy = plan.build && (fresh || !facts.set_up || !keeps_copy);
     return plan;
 }

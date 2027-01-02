@@ -325,10 +325,16 @@ class GameService final : public IGameService {
         std::string game_id, app, sha256, version;
     };
     std::optional<DueMod> due_mod_;
-    // What the setup leaves behind once it is through: its package is no longer one that did not come, its code is built anew.
+    // What the setup leaves behind once it ends: the library has the package that was unpacked, and one that is through has
+    // built the game for it. One that ended before it changed anything leaves the game as it was.
     struct DueSetup {
         std::string game_id, package_sha256;
         bool build = false;
+        bool from_kept = false; // it builds from the files an earlier setup kept, none given
+        bool marked = false;   // LibraryEntry::rebuild was set for it, and was not before
+        bool recorded = false; // the library has its package already (a new install's)
+        std::string package, package_version;
+        bool held = false;
     };
     std::optional<DueSetup> due_setup_;
     void RememberSetup();

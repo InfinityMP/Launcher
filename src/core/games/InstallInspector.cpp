@@ -103,6 +103,10 @@ void Fill(InstallFacts &facts) {
             });
         };
         facts.set_up = all(false) || (in_place && all(true));
+        facts.set_up_in_place = facts.set_up && in_place && std::none_of(in_place->not_done.begin(), in_place->not_done.end(), [&](const std::string &f) {
+            std::error_code ec;
+            return fs::exists(places.Path(f), ec); // a copy whose setup was stopped has some of them
+        });
     } else if (game.infinity.own || (!manifest.prepare && !game.manifest.prepare && !(own && !own->done.empty()))) { // (own: a setup that never says it is done)
         facts.set_up = facts.installed; // a recomp that builds nothing: unpacked, it plays
     }

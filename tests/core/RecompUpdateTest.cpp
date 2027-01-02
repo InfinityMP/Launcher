@@ -81,7 +81,7 @@ TEST_CASE("recomp update: newer than the folder's version, or than the pin when 
     CHECK_FALSE(IsNewer(ReleaseOf("0.1.26", {}), Installed(mkw, "")));
 }
 
-TEST_CASE("recomp update: a chosen release is the plan's package; the setup runs again only for a recomp built from the copy") {
+TEST_CASE("recomp update: a chosen release is the plan's package; the setup runs again, to be sure where the app says it need not") {
     const BuiltInCatalog catalog(infinity::app::EmbeddedGames());
     ReleaseAsset chosen;
     chosen.name = "x.zip", chosen.sha256 = "cc";
@@ -89,11 +89,11 @@ TEST_CASE("recomp update: a chosen release is the plan's package; the setup runs
     const SetupPlan mkw = PlanSetup(Installed(*catalog.Find("mkw"), "0.1.26"), HostFacts{}, false, &chosen);
     CHECK(mkw.package == &chosen);
     CHECK(mkw.update);
-    CHECK_FALSE(mkw.build); // its code ships in its program
+    CHECK((mkw.build && mkw.check && !mkw.needs_copy)); // an update may need its files built again, whatever its app says
 
     const SetupPlan mtf = PlanSetup(Installed(*catalog.Find("mtf"), "1.1.0"), HostFacts{}, false, &chosen);
     CHECK(mtf.package == &chosen);
-    CHECK(mtf.build); // its game's code is built from the copy
+    CHECK((mtf.build && !mtf.check)); // its game's code is built from the copy
     CHECK_FALSE(PlanSetup(Installed(*catalog.Find("mtf"), "1.1.0"), HostFacts{}, false).update);
 }
 
@@ -257,7 +257,7 @@ TEST_CASE("mod update: the release's file is the pinned one's name with its vers
     CHECK(asset->repo == mod.asset.repo);
     CHECK_FALSE(ModUpdateAsset(mod, ReleaseOf("9.0.1", {{"mkwmp-mod-9.0.1.zip", "u", 12, ""}}))); // never unchecked
 
-    // chosen: the plan installs that release of the mod alone (the recomp is set up, the mod changes no code)
+    // chosen: the plan installs that release of the mod alone, and the recomp's setup makes sure of what it built
     InstallFacts facts = Installed(*catalog.Find("mkw"), "0.1.26");
     facts.mod_installed = true, facts.mod_version = mod.version;
     CHECK_FALSE(PlanSetup(facts, HostFacts{}, false).install_mod);
@@ -266,7 +266,7 @@ TEST_CASE("mod update: the release's file is the pinned one's name with its vers
     REQUIRE(plan.mod);
     CHECK(plan.mod->sha256 == asset->sha256);
     CHECK_FALSE(plan.package);
-    CHECK_FALSE(plan.build);
+    CHECK((plan.build && plan.check));
     CHECK_FALSE(plan.needs_copy);
     facts.mod_version = "9.0.1"; // newer than the pin: kept, never put back to the pinned one
     CHECK_FALSE(PlanSetup(facts, HostFacts{}, false).install_mod);

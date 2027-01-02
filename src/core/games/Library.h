@@ -42,7 +42,8 @@ struct LibraryEntry {
     std::map<std::string, TakenMod> other_mods;
     TakenMod Taken(const std::string &app) const;
     void Take(const std::string &app, TakenMod mod);
-    bool rebuild = false;                 // its code was built with another online mod's in it: its setup runs again
+    bool rebuild = false;                 // its setup runs again: an update's did not go through, or its code has another online mod's in it
+    std::string built;                    // the package (SHA-256) a setup last went through with ("" none since this is kept)
     std::string recomp;                   // the recomp that is installed (ModOption::recomp; "" not known yet)
     // Another install of a game on Home, of another recomp of it: the app it was last played with ("": the game's own entry). It
     // comes back when the player chooses one of its apps again.

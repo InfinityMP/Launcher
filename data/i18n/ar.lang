@@ -560,6 +560,7 @@ game.plan.update = ينزّل {size} ويحدّث اللعبة. نحو {minutes}
 game.plan.download_only = تنزيل {size}.
 game.plan.mod = يضيف التعديل الأونلاين.
 game.plan.build = يبني اللعبة من نسختك.
+game.plan.check = يفحص ملفات اللعبة ولا يعيد بناء إلا ما تغيّر.
 game.note.migrate = من Recomp Launcher ({repo})، الذي لا يدعم اللعب عبر الإنترنت. أعدّها: تحلّ النسخة متعددة اللاعبين من الـ recomp و{mod} محلّه؛ وتبقى حفظاتك.
 game.swap.title = استخدام نسخة اللعب عبر الإنترنت من {game}؟
 game.swap.body = يحتوي هذا المجلد على {repo}، وهي لا تستطيع اللعب عبر الإنترنت. تحل محلها النسخة القادرة على ذلك من الـ recomp نفسها: يبقى حفظك وإعداداتك. ويستمر Recomp Launcher في العمل مع هذا المجلد.

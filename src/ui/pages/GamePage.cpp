@@ -318,7 +318,7 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
     const bool enabled = main != Main::Setup || (!setting_up && plan.blocker.empty());
     std::string icon = "fill.play", label = Fill(text_, "game.play");
     uint32_t fill = accent;
-    if (main == Main::Setup) icon = "download", label = Fill(text_, g.facts.installed && !plan.swap ? "game.setup.update" : "game.setup");
+    if (main == Main::Setup) icon = "download", label = Fill(text_, g.facts.installed && !plan.swap && (plan.package || plan.install_mod) ? "game.setup.update" : "game.setup");
     if (main == Main::Setup && g.facts.game->infinity.own) icon = "settings", label = Fill(text_, "game.setup"); // nothing of it is downloaded
     if (main == Main::Stop) icon = "stop", label = Fill(text_, "game.stop"), fill = pal.bad;
     if (main == Main::Cancel) icon = "close", label = Fill(text_, "setup.cancel"), fill = Mix(pal.surface_alt, pal.text, 0.12f);
@@ -486,7 +486,7 @@ float GamePage::ActionBar(kit::Ui &ui, const core::games::LibraryGame &g, const 
     const float sx0 = whole.x1 + 56, sx1 = icons_x0 - 48; // after the caret too
     if (main == Main::Cancel) {
         if (fetching) DriveProgress(ui, drive, sx0, cy, sx1, accent);
-        else Progress(ui, setup, sx0, cy, sx1, accent, g.facts.set_up && g.facts.game->infinity.update_minutes > 0);
+        else Progress(ui, setup, sx0, cy, sx1, accent, g.facts.set_up && (g.facts.game->infinity.update_minutes > 0 || (g.facts.Manifest().prepare && g.facts.Manifest().prepare->keeps_copy)));
         return h;
     }
     const auto &facts = g.facts;
@@ -1400,12 +1400,14 @@ std::string GamePage::PlanText(const core::games::LibraryGame &g, const core::ga
     if (plan.package && (!plan.build || profile.reads_copy)) return Fill(text_, "game.plan.download_only", {{"size", BytesText(plan.package->size)}});
     if (plan.package && plan.update && g.facts.set_up && profile.update_minutes > 0) // an update that builds only the recomp's part
         return Fill(text_, "game.plan.update", {{"size", BytesText(plan.package->size)}, {"minutes", std::to_string(profile.update_minutes)}});
+    const bool again = plan.build && !plan.needs_copy && g.facts.set_up; // its setup goes over what it built before
+    if (plan.package && plan.update && again) return Fill(text_, "game.plan.download_only", {{"size", BytesText(plan.package->size)}}) + " " + Fill(text_, "game.plan.check");
     if (plan.package)
         return Fill(text_, "game.plan.download",
                     {{"size", BytesText(plan.package->size)}, {"minutes", std::to_string(std::max(profile.setup_minutes, 1))}});
     std::string out;
     if (plan.install_mod) out += Fill(text_, "game.plan.mod");
-    if (plan.build) out += (out.empty() ? "" : " ") + Fill(text_, "game.plan.build");
+    if (plan.build) out += (out.empty() ? "" : " ") + Fill(text_, again ? "game.plan.check" : "game.plan.build");
     return out;
 }
 

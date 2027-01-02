@@ -509,8 +509,10 @@ class Downloads final : public system::IDownloader {
   public:
     fs::path source;
     std::vector<std::string> hashes;
+    bool fails = false;
     system::DownloadResult Download(const system::DownloadRequest &r, const ProgressHandler &, const std::atomic<bool> &) override {
         hashes.push_back(r.expected_sha256);
+        if (fails) return {}; // no network
         fs::create_directories(r.destination.parent_path());
         fs::copy_file(source, r.destination, fs::copy_options::overwrite_existing);
         system::DownloadResult out;
@@ -522,16 +524,23 @@ class Downloads final : public system::IDownloader {
 class Processes final : public system::IProcessLauncher {
   public:
     std::atomic<int> started{0};
-    std::unique_ptr<system::IProcess> Start(const system::ProcessSpec &, LineHandler, std::string *) override {
+    int code = 0;
+    std::string says; // a line of its output
+    std::unique_ptr<system::IProcess> Start(const system::ProcessSpec &, LineHandler on_line, std::string *) override {
         class Ended final : public system::IProcess {
           public:
+            explicit Ended(int code) : code_(code) {}
             int64_t Pid() const override { return 1; }
-            std::optional<int> ExitCode() override { return 0; }
-            std::optional<int> Wait(int) override { return 0; }
+            std::optional<int> ExitCode() override { return code_; }
+            std::optional<int> Wait(int) override { return code_; }
             void Stop(bool) override {}
+
+          private:
+            int code_;
         };
         ++started;
-        return std::make_unique<Ended>();
+        if (!says.empty() && on_line) on_line(says);
+        return std::make_unique<Ended>(code);
     }
 };
 
@@ -616,13 +625,16 @@ struct Launcher {
         return *service->Find(game);
     }
     SetupSnapshot SetUp(const char *game, const fs::path &copy = {}) {
+        const SetupSnapshot s = Try(game, copy);
+        CHECK_MESSAGE(s.phase == SetupSnapshot::Phase::Done, s.error_code, " ", s.error);
+        return s;
+    }
+    SetupSnapshot Try(const char *game, const fs::path &copy = {}) { // however it ends
         std::string error;
         REQUIRE_MESSAGE(service->StartSetup(game, copy, {}, false, &error), error);
         for (int i = 0; i < 500 && service->Setup().phase == SetupSnapshot::Phase::Running; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
         service->Refresh();
-        const SetupSnapshot s = service->Setup();
-        CHECK_MESSAGE(s.phase == SetupSnapshot::Phase::Done, s.error_code, " ", s.error);
-        return s;
+        return service->Setup();
     }
 };
 
@@ -811,7 +823,7 @@ TEST_CASE("live library: an app goes from its recomp's repository to a fork of i
             fs::create_directories((folder / "portable/data" / name).parent_path());
             std::ofstream(folder / "portable/data" / name, std::ios::binary) << text;
         }
-        if (by_launcher) l.store.entries.front().package = "court-0.9.2-win.zip", l.store.entries.front().package_sha256 = Hash('c'), l.store.entries.front().package_version = "0.9.2";
+        if (by_launcher) l.store.entries.front().package = "court-0.9.2-win.zip", l.store.entries.front().package_sha256 = Hash('c'), l.store.entries.front().package_version = "0.9.2", l.store.entries.front().built = Hash('c');
         return folder;
     };
     // carries: whose recomplauncher.json the package has in it ("" none)
@@ -870,6 +882,68 @@ TEST_CASE("live library: an app goes from its recomp's repository to a fork of i
         REQUIRE(plan.package);
         CHECK((plan.blocker.empty() && plan.package->repo == fork && plan.package->tag == "v0.9.3-infinity.1"));
     }
+    fs::remove_all(l.root);
+}
+
+TEST_CASE("live library: after an update a game plays once its setup went through, whatever its app says of its updates") {
+    const auto manifest = std::string(R"({"format":1,"name":"Court","repo":"ann/court","start":{"program":["court.exe","court"]},"prepare":{"program":["setup.exe"],"args":[],"done":["{install}/built.bin"],"keeps_copy":true}})");
+    const auto version = [&](const char *number, const std::string &recomp, char hash) {
+        DescribedApp a = App("courtmp", number, R"({"format":1,"name":"Court","repo":"ann/court","version":")" + recomp + R"(","update_rebuilds":false,"recomp":)" + manifest + R"(,"packages":)" + Packages("ann/court", hash) + "}");
+        a.build.files = {{"manifest", "infinity.json", a.manifest.size(), Hash('0')}}, a.build.pinned = {Hash(hash)};
+        return a;
+    };
+    const char *id = "sgdb-80";
+    using Phase = SetupSnapshot::Phase;
+    Launcher l("live-update-setup");
+    const fs::path folder = l.Install(id, "court", manifest);
+    LibraryEntry &entry = l.store.entries.front();
+    entry.package = "a.zip", entry.package_sha256 = Hash('c'), entry.package_version = "0.8.0", entry.built = Hash('c');
+    l.apps = {version("1.0.0", "0.8.0", 'c')};
+    l.Compose();
+    CHECK((l.Now(id).ReadyToPlay() && l.service->Plan(id).Empty()));
+
+    MakeZip(l.downloads.source, {{std::string("court") + kExe, "new"}, {"setup.exe", "new"}, {"recomplauncher.json", manifest}});
+    l.apps = {version("1.1.0", "0.9.0", 'd')};
+    l.Compose();
+    SetupPlan plan = l.service->Plan(id);
+    REQUIRE(plan.package);
+    CHECK((plan.update && plan.build && plan.check && !plan.needs_copy));
+
+    // it did not come: the version the player has is still the one there, and still plays
+    l.downloads.fails = true;
+    CHECK(l.Try(id).phase == Phase::Failed);
+    CHECK((l.Now(id).entry.package_sha256 == Hash('c') && !l.Now(id).entry.rebuild && !l.Now(id).SetupDue()));
+    CHECK(l.processes.started == 0);
+
+    // unpacked, and its setup fails: what the old version built is there, and does not play; nor after a restart
+    l.downloads.fails = false, l.processes.code = 1, l.processes.says = "progress 0.5 Building";
+    l.Compose();
+    CHECK(l.Try(id).phase == Phase::Failed);
+    CHECK((l.processes.started == 1 && Read(folder / (std::string("court") + kExe)) == "new" && l.Now(id).facts.set_up));
+    CHECK((l.Now(id).entry.package_sha256 == Hash('d') && !l.Now(id).ReadyToPlay()));
+    plan = l.service->Plan(id);
+    CHECK((plan.build && !plan.package && plan.needs_copy)); // the files kept may be why: the player's are asked for
+    l.Compose();
+    CHECK_FALSE(l.Now(id).ReadyToPlay());
+    plan = l.service->Plan(id);
+    CHECK((plan.build && !plan.package && !plan.needs_copy));
+
+    l.processes.code = 0;
+    l.SetUp(id);
+    CHECK((l.processes.started == 2 && l.Now(id).ReadyToPlay() && l.service->Plan(id).Empty()));
+    l.Compose();
+    CHECK(l.Now(id).ReadyToPlay());
+
+    // updated by a launcher from before, without its setup: that runs once
+    l.store.entries.front().built.clear();
+    l.Compose();
+    CHECK_FALSE(l.Now(id).ReadyToPlay());
+    CHECK((l.service->Plan(id).build && l.service->Plan(id).check && !l.service->Plan(id).package && !l.service->Plan(id).needs_copy));
+    // one that cannot even begin without the player's files does not keep them from the game
+    l.processes.code = 2, l.processes.says = "error: the following required arguments were not provided";
+    l.SetUp(id);
+    CHECK(l.Now(id).ReadyToPlay());
+    l.service.reset();
     fs::remove_all(l.root);
 }
 

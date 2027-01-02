@@ -4,6 +4,10 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+- **A game is checked after every update, before you play it.** Some updates of Mario Kart World and Mario Kart 8 Deluxe need the game's files built again; the launcher went straight to Play, and the game crashed. Each update of a game or of its online mod now runs the game's setup too. It builds again only what changed, and is over quickly when nothing did.
+- **An update that did not finish no longer leaves Play there.** If it fails, is cancelled or the launcher closes meanwhile, the game's button says "Set up" until its setup goes through.
+- **Your games ask for this once after this update.** It puts right a game that was already updated without its setup.
+
 ## 0.4.15 (2027-01-01)
 
 - **Host a match, or join one by address.** In a game that can do it, the arrow beside Play has both: you meet your friends directly, without a server. It says first that they can then see your IP address.

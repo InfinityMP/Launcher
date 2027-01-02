@@ -215,13 +215,15 @@ SetupPlan GameService::Plan(std::string_view game_id) const {
     }
     const bool anew = g->entry.package.empty() && g->entry.origin == LibraryEntry::Origin::Infinity; // not one whose files are away
     if (fresh && anew && !UsedBuiltHere(game_id)) plan.blocker = "no-linux";
-    if (g->entry.rebuild && g->facts.installed && g->facts.game) { // its code has another mod's in it
+    if (g->facts.game && g->facts.installed && g->SetupDue()) {
         const auto &prepare = g->facts.Manifest().prepare;
+        const InfinityProfile &profile = g->facts.game->infinity;
         plan.needs_copy = plan.needs_copy || !(prepare && prepare->keeps_copy);
+        plan.check = (plan.check || !plan.build) && !profile.update_rebuilds && !(profile.mod && profile.mod->needs_rebuild);
         plan.build = true;
     }
     if (rebuilds_.contains(game_id) && g->facts.installed) { // from the files given anew
-        plan.needs_copy = true;
+        plan.needs_copy = true, plan.check = false;
         (g->facts.game && g->facts.game->infinity.own && !g->facts.Manifest().prepare ? plan.pick_files : plan.build) = true;
     }
     if (plan.blocker.empty() && plan.package && FreeBytes(g->facts.install) < DiskNeed(*g->facts.game, true)) plan.blocker = "disk-space";
@@ -291,7 +293,10 @@ const ReleaseAsset *GameService::NewerApproved(const InstallFacts &facts, const 
     return !have.empty() && VersionNewer(profile.version, have) ? package : nullptr;
 }
 
-GameService::~GameService() { RememberSetup(); }
+GameService::~GameService() {
+    setup_.Stop();
+    RememberSetup();
+}
 
 void GameService::Refresh() {
     RememberSetup();
@@ -309,14 +314,22 @@ void GameService::RememberSetup() {
         }
         due_mod_.reset();
     }
-    if (due_setup_ && setup.phase == SetupSnapshot::Phase::Done) {
-        tried_.erase(due_setup_->package_sha256);
-        if (const LibraryGame *g = library_.Find(due_setup_->game_id); g && g->entry.rebuild && due_setup_->build) {
+    using Phase = SetupSnapshot::Phase;
+    if (due_setup_ && (setup.phase == Phase::Done || setup.phase == Phase::Failed || setup.phase == Phase::Cancelled)) {
+        const DueSetup due = *std::exchange(due_setup_, std::nullopt);
+        const bool done = setup.phase == Phase::Done, half = setup.package_begun && !setup.package_unpacked;
+        if (done || half) tried_.erase(due.package_sha256); // one that is there in part is no game: it comes again
+        if (const LibraryGame *g = library_.Find(due.game_id)) {
             LibraryEntry entry = g->entry;
-            entry.rebuild = false;
+            if (setup.package_unpacked && !due.recorded)
+                entry.package = due.package, entry.package_sha256 = due.package_sha256, entry.package_version = due.package_version, entry.held = due.held;
+            const bool changed = setup.package_begun || setup.mod_installed;
+            if (done ? due.build : due.marked && !changed) entry.rebuild = false;
+            if (done && due.build) entry.built = entry.package_sha256;
             library_.Update(entry);
         }
-        due_setup_.reset();
+        // the files it kept may be why (gone, or moved): the next one is given the player's again
+        if (setup.phase == Phase::Failed && setup.stage == SetupSnapshot::Stage::Build && due.from_kept) rebuilds_.insert(due.game_id);
     }
 }
 
@@ -783,7 +796,8 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy_give
                 return false;
             }
         }
-    in_place = in_place && g->facts.game->infinity.in_place;
+    // (one set up so elsewhere, run again without the files: else its copy would be made now)
+    in_place = (in_place || (copy.empty() && others.empty() && g->facts.set_up_in_place)) && g->facts.game->infinity.in_place;
     if (plan.package && FreeBytes(g->facts.install) < DiskNeed(*g->facts.game, in_place)) {
         if (error) *error = "disk-space";
         return false;
@@ -859,7 +873,7 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy_give
     req.choices.version = plan.package ? update::TagVersion(plan.package->tag) : g->facts.version.empty() ? RecordedVersion(g->entry, g->facts.game->infinity) : g->facts.version;
     req.install_mod = plan.install_mod;
     req.mod = plan.mod ? &*installing_mod_ : nullptr;
-    req.build = plan.build;
+    req.build = plan.build, req.check = plan.check;
     req.downloads = data_dir_ / "downloads";
     req.tools = data_dir_ / "tools";
     req.host = host_.platform;
@@ -880,18 +894,24 @@ bool GameService::StartSetup(std::string_view game_id, const fs::path &copy_give
         tried_.insert(req.mod->sha256);
         due_mod_ = DueMod{setup_game_, g->facts.game->infinity.mod->app, req.mod->sha256, update::TagVersion(req.mod->tag)};
     }
-    due_setup_ = DueSetup{setup_game_, plan.package ? plan.package->sha256 : std::string(), plan.build};
+    // what the player has until the new files are there stays what the library says it is
+    DueSetup due{.game_id = setup_game_, .build = plan.build, .from_kept = plan.build && copy.empty() && others.empty(), .recorded = !plan.package || !g->facts.installed, .held = g->entry.held};
+    if (plan.package) due.package = plan.package->name, due.package_sha256 = plan.package->sha256, due.package_version = update::TagVersion(plan.package->tag);
     if (const InfinityProfile &p = g->facts.game->infinity; plan.package && (!p.app.empty() || p.fixed)) tried_.insert(plan.package->sha256);
     // remember the copy and the package: a later rebuild uses the same copy
     LibraryEntry entry = g->entry;
     // a copy kept in game-files is the one remembered; one copied from a share only for the setup is not: the share is
     if (!copy.empty() || !others.empty())
         entry.copy = !req.keep_copy.empty() ? req.keep_copy : system::PathWithin(req.copy, kept) ? req.copy : copy, entry.inputs = others;
-    if (plan.package) entry.package = plan.package->name, entry.package_sha256 = plan.package->sha256, entry.package_version = update::TagVersion(plan.package->tag);
     if (plan.update) { // a version the player chose is held; the latest, or one the launcher chose, lets updates come again
         const auto chosen = chosen_.find(game_id);
-        entry.held = chosen != chosen_.end() && chosen->second.by == ChosenBy::PlayerHeld;
+        due.held = chosen != chosen_.end() && chosen->second.by == ChosenBy::PlayerHeld;
     }
+    if (plan.package && due.recorded) entry.package = due.package, entry.package_sha256 = due.package_sha256, entry.package_version = due.package_version, entry.held = due.held;
+    // what was built before is of the files this replaces, and its own files still say "set up": the game is ready again once
+    // this setup, or a later one, went through (written now: the launcher may be closed, or the computer go off, meanwhile)
+    if (plan.build && (plan.package || plan.install_mod)) due.marked = !entry.rebuild, entry.rebuild = true;
+    due_setup_ = std::move(due);
     if (plan.install_mod) { // the same of the online mod
         const auto chosen = plan.mod ? chosen_mods_.find(game_id) : chosen_mods_.end();
         const bool held = chosen != chosen_mods_.end() && chosen->second.by == ChosenBy::PlayerHeld;

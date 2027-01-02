@@ -559,6 +559,7 @@ game.plan.update = {size} indirir ve oyunu günceller. Yaklaşık {minutes} dk.
 game.plan.download_only = {size} indirir.
 game.plan.mod = Çevrim içi modu ekler.
 game.plan.build = Oyunu kendi kopyandan derler.
+game.plan.check = Oyun dosyalarını denetler ve yalnızca değişenleri yeniden derler.
 game.note.migrate = Çevrimiçi oynayamayan Recomp Launcher'dan ({repo}). Ayarla: çok oyunculu recomp derlemesi ve {mod} onun yerine geçer; kayıtların kalır.
 game.swap.title = {game} için çevrim içi derleme kullanılsın mı?
 game.swap.body = Bu klasörde çevrim içi oynayamayan {repo} var. Aynı recomp'un çevrim içi oynayabilen derlemesi onun yerine geçer: kayıtların ve ayarların kalır. Recomp Launcher bu klasörle çalışmaya devam eder.

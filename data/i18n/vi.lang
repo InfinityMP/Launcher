@@ -560,6 +560,7 @@ game.plan.update = Tải {size} rồi cập nhật trò chơi. Khoảng {minutes
 game.plan.download_only = Tải {size}.
 game.plan.mod = Thêm mod trực tuyến.
 game.plan.build = Dựng game từ bản sao của bạn.
+game.plan.check = Kiểm tra các tệp của game và chỉ dựng lại phần đã thay đổi.
 game.note.migrate = Từ Recomp Launcher ({repo}), không chơi trực tuyến được. Hãy thiết lập: bản dựng nhiều người chơi của recomp và {mod} sẽ thay thế nó; dữ liệu lưu của bạn vẫn còn.
 game.swap.title = Dùng bản dựng trực tuyến của {game}?
 game.swap.body = Thư mục này có {repo}, bản không chơi trực tuyến được. Bản dựng của cùng recomp chơi trực tuyến được sẽ thay vào đó: bản lưu và cài đặt của bạn được giữ nguyên. Recomp Launcher vẫn dùng được thư mục này.

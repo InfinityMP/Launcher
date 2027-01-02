@@ -17,7 +17,8 @@ struct SetupPlan {
     bool update = false;                   // the package is a release the player chose (an update of the recomp)
     bool install_mod = false;
     std::optional<ReleaseAsset> mod;       // the online mod's release chosen, or another author's approved file (none: the pinned one)
-    bool build = false;                    // the recomp's setup must run (not set up, or the mod changes its code)
+    bool build = false;                    // the recomp's setup must run (not set up, the mod changes its code, or an update)
+    bool check = false;                    // build, after an update that is said to need none: to be sure of it (SetupRequest::check)
     bool needs_copy = false;               // the build needs the player's copy of the game
     bool pick_files = false;               // only the player's files are to be picked, which the game reads as they are (one of their own)
     Platform platform = Platform::WindowsX64; // the package's platform (Windows on Linux: through Proton/Wine)

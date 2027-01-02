@@ -560,6 +560,7 @@ game.plan.update = {size} deskargatu eta jokoa eguneratzen du. {minutes} min ing
 game.plan.download_only = {size} deskargatzen du.
 game.plan.mod = Lineako mod-a gehitzen du.
 game.plan.build = Jokoa zure kopiatik eraikitzen du.
+game.plan.check = Jokoaren fitxategiak egiaztatzen ditu eta aldatu dena bakarrik eraikitzen du berriro.
 game.note.migrate = Recomp Launcher-etik ({repo}), eta honek ezin du linean jokatu. Konfiguratu: recomp-aren jokalari anitzeko bertsioa eta {mod} haren lekuan jartzen dira; zure gordetako partidak mantentzen dira.
 game.swap.title = {game}: lineako bertsioa erabili?
 game.swap.body = Karpeta honek {repo} du, eta horrek ezin du linean jokatu. Haren lekuan recomp beraren lineako bertsioa jartzen da: zure partidak eta ezarpenak mantentzen dira. Recomp Launcher-ek karpeta honekin funtzionatzen jarraitzen du.

@@ -560,6 +560,7 @@ game.plan.update = 下载 {size} 并更新游戏。约 {minutes} 分钟。
 game.plan.download_only = 将下载 {size}。
 game.plan.mod = 添加在线模组。
 game.plan.build = 从你的副本构建游戏。
+game.plan.check = 检查游戏文件，只重新构建有变化的部分。
 game.note.migrate = 来自无法联机游玩的 Recomp Launcher（{repo}）。完成设置后，多人游戏版 recomp 和 {mod} 会取而代之；你的存档会保留。
 game.swap.title = 使用 {game} 的联机版本？
 game.swap.body = 此文件夹中的是 {repo}，无法在线游戏。同一 recomp 的可联机版本会取代它：你的存档和设置都会保留。Recomp Launcher 仍可继续使用此文件夹。

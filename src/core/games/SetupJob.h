@@ -41,6 +41,7 @@ struct SetupRequest {
     const ReleaseAsset *mod = nullptr;    // the online mod's release to install (null: the pinned one)
     bool mod_taken_back = false;          // the copy of it that is there was taken back: only the new one says what stays of it
     bool build = true;                    // run the recomp's setup (prepare)
+    bool check = false;                   // only to be sure the game is still set up: one that ends before its first step had nothing it could do
     int jobs = 0;                         // CPU threads for the build (0: the recomp's own choice)
     std::filesystem::path downloads;      // where downloads are kept (resumed, checked, deleted once used)
     std::filesystem::path tools;          // where the launcher's own tools are (nstool)
@@ -60,6 +61,7 @@ struct SetupSnapshot {
     uint64_t received = 0, total = 0;     // bytes, of Nup's step, Download or Copy (total 0: not known)
     double bytes_per_second = 0;
     bool mod_installed = false;           // the online mod's step is done, whatever becomes of the rest
+    bool package_begun = false, package_unpacked = false; // the recomp's files are being replaced; they all were
     std::string error_code;               // "download", "hash", "unpack", "build", "wrong-input", "missing"...
     std::string error;                    // the detail, for the player and the log
     std::vector<std::string> tail;        // the last lines the setup printed (for a failure)
@@ -78,6 +80,7 @@ class SetupJob {
     bool Start(SetupRequest request);
     SetupSnapshot Snapshot() const;
     void Cancel();
+    void Stop(); // Cancel, and it has ended
 
   private:
     void Run(SetupRequest request);

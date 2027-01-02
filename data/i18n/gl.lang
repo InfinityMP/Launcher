@@ -560,6 +560,7 @@ game.plan.update = Descarga {size} e actualiza o xogo. Uns {minutes} min.
 game.plan.download_only = Descarga {size}.
 game.plan.mod = Engade o mod en liña.
 game.plan.build = Crea o xogo a partir da túa copia.
+game.plan.check = Comproba os ficheiros do xogo e volve crear só o que cambiou.
 game.note.migrate = De Recomp Launcher ({repo}), que non pode xogar en liña. Configúrao: a versión multixogador do recomp e {mod} ocupan o seu lugar; as túas partidas gardadas quedan.
 game.swap.title = Usar a versión en liña de {game}?
 game.swap.body = Este cartafol ten {repo}, que non pode xogar en liña. No seu lugar vai a versión do mesmo recomp que si pode: as túas partidas e axustes mantéñense. Recomp Launcher segue funcionando con este cartafol.

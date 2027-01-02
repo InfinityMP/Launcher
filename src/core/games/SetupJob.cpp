@@ -56,7 +56,9 @@ bool FromNsp(const SetupRequest &r) { return r.build && r.copy.empty() && r.game
 SetupJob::SetupJob(system::IDownloader &downloader, system::IProcessLauncher &processes)
     : downloader_(downloader), processes_(processes) {}
 
-SetupJob::~SetupJob() {
+SetupJob::~SetupJob() { Stop(); }
+
+void SetupJob::Stop() {
     Cancel();
     if (worker_.joinable()) worker_.join();
 }
@@ -346,6 +348,7 @@ bool SetupJob::Steps(SetupRequest &request, const fs::path &extracted) {
         fs::path file;
         if (!Fetch(*request.package, request.downloads, &file)) return false;
         if (!UnpackPackage(request, file)) return false;
+        Update([](SetupSnapshot &s) { s.package_unpacked = true; });
         fs::remove(file, ec); // unpacked: no need to keep hundreds of MB
         PointManifestAtOurs(request);
         // the system this build is for, which {exe} and {lib} follow (a mod may bring every system's program)
@@ -416,6 +419,7 @@ bool SetupJob::UnpackPackage(const SetupRequest &request, const fs::path &file) 
     const ReleaseAsset &asset = *request.package;
     // a package goes over the install that is there: its files change, what is the player's stays
     const std::vector<fs::path> keep = PlayerFiles(InspectInstall(*request.game, request.install, request.paths));
+    Update([](SetupSnapshot &s) { s.package_begun = true; });
     [[maybe_unused]] auto keeps = [&](const fs::path &p) { return std::any_of(keep.begin(), keep.end(), [&](const fs::path &k) { return system::PathWithin(p, k); }); };
     if (asset.kind == AssetKind::Archive) {
         const auto r = system::ExtractArchive(
@@ -537,6 +541,7 @@ bool SetupJob::Build(const SetupRequest &request) {
     std::mutex parse_mutex; // lines come on the reader thread
     int steps = in_place ? request.game->infinity.in_place->steps : 0, step = 0;
     std::string wrong_input;
+    bool began = false;
     auto on_line = [&](const std::string &line) {
         const std::lock_guard lock(parse_mutex);
         Update([&](SetupSnapshot &s) {
@@ -545,6 +550,7 @@ bool SetupJob::Build(const SetupRequest &request) {
         });
         const auto event = parser->Parse(line);
         if (!event) return;
+        began = true;
         using Kind = SetupEvent::Kind;
         switch (event->kind) {
         case Kind::Steps: steps = event->count; break;
@@ -597,6 +603,11 @@ bool SetupJob::Build(const SetupRequest &request) {
         Fail("wrong-input", wrong_input);
         return false;
     }
+    const auto set_up = [&] { return InspectInstall(*request.game, request.install, request.paths).set_up; };
+    if (request.check && !began && code && *code != 0 && set_up()) { // it takes the player's files each time (FriendsOfDuty's)
+        log::Info("setup: {} ended with code {} before its first step, without the player's files: the game stays as it is", request.game->Id(), *code);
+        return true;
+    }
     if (!code || *code != 0) {
         const SetupSnapshot now = Snapshot();
         for (const std::string &line : now.tail) log::Info("setup said: {}", line); // why, for whoever looks into it
@@ -613,7 +624,7 @@ bool SetupJob::Build(const SetupRequest &request) {
         Fail("build", error_text);
         return false;
     }
-    if (!InspectInstall(*request.game, request.install, request.paths).set_up) {
+    if (!set_up()) {
         Fail("build", "the setup ended but the game is not there");
         return false;
     }
