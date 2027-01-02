@@ -4,6 +4,8 @@ Every version of the Infinity Launcher, newest first. The launcher shows this fi
 
 ## Unreleased
 
+## 0.4.17 (2027-01-02)
+
 - **Mario Kart 8 Deluxe plays online with MK8-online 0.10 too.** Pressing Play could not start that version of the recomp online.
 
 ## 0.4.16 (2027-01-02)
